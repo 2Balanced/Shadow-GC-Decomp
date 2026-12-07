@@ -18,7 +18,8 @@ typedef struct SfxAPool {
     SfxAHn hn[8];           /* 0x08 */
 } SfxAPool;
 
-static SfxAPool sfxa_pool;
+// lbl_805C42E8: sfxa pool
+static SfxAPool lbl_805C42E8;
 
 int fn_803D1460(SfxAHn *hn) {
     return hn->busy;
@@ -61,13 +62,13 @@ void fn_803D1544(SfxAHn *hn) {
         return;
     }
     hn->used = 0;
-    sfxa_pool.count--;
+    lbl_805C42E8.count--;
 }
 
 static inline SfxAHn *sfxa_search_free(void) {
-    SfxAHn *hn = sfxa_pool.hn;
+    SfxAHn *hn = lbl_805C42E8.hn;
     int i;
-    for (i = 0; i < sfxa_pool.max; i++, hn++) {
+    for (i = 0; i < lbl_805C42E8.max; i++, hn++) {
         if (hn->used == 0) {
             return hn;
         }
@@ -101,7 +102,7 @@ SfxAHn *fn_803D1568(void) {
     hn->alpha1 = w;
     v = 0xFF;
     hn->alpha2 = v;
-    sfxa_pool.count++;
+    lbl_805C42E8.count++;
     hn->used = o;
     return hn;
 }
@@ -114,6 +115,6 @@ void fn_803D15F8(void) {
 
 /* Init. */
 void fn_803D15FC(void) {
-    memset(&sfxa_pool, 0, sizeof(sfxa_pool));
-    sfxa_pool.max = 8;
+    memset(&lbl_805C42E8, 0, sizeof(lbl_805C42E8));
+    lbl_805C42E8.max = 8;
 }

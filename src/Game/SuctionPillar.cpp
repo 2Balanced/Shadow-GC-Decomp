@@ -28,7 +28,7 @@
 class Target {
   public:
     /* Sets the radius around the point (name inferred). */
-    void SetRadius(const float &radius) {
+    void fn_80034B30(const float &radius) {
         m_radius = radius;
     }
 
@@ -88,8 +88,10 @@ inline float Span(float length) {
 }
 
 /* The targets' radius and how far the pillar rises (names inferred). */
-static const float s_targetRadius = Span(40.0f);
-static const float s_maxHeight = Span(80.0f);
+// lbl_805F093C: target radius
+static const float lbl_805F093C = Span(40.0f);
+// lbl_805F0940: max height
+static const float lbl_805F0940 = Span(80.0f);
 
 namespace SuctionPillar {
 
@@ -163,7 +165,7 @@ SuctionPillar::SuctionPillar(Task *parent, UnkPlacement_800C9CD0 *owner)
     fn_80161FC8(m_model.px, 0, m_chara);
     for (int i = 0; i < 2; i++) {
         m_targets[i] = fn_801E7128(m_chara, 0x80);
-        m_targets[i]->SetRadius(s_targetRadius);
+        m_targets[i]->fn_80034B30(lbl_805F093C);
     }
     if (m_model.px != 0) {
         m_particle = fn_80166AF4();
@@ -198,8 +200,8 @@ void SuctionPillar::Behave(float dt) {
     case 1:
         if (m_flags.Test(0)) {
             m_height += 25.0f * dt;
-            if (m_height > s_maxHeight) {
-                m_height = s_maxHeight;
+            if (m_height > lbl_805F0940) {
+                m_height = lbl_805F0940;
                 m_state = 2;
                 fn_8034DB60(&m_vibration);
                 fn_801D54F4(fn_80053164(), 0x793F, m_chara.px, 0, 1);
@@ -232,7 +234,7 @@ void SuctionPillar::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
         Mtx34f matrix;
         u8 segment[0x18];
         Vec3f start(0.0f, 60.0f, 40.0f);
-        Vec3f end(0.0f, 60.0f, s_maxHeight);
+        Vec3f end(0.0f, 60.0f, lbl_805F0940);
         fn_8040B6F8(&matrix);
         fn_8040B59C(&matrix, &m_chara->m_position);
         fn_8040B848(&matrix, m_chara->m_rotation.y);

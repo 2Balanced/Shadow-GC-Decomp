@@ -44,12 +44,14 @@ s32 UnkThreadList_801E2178::Register(Thread *thread) {
     return id;
 }
 
-void UnkThreadList_801E2178::Unregister(s32 id) {
+// fn_80359510: unregister
+void UnkThreadList_801E2178::fn_80359510(s32 id) {
     m_entries[id].m_thread = 0;
     m_entries[id].m_used = 0;
 }
 
-void UnkThreadList_801E2178::Reap() {
+// fn_8035947C: reap
+void UnkThreadList_801E2178::fn_8035947C() {
     fn_80378568(&m_queue);
     for (int i = 0; i < 0x80; i++) {
         UnkThreadEntry_80359530 *entry = &m_entries[i];
@@ -82,7 +84,7 @@ UnkThreadList_801E2178::~UnkThreadList_801E2178() {
 namespace SonicteamUSA {
 namespace System {
 
-static void *ThreadMain(void *param);
+static void *fn_803591BC(void *param);
 
 Thread::Thread(u32 stackSize) {
     u32 size = 0x1000;
@@ -97,7 +99,7 @@ Thread::Thread(u32 stackSize) {
     m_priority = 0x10;
     m_stack = new u8[size];
     memset(m_stack, 0xCD, 0x10);
-    fn_80377BFC(&m_thread, ThreadMain, this, m_stack + size, size, m_priority, 1);
+    fn_80377BFC(&m_thread, fn_803591BC, this, m_stack + size, size, m_priority, 1);
     fn_80378084(&m_thread);
     m_id = fn_801E2178()->Register(this);
 }
@@ -111,17 +113,19 @@ Thread::~Thread() {
         delete[] m_stack;
         m_stack = 0;
     }
-    fn_801E2178()->Unregister(m_id);
+    fn_801E2178()->fn_80359510(m_id);
 }
 
 bool Thread::Run() {
     return true;
 }
 
-void Thread::OnExit() {}
+// fn_8035925C: on exit
+void Thread::fn_8035925C() {}
 
 /* The thread function: runs the thread until it stops, then exits. */
-static void *ThreadMain(void *param) {
+// fn_803591BC: thread main
+static void *fn_803591BC(void *param) {
     Thread *thread = static_cast<Thread *>(param);
     if (thread != 0 && !thread->m_finished) {
         bool running = true;
@@ -130,7 +134,7 @@ static void *ThreadMain(void *param) {
             fn_80377BC0();
         }
         thread->m_active = false;
-        thread->OnExit();
+        thread->fn_8035925C();
         thread->m_finished = true;
     }
     fn_80377DE4(0);

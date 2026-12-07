@@ -116,12 +116,12 @@ class ControlAI : public Player::Control::ControlBase {
     virtual void vf_0x14(float dt);
 
     /* Sets up the four desires. */
-    void InitDesires();
-    void TickDesires(float dt);
+    void fn_80294C18();
+    void fn_80294BF0(float dt);
     /* Mode 1: turns the boss towards its target. */
-    void TurnToTarget(float dt);
+    void fn_80294AD8(float dt);
     /* Mode 2: moves the boss to the move desire's destination. */
-    void MoveToDestination();
+    void fn_802949EC();
 
     /* 0x14 */ shared_ptr<Npc> m_npc;
     /* 0x1C */ u32 field_0x1C; /* cleared when a new mode starts (meaning unknown) */
@@ -133,7 +133,7 @@ SIZE_ASSERT(ControlAI, 0x30);
 
 ControlAI::ControlAI(const shared_ptr<Npc> &npc, const shared_ptr<BossSonicWork> &work)
     : ControlBase(npc, s_name, 2), m_npc(npc), m_work(work) {
-    InitDesires();
+    fn_80294C18();
     field_0x1C = 0;
     m_jump = 0;
 }
@@ -155,17 +155,17 @@ void ControlAI::vf_0x14(float dt) {
     if (m_work->m_player.expired()) {
         return;
     }
-    TickDesires(dt);
+    fn_80294BF0(dt);
     if (m_work->m_mode.HasRequest()) {
         m_work->m_mode.Apply();
         field_0x1C = 0;
     }
     switch (m_work->m_mode.Get()) {
     case 1:
-        TurnToTarget(dt);
+        fn_80294AD8(dt);
         break;
     case 2:
-        MoveToDestination();
+        fn_802949EC();
         break;
     case 3: {
         shared_ptr<PlayerBase> target = boost::dynamic_pointer_cast<PlayerBase>(m_work->m_target.lock());
@@ -189,7 +189,8 @@ void ControlAI::vf_0x14(float dt) {
     }
 }
 
-void ControlAI::InitDesires() {
+// fn_80294C18: init desires
+void ControlAI::fn_80294C18() {
     m_work->m_desires.Init(4);
     m_work->m_desires.Set(0, Desire::Move::Instantiate(m_work));
     m_work->m_desires.Set(1, Desire::Attack::Instantiate(m_work));
@@ -197,11 +198,13 @@ void ControlAI::InitDesires() {
     m_work->m_desires.Set(3, Desire::Dodge::Instantiate(m_work));
 }
 
-void ControlAI::TickDesires(float dt) {
+// fn_80294BF0: tick desires
+void ControlAI::fn_80294BF0(float dt) {
     m_work->m_desires.Tick(dt);
 }
 
-void ControlAI::TurnToTarget(float dt) {
+// fn_80294AD8: turn to target
+void ControlAI::fn_80294AD8(float dt) {
     if (m_work->m_target.expired()) {
         return;
     }
@@ -217,7 +220,8 @@ void ControlAI::TurnToTarget(float dt) {
     }
 }
 
-void ControlAI::MoveToDestination() {
+// fn_802949EC: move to destination
+void ControlAI::fn_802949EC() {
     Vec3f direction;
     fn_800091EC(&direction, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&m_work->m_destination, &m_npc->m_position));
     direction.y = 0.0f;

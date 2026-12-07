@@ -46,7 +46,8 @@ Player::Player(int arg0, const char *name) : PlayerBase(1, arg0, name) {
 
 Player::~Player() {}
 
-void Player::SetField298(s32 value) {
+// fn_80077294: set field 298
+void Player::fn_80077294(s32 value) {
     field_0x298 = value;
 }
 

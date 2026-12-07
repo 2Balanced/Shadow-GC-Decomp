@@ -75,61 +75,78 @@ class RocketLauncher : public WeaponLockonBase {
     virtual float vf_0x34(const boost::shared_ptr<LockonTarget> &target, int index);
 
     /* Flashes the model and starts the muzzle effect. */
-    void PlayMuzzleFlash();
+    void fn_80064E84();
 };
 SIZE_ASSERT(RocketLauncher, 0x3C);
 
 } // namespace Weapon
 
 /* The time between two rockets. */
-static float s_reloadTime = 0.25f;
+// lbl_805E3D18: reload time
+static float lbl_805E3D18 = 0.25f;
 
 /* RocketLauncher4. The names and the most targets are read by the static initializer. */
-static const char *s_name4 = "RocketLauncher4";
-static s32 s_ammo4 = 0xC;
+// lbl_805E3D1C: name 4
+static const char *lbl_805E3D1C = "RocketLauncher4";
+// lbl_805E3D20: ammo 4
+static s32 lbl_805E3D20 = 0xC;
 
 /* The parts and nodes of the weapon model, and the parts of the item's model (meanings
  * inferred). */
-static const UnkWeaponEffect_80063428 s_effects4[] = {
+// lbl_804AD9AC: effects 4
+static const UnkWeaponEffect_80063428 lbl_804AD9AC[] = {
     {-1, 0x2328, 0x43, -1, 0, 0},
     {0x233C, -1, 0x44, -1, 0, 0},
 };
 
-static const u32 s_sounds4[] = {0x2332, 0x2346, 0x2329, 0x232A, 0x232B, 0x232C};
+// lbl_804AD9DC: sounds 4
+static const u32 lbl_804AD9DC[] = {0x2332, 0x2346, 0x2329, 0x232A, 0x232B, 0x232C};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet4 = {s_effects4, 2, s_sounds4, 6};
+// lbl_804AD9F4: effect set 4
+static const UnkWeaponEffectSet_80063428 lbl_804AD9F4 = {lbl_804AD9AC, 2, lbl_804AD9DC, 6};
 
-static const UnkWeaponEffect_80063428 s_itemEffects4[] = {
+// lbl_804ADA04: item effects 4
+static const UnkWeaponEffect_80063428 lbl_804ADA04[] = {
     {-1, 0x801, 0x43, -1, 0, 0},
     {0x233C, -1, 0x44, -1, 0, 0},
 };
 
-static const u32 s_itemSounds4[] = {0x2328, 0x801};
+// lbl_805F2070: item sounds 4
+static const u32 lbl_805F2070[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet4 = {s_itemEffects4, 2, s_itemSounds4, 2};
+// lbl_804ADA34: item effect set 4
+static const UnkWeaponEffectSet_80063428 lbl_804ADA34 = {lbl_804ADA04, 2, lbl_805F2070, 2};
 
 /* RocketLauncher8. */
-static const char *s_name8 = "RocketLauncher8";
-static s32 s_ammo8 = 0x18;
+// lbl_805E3D24: name 8
+static const char *lbl_805E3D24 = "RocketLauncher8";
+// lbl_805E3D28: ammo 8
+static s32 lbl_805E3D28 = 0x18;
 
-static const UnkWeaponEffect_80063428 s_effects8[] = {
+// lbl_804ADA54: effects 8
+static const UnkWeaponEffect_80063428 lbl_804ADA54[] = {
     {-1, 0x2328, 0x45, -1, 0, 0},
     {0x233C, -1, 0x46, -1, 0, 0},
 };
 
-static const u32 s_sounds8[] = {0x2332, 0x2346, 0x2329, 0x232A, 0x232B,
+// lbl_804ADA84: sounds 8
+static const u32 lbl_804ADA84[] = {0x2332, 0x2346, 0x2329, 0x232A, 0x232B,
                                 0x232C, 0x232D, 0x232E, 0x232F, 0x2330};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet8 = {s_effects8, 2, s_sounds8, 10};
+// lbl_804ADAAC: effect set 8
+static const UnkWeaponEffectSet_80063428 lbl_804ADAAC = {lbl_804ADA54, 2, lbl_804ADA84, 10};
 
-static const UnkWeaponEffect_80063428 s_itemEffects8[] = {
+// lbl_804ADABC: item effects 8
+static const UnkWeaponEffect_80063428 lbl_804ADABC[] = {
     {-1, 0x801, 0x45, -1, 0, 0},
     {0x233C, -1, 0x46, -1, 0, 0},
 };
 
-static const u32 s_itemSounds8[] = {0x2328, 0x801};
+// lbl_805F2078: item sounds 8
+static const u32 lbl_805F2078[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet8 = {s_itemEffects8, 2, s_itemSounds8, 2};
+// lbl_804ADAEC: item effect set 8
+static const UnkWeaponEffectSet_80063428 lbl_804ADAEC = {lbl_804ADABC, 2, lbl_805F2078, 2};
 
 /* A distance (name inferred). As a call it is not a constant expression, so the records' values are
  * stored by the static initializer, as in retail. */
@@ -172,10 +189,10 @@ namespace Weapon {
 float RocketLauncher::vf_0x34(const boost::shared_ptr<LockonTarget> &target, int index) {
     const Mtx34f *muzzle = m_model->fn_80063234(index + 2);
     fn_80051C34(m_type, fn_800690E4(this, muzzle, target));
-    PlayMuzzleFlash();
+    fn_80064E84();
     PlayFireEffect(m_type, muzzle, fn_80065034(this));
     fn_8005F878(1);
-    return s_reloadTime;
+    return lbl_805E3D18;
 }
 
 void RocketLauncher::vf_0x30() {
@@ -193,7 +210,8 @@ static void PlayFireEffect(int type, const Mtx34f *muzzle, const boost::weak_ptr
 
 namespace Weapon {
 
-void RocketLauncher::PlayMuzzleFlash() {
+// fn_80064E84: play muzzle flash
+void RocketLauncher::fn_80064E84() {
     m_model->fn_80063258(0);
     fn_8005E418(m_model->fn_80063234(0), 0x169, m_owner);
 }
@@ -202,66 +220,74 @@ void RocketLauncher::PlayMuzzleFlash() {
 
 /* RocketLauncher4's callbacks (names inferred). */
 static void Initialize4() {
-    fn_803A953C("%s::Initialize\n", s_name4);
+    fn_803A953C("%s::Initialize\n", lbl_805E3D1C);
     fn_8006B50C(0x43, 0);
     fn_8006B50C(0x44, 0);
     fn_80051CC8(0x13);
     fn_8005B760(0x13);
 }
 
-static void Finalize4() {
-    fn_803A953C("%s::Finalize\n", s_name4);
+// fn_80064DF4: finalize 4
+static void fn_80064DF4() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3D1C);
     fn_80051C80(0x13);
 }
 
-static Weapon::WeaponBase *Instantiate4(const boost::weak_ptr<CharInfo> &owner) {
-    return new Weapon::RocketLauncher(owner, 4, 0x13, &s_effectSet4);
+// fn_80064D6C: instantiate 4
+static Weapon::WeaponBase *fn_80064D6C(const boost::weak_ptr<CharInfo> &owner) {
+    return new Weapon::RocketLauncher(owner, 4, 0x13, &lbl_804AD9F4);
 }
 
-static Weapon::Item *CreateItem4() {
-    return new Weapon::Item(&s_itemEffectSet4);
+// fn_80064D2C: create item 4
+static Weapon::Item *fn_80064D2C() {
+    return new Weapon::Item(&lbl_804ADA34);
 }
 
-static void FireEffect4(const Mtx34f *muzzle) {
+// fn_80064C9C: fire effect 4
+static void fn_80064C9C(const Mtx34f *muzzle) {
     PlayFireEffect(0x13, muzzle, lbl_805EF980);
 }
 
 /* RocketLauncher8's callbacks (names inferred). */
-static void Initialize8() {
-    fn_803A953C("%s::Initialize\n", s_name8);
+// fn_80064C44: initialize 8
+static void fn_80064C44() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3D24);
     fn_8006B50C(0x45, 0);
     fn_8006B50C(0x46, 0);
     fn_80051CC8(0x14);
     fn_8005B760(0x14);
 }
 
-static void Finalize8() {
-    fn_803A953C("%s::Finalize\n", s_name8);
+// fn_80064C0C: finalize 8
+static void fn_80064C0C() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3D24);
     fn_80051C80(0x14);
 }
 
-static Weapon::WeaponBase *Instantiate8(const boost::weak_ptr<CharInfo> &owner) {
-    return new Weapon::RocketLauncher(owner, 8, 0x14, &s_effectSet8);
+// fn_80064B84: instantiate 8
+static Weapon::WeaponBase *fn_80064B84(const boost::weak_ptr<CharInfo> &owner) {
+    return new Weapon::RocketLauncher(owner, 8, 0x14, &lbl_804ADAAC);
 }
 
-static Weapon::Item *CreateItem8() {
-    return new Weapon::Item(&s_itemEffectSet8);
+// fn_80064B44: create item 8
+static Weapon::Item *fn_80064B44() {
+    return new Weapon::Item(&lbl_804ADAEC);
 }
 
 UnkWeaponTaskInfo lbl_8051EE84 = {
-    s_name4, Initialize4, Finalize4, 0, 0, 0x80, 0x00E70400, 0, 0,
+    lbl_805E3D1C, Initialize4, fn_80064DF4, 0, 0, 0x80, 0x00E70400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051EEA8 = {
-    s_name4, Instantiate4, CreateItem4, FireEffect4, Span(1.0f), Span(5.0f),
-    s_ammo4, 1, 0x2002, 1.0f, 1.0f, 0x3ECCCCCD,
+    lbl_805E3D1C, fn_80064D6C, fn_80064D2C, fn_80064C9C, Span(1.0f), Span(5.0f),
+    lbl_805E3D20, 1, 0x2002, 1.0f, 1.0f, 0x3ECCCCCD,
 };
 
 UnkWeaponTaskInfo lbl_8051EED8 = {
-    s_name8, Initialize8, Finalize8, 0, 0, 0x80, 0x00E80400, 0, 0,
+    lbl_805E3D24, fn_80064C44, fn_80064C0C, 0, 0, 0x80, 0x00E80400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051EEFC = {
-    s_name8, Instantiate8, CreateItem8, 0, Span(1.0f), Span(5.0f),
-    s_ammo8, 1, 0x2002, 1.0f, 1.0f, 0x3ECCCCCD,
+    lbl_805E3D24, fn_80064B84, fn_80064B44, 0, Span(1.0f), Span(5.0f),
+    lbl_805E3D28, 1, 0x2002, 1.0f, 1.0f, 0x3ECCCCCD,
 };

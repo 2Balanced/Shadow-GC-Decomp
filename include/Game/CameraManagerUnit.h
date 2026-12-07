@@ -47,10 +47,10 @@ class CameraFactory {
 
     CameraFactory();
     /* Pure: the slot is empty in CameraFactory's vtable. */
-    virtual CameraTargetInfo *CreateTarget() = 0;
+    virtual CameraTargetInfo *fn_801D03FC() = 0;
     virtual ~CameraFactory();
     void AddMode(int kind, const char *name, CreateModeFn create, int arg);
-    void AddAdjust(int type, const char *name, CreateAdjustFn create);
+    void fn_8000B76C(int type, const char *name, CreateAdjustFn create);
 
 #ifdef CAMERAFACTORY_MAPS
     /* A mode's maker, its name and the third word AddMode is given (struct name unknown; only
@@ -124,11 +124,11 @@ class CameraManagerUnit {
     }
     void RemoveRequest(CameraRequest *request);
     void AddRequest(boost::shared_ptr<CameraRequest> request);
-    void PruneModes();
+    void fn_8027041C();
     void AddMode(boost::shared_ptr<CameraMode> mode);
     void Update(float dt);
     boost::shared_ptr<CameraRequest> GetCurrentRequest();
-    boost::shared_ptr<CameraMode> GetCurrentMode();
+    boost::shared_ptr<CameraMode> fn_802709D8();
 
     /* 0x000 */ u8 field_0x0;
     /* 0x004 */ int m_index;

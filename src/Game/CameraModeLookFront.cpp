@@ -54,7 +54,7 @@ typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
 extern const float lbl_805FAD38; /* pi */
 
 /* Degrees to radians. */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -75,7 +75,7 @@ extern "C" inline Vec2f fn_801C5194(const UnkCameraModeArgs_8000EBB0 *args) {
 }
 
 /* A camera mode starts with its placement. */
-inline UnkCameraState_8000AA70 *ModeState(CameraMode *mode) {
+inline UnkCameraState_8000AA70 *fn_8000DA1C(CameraMode *mode) {
     return reinterpret_cast<UnkCameraState_8000AA70 *>(mode);
 }
 
@@ -87,10 +87,14 @@ inline float DynamicFloat(float value) {
 
 /* The defaults of the first three parameters, and the speed below which the direction is kept
  * (names inferred). */
-static const float s_lookAhead = DynamicFloat(200.0f);
-static const float s_eyeDistance = DynamicFloat(25.0f);
-static const float s_eyeHeight = DynamicFloat(5.0f);
-static const float s_minSpeed = DynamicFloat(70.0f);
+// lbl_805EF8F8: look ahead
+static const float lbl_805EF8F8 = DynamicFloat(200.0f);
+// lbl_805EF8FC: eye distance
+static const float lbl_805EF8FC = DynamicFloat(25.0f);
+// lbl_805EF900: eye height
+static const float lbl_805EF900 = DynamicFloat(5.0f);
+// lbl_805EF904: min speed
+static const float lbl_805EF904 = DynamicFloat(70.0f);
 
 /* The work object of CameraModeLookFront (class name unknown; names inferred). */
 class UnkLookFrontCamera_801C557C {
@@ -113,7 +117,7 @@ class UnkLookFrontCamera_801C557C {
 SIZE_ASSERT(UnkLookFrontCamera_801C557C, 0x28);
 
 UnkLookFrontCamera_801C557C::UnkLookFrontCamera_801C557C()
-    : m_lookAhead(s_lookAhead), m_eyeDistance(s_eyeDistance), m_eyeHeight(s_eyeHeight),
+    : m_lookAhead(lbl_805EF8F8), m_eyeDistance(lbl_805EF8FC), m_eyeHeight(lbl_805EF900),
       m_yawSpeed(120.0f), m_pitchSpeed(60.0f), m_maxYaw(155.0f) {}
 
 void UnkLookFrontCamera_801C557C::Turn(float maxYaw, float maxPitch, const Vec3f *velocity) {
@@ -167,8 +171,8 @@ void UnkLookFrontCamera_801C557C::Turn(float maxYaw, float maxPitch, const Vec3f
 
 void UnkLookFrontCamera_801C557C::Track(float dt, CameraMode *mode,
                                         boost::shared_ptr<Player::Player> player) {
-    if (fn_8040CF50(&player->field_0x18) > s_minSpeed) {
-        Turn(dt * DegToRad(m_yawSpeed), dt * DegToRad(m_pitchSpeed), &player->field_0x18);
+    if (fn_8040CF50(&player->field_0x18) > lbl_805EF904) {
+        Turn(dt * fn_8000AB90(m_yawSpeed), dt * fn_8000AB90(m_pitchSpeed), &player->field_0x18);
 
     }
     Vec3f ahead;
@@ -195,7 +199,7 @@ CameraModeLookFront::CameraModeLookFront(UnkCameraOwner_8000E9BC *owner, int num
     if (owner != 0) {
         const UnkCameraModeArgs_8000EBB0 *args =
             reinterpret_cast<const UnkCameraModeArgs_8000EBB0 *>(owner);
-        fn_8000AF60(ModeState(this), &(const Vec2f &)fn_801C5194(args));
+        fn_8000AF60(fn_8000DA1C(this), &(const Vec2f &)fn_801C5194(args));
         m_impl->m_lookAhead = args->m_distance;
         m_impl->m_eyeDistance = args->m_height;
         m_impl->m_eyeHeight = args->field_0x54;

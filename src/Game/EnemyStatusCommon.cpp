@@ -136,7 +136,7 @@ typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
 
 /* The attack collision of a collider attached to a character, at 0x38 (inline; as in
  * Game/BulletUtil.cpp). */
-inline boost::weak_ptr<CharaColliAttack> AttackOf(CharaColliBaseCharInfo *collider) {
+inline boost::weak_ptr<CharaColliAttack> fn_8005AFC0(CharaColliBaseCharInfo *collider) {
     return *reinterpret_cast<boost::shared_ptr<CharaColliAttack> *>(reinterpret_cast<u8 *>(collider) + 0x38);
 }
 
@@ -208,7 +208,8 @@ class EnemyDispFuncCalls {
 
 /* The collider shapes of the enemies without an attack table: one sphere, filled in below, and
  * the zero entry that ends the list. */
-static const UnkBossColliShape s_sphereShapes[2] = {{0, 0, 0, 0}, {0, 0, 0, 0}};
+// lbl_804CC9A0: sphere shapes
+static const UnkBossColliShape lbl_804CC9A0[2] = {{0, 0, 0, 0}, {0, 0, 0, 0}};
 
 EnemyCharaColliModule::EnemyCharaColliModule() : m_enemy(0), m_collider(), m_onContact() {}
 
@@ -248,7 +249,7 @@ void EnemyCharaColliModule::Create() {
         struct Shapes {
             UnkBossColliShape entries[2];
         };
-        Shapes shapes = *reinterpret_cast<const Shapes *>(s_sphereShapes);
+        Shapes shapes = *reinterpret_cast<const Shapes *>(lbl_804CC9A0);
         shapes.entries[0].m_sphere = &sphere;
         shapes.entries[0].field_0xC = m_enemy->m_para->vfPara_0x3C();
         if (m_enemy->m_disp->vfDisp_0x1C() != 0) {
@@ -296,7 +297,7 @@ extern "C" void fn_801A9844(EnemyCharaColliModule *module, bool hits, bool hitta
     if (module->m_collider.get() != 0) {
         CharaColliBaseCharInfo *info = dynamic_cast<CharaColliBaseCharInfo *>(module->m_collider.get());
         if (info != 0) {
-            boost::weak_ptr<CharaColliAttack> attack(AttackOf(info));
+            boost::weak_ptr<CharaColliAttack> attack(fn_8005AFC0(info));
             boost::shared_ptr<CharaColliAttack> attackPtr = attack.lock();
             if (attackPtr.get() != 0) {
                 attackPtr->field_0x54 = hits;
@@ -310,7 +311,7 @@ extern "C" void fn_801A9784(EnemyCharaColliModule *module, int kind) {
     if (module->m_collider.get() != 0) {
         CharaColliBaseCharInfo *info = dynamic_cast<CharaColliBaseCharInfo *>(module->m_collider.get());
         if (info != 0) {
-            boost::weak_ptr<CharaColliAttack> attack(AttackOf(info));
+            boost::weak_ptr<CharaColliAttack> attack(fn_8005AFC0(info));
             boost::shared_ptr<CharaColliAttack> attackPtr = attack.lock();
             if (attackPtr.get() != 0) {
                 attackPtr->m_kind = kind;
@@ -323,7 +324,7 @@ extern "C" void fn_801A96C4(EnemyCharaColliModule *module, u32 value) {
     if (module->m_collider.get() != 0) {
         CharaColliBaseCharInfo *info = dynamic_cast<CharaColliBaseCharInfo *>(module->m_collider.get());
         if (info != 0) {
-            boost::weak_ptr<CharaColliAttack> attack(AttackOf(info));
+            boost::weak_ptr<CharaColliAttack> attack(fn_8005AFC0(info));
             boost::shared_ptr<CharaColliAttack> attackPtr = attack.lock();
             if (attackPtr.get() != 0) {
                 *reinterpret_cast<u32 *>(attackPtr->field_0x3C) = value;
@@ -336,7 +337,7 @@ extern "C" void fn_801A95F8(EnemyCharaColliModule *module, bool hits, bool hitta
     if (module->m_collider.get() != 0) {
         CharaColliBaseCharInfo *info = dynamic_cast<CharaColliBaseCharInfo *>(module->m_collider.get());
         if (info != 0) {
-            boost::weak_ptr<CharaColliAttack> attack(AttackOf(info));
+            boost::weak_ptr<CharaColliAttack> attack(fn_8005AFC0(info));
             boost::shared_ptr<CharaColliAttack> attackPtr = attack.lock();
             if (attackPtr.get() != 0) {
                 attackPtr->field_0x54 = hits;
@@ -452,7 +453,7 @@ void EnemyStatusCommon::vfStat_0x08() {
 void EnemyStatusCommon::vfStat_0x0C() {
     field_0x8.Create();
     field_0x8.m_onContact =
-        boost::function1<void, EnemyColliDetectArgs &>(boost::bind(&EnemyStatusCommon::vfStat_0xD0, this, _1));
+        boost::function1<void, EnemyColliDetectArgs &>(boost::bind(&EnemyStatusCommon::fn_801A8258, this, _1));
 }
 
 /* The character's push vector (name inferred). */
@@ -627,7 +628,8 @@ void EnemyStatusCommon::vfStat_0x1C() {
 }
 
 /* The contact callback: pushes the enemy out of what it touches. */
-void EnemyStatusCommon::vfStat_0xD0(EnemyColliDetectArgs &args) {
+// fn_801A8258: vf stat 0x d 0
+void EnemyStatusCommon::fn_801A8258(EnemyColliDetectArgs &args) {
     if (field_0x77) {
         UnkCharaColliObject_8001E9C4 *object;
         UnkColliContacts_8001EE04 *contacts = args.m_contacts;

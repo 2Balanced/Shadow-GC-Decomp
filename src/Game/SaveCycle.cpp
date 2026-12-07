@@ -83,18 +83,21 @@ void CycleBase::Draw() {}
 
 } // namespace SaveCycle
 
-u8 UnkMemoryCard_802E472C::s_cardUsable;
+// lbl_805F0708: card usable
+u8 UnkMemoryCard_802E472C::lbl_805F0708;
 int UnkMemoryCard_802E472C::s_result;
 
-void UnkMemoryCard_802E472C::SetCardUsable(u8 usable) {
-    s_cardUsable = usable;
+// fn_802E478C: set card usable
+void UnkMemoryCard_802E472C::fn_802E478C(u8 usable) {
+    lbl_805F0708 = usable;
 }
 
 extern "C" u8 fn_802E4784(void) {
-    return UnkMemoryCard_802E472C::s_cardUsable;
+    return UnkMemoryCard_802E472C::lbl_805F0708;
 }
 
-void UnkMemoryCard_802E472C::SetResult(int result) {
+// fn_802E477C: set result
+void UnkMemoryCard_802E472C::fn_802E477C(int result) {
     s_result = result;
 }
 
@@ -104,7 +107,7 @@ int UnkMemoryCard_802E472C::GetResult() {
 
 UnkMemoryCard_802E472C::UnkMemoryCard_802E472C(int id) {
     ChangePhase(id);
-    s_cardUsable = 0;
+    lbl_805F0708 = 0;
 }
 
 UnkMemoryCard_802E472C::~UnkMemoryCard_802E472C() {}

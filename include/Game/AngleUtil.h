@@ -18,7 +18,7 @@ inline float WrapAngle(float angle) {
 }
 
 /* Turns current toward target by at most step; returns target once within step of it. */
-inline float TurnAngleToward(float target, float current, float step) {
+inline float fn_8012773C(float target, float current, float step) {
     float diff = WrapAngle(target - current);
 
     if (diff <= step && diff >= -step) {

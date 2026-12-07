@@ -71,10 +71,10 @@ class SetVehicleTask : public Gadget {
     void ReleaseVehicle();
     /* Creates the vehicle once the switch allows it, replacing one of another type (name
      * inferred). */
-    void SpawnVehicle();
+    void fn_8011E1A0();
     /* False, after releasing the vehicle and marking the owner done, when the owner's switch id is
      * set and that switch is not on (name inferred). */
-    bool CheckSwitch();
+    bool fn_8011E23C();
 
     /* Forgets the vehicle once it is gone or let go, and then marks the owner done (name
      * inferred). */
@@ -111,7 +111,7 @@ SetVehicleTask::SetVehicleTask(Task *parent, UnkPlacement_800C9CD0 *owner)
     fn_800C9DBC(owner, &m_vehicleType, sizeof(m_vehicleType));
     fn_800C9E60(owner, &m_switchId);
     m_block = fn_8003A154(&m_position);
-    if (!CheckSwitch()) {
+    if (!fn_8011E23C()) {
         m_done = true;
     }
 }
@@ -123,7 +123,7 @@ SetVehicleTask::~SetVehicleTask() {
 void SetVehicleTask::Behave(float dt) {
     if (!m_done) {
         if (m_block.px == 0 || !fn_80039EDC(m_block)) {
-            SpawnVehicle();
+            fn_8011E1A0();
             if (m_vehicle != 0) {
                 fn_801B5D24(m_vehicle, &m_position, &m_rotation);
             }
@@ -141,14 +141,15 @@ void SetVehicleTask::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_800C9ED4(owner, &m_rotation);
     fn_800C9DBC(owner, &m_vehicleType, sizeof(m_vehicleType));
     fn_800C9E60(owner, &m_switchId);
-    SpawnVehicle();
+    fn_8011E1A0();
     if (m_vehicle != 0) {
         fn_801B5D24(m_vehicle, &m_position, &m_rotation);
     }
     CheckVehicle();
 }
 
-bool SetVehicleTask::CheckSwitch() {
+// fn_8011E23C: check switch
+bool SetVehicleTask::fn_8011E23C() {
     u8 switchId = m_switchId;
 
     if (switchId != 0 && fn_8016904C(fn_800CB69C(), switchId) != 1) {
@@ -161,8 +162,9 @@ bool SetVehicleTask::CheckSwitch() {
     return true;
 }
 
-void SetVehicleTask::SpawnVehicle() {
-    if (CheckSwitch()) {
+// fn_8011E1A0: spawn vehicle
+void SetVehicleTask::fn_8011E1A0() {
+    if (fn_8011E23C()) {
         if (m_vehicle != 0) {
             if (m_vehicleType == fn_801B5B08(m_vehicle)) {
                 return;

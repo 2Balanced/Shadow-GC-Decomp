@@ -24,10 +24,10 @@
 template <int N> struct UnkWordArray_8007A4D4 {
     UnkWordArray_8007A4D4();
     UnkWordArray_8007A4D4(const UnkWordArray_8007A4D4 &other) {
-        Copy(other);
+        fn_80028774(other);
     }
     UnkWordArray_8007A4D4 &operator=(const UnkWordArray_8007A4D4 &other) {
-        Copy(other);
+        fn_80028774(other);
         return *this;
     }
 
@@ -39,7 +39,7 @@ template <int N> struct UnkWordArray_8007A4D4 {
         }
     }
 
-    void Copy(const UnkWordArray_8007A4D4 &other) {
+    void fn_80028774(const UnkWordArray_8007A4D4 &other) {
         for (int i = 0; i < N; i++) {
             m_words[i] = other.m_words[i];
         }

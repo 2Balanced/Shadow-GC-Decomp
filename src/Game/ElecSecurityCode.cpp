@@ -279,12 +279,12 @@ bool ElecSecurityCode::Tick(float dt) {
         m_scale.y = 2.0f * (1.0f - t) + 1.0f;
         m_chara->m_rotation.y += lbl_805EF188 * dt;
         if (m_kind != 0) {
-            HomeSplit(dt);
+            fn_8015685C(dt);
         }
         break;
     }
     case 1:
-        Home(dt);
+        fn_80156A10(dt);
         fn_801D53C4(fn_80053164(), 0x723B, m_chara.get(), this, 3, 0, 5);
         break;
     case 2:
@@ -336,7 +336,7 @@ bool ElecSecurityCode::Tick(float dt) {
     }
 
     RebuildTransform();
-    UpdateFrames(dt);
+    fn_801564AC(dt);
     return true;
 }
 
@@ -360,15 +360,16 @@ static bool IsBlocking(const UnkSweepHit_8026EE9C *hit) {
     return true;
 }
 
-void ElecSecurityCode::Home(float dt) {
+// fn_80156A10: home
+void ElecSecurityCode::fn_80156A10(float dt) {
     boost::shared_ptr<CharInfo> target = fn_800A8A7C(fn_80074194(), &m_chara->m_position).lock();
     Vec3f offset;
     fn_800091EC(&offset, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
                              &target->m_position, &m_chara->m_position));
     Vec2f angles = fn_8040F760(offset);
 
-    m_angles.x = TurnAngleToward(angles.x, m_angles.x, lbl_805EF184);
-    m_angles.y = TurnAngleToward(angles.y, m_angles.y, lbl_805EF184);
+    m_angles.x = fn_8012773C(angles.x, m_angles.x, lbl_805EF184);
+    m_angles.y = fn_8012773C(angles.y, m_angles.y, lbl_805EF184);
     Vec3f direction(0.0f, 0.0f, -1.0f);
     AssignVector(direction, fn_8040D118(&direction, m_angles.x));
     AssignVector(direction, fn_8040D0AC(&direction, m_angles.y));
@@ -380,7 +381,8 @@ void ElecSecurityCode::Home(float dt) {
     Move(dt);
 }
 
-void ElecSecurityCode::HomeSplit(float dt) {
+// fn_8015685C: home split
+void ElecSecurityCode::fn_8015685C(float dt) {
     boost::shared_ptr<CharInfo> target = fn_800A8A7C(fn_80074194(), &m_chara->m_position).lock();
     Vec3f offset;
     fn_800091EC(&offset, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
@@ -450,7 +452,8 @@ void ElecSecurityCode::RebuildTransform() {
     }
 }
 
-void ElecSecurityCode::UpdateFrames(float dt) {
+// fn_801564AC: update frames
+void ElecSecurityCode::fn_801564AC(float dt) {
     if (m_model != 0) {
         ElecSecurityCodeFrameSearch search;
 

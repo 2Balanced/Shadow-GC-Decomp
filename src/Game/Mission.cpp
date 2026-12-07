@@ -26,13 +26,13 @@ Mission::~Mission() {}
 
 extern "C" void fn_8016B2A4(Mission::Mission *mission) {
     mission->m_state = 1;
-    mission->OnCleared();
+    mission->fn_8016B058();
 }
 
 extern "C" void fn_8016B270(Mission::Mission *mission) {
     if (mission->m_state != 1) {
         mission->m_state = 2;
-        mission->OnFailed();
+        mission->fn_8016AF4C();
     }
 }
 
@@ -96,7 +96,8 @@ void Mission::Reset() {
     OnReset();
 }
 
-void Mission::OnCleared() {
+// fn_8016B058: on cleared
+void Mission::fn_8016B058() {
     if (fn_80074470()->m_mode != 9) {
         m_message.Show(kMissionCleared);
         fn_80175EEC(fn_80074470(), 6, 0);
@@ -109,7 +110,8 @@ void Mission::OnCleared() {
  * with propagation on, about thirty source shapes formed the state's address in r4 and the
  * string's in r5 first (probes/Game_Mission.py, probes/Game_Mission_R2.py). */
 #pragma opt_propagation off
-void Mission::OnFailed() {
+// fn_8016AF4C: on failed
+void Mission::fn_8016AF4C() {
     if (fn_80074470()->m_mode != 9) {
         MissionManager *manager = fn_8006D6A8();
         if (m_player == manager->m_currentPlayer) {
@@ -129,7 +131,7 @@ void Mission::OnFailed() {
             }
             fn_801D560C(fn_80053164(), 0x1028, 0, 0);
         }
-        manager->CheckAllFailed();
+        manager->fn_8016D9D8();
     }
 }
 #pragma opt_propagation reset

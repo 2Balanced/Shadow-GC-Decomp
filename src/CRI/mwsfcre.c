@@ -172,70 +172,86 @@ void fn_803F87EC(MwsfcreMpvPrm *prm, MwsfcrePics *pics, void **bufs);
 void fn_803EE9B0(MwsfcreAdxPrm *prm);
 void *fn_803FA2C4(MwsfcreSfdPrm *prm, void *arg);
 
-static const struct SfdTrnIf *const mwsfcre_trn_all[9] = {
+// lbl_80519400: mwsfcre trn all
+static const struct SfdTrnIf *const lbl_80519400[9] = {
     &lbl_80518650, &lbl_80518688, &lbl_805186D0, &lbl_80518560, NULL,
     NULL,          &lbl_805189C0, &lbl_805185C0, &lbl_80518988,
 };
-static const struct SfdTrnIf *const mwsfcre_trn_vid[9] = {
+// lbl_80519424: mwsfcre trn vid
+static const struct SfdTrnIf *const lbl_80519424[9] = {
     &lbl_80518650, NULL, &lbl_805186D0, NULL, NULL, NULL, &lbl_805189C0, NULL, NULL,
 };
-static const struct SfdTrnIf *const mwsfcre_trn_sfd[9] = {
+// lbl_80519448: mwsfcre trn sfd
+static const struct SfdTrnIf *const lbl_80519448[9] = {
     &lbl_80518650, &lbl_80518688, &lbl_805186D0, NULL, NULL, NULL, &lbl_805189C0, NULL, &lbl_80518988,
 };
 
 /* SFD's creation parameters by file type (1 to 3), then the defaults of the video and audio
  * modules, which the creation fills in. */
-MwsfcreSfdPrm lbl_80569D20 = {mwsfcre_trn_all, NULL, 0x10000, 0x50800, 0x12000, 0, 0, 0, 0, 0, 0x800, 3, 0, 0, 3, NULL, 0};
-MwsfcreSfdPrm lbl_80569D64 = {mwsfcre_trn_vid, NULL, 0x10000, 0x50800, 0x12000, 0, 0, 0, 0, 0, 0x800, 3, 0, 0, 3, NULL, 0};
-MwsfcreSfdPrm lbl_80569DA8 = {mwsfcre_trn_sfd, NULL, 0x10000, 0x50800, 0x12000, 0, 0, 0, 0, 0, 0x800, 3, 0, 0, 3, NULL, 0};
+MwsfcreSfdPrm lbl_80569D20 = {lbl_80519400, NULL, 0x10000, 0x50800, 0x12000, 0, 0, 0, 0, 0, 0x800, 3, 0, 0, 3, NULL, 0};
+MwsfcreSfdPrm lbl_80569D64 = {lbl_80519424, NULL, 0x10000, 0x50800, 0x12000, 0, 0, 0, 0, 0, 0x800, 3, 0, 0, 3, NULL, 0};
+MwsfcreSfdPrm lbl_80569DA8 = {lbl_80519448, NULL, 0x10000, 0x50800, 0x12000, 0, 0, 0, 0, 0, 0x800, 3, 0, 0, 3, NULL, 0};
 MwsfcreMpvPrm lbl_80569DEC = {0xC0, 0xF0, 0x160, 0x1E0, 0, 0x160, 0x1E0, 4, 0};
 MwsfcreAdxPrm lbl_80569E10 = {0x5DCC, 0x120, NULL, 2, 0xBB80, 0xC1C0, NULL};
 Sint32 lbl_80569E2C = 0x800;
 
-Sint32 mwsfcre_nUsrBuf;
-Sint32 mwsfcre_usrBufSize;
-void *mwsfcre_usrBuf[16];
-Sint32 mwsfcre_wk48;
-Sint32 mwsfcre_wk4C;
-Sint32 mwsfcre_wk50;
-Sint32 mwsfcre_wk54;
-Sint32 mwsfcre_wk58;
-Sint32 mwsfcre_wk5C;
-Sint32 mwsfcre_wk60;
-Sint32 mwsfcre_wk64;
-Sint32 mwsfcre_mpvWk;
-Sint32 mwsfcre_wk6C;
+// lbl_805DD808: mwsfcre n usr buf
+Sint32 lbl_805DD808;
+// lbl_805DD80C: mwsfcre usr buf size
+Sint32 lbl_805DD80C;
+// lbl_805DD810: mwsfcre usr buf
+void *lbl_805DD810[16];
+// lbl_805DD850: mwsfcre wk 48
+Sint32 lbl_805DD850;
+// lbl_805DD854: mwsfcre wk 4 c
+Sint32 lbl_805DD854;
+// lbl_805DD858: mwsfcre wk 50
+Sint32 lbl_805DD858;
+// lbl_805DD85C: mwsfcre wk 54
+Sint32 lbl_805DD85C;
+// lbl_805DD860: mwsfcre wk 58
+Sint32 lbl_805DD860;
+// lbl_805DD864: mwsfcre wk 5 c
+Sint32 lbl_805DD864;
+// lbl_805DD868: mwsfcre wk 60
+Sint32 lbl_805DD868;
+// lbl_805DD86C: mwsfcre wk 64
+Sint32 lbl_805DD86C;
+// lbl_805DD870: mwsfcre mpv wk
+Sint32 lbl_805DD870;
+// lbl_805DD874: mwsfcre wk 6 c
+Sint32 lbl_805DD874;
 
 /* Uncalled stand-ins that the linker drops: GC/2.7 lays out uninitialised variables in the order
  * of their first use, and these name them in retail's .bss order. At most two per function: a
  * function that uses three gets a pooled .bss base, and that renumbers the pool bases of
  * fn_8040543C (retail colours the .rodata base first, then .bss, then .data). */
 static void mwsfcre_BssOrder0(void) {
-    mwsfcre_nUsrBuf = 0;
-    mwsfcre_usrBufSize = 0;
+    lbl_805DD808 = 0;
+    lbl_805DD80C = 0;
 }
 static void mwsfcre_BssOrder1(void) {
-    mwsfcre_usrBuf[0] = 0;
-    mwsfcre_wk48 = 0;
+    lbl_805DD810[0] = 0;
+    lbl_805DD850 = 0;
 }
 static void mwsfcre_BssOrder2(void) {
-    mwsfcre_wk4C = 0;
-    mwsfcre_wk50 = 0;
+    lbl_805DD854 = 0;
+    lbl_805DD858 = 0;
 }
 static void mwsfcre_BssOrder3(void) {
-    mwsfcre_wk54 = 0;
-    mwsfcre_wk58 = 0;
+    lbl_805DD85C = 0;
+    lbl_805DD860 = 0;
 }
 static void mwsfcre_BssOrder4(void) {
-    mwsfcre_wk5C = 0;
-    mwsfcre_wk60 = 0;
+    lbl_805DD864 = 0;
+    lbl_805DD868 = 0;
 }
 static void mwsfcre_BssOrder5(void) {
-    mwsfcre_wk64 = 0;
-    mwsfcre_mpvWk = 0;
+    lbl_805DD86C = 0;
+    lbl_805DD870 = 0;
 }
 static void mwsfcre_BssOrder6(void) {
-    mwsfcre_wk6C = 0;
+    lbl_805DD874 = 0;
 }
 
 static inline void *mwsfcre_Malloc(MwPly *ply, Sint32 size) {
@@ -684,12 +700,12 @@ static inline Sint32 mwsfcre_SetFrmBufs(MwPly *ply, MwsfdCrePrm *cprm, void **bu
         /* const: the size is the inline's own result (a plain local is a copy that the allocator
          * deletes, and the block is then scheduled again, with the second addi a slot late). */
         const Sint32 size = mwsfcre_FrmSize(w, h);
-        if (mwsfcre_nUsrBuf != 0) {
-            if (mwsfcre_nUsrBuf < nfrm + 2 || mwsfcre_usrBufSize < size) {
+        if (lbl_805DD808 != 0) {
+            if (lbl_805DD808 < nfrm + 2 || lbl_805DD80C < size) {
                 ret = -1;
             } else {
                 for (i = 0; i < nfrm; i++) {
-                    bufs[i] = mwsfcre_usrBuf[i + 2];
+                    bufs[i] = lbl_805DD810[i + 2];
                     if (bufs[i] == NULL) {
                         ret = -1;
                     }
@@ -803,30 +819,30 @@ void *fn_8040543C(MwPly *ply, MwsfdCrePrm *cprm) {
         n = 1;
     }
     if (ftype == 2) {
-        mwsfcre_wk64 = n * (rate / 8 / 2048 * 2048);
-        mwsfcre_wk60 = 0;
-        mwsfcre_wk5C = 0;
-        mwsfcre_wk58 = 0;
-        mwsfcre_wk48 = 0;
-        mwsfcre_wk4C = 0;
+        lbl_805DD86C = n * (rate / 8 / 2048 * 2048);
+        lbl_805DD868 = 0;
+        lbl_805DD864 = 0;
+        lbl_805DD860 = 0;
+        lbl_805DD850 = 0;
+        lbl_805DD854 = 0;
     } else if (ftype == 3) {
-        mwsfcre_wk64 = n * (rate / 8 / 2048 * 2048);
-        mwsfcre_wk5C = rate / 8 / 2048 * 2048 / 2 + 0x800;
-        mwsfcre_wk60 = 0;
-        mwsfcre_wk58 = 0;
-        mwsfcre_wk48 = 0;
-        mwsfcre_wk4C = 0;
+        lbl_805DD86C = n * (rate / 8 / 2048 * 2048);
+        lbl_805DD864 = rate / 8 / 2048 * 2048 / 2 + 0x800;
+        lbl_805DD868 = 0;
+        lbl_805DD860 = 0;
+        lbl_805DD850 = 0;
+        lbl_805DD854 = 0;
     } else {
-        mwsfcre_wk64 = n * (rate / 8 / 2048 * 2048);
-        mwsfcre_wk5C = rate / 8 / 2048 * 2048 / 2 + 0x800;
-        mwsfcre_wk60 = 0;
-        mwsfcre_wk58 = 0x5DCC;
-        mwsfcre_wk48 = 0x5F0C;
-        mwsfcre_wk4C = 0xC1C0;
+        lbl_805DD86C = n * (rate / 8 / 2048 * 2048);
+        lbl_805DD864 = rate / 8 / 2048 * 2048 / 2 + 0x800;
+        lbl_805DD868 = 0;
+        lbl_805DD860 = 0x5DCC;
+        lbl_805DD850 = 0x5F0C;
+        lbl_805DD854 = 0xC1C0;
     }
-    if (mwsfcre_nUsrBuf != 0) {
-        mwsfcre_wk54 = 0;
-        mwsfcre_wk50 = 0;
+    if (lbl_805DD808 != 0) {
+        lbl_805DD85C = 0;
+        lbl_805DD858 = 0;
     } else {
         Sint32 fmt;
         Sint32 pn;
@@ -841,16 +857,16 @@ void *fn_8040543C(MwPly *ply, MwsfdCrePrm *cprm) {
             fn_804030F8("E206011: MwsfdCrePrm: illigal buffmt.");
         }
         size = mwsfcre_FrmSize(pw, ph);
-        mwsfcre_wk54 = size * 2;
-        mwsfcre_wk50 = pn * size;
+        lbl_805DD85C = size * 2;
+        lbl_805DD858 = pn * size;
     }
-    sfdWk = mwsfcre_Malloc(ply, mwsfcre_wk60 + mwsfcre_wk5C + mwsfcre_wk58 + 0x20);
-    mpvWk = mwsfcre_Malloc(ply, mwsfcre_wk64 + 0x40);
+    sfdWk = mwsfcre_Malloc(ply, lbl_805DD868 + lbl_805DD864 + lbl_805DD860 + 0x20);
+    mpvWk = mwsfcre_Malloc(ply, lbl_805DD86C + 0x40);
     picRet = fn_8040629C(ply, cprm, &pics);
     bufRet = mwsfcre_SetFrmBufs(ply, cprm, bufs);
     if (mwsfcre_HasAudio(ftype) == 1) {
-        adxWk0 = mwsfcre_Malloc(ply, mwsfcre_wk48);
-        adxWk1 = mwsfcre_Malloc(ply, mwsfcre_wk4C);
+        adxWk0 = mwsfcre_Malloc(ply, lbl_805DD850);
+        adxWk1 = mwsfcre_Malloc(ply, lbl_805DD854);
     } else {
         adxWk0 = NULL;
         adxWk1 = NULL;
@@ -873,39 +889,39 @@ void *fn_8040543C(MwPly *ply, MwsfdCrePrm *cprm) {
         mwsfcre_FreeAll(ply);
         return NULL;
     }
-    mwsfcre_mpvWk = ((Sint32)mpvWk + 0x3F) & ~0x3F;
+    lbl_805DD870 = ((Sint32)mpvWk + 0x3F) & ~0x3F;
     mwsfcre_SetMpvPrm(&lbl_80569DEC, cprm, nfrm);
     mwsfcre_SetAdxPrm(&lbl_80569E10, adxWk0, adxWk1);
     switch (ftype) {
     case 1:
         prm = lbl_80569D20;
-        ply->f1C4 = mwsfcre_mpvWk;
-        ply->f1C8 = mwsfcre_wk64 - lbl_80569E2C;
+        ply->f1C4 = lbl_805DD870;
+        ply->f1C8 = lbl_805DD86C - lbl_80569E2C;
         ply->f1CC = lbl_80569E2C;
         break;
     case 2:
         prm = lbl_80569D64;
-        ply->f1C4 = mwsfcre_mpvWk;
-        ply->f1C8 = mwsfcre_wk64 - 0x800;
+        ply->f1C4 = lbl_805DD870;
+        ply->f1C8 = lbl_805DD86C - 0x800;
         ply->f1CC = 0x800;
         break;
     case 3:
         prm = lbl_80569DA8;
-        ply->f1C4 = mwsfcre_mpvWk;
-        ply->f1C8 = mwsfcre_wk64 - lbl_80569E2C;
+        ply->f1C4 = lbl_805DD870;
+        ply->f1C8 = lbl_805DD86C - lbl_80569E2C;
         ply->f1CC = lbl_80569E2C;
         break;
     }
     div = lbl_80569E2C;
     prm.f28 = div;
-    if (mwsfcre_wk60 != 0) {
-        mwsfcre_wk60 = mwsfcre_wk60 - mwsfcre_wk60 % div;
+    if (lbl_805DD868 != 0) {
+        lbl_805DD868 = lbl_805DD868 - lbl_805DD868 % div;
     }
     fmt = mwsfcre_BufFmt(cprm->bufFmt);
     prm.buf = sfdWk;
-    prm.f08 = mwsfcre_wk60;
-    prm.f0C = mwsfcre_wk5C;
-    prm.f10 = mwsfcre_wk58;
+    prm.f08 = lbl_805DD868;
+    prm.f0C = lbl_805DD864;
+    prm.f10 = lbl_805DD860;
     prm.nfrm = nfrm;
     prm.w = w;
     prm.h = h;
@@ -949,15 +965,15 @@ void *fn_8040543C(MwPly *ply, MwsfdCrePrm *cprm) {
 Sint32 fn_8040629C(MwPly *ply, MwsfdCrePrm *cprm, MwsfcrePics *out) {
     Sint32 ret = 0;
     Sint32 size = mwsfcre_FrmSize(cprm->f08, cprm->f0C);
-    if (mwsfcre_nUsrBuf != 0) {
-        if (mwsfcre_nUsrBuf < 2) {
+    if (lbl_805DD808 != 0) {
+        if (lbl_805DD808 < 2) {
             goto fail;
         }
-        if (mwsfcre_usrBufSize < size) {
+        if (lbl_805DD80C < size) {
             goto fail;
         }
         /* tested again: retail keeps this as 'bge ok' behind the 'blt fail' */
-        if (mwsfcre_usrBufSize >= size) {
+        if (lbl_805DD80C >= size) {
             goto ok;
         }
     fail:
@@ -966,8 +982,8 @@ Sint32 fn_8040629C(MwPly *ply, MwsfdCrePrm *cprm, MwsfcrePics *out) {
         out->b = NULL;
         goto done;
     ok:
-        out->a = mwsfcre_usrBuf[0];
-        out->b = mwsfcre_usrBuf[1];
+        out->a = lbl_805DD810[0];
+        out->b = lbl_805DD810[1];
     done:;
     } else {
         out->a = mwsfcre_Malloc(ply, size);
@@ -1091,7 +1107,7 @@ Sint32 fn_804066B8(MwsfdCrePrm *cprm) {
         w64 = n * (rate / 8 / 2048 * 2048);
         w5C = rate / 8 / 2048 * 2048 / 2 + 0x800;
     }
-    if (mwsfcre_nUsrBuf != 0) {
+    if (lbl_805DD808 != 0) {
         w54 = 0;
         w50 = 0;
     } else {

@@ -43,7 +43,7 @@ inline bool HasLaunchCommands(Effect::System::EffectCommandExec *head) {
 /* Runs the launch commands (opcodes 0x11 and 0x12) in the launch pool, and the others in the
  * command pool, freeing the finished ones. */
 inline void RunLaunchCommands(Effect::System::EffectArranger *arranger, float dt) {
-    Effect::System::fn_8042A5D0()->SetPool(arranger->m_launchPool);
+    Effect::System::fn_8042A5D0()->fn_8042A5C0(arranger->m_launchPool);
     Effect::System::EffectCommandExec *exec = arranger->m_head;
     while (exec != 0) {
         u32 opcode = exec->m_data[0];
@@ -72,7 +72,7 @@ inline void RunLaunchCommands(Effect::System::EffectArranger *arranger, float dt
 }
 
 inline void RunOtherCommands(Effect::System::EffectArranger *arranger, float dt) {
-    Effect::System::fn_8042A5D0()->SetPool(arranger->m_commandPool);
+    Effect::System::fn_8042A5D0()->fn_8042A5C0(arranger->m_commandPool);
     Effect::System::EffectCommandExec *exec = arranger->m_head;
     while (exec != 0) {
         u32 opcode = exec->m_data[0];
@@ -135,9 +135,9 @@ EffectArranger::~EffectArranger() {
     while (exec != 0) {
         EffectCommandExec *next = exec->m_next;
         if (exec->m_data[0] == 0x11) {
-            fn_8042A5D0()->SetPool(m_launchPool);
+            fn_8042A5D0()->fn_8042A5C0(m_launchPool);
         } else {
-            fn_8042A5D0()->SetPool(m_commandPool);
+            fn_8042A5D0()->fn_8042A5C0(m_commandPool);
         }
         delete exec;
         exec = next;
@@ -151,7 +151,7 @@ EffectArranger::~EffectArranger() {
 }
 
 void EffectArranger::ParseCommands() {
-    fn_8042A5D0()->SetPool(m_commandPool);
+    fn_8042A5D0()->fn_8042A5C0(m_commandPool);
     while (m_cursor != 0) {
         if (m_tail != 0 && dynamic_cast<EffCmdWaitExec *>(m_tail) != 0) {
             return;
@@ -212,17 +212,17 @@ void EffectArranger::ParseCommands() {
             break;
         case 0x11:
             if (!(m_flags & 0x10) || (m_config & 0x40000)) {
-                fn_8042A5D0()->SetPool(m_launchPool);
+                fn_8042A5D0()->fn_8042A5C0(m_launchPool);
                 exec = new EffCmdLaunchExec(m_cursor, &m_state, m_manager, m_launchInfo, this);
-                fn_8042A5D0()->SetPool(m_commandPool);
+                fn_8042A5D0()->fn_8042A5C0(m_commandPool);
             }
             length = 0x58;
             break;
         case 0x12:
             if (!(m_flags & 0x10) || (m_config & 0x40000)) {
-                fn_8042A5D0()->SetPool(m_launchPool);
+                fn_8042A5D0()->fn_8042A5C0(m_launchPool);
                 exec = new EffCmdLaunchExec(m_cursor, &m_state, m_manager, m_launchInfo, this);
-                fn_8042A5D0()->SetPool(m_commandPool);
+                fn_8042A5D0()->fn_8042A5C0(m_commandPool);
             }
             length = 0x5C;
             break;

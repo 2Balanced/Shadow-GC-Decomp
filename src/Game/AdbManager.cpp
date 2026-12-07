@@ -125,7 +125,8 @@ class UnkAdbManager_80013BC4 {
 SIZE_ASSERT(UnkAdbManager_80013BC4, 0x10);
 
 static UnkTextureChangeParam_8004F22C s_params[32];
-static s32 s_paramCount;
+// lbl_805EE1E8: param count
+static s32 lbl_805EE1E8;
 
 /* No frame pinned. */
 inline float NoTextureChangeTime() {
@@ -134,7 +135,8 @@ inline float NoTextureChangeTime() {
 
 /* Calling an inline function keeps it out of line (deferred inlining is one level deep), as in
  * retail. */
-inline void ResetTextureChangeTime() {
+// fn_8005001C: reset texture change time
+inline void fn_8005001C() {
     lbl_805E39A0 = NoTextureChangeTime();
 }
 
@@ -150,7 +152,7 @@ extern "C" void fn_8004FF84(UnkAdbManager_80013BC4 *manager) {
         manager->Remove(manager->m_head);
     }
     manager->m_clumps.clear();
-    ResetTextureChangeTime();
+    fn_8005001C();
 }
 
 /* Adds an animation (byte-swapped in place) to the list. */
@@ -221,17 +223,18 @@ extern "C" bool fn_8004FCC8(UnkAdbManager_80013BC4 *manager, RpClump *clump) {
 }
 
 /* Adds the material and every animation of the list that replaces its texture to the table. */
-static RpMaterial *AddMaterial(RpMaterial *material, void *data) {
+// fn_8004FC34: add material
+static RpMaterial *fn_8004FC34(RpMaterial *material, void *data) {
     RwTexture *texture = material->m_texture;
     if (texture == 0) {
         return material;
     }
     UnkTextureAnimHolder_8004F22C *node = (UnkTextureAnimHolder_8004F22C *)data;
     for (; node != 0; node = node->m_next) {
-        if (strcmp(texture->m_name, node->m_anim->m_baseName) == 0 && s_paramCount < 31) {
-            s_params[s_paramCount].m_material = material;
-            s_params[s_paramCount].m_holder = node;
-            s_paramCount++;
+        if (strcmp(texture->m_name, node->m_anim->m_baseName) == 0 && lbl_805EE1E8 < 31) {
+            s_params[lbl_805EE1E8].m_material = material;
+            s_params[lbl_805EE1E8].m_holder = node;
+            lbl_805EE1E8++;
         }
     }
     return material;
@@ -240,14 +243,14 @@ static RpMaterial *AddMaterial(RpMaterial *material, void *data) {
 extern "C" UnkHandle_80045A98 fn_8004F930(UnkAdbManager_80013BC4 *manager, const char *name, Task *parent);
 
 extern "C" UnkHandle_80045A98 fn_8004FB78(UnkAdbManager_80013BC4 *manager, RpWorld *world, void *data, const char *name, u8 once, Task *parent) {
-    s_paramCount = 0;
+    lbl_805EE1E8 = 0;
     if (once && fn_8004FCC8(manager, (RpClump *)world)) {
         return UnkHandle_80045A98();
     }
     if (data != 0) {
-        fn_8046066C(world, AddMaterial, data);
+        fn_8046066C(world, fn_8004FC34, data);
     } else {
-        fn_8046066C(world, AddMaterial, manager->m_head);
+        fn_8046066C(world, fn_8004FC34, manager->m_head);
     }
     return fn_8004F930(manager, name, parent);
 }
@@ -265,10 +268,10 @@ static RpAtomic *AddAtomic(RpAtomic *atomic, void *data) {
             if (texture != 0) {
                 UnkTextureAnimHolder_8004F22C *node = (UnkTextureAnimHolder_8004F22C *)data;
                 for (; node != 0; node = node->m_next) {
-                    if (strcmp(texture->m_name, node->m_anim->m_baseName) == 0 && s_paramCount < 31) {
-                        s_params[s_paramCount].m_material = material;
-                        s_params[s_paramCount].m_holder = node;
-                        s_paramCount++;
+                    if (strcmp(texture->m_name, node->m_anim->m_baseName) == 0 && lbl_805EE1E8 < 31) {
+                        s_params[lbl_805EE1E8].m_material = material;
+                        s_params[lbl_805EE1E8].m_holder = node;
+                        lbl_805EE1E8++;
                     }
                 }
             }
@@ -282,7 +285,7 @@ extern "C" UnkHandle_80045A98 fn_8004F9E8(UnkAdbManager_80013BC4 *manager, RpClu
     if (once && fn_8004FCC8(manager, clump)) {
         return UnkHandle_80045A98();
     }
-    s_paramCount = 0;
+    lbl_805EE1E8 = 0;
     if (data != 0) {
         fn_80456C54(clump, AddAtomic, data);
     } else {
@@ -301,8 +304,8 @@ extern "C" void fn_8004F99C(UnkAdbManager_80013BC4 *manager, UnkHandle_80045A98 
 
 /* Creates a TTextureChange task for the table. */
 extern "C" UnkHandle_80045A98 fn_8004F930(UnkAdbManager_80013BC4 *manager, const char *name, Task *parent) {
-    if (s_paramCount != 0) {
-        return fn_8004F678(s_params, s_paramCount, name, parent);
+    if (lbl_805EE1E8 != 0) {
+        return fn_8004F678(s_params, lbl_805EE1E8, name, parent);
     }
     const UnkHandle_80045A98 &none = UnkHandle_80045A98();
     return none;

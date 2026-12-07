@@ -255,14 +255,14 @@ class PlayerCharaColliImpl {
     ~PlayerCharaColliImpl();
 
     void OnAttack(AttackCallbackParam &param);
-    boost::weak_ptr<CharaColliAttack> GetAttack() const;
+    boost::weak_ptr<CharaColliAttack> fn_80095F54() const;
     boost::shared_ptr<CharaColliBase> GetBody() const;
-    boost::weak_ptr<CharInfo> GetNearest() const;
-    void ClearTarget();
+    boost::weak_ptr<CharInfo> fn_80095F9C() const;
+    void fn_80095FC0();
     void SetTarget(const boost::weak_ptr<CharInfo> &target);
     void Update();
-    int GetAttackMode() const;
-    void SetAttacking(bool attacking);
+    int fn_8009643C() const;
+    void fn_800964BC(bool attacking);
     void TurnOff();
     void TurnOn();
 
@@ -343,8 +343,10 @@ inline float Span(float length) {
 
 /* How far the collision pushes away from what it touched, and the time after which a player may
  * stand on the ground again (names and meaning of the second inferred). */
-static float s_skin = Span(0.020000001f);
-static float s_standTime = Span(60.0f);
+// lbl_805EE524: skin
+static float lbl_805EE524 = Span(0.020000001f);
+// lbl_805EE528: stand time
+static float lbl_805EE528 = Span(60.0f);
 
 /* The range insert (fn_800979E8), instantiated here so that its iterator-tag temporary comes
  * behind s_standTime in .sbss, as in retail. */
@@ -353,8 +355,10 @@ template void std::__list_imp<boost::shared_ptr<CharaColliBase> >::insert(
     ColliderList::const_iterator);
 
 /* The constants of the attribute mask (namespace scope, so that they are loaded from .sdata2). */
-const u32 kNotWater = 0xFFFBFFFF;
-const u32 kWater = 0x8;
+// lbl_805F2A08: k not water
+const u32 lbl_805F2A08 = 0xFFFBFFFF;
+// lbl_805F2A0C: k water
+const u32 lbl_805F2A0C = 0x8;
 
 /* An attribute the walls carry (a global word of another unit; see Game/PlayerBehaviorWallJump.cpp). */
 extern u32 lbl_805E4514;
@@ -466,7 +470,7 @@ struct UnkColliContactNode_800587A0 {
     u32 GetAttributes() {
         return fn_80026588(this) & 0x0FFFFFFF;
     }
-    u32 GetKind() {
+    u32 fn_802380AC() {
         return fn_80026588(this) >> 28;
     }
 
@@ -780,12 +784,12 @@ extern "C" bool fn_800986F0(Vec3f *normal, u32 groundMask, u32 mask, u32 exclude
                                     &hitNormal);
                     }
                 }
-                AddVector(reinterpret_cast<Vec3f &>(sphere.center), fn_800091A4(&hitNormal, s_skin));
+                AddVector(reinterpret_cast<Vec3f &>(sphere.center), fn_800091A4(&hitNormal, lbl_805EE524));
                 if (fn_80099080(object) == 1) {
                     Vec3f offset;
                     CopyVector(offset, Subtract(reinterpret_cast<Vec3f *>(sphere.center), fn_8001E9BC(object)));
                     float distance = Dot(offset, hitNormal);
-                    float reach = sphere.radius + s_skin;
+                    float reach = sphere.radius + lbl_805EE524;
                     if (distance >= 0.0f && fn_8040CF2C(&offset) < reach * reach) {
                         Vec3f out;
                         CopyVector(out, fn_8040CDA8(&hitNormal, reach - distance));
@@ -941,7 +945,7 @@ extern "C" UnkCopyVector3_800091EC fn_80098224(boost::shared_ptr<PlayerBase> *pl
     float radius = World(px)->m_radius;
     float reach = radius;
     reach += 1.0f;
-    float lift = radius + s_skin;
+    float lift = radius + lbl_805EE524;
     self = PlayerFilter(&filter);
     for (i = 3; i > 0; i--) {
         UnkHitList_800270CC list;
@@ -1081,7 +1085,7 @@ extern "C" float fn_800979E8(boost::shared_ptr<PlayerBase> *player, Vec3f *posit
                 *attributes = hit->GetAttributes();
             }
             if (kind != 0) {
-                *kind = hit->GetKind();
+                *kind = hit->fn_802380AC();
             }
         }
         fn_800265A4(hit, 1);
@@ -1112,10 +1116,10 @@ extern "C" void fn_8009728C(boost::shared_ptr<PlayerBase> *player, const Collide
     UnkColliMoveContact_803334A4 contact;
     u32 groundMask;
     u32 mask = 0x1A93;
-    mask &= kNotWater;
+    mask &= lbl_805F2A08;
     groundMask = 1;
     if (fn_8006CD78(World(player->px)->m_stateBits, 2)) {
-        mask |= kWater;
+        mask |= lbl_805F2A0C;
     }
     if (fn_8006CD78(World(player->px)->m_stateBits, 0xD)) {
         groundMask = lbl_805E4514 | 1;
@@ -1239,7 +1243,7 @@ extern "C" bool fn_80097050(const Vec3f *position) {
                 boost::shared_ptr<CharInfo> chara =
                     fn_800C4568(manager, boost::weak_ptr<CharaColliBase>(collider)).lock();
                 if (chara.get() != 0) {
-                    switch (chara->GetKind()) {
+                    switch (chara->fn_802380AC()) {
                     case 0x6F:
                         fn_80014E1C(&flags.m_bits, 6);
                         break;
@@ -1275,7 +1279,7 @@ extern "C" bool fn_80096E20(Vec3f *out, boost::shared_ptr<PlayerBase> *player) {
         return false;
     }
     fn_80079860(player->px);
-    if (!World(player->px)->m_ground->m_active || World(player->px)->m_ground->m_time >= s_standTime) {
+    if (!World(player->px)->m_ground->m_active || World(player->px)->m_ground->m_time >= lbl_805EE528) {
         if (fn_8040CF2C(&World(player->px)->m_velocity) > 10000.0f) {
             Vec3f down;
             fn_800091EC(&down, &(const Vec3f &)fn_8040CDA8(&World(player->px)->m_groundNormal,
@@ -1354,7 +1358,8 @@ void PlayerCharaColliImpl::TurnOff() {
     m_body->TurnOff(-1);
 }
 
-void PlayerCharaColliImpl::SetAttacking(bool attacking) {
+// fn_800964BC: set attacking
+void PlayerCharaColliImpl::fn_800964BC(bool attacking) {
     boost::shared_ptr<CharaColliAttack> attack = m_attack.lock();
     if (attack.get() != 0) {
         if (attacking) {
@@ -1370,7 +1375,8 @@ void PlayerCharaColliImpl::SetAttacking(bool attacking) {
     }
 }
 
-int PlayerCharaColliImpl::GetAttackMode() const {
+// fn_8009643C: get attack mode
+int PlayerCharaColliImpl::fn_8009643C() const {
     boost::shared_ptr<CharaColliAttack> attack = m_attack.lock();
     if (attack.get() != 0) {
         return AttackMode(attack.get());
@@ -1403,7 +1409,7 @@ void PlayerCharaColliImpl::Update() {
             boost::weak_ptr<CharaColliBase> hit = fn_800587A0(it.m_node);
             boost::shared_ptr<CharInfo> chara = fn_800C4568(manager, hit).lock();
             if (chara.get() != 0 && !Slots(m_player.get())->Contains(chara)) {
-                switch (chara->GetKind()) {
+                switch (chara->fn_802380AC()) {
                 case 0x72:
                     break;
                 case 0x6F:
@@ -1429,7 +1435,7 @@ void PlayerCharaColliImpl::Update() {
                     } else {
                         float distance = fn_8040D180(chara.get(), m_player.px);
                         if (m_nearest.expired() || nearest > distance) {
-                            switch (chara->GetKind()) {
+                            switch (chara->fn_802380AC()) {
                             case 0x1B:
                             case 0x33:
                             case 0x34:
@@ -1465,11 +1471,13 @@ void PlayerCharaColliImpl::SetTarget(const boost::weak_ptr<CharInfo> &target) {
     m_target = target;
 }
 
-void PlayerCharaColliImpl::ClearTarget() {
+// fn_80095FC0: clear target
+void PlayerCharaColliImpl::fn_80095FC0() {
     m_target.reset();
 }
 
-boost::weak_ptr<CharInfo> PlayerCharaColliImpl::GetNearest() const {
+// fn_80095F9C: get nearest
+boost::weak_ptr<CharInfo> PlayerCharaColliImpl::fn_80095F9C() const {
     return m_nearest;
 }
 
@@ -1477,7 +1485,8 @@ boost::shared_ptr<CharaColliBase> PlayerCharaColliImpl::GetBody() const {
     return m_body;
 }
 
-boost::weak_ptr<CharaColliAttack> PlayerCharaColliImpl::GetAttack() const {
+// fn_80095F54: get attack
+boost::weak_ptr<CharaColliAttack> PlayerCharaColliImpl::fn_80095F54() const {
     return m_attack;
 }
 
@@ -1510,7 +1519,7 @@ void PlayerCharaColliImpl::OnAttack(AttackCallbackParam &param) {
                     return;
                 }
             default:
-                if (GetAttackMode() == 2 && attack->m_kind == 3) {
+                if (fn_8009643C() == 2 && attack->m_kind == 3) {
                     param.m_result = 5;
                     return;
                 }
@@ -1549,7 +1558,7 @@ void fn_80095AD0(UnkPlayerPart_80095BD4 *colli) {
 }
 
 void fn_80095AAC(UnkPlayerPart_80095BD4 *colli, bool attacking) {
-    colli->m_impl->SetAttacking(attacking);
+    colli->m_impl->fn_800964BC(attacking);
 }
 
 void fn_80095A88(UnkPlayerPart_80095BD4 *colli) {
@@ -1561,11 +1570,11 @@ void fn_80095A64(UnkPlayerPart_80095BD4 *colli, const boost::weak_ptr<CharInfo> 
 }
 
 void fn_80095A40(UnkPlayerPart_80095BD4 *colli) {
-    colli->m_impl->ClearTarget();
+    colli->m_impl->fn_80095FC0();
 }
 
 boost::weak_ptr<CharInfo> fn_80095A10(UnkPlayerPart_80095BD4 *colli) {
-    return colli->m_impl->GetNearest();
+    return colli->m_impl->fn_80095F9C();
 }
 
 boost::shared_ptr<CharaColliBase> fn_800959E0(UnkPlayerPart_80095BD4 *colli) {
@@ -1573,7 +1582,7 @@ boost::shared_ptr<CharaColliBase> fn_800959E0(UnkPlayerPart_80095BD4 *colli) {
 }
 
 boost::weak_ptr<CharaColliAttack> fn_800959B0(UnkPlayerPart_80095BD4 *colli) {
-    return colli->m_impl->GetAttack();
+    return colli->m_impl->fn_80095F54();
 }
 
 }

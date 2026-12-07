@@ -75,20 +75,20 @@ BarrierImpl::BarrierImpl(const boost::shared_ptr<PlayerBase> &player) : m_player
 
 BarrierImpl::~BarrierImpl() {
     m_task = 0;
-    RemoveEffect();
-    EndGuard();
+    fn_8033E09C();
+    fn_8033DE98();
 }
 
 void BarrierImpl::Update(float dt) {
     if (fn_80014E34(&m_flags, 0)) {
         m_guardTime -= dt;
         if (m_guardTime <= 0.0f) {
-            EndGuard();
+            fn_8033DE98();
         }
         if (fn_8006CD78(m_player->m_stateBits, 0x22) || fn_8006CD78(m_player->m_stateBits, 0x23)) {
             fn_80014E34(&m_flags, 1);
         } else if (fn_80014E34(&m_flags, 1)) {
-            EndGuard();
+            fn_8033DE98();
         }
     }
     if (PlayerMotion *motion = m_player->m_motion) {
@@ -115,7 +115,7 @@ void BarrierImpl::Set(Task *parent, int kind) {
         Start(parent, 3);
         break;
     case 4:
-        StartGuard();
+        fn_8033DF68();
         break;
     }
 }
@@ -128,7 +128,7 @@ void BarrierImpl::Off() {
 
 void BarrierImpl::Cancel() {
     if (fn_8006CD78(m_player->m_stateBits, 0x20)) {
-        RemoveEffect();
+        fn_8033E09C();
     }
 }
 
@@ -171,7 +171,8 @@ void BarrierImpl::Remove() {
     m_kind = 0;
 }
 
-void BarrierImpl::RemoveEffect() {
+// fn_8033E09C: remove effect
+void BarrierImpl::fn_8033E09C() {
     if (PlayerMotion *motion = m_player->m_motion) {
         boost::weak_ptr<EffectElement> &effect = BarrierEffect(motion);
         if (!effect.expired()) {
@@ -181,7 +182,8 @@ void BarrierImpl::RemoveEffect() {
     Remove();
 }
 
-void BarrierImpl::StartGuard() {
+// fn_8033DF68: start guard
+void BarrierImpl::fn_8033DF68() {
     if (m_player->m_motion != 0) {
         if (!fn_80014E34(&m_flags, 0)) {
             fn_80014E1C(&m_flags, 0);
@@ -201,7 +203,8 @@ void BarrierImpl::StartGuard() {
     m_guardTime = 15.0f;
 }
 
-void BarrierImpl::EndGuard() {
+// fn_8033DE98: end guard
+void BarrierImpl::fn_8033DE98() {
     if (m_player->m_motion != 0) {
         if (!GuardEffect(m_player->m_motion).expired()) {
             GuardEffect(m_player->m_motion).lock()->Kill();

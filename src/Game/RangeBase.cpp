@@ -25,9 +25,12 @@ float fn_8040D180(const Vec3f *a, const Vec3f *b); /* |a - b|^2 */
 }
 
 /* The rotation flags of field_0x18 (bit 0: the shape has an extent). */
-const u8 kRotatedX = 2;
-const u8 kRotatedY = 4;
-const u8 kRotatedZ = 8;
+// lbl_805F19C8: k rotated x
+const u8 lbl_805F19C8 = 2;
+// lbl_805F19C9: k rotated y
+const u8 lbl_805F19C9 = 4;
+// lbl_805F19CA: k rotated z
+const u8 lbl_805F19CA = 8;
 
 RangeBase::RangeBase(s32 priority, const Vec3f &position, u32 attributes, u32 id,
                      boost::weak_ptr<CharaColliBase> owner)
@@ -36,7 +39,8 @@ RangeBase::RangeBase(s32 priority, const Vec3f &position, u32 attributes, u32 id
 
 RangeBase::~RangeBase() {}
 
-void RangeBase::UpdateRotationFlags() {
+// fn_80029178: update rotation flags
+void RangeBase::fn_80029178() {
     const Fn8040CopyVector3 &extent = GetExtent();
     if (extent.x == 0.0f && extent.y == 0.0f && extent.z == 0.0f) {
         field_0x18 = 0;
@@ -45,13 +49,13 @@ void RangeBase::UpdateRotationFlags() {
     }
     const Vec3f *rotation = GetBaseRotation();
     if (rotation->x != 0.0f) {
-        field_0x18 |= kRotatedX;
+        field_0x18 |= lbl_805F19C8;
     }
     if (rotation->y != 0.0f) {
-        field_0x18 |= kRotatedY;
+        field_0x18 |= lbl_805F19C9;
     }
     if (rotation->z != 0.0f) {
-        field_0x18 |= kRotatedZ;
+        field_0x18 |= lbl_805F19CA;
     }
 }
 

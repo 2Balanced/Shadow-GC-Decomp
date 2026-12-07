@@ -55,7 +55,7 @@ struct RwTexture_80430DE8 {
     /* 0x00 */ RwRaster_80430DE8 *raster;
 };
 
-struct RwTexDictionary_80430DE8;
+struct RwTexDictionary;
 
 struct RwCamera_80430DE8 {
     /* 0x00 */ u8 field_0x0[0x20];
@@ -93,7 +93,7 @@ extern RwGlobals_80430DE8 *lbl_805F15B4;
  * RwV2dLength (behaviour inferred). */
 RwCamera_80430DE8 *fn_804854DC(RwCamera_80430DE8 *camera);
 RwCamera_80430DE8 *fn_804854B4(RwCamera_80430DE8 *camera);
-RwTexture_80430DE8 *fn_8048CFFC(RwTexDictionary_80430DE8 *dict, const char *name);
+RwTexture_80430DE8 *fn_8048CFFC(RwTexDictionary *dict, const char *name);
 Vec3f *fn_80482458(Vec3f *out, const void *point, const Mtx34f *matrix);
 float fn_804823F0(const RwV2d_80430DE8 *v);
 }
@@ -147,15 +147,15 @@ class UnkLensFlare_80431FDC {
         }
     }
     void Draw(u8 group);
-    void Layout();
-    void SetParts(RwTexDictionary_80430DE8 *dict, UnkLensFlarePart_8053C9C0 *parts, int count);
+    void fn_80431310();
+    void fn_80431D18(RwTexDictionary *dict, UnkLensFlarePart_8053C9C0 *parts, int count);
     UnkLensFlareParam_8043232C GetParam();
     void SetParam(const UnkLensFlareParam_8043232C &param);
     void SetParam(const UnkLensFlareParam_8043232C *param);
 
     /* 0x00 */ EffectManagerRW3 *m_manager;
     /* 0x04 */ UnkLensFlareParam_8043232C m_param;
-    /* 0x14 */ RwTexDictionary_80430DE8 *m_dict;
+    /* 0x14 */ RwTexDictionary *m_dict;
     /* 0x18 */ UnkLensFlarePart_8053C9C0 *m_parts;
     /* 0x1C */ RwTexture_80430DE8 **m_textures; /* one per part */
     /* 0x20 */ u32 field_0x20;
@@ -205,7 +205,7 @@ void fn_80432278(EffectManagerRW3 *manager) {
 
 void fn_8043224C(EffectManagerRW3 *manager) {
     if (View(manager)->lensFlare) {
-        View(manager)->lensFlare->Layout();
+        View(manager)->lensFlare->fn_80431310();
     }
 }
 
@@ -229,10 +229,10 @@ UnkLensFlareParam_8043232C fn_80432174(EffectManagerRW3 *manager) {
     return param;
 }
 
-void fn_80432148(EffectManagerRW3 *manager, RwTexDictionary_80430DE8 *dict,
+void fn_80432148(EffectManagerRW3 *manager, RwTexDictionary *dict,
                  UnkLensFlarePart_8053C9C0 *parts, int count) {
     if (View(manager)->lensFlare) {
-        View(manager)->lensFlare->SetParts(dict, parts, count);
+        View(manager)->lensFlare->fn_80431D18(dict, parts, count);
     }
 }
 
@@ -247,7 +247,7 @@ UnkLensFlare_80431FDC::UnkLensFlare_80431FDC(EffectManagerRW3 *manager,
     if (!system) {
         return;
     }
-    if (!system->GetCamera()) {
+    if (!system->fn_80028730()) {
         return;
     }
     m_quad[0].z = lbl_805F15B4->zBufferNear;
@@ -296,7 +296,8 @@ UnkLensFlareParam_8043232C UnkLensFlare_80431FDC::GetParam() {
     return m_param;
 }
 
-void UnkLensFlare_80431FDC::SetParts(RwTexDictionary_80430DE8 *dict,
+// fn_80431D18: set parts
+void UnkLensFlare_80431FDC::fn_80431D18(RwTexDictionary *dict,
                                      UnkLensFlarePart_8053C9C0 *parts, int count) {
     m_parts = parts;
     m_dict = dict;
@@ -311,7 +312,7 @@ void UnkLensFlare_80431FDC::SetParts(RwTexDictionary_80430DE8 *dict,
     if (!system) {
         return;
     }
-    if (!system->GetCamera()) {
+    if (!system->fn_80028730()) {
         return;
     }
     m_vertices = new RwIm2DVertex_80430DE8[count * 4];
@@ -335,7 +336,8 @@ void UnkLensFlare_80431FDC::SetParts(RwTexDictionary_80430DE8 *dict,
     }
 }
 
-void UnkLensFlare_80431FDC::Layout() {
+// fn_80431310: layout
+void UnkLensFlare_80431FDC::fn_80431310() {
     m_lightHidden = 1;
     m_flareHidden = 1;
     EffectSystemRW3 *system = dynamic_cast<EffectSystemRW3 *>(::Effect::System::fn_8042A5D0());
@@ -351,7 +353,7 @@ void UnkLensFlare_80431FDC::Layout() {
     if (m_count < 0) {
         return;
     }
-    RwCamera_80430DE8 *camera = (RwCamera_80430DE8 *)system->GetCamera();
+    RwCamera_80430DE8 *camera = (RwCamera_80430DE8 *)system->fn_80028730();
     if (!camera) {
         return;
     }
@@ -481,7 +483,7 @@ void UnkLensFlare_80431FDC::Draw(u8 group) {
     if (!m_param.enabled) {
         return;
     }
-    RwCamera_80430DE8 *camera = (RwCamera_80430DE8 *)system->GetCamera();
+    RwCamera_80430DE8 *camera = (RwCamera_80430DE8 *)system->fn_80028730();
     if (!camera) {
         return;
     }

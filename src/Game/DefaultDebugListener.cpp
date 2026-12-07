@@ -27,8 +27,8 @@ namespace Diagnostics {
 class DebugListener {
   public:
     virtual ~DebugListener() {}
-    virtual void Virtual0C(const char *text) = 0;
-    virtual void Virtual10(const char *text) = 0;
+    virtual void fn_8040D230(const char *text) = 0;
+    virtual void fn_8040D20C(const char *text) = 0;
     virtual void Virtual14(const char *text) = 0;
 };
 
@@ -38,19 +38,21 @@ class DefaultDebugListener
   public:
     DefaultDebugListener() {}
     virtual ~DefaultDebugListener() {}
-    virtual void Virtual0C(const char *text);
-    virtual void Virtual10(const char *text);
+    virtual void fn_8040D230(const char *text);
+    virtual void fn_8040D20C(const char *text);
     virtual void Virtual14(const char *text);
 
     /* 0x4 */ u8 field_0x4[4];
 };
 SIZE_ASSERT(DefaultDebugListener, 0x8);
 
-void DefaultDebugListener::Virtual0C(const char *text) {
+// fn_8040D230: virtual 0 c
+void DefaultDebugListener::fn_8040D230(const char *text) {
     fn_803A7D24(text);
 }
 
-void DefaultDebugListener::Virtual10(const char *text) {
+// fn_8040D20C: virtual 10
+void DefaultDebugListener::fn_8040D20C(const char *text) {
     fn_803A7D24(text);
 }
 

@@ -114,14 +114,17 @@ Diagnostics::DefaultDebugListener *
 void *lbl_805EDF84;
 void *lbl_805EDF88;
 void *lbl_805EDF8C;
-static s8 s_padManagerInitialized;
+// lbl_805EDF90: pad manager initialized
+static s8 lbl_805EDF90;
 void *lbl_805EDF94;
 s8 lbl_805EDF98;
-static u32 s_padManagerRecord[3];
-static u32 s_padManagerObject[47];
+// lbl_8056ED40: pad manager record
+static u32 lbl_8056ED40[3];
+// lbl_8056ED4C: pad manager object
+static u32 lbl_8056ED4C[47];
 
 /* A camera mode starts with a placement. */
-inline UnkCameraState_8000AA70 *ModeState(CameraMode *mode) {
+inline UnkCameraState_8000AA70 *fn_8000DA1C(CameraMode *mode) {
     return reinterpret_cast<UnkCameraState_8000AA70 *>(mode);
 }
 
@@ -132,12 +135,12 @@ extern "C" {
 /* The pad manager (a function-local static object). */
 void *fn_80009208(void) {
     if (lbl_805EDF8C == 0) {
-        if (!s_padManagerInitialized) {
-            __register_global_object(__ct__22UnkPadManager_8040DC5CFv(s_padManagerObject), __dt__22UnkPadManager_8040DC5CFv,
-                                     s_padManagerRecord);
-            s_padManagerInitialized = 1;
+        if (!lbl_805EDF90) {
+            __register_global_object(__ct__22UnkPadManager_8040DC5CFv(lbl_8056ED4C), __dt__22UnkPadManager_8040DC5CFv,
+                                     lbl_8056ED40);
+            lbl_805EDF90 = 1;
         }
-        lbl_805EDF8C = s_padManagerObject;
+        lbl_805EDF8C = lbl_8056ED4C;
     }
     return lbl_805EDF8C;
 }
@@ -211,7 +214,7 @@ inline void SetLookAt(CameraMode *mode, const Vector3 &eye, const Vector3 &targe
 }
 
 void CameraModeMtnViewer::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
-    ModeState(this)->m_fov = 0.0f;
+    fn_8000DA1C(this)->m_fov = 0.0f;
     SetLookAt(this, Vector3(0.0f, 10.0f, 20.0f), *reinterpret_cast<const Vector3 *>(&m_target));
     SetLookAt(this, *reinterpret_cast<const Vector3 *>(&m_eye), Vector3(0.0f, 0.0f, 0.0f));
 }

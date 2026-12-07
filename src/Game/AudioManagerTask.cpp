@@ -48,14 +48,17 @@ void fn_801E4F70(void *object, const char *name);
 }
 
 /* The ids that still play while flag 0 is set (name inferred). */
-static const u16 s_voiceIds[6] = {0xE000, 0xE001, 0xE002, 0xE003, 0xE004, 0xE005};
+// lbl_804D04E0: voice ids
+static const u16 lbl_804D04E0[6] = {0xE000, 0xE001, 0xE002, 0xE003, 0xE004, 0xE005};
 
 /* The ids that still play while flag 1 is set (name inferred). */
-static u16 s_soundIds[10] = {0xE000, 0xE001, 0xE002, 0xE003, 0xE004,
+// lbl_8053CE00: sound ids
+static u16 lbl_8053CE00[10] = {0xE000, 0xE001, 0xE002, 0xE003, 0xE004,
                              0xE005, 0xE006, 0xE007, 0xE008, 0xE009};
 
 /* The pans fn_801D5300 alternates between (name inferred). */
-static s8 s_pans[16] = {-0x40, 0x40, -0x40, -0x40, 0x40, 0x40, -0x40, -0x40,
+// lbl_8053CE14: pans
+static s8 lbl_8053CE14[16] = {-0x40, 0x40, -0x40, -0x40, 0x40, 0x40, -0x40, -0x40,
                         0x40,  0x40, -0x40, -0x40, 0x40, 0x40, 0,     0};
 
 /* Whether sound id may play while flag 0 is set (name inferred). */
@@ -67,7 +70,7 @@ inline bool IsVoiceAllowed(UnkSoundFlags &flags, u16 id) {
         return false;
     }
     for (int i = 0; i < 6; i++) {
-        if (id == s_voiceIds[i]) {
+        if (id == lbl_804D04E0[i]) {
             return true;
         }
     }
@@ -83,7 +86,7 @@ inline bool IsSoundAllowed(UnkSoundFlags &flags, u16 id) {
         return false;
     }
     for (int i = 0; i < 10; i++) {
-        if (id == s_soundIds[i]) {
+        if (id == lbl_8053CE00[i]) {
             return true;
         }
     }
@@ -144,7 +147,8 @@ extern "C" void fn_801D6760(UnkSound_80053164 *sound) {
     sound->m_audio = 0;
 }
 
-void UnkSound_80053164::LoadBanks() {
+// fn_801D6644: load banks
+void UnkSound_80053164::fn_801D6644() {
     if (m_audio != 0) {
         m_audio->vf_0x1C(0, 0);
         m_banks = new UnkSoundBank_801D8890;
@@ -253,13 +257,14 @@ void UnkSound_80053164::Update(float dt) {
     if (m_timer <= 0.0f) {
         m_timer = 0.0f;
     }
-    UpdateChannels();
+    fn_801D5ED0();
     fn_801D82EC();
 }
 
 void IAudio::Update() {}
 
-void UnkSound_80053164::UpdateChannels() {
+// fn_801D5ED0: update channels
+void UnkSound_80053164::fn_801D5ED0() {
     if (m_banks != 0) {
         m_banks->fn_801D844C();
     }
@@ -337,7 +342,8 @@ void UnkSound_80053164::fn_801D5D10(s8 group, u8 voice, s8 bank, s8 program) {
     }
 }
 
-UnkSoundChannel_801D98FC *UnkSound_80053164::AllocChannel(int id, u8 priority, void *source) {
+// fn_801D5B74: alloc channel
+UnkSoundChannel_801D98FC *UnkSound_80053164::fn_801D5B74(int id, u8 priority, void *source) {
     if (!IsSoundAllowed(m_flags, id)) {
         return 0;
     }
@@ -360,7 +366,7 @@ UnkSoundChannel_801D98FC *UnkSound_80053164::AllocChannel(int id, u8 priority, v
             } else {
                 priority = priority + 1;
             }
-            s8 index = FindFreeChannel(entry, priority);
+            s8 index = fn_801D5678(entry, priority);
             if (index < 0) {
                 channel = 0;
             } else {
@@ -373,7 +379,8 @@ UnkSoundChannel_801D98FC *UnkSound_80053164::AllocChannel(int id, u8 priority, v
     return 0;
 }
 
-UnkSoundChannel_801D98FC *UnkSound_80053164::FindChannel(u16 id, void *owner) {
+// fn_801D5A64: find channel
+UnkSoundChannel_801D98FC *UnkSound_80053164::fn_801D5A64(u16 id, void *owner) {
     if (!IsSoundAllowed(m_flags, id)) {
         return 0;
     }
@@ -413,7 +420,8 @@ inline void ReleaseVoice(IAudio *audio, s8 group, u8 voice) {
         audio->vf_0x30(group, voice);
     }
 }
-s8 UnkSound_80053164::FindFreeChannel(UnkSoundBankEntry *entry, u8 priority) {
+// fn_801D5678: find free channel
+s8 UnkSound_80053164::fn_801D5678(UnkSoundBankEntry *entry, u8 priority) {
     if (entry == 0) {
         return -1;
     }
@@ -535,7 +543,7 @@ extern "C" bool fn_801D560C(UnkSound_80053164 *sound, int id, u8 volume, void *o
     if ((u16)id == 0xFFFF) {
         return false;
     }
-    UnkSoundChannel_801D98FC *channel = sound->AllocChannel(id, 0, 0);
+    UnkSoundChannel_801D98FC *channel = sound->fn_801D5B74(id, 0, 0);
     if (channel == 0) {
         return false;
     }
@@ -552,9 +560,9 @@ extern "C" bool fn_801D54F4(UnkSound_80053164 *sound, int id, void *source, void
         return false;
     }
     if (owner != 0) {
-        UnkSoundChannel_801D98FC *channel = sound->FindChannel(id, owner);
+        UnkSoundChannel_801D98FC *channel = sound->fn_801D5A64(id, owner);
         if (channel != 0) {
-            sound->ApplyFlags(channel, flags);
+            sound->fn_801D5288(channel, flags);
             channel->fn_801D956C(source);
             if (channel->fn_801D9608() == true) {
                 return true;
@@ -563,11 +571,11 @@ extern "C" bool fn_801D54F4(UnkSound_80053164 *sound, int id, void *source, void
             return true;
         }
     }
-    UnkSoundChannel_801D98FC *channel = sound->AllocChannel(id, 0, source);
+    UnkSoundChannel_801D98FC *channel = sound->fn_801D5B74(id, 0, source);
     if (channel == 0) {
         return false;
     }
-    sound->ApplyFlags(channel, flags);
+    sound->fn_801D5288(channel, flags);
     channel->fn_801D9780();
     channel->fn_801D9688(flags, source);
     channel->fn_801D9714(flags, 0);
@@ -583,7 +591,7 @@ extern "C" bool fn_801D53C4(UnkSound_80053164 *sound, int id, void *source, void
         return false;
     }
     if (owner != 0) {
-        UnkSoundChannel_801D98FC *channel = sound->FindChannel(id, owner);
+        UnkSoundChannel_801D98FC *channel = sound->fn_801D5A64(id, owner);
         if (channel != 0) {
             channel->fn_801D956C(source);
             channel->field_0x6 = volume;
@@ -596,9 +604,9 @@ extern "C" bool fn_801D53C4(UnkSound_80053164 *sound, int id, void *source, void
     }
     UnkSoundChannel_801D98FC *channel;
     if (flags & 2) {
-        channel = sound->AllocChannel(id, 1, source);
+        channel = sound->fn_801D5B74(id, 1, source);
     } else {
-        channel = sound->AllocChannel(id, 0, source);
+        channel = sound->fn_801D5B74(id, 0, source);
     }
     if (channel == 0) {
         return false;
@@ -623,20 +631,21 @@ extern "C" bool fn_801D5300(UnkSound_80053164 *sound) {
     if (sound->m_timer > 0.0f) {
         return false;
     }
-    UnkSoundChannel_801D98FC *channel = sound->AllocChannel(0xE00B, 0, 0);
+    UnkSoundChannel_801D98FC *channel = sound->fn_801D5B74(0xE00B, 0, 0);
     if (channel == 0) {
         return false;
     }
     channel->m_flags = 0x85;
     channel->field_0x8 = 0;
     channel->field_0x7 = 0;
-    channel->field_0x4 = s_pans[s_side];
+    channel->field_0x4 = lbl_8053CE14[s_side];
     s_side = s_side ? 0 : 1;
     sound->m_timer = 1.0f / 30.0f;
     return true;
 }
 
-void UnkSound_80053164::ApplyFlags(UnkSoundChannel_801D98FC *channel, u16 &flags) {
+// fn_801D5288: apply flags
+void UnkSound_80053164::fn_801D5288(UnkSoundChannel_801D98FC *channel, u16 &flags) {
     if (flags & 0x40) {
         if (channel->IsLooping()) {
             flags |= 2;

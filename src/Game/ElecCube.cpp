@@ -31,7 +31,7 @@ class ElecCube : public Gadget {
     /* Moves the model to the gadget's position and orientation, scaled. */
     void RebuildTransform();
     /* Turns the cube towards m_goal and draws a new goal once the turn is over. */
-    void Roll(float dt);
+    void fn_8021BD74(float dt);
     /* Draws the next goal: a small random tilt from m_from, pushed further about one random axis. */
     void PickGoal();
     /* Unused: resizes the collision and draws a new goal (see its definition). */
@@ -119,7 +119,7 @@ void ElecCube::Behave(float dt) {
     if (m_model != 0) {
         m_model->fn_80162FB0(dt);
     }
-    Roll(dt);
+    fn_8021BD74(dt);
     RebuildTransform();
 }
 
@@ -151,7 +151,8 @@ void ElecCube::RebuildTransform() {
     }
 }
 
-void ElecCube::Roll(float dt) {
+// fn_8021BD74: roll
+void ElecCube::fn_8021BD74(float dt) {
     float t;
 
     m_elapsed += dt;

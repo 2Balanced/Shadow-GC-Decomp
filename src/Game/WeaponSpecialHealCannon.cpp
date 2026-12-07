@@ -50,23 +50,30 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
     {0x2328, -1, 0x49, -1, 0, 0},
 };
 
-static const u32 s_sounds[] = {0x2329};
+// lbl_805F7F48: sounds
+static const u32 lbl_805F7F48[] = {0x2329};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 3, s_sounds, 1};
+// lbl_804F71B0: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F71B0 = {s_effects, 3, lbl_805F7F48, 1};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_804F71C0: item effects
+static const UnkWeaponEffect_80063428 lbl_804F71C0[] = {
     {-1, 0x801, 0x48, -1, 0, 0},
     {0x2328, -1, 0x4A, -1, 0, 0},
     {0x2328, -1, 0x49, -1, 0, 0},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F7F4C: item sounds
+static const u32 lbl_805F7F4C[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 3, s_itemSounds, 2};
+// lbl_804F7208: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F7208 = {lbl_804F71C0, 3, lbl_805F7F4C, 2};
 
 /* The names are read by the static initializer. */
-static const char *s_name01 = "HealCannon01";
-static const char *s_name02 = "HealCannon02";
+// lbl_805EAA68: name 01
+static const char *lbl_805EAA68 = "HealCannon01";
+// lbl_805EAA6C: name 02
+static const char *lbl_805EAA6C = "HealCannon02";
 
 /* A distance (name inferred). As a call it is not a constant expression, so the records' values are
  * stored by the static initializer, as in retail. */
@@ -96,27 +103,27 @@ void WeaponSpecialHealCannon::Finalize() {}
 
 /* The records' callbacks (names inferred). */
 static Weapon::WeaponBase *Instantiate01(const boost::weak_ptr<CharInfo> &owner) {
-    return new HealCannon(owner, 0x41, &s_effectSet);
+    return new HealCannon(owner, 0x41, &lbl_804F71B0);
 }
 
 static Weapon::Item *CreateItem01() {
-    return new Weapon::Item(&s_itemEffectSet);
+    return new Weapon::Item(&lbl_804F7208);
 }
 
 static Weapon::WeaponBase *Instantiate02(const boost::weak_ptr<CharInfo> &owner) {
-    return new HealCannon(owner, 0x42, &s_effectSet);
+    return new HealCannon(owner, 0x42, &lbl_804F71B0);
 }
 
 static Weapon::Item *CreateItem02() {
-    return new Weapon::Item(&s_itemEffectSet);
+    return new Weapon::Item(&lbl_804F7208);
 }
 
 UnkWeaponTypeInfo lbl_8054D200 = {
-    s_name01, Instantiate01, CreateItem01, 0, Span(1.0f), Span(5.0f),
+    lbl_805EAA68, Instantiate01, CreateItem01, 0, Span(1.0f), Span(5.0f),
     0xA, 2, 0x2002, 1.0f, 1.0f, 0x3F800000,
 };
 
 UnkWeaponTypeInfo lbl_8054D230 = {
-    s_name02, Instantiate02, CreateItem02, 0, Span(1.0f), Span(5.0f),
+    lbl_805EAA6C, Instantiate02, CreateItem02, 0, Span(1.0f), Span(5.0f),
     0x14, 2, 0x2002, 1.0f, 1.0f, 0x3F800000,
 };

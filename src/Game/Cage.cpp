@@ -110,7 +110,7 @@ class Cage : public Gadget {
     void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
     /* Scales the bounding spheres of the model's atomics by the largest scale parameter (name
      * inferred). */
-    void ScaleBoundingSpheres();
+    void fn_800F2254();
 
     static const char *s_taskName;
 
@@ -181,7 +181,8 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
 }
 
 /* Scales an atomic's bounding sphere by *data (name inferred). */
-static RpAtomic *ScaleBoundingSphere(RpAtomic *atomic, void *data) {
+// fn_800F3014: scale bounding sphere
+static RpAtomic *fn_800F3014(RpAtomic *atomic, void *data) {
     if (atomic != 0 && data != 0) {
         if (atomic->interpolatorFlags & 0x2) {
             fn_80456560(atomic);
@@ -192,8 +193,9 @@ static RpAtomic *ScaleBoundingSphere(RpAtomic *atomic, void *data) {
 }
 
 /* Part callback: scales the bounding spheres of the part's atomics (name inferred). */
-static UnkModelPart_8015FA78 *ScalePartBoundingSpheres(UnkModelPart_8015FA78 *part, void *data) {
-    fn_80456C54(part->m_clump, ScaleBoundingSphere, data);
+// fn_800F2FD4: scale part bounding spheres
+static UnkModelPart_8015FA78 *fn_800F2FD4(UnkModelPart_8015FA78 *part, void *data) {
+    fn_80456C54(part->m_clump, fn_800F3014, data);
     return part;
 }
 
@@ -214,7 +216,7 @@ Cage::Cage(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
                          lbl_8057F9F8.z * m_params.scaleZ);
     Vec3f offset(0.0f, height, 0.0f);
     fn_80161740(m_model.get(), m_modelIndex, &offset, -2);
-    ScaleBoundingSpheres();
+    fn_800F2254();
     RebuildTransform();
 }
 
@@ -283,7 +285,7 @@ void Cage::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
                              lbl_8057F9F8.z * m_params.scaleZ);
         Vec3f offset(0.0f, height, 0.0f);
         fn_80161740(m_model.get(), m_modelIndex, &offset, -2);
-        ScaleBoundingSpheres();
+        fn_800F2254();
         m_model->fn_8016108C();
     }
 }
@@ -326,7 +328,8 @@ void Cage::OnColliDetect(ColliDetectArgs &args) {
     }
 }
 
-void Cage::ScaleBoundingSpheres() {
+// fn_800F2254: scale bounding spheres
+void Cage::fn_800F2254() {
     if (m_model.get() != 0) {
         float scale = m_params.scaleX;
 
@@ -336,7 +339,7 @@ void Cage::ScaleBoundingSpheres() {
         if (scale < m_params.scaleZ) {
             scale = m_params.scaleZ;
         }
-        fn_8015FA78(m_model.get(), ScalePartBoundingSpheres, &scale);
+        fn_8015FA78(m_model.get(), fn_800F2FD4, &scale);
     }
 }
 

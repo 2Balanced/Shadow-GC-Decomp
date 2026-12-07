@@ -80,7 +80,7 @@ static const GadgetCommandName lbl_804C2634[4] = {
 extern "C" boost::shared_ptr<CharInfo> fn_8015D570(AttackCallbackParam &param);
 
 /* The kind of a character (as in BombServer.cpp; meaning unknown). */
-inline s32 GetKind(CharInfo *info) {
+inline s32 fn_802380AC(CharInfo *info) {
     return *(s32 *)&info->field_0x3C[0x50 - 0x3C];
 }
 
@@ -132,8 +132,8 @@ extern "C" boost::shared_ptr<CharInfo> fn_8015D570(AttackCallbackParam &param) {
 extern "C" bool fn_8015D4E4(AttackCallbackParam &param) {
     boost::shared_ptr<CharInfo> attacker = fn_8015D570(param);
     if (attacker.get() != 0) {
-        if (GetKind(attacker.get()) == 1 || GetKind(attacker.get()) == 2 ||
-            GetKind(attacker.get()) == 3) {
+        if (fn_802380AC(attacker.get()) == 1 || fn_802380AC(attacker.get()) == 2 ||
+            fn_802380AC(attacker.get()) == 3) {
             return true;
         }
     }

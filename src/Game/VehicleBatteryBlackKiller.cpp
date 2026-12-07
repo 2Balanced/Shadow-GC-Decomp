@@ -174,7 +174,7 @@ void fn_8000D8EC(UnkCameraManager_80009548 *manager, int arg1, int arg2, float s
 }
 
 /* Degrees to radians (see Game/GunLift.cpp). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -250,7 +250,8 @@ using Vehicle::BatteryBlackKiller;
 /* The kind's name (the static initializer stores it in the records at the end of the unit), and
  * the ids of the turret's, the gun's, the muzzle's and the seat's model frames. */
 static const char *s_name = "BatteryBlackKiller";
-static const u32 s_frameIds[4] = {2002, 2001, 2000, 2003};
+// lbl_804B8F74: frame ids
+static const u32 lbl_804B8F74[4] = {2002, 2001, 2000, 2003};
 
 BatteryBlackKiller::BatteryBlackKiller(void *arg)
     : TVehicleBase(arg), m_angles(0.0f, 0.0f, 0.0f), m_state(0), m_fireTimer(0.0f) {
@@ -272,7 +273,7 @@ BatteryBlackKiller::~BatteryBlackKiller() {
 void BatteryBlackKiller::Setup() {
     m_flags.Clear();
     fn_801B6570(this, 10.0f);
-    SetField98Float(10.0f);
+    fn_801B6504(10.0f);
     memset(m_frames, 0, sizeof(m_frames));
     memset(m_rest, 0, sizeof(m_rest));
     fn_8040E970(&m_angles);
@@ -289,7 +290,7 @@ void BatteryBlackKiller::Setup() {
     UpdateModel();
     void *loader = fn_800122D4();
     void *clump = fn_8001277C(loader, 0, 0xE9);
-    SetClump(clump);
+    fn_801B641C(clump);
     fn_801B64B8(this, fn_8001277C(loader, 0, 0xE8));
     SetupAttack();
 }
@@ -309,10 +310,10 @@ void BatteryBlackKiller::OnCommand(CharCommand *command) {
     case 1: {
         AccelerateInputCommand *steer = static_cast<AccelerateInputCommand *>(command);
         float speed = 20.0f * lbl_8057D6A0.m_dt;
-        m_angles.x += speed * DegToRad(steer->m_direction.z);
-        m_angles.y -= speed * DegToRad(2.0f * steer->m_direction.x);
-        float low = DegToRad(-20.0f);
-        float high = DegToRad(60.0f);
+        m_angles.x += speed * fn_8000AB90(steer->m_direction.z);
+        m_angles.y -= speed * fn_8000AB90(2.0f * steer->m_direction.x);
+        float low = fn_8000AB90(-20.0f);
+        float high = fn_8000AB90(60.0f);
         if (m_angles.x < low) {
             m_angles.x = low;
         } else if (m_angles.x > high) {
@@ -348,7 +349,7 @@ void BatteryBlackKiller::UpdateModel() {
     if (!m_flags.Test(1) && m_model.get() != 0) {
         UnkFrameSearch_80169E8C search;
         for (int i = 0; i < 4; i++) {
-            search.id = s_frameIds[i];
+            search.id = lbl_804B8F74[i];
             search.frame = 0;
             fn_8015FA78(m_model.get(), fn_80169E8C, &search);
             m_frames[i] = search.frame;
@@ -485,12 +486,12 @@ float BatteryBlackKiller::Fire() {
         RwMatrix *matrix = RwFrameGetLTM(m_frames[2]);
         RwV3d forward = {0.0f, 0.0f, 1.0f};
         fn_80482504(&forward, &forward, matrix);
-        Weapon::ShotInfo shot(GetShooter(), 0,
+        Weapon::ShotInfo shot(fn_801B66EC(), 0,
                               Vec3f(matrix->pos.x, matrix->pos.y, matrix->pos.z),
                               Vec3f(forward.x, forward.y, forward.z), Vec3f(0.0f, 0.0f, 0.0f));
         fn_80051C34(0x1D, &shot);
         fn_8005B84C(0x1D, &(const Mtx34f &)fn_800635A4(matrix));
-        fn_80169BB0(GetShooter(), 3);
+        fn_80169BB0(fn_801B66EC(), 3);
     }
     return 1.0f;
 }
@@ -500,7 +501,7 @@ void BatteryBlackKiller::Aim() {
         RwMatrix *matrix = RwFrameGetLTM(m_frames[2]);
         RwV3d forward = {0.0f, 0.0f, 1.0f};
         fn_80482504(&forward, &forward, matrix);
-        Weapon::ShotInfo shot(GetShooter(), 0,
+        Weapon::ShotInfo shot(fn_801B66EC(), 0,
                               Vec3f(matrix->pos.x, matrix->pos.y, matrix->pos.z),
                               Vec3f(forward.x, forward.y, forward.z), Vec3f(0.0f, 0.0f, 0.0f));
         Weapon::Bullet::HitResult hit = fn_80051AF0(0x1D, &shot, 5.0f);
@@ -518,7 +519,7 @@ void BatteryBlackKiller::Aim() {
 }
 
 void BatteryBlackKiller::LetOff() {
-    boost::shared_ptr<CharInfo> rider = GetRider().lock();
+    boost::shared_ptr<CharInfo> rider = fn_801B67C4().lock();
     if (rider.get() != 0) {
         Mtx34f matrix;
         fn_8040C148(&matrix, &(const Mtx34f &)fn_8040FFBC(&lbl_805E0720, &m_rotation, field_0x30));
@@ -533,7 +534,7 @@ void BatteryBlackKiller::LetOff() {
 void BatteryBlackKiller::SpawnDebris() {
     void *clump = fn_8001277C(fn_800122D4(), 0, 8);
     if (clump != 0) {
-        boost::shared_ptr<TVehicleBase> self(GetSelf().lock());
+        boost::shared_ptr<TVehicleBase> self(fn_800E8CD4().lock());
         UnkDebrisParam_8015F0B8 debris((boost::shared_ptr<CharInfo>(self)));
         *reinterpret_cast<float *>(&debris.field_0x0[8]) += 10.0f;
         debris.model = (s32)clump;

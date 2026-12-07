@@ -82,7 +82,7 @@ struct UnkGameState_8057D6A0 {
 };
 extern UnkGameState_8057D6A0 lbl_8057D6A0;
 
-#define FrameTime() ((u32)&lbl_8057D6A0.m_dt)
+#define fn_80087F84() ((u32)&lbl_8057D6A0.m_dt)
 
 /* The null owner of colliders. */
 extern boost::shared_ptr<CharInfo> lbl_805EE698;
@@ -135,7 +135,7 @@ Vec3f fn_8040CDD0(const Vec3f *a, const Vec3f *b);
 Vec3f fn_8040FB08(const Mtx34f *matrix);
 }
 
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
 
@@ -288,7 +288,7 @@ class BlackBull0412ModeCtrlUnit_DEATH : public BlackBull0412CtrlUnit {
         fn_803358D0(m_owner, new BossCtrlUnit_PlayCameraMotion(m_owner, 9, 0.0f, 0.0f));
         m_owner->m_active = 0;
         m_owner->m_attribute = 0;
-        fn_801FAF00(GetHintManager(), 0xB3, 2, 0, 0);
+        fn_801FAF00(fn_80109D64(), 0xB3, 2, 0, 0);
         fn_8034DF48(7, -2);
     }
     virtual ~BlackBull0412ModeCtrlUnit_DEATH();
@@ -399,7 +399,7 @@ class BlackBull0412ModeCtrlUnit_START : public BlackBull0412CtrlUnit {
         fn_803358D0(m_owner, new BossCtrlUnit_PlayCameraMotion(m_owner, 8, &lbl_805E07A0,
                                                                 &lbl_805E07B8, 0.0f, 0.0f));
         m_owner->m_active = 0;
-        fn_801FAF00(GetHintManager(), 0xB0, 0, 0, 0);
+        fn_801FAF00(fn_80109D64(), 0xB0, 0, 0, 0);
         fn_8035367C("CsdFiles/BChara_BBull", "bchara", "open");
         m_owner->m_attribute = 0;
     }
@@ -511,12 +511,12 @@ int BlackBull0412ModeCtrlUnit_ATK_CHARGE::Tick(float dt) {
                         collision->m_kind = 4;
                         collision->m_flags = 0x40;
                         collision->field_0x54 = 1;
-                        collision->m_hitCallback = GetHitCallback();
+                        collision->m_hitCallback = fn_80335FFC();
                         collision->field_0x55 = 0;
                     }
                 }
             }
-            m_callback = GetCallback();
+            m_callback = fn_8033637C();
             fn_80415808(m_owner->m_motion, 0x139D, fn_80335844, &m_callback);
             fn_80415808(m_owner->m_motion, 0x139F, fn_80335844, &m_callback);
         }
@@ -633,7 +633,7 @@ int BlackBull0412ModeCtrlUnit_DEATH::Tick(float dt) {
             fn_800091EC(&position, &m_owner->m_chara->m_position);
             position.y = 0.0f;
             fn_80425E4C(effect.get(), &position);
-            effect->SetField14(FrameTime());
+            effect->SetField14(fn_80087F84());
         }
         m_owner->m_attribute = 0;
     }
@@ -652,9 +652,9 @@ BlackBull0412ModeCtrlUnit_BELOW_HALF::~BlackBull0412ModeCtrlUnit_BELOW_HALF() {
     m_owner->m_stopped = 0;
     m_owner->field_0x171 = 1;
     m_owner->m_active = 1;
-    fn_801FAAA4(GetHintManager());
-    fn_801FAF00(GetHintManager(), 0xB2, 2, 0, 0);
-    fn_801FAAB4(GetHintManager());
+    fn_801FAAA4(fn_80109D64());
+    fn_801FAF00(fn_80109D64(), 0xB2, 2, 0, 0);
+    fn_801FAAB4(fn_80109D64());
 }
 
 int BlackBull0412ModeCtrlUnit_BELOW_HALF::Tick(float dt) {
@@ -676,9 +676,9 @@ BlackBull0412ModeCtrlUnit_GET_ATK::~BlackBull0412ModeCtrlUnit_GET_ATK() {
     m_owner->m_stopped = 0;
     if (!m_owner->m_dizzy && m_owner->m_comboCount >= m_owner->m_comboLimit) {
         if (HealthRatio(m_owner) <= 0.5f) {
-            fn_801FAF00(GetHintManager(), 0xB5, 2, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0xB5, 2, 0, 0);
         } else {
-            fn_801FAF00(GetHintManager(), 0xB4, 2, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0xB4, 2, 0, 0);
         }
     }
 }
@@ -690,9 +690,9 @@ int BlackBull0412ModeCtrlUnit_GET_ATK::Tick(float dt) {
             m_owner->m_stopped = 0;
             if (!m_owner->m_dizzy && m_owner->m_comboCount >= m_owner->m_comboLimit) {
                 if (HealthRatio(m_owner) <= 0.5f) {
-                    fn_801FAF00(GetHintManager(), 0xB5, 2, 0, 0);
+                    fn_801FAF00(fn_80109D64(), 0xB5, 2, 0, 0);
                 } else {
-                    fn_801FAF00(GetHintManager(), 0xB4, 2, 0, 0);
+                    fn_801FAF00(fn_80109D64(), 0xB4, 2, 0, 0);
                 }
             }
         }

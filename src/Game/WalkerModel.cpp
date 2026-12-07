@@ -87,27 +87,33 @@ static const BirdMotionEntry s_motions[] = {
     {0x61, 0xA, 0xC}, {0x61, 0xB, 0xD}, {0x61, 0xC, 0},  {0x61, 7, 0xF},
 };
 
-static const BirdMotionSet s_kind5Sets[] = {
+// lbl_804EE3B8: kind 5 sets
+static const BirdMotionSet lbl_804EE3B8[] = {
     {-1, 0x2D, 0xA, s_motions, 16},
     {1, 0x2A, -1, 0, 0},
     {1, 0x2B, -1, 0, 0},
     {1, 0x2C, -1, 0, 0},
 };
 
-static const s32 s_kind5Ids[] = {1, 0xF, 0xE, 1, 0x17, 0x21};
+// lbl_804EE408: kind 5 ids
+static const s32 lbl_804EE408[] = {1, 0xF, 0xE, 1, 0x17, 0x21};
 
-static const BirdMotionTable s_kind5Table = {s_kind5Sets, 4, s_kind5Ids, 6, s_frames, 0x61, 100};
+// lbl_804EE420: kind 5 table
+static const BirdMotionTable lbl_804EE420 = {lbl_804EE3B8, 4, lbl_804EE408, 6, s_frames, 0x61, 100};
 
-static const BirdMotionSet s_otherSets[] = {
+// lbl_804EE43C: other sets
+static const BirdMotionSet lbl_804EE43C[] = {
     {-1, 0x1C, 6, s_motions, 16},
     {1, 0x1B, -1, 0, 0},
     {1, 0x19, -1, 0, 0},
     {1, 0x1A, -1, 0, 0},
 };
 
-static const s32 s_otherIds[] = {1, 0xF, 0xE, 1, 0x17, 0x21};
+// lbl_804EE48C: other ids
+static const s32 lbl_804EE48C[] = {1, 0xF, 0xE, 1, 0x17, 0x21};
 
-static const BirdMotionTable s_otherTable = {s_otherSets, 4, s_otherIds, 6, s_frames, 0x61, 100};
+// lbl_804EE4A4: other table
+static const BirdMotionTable lbl_804EE4A4 = {lbl_804EE43C, 4, lbl_804EE48C, 6, s_frames, 0x61, 100};
 
 /* The flag word at 0x18 (struct name unknown): bit 0: playing, 1: a pause or resume is requested,
  * 3: a step event came. */
@@ -128,10 +134,10 @@ class WalkerModelImpl {
     void StartEffects();
     void StopEffects();
     void OnMotion(MotionEventArgs &args);
-    void UpdateLeave(float dt);
+    void fn_8020E6D0(float dt);
     void UpdateRide(float dt);
-    void UpdateStop(float dt);
-    void UpdateWalk(float dt);
+    void fn_8020ED30(float dt);
+    void fn_8020EDDC(float dt);
     void UpdateState(float dt);
     void SetState(int state);
     void Stop();
@@ -139,7 +145,7 @@ class WalkerModelImpl {
     void Update(float dt);
 
     /* State 4 (name inferred from nothing better than its motion number). */
-    void UpdateCrouch() {
+    void fn_8008F1AC() {
         switch (m_step) {
         case 0:
             fn_8022EF30(m_motion, 0xD, 30.0f);
@@ -164,7 +170,7 @@ class WalkerModelImpl {
     bool IsPauseRequested() {
         return fn_80014E34(&m_flags.m_bits, 1);
     }
-    void RequestPause() {
+    void fn_802C8F60() {
         fn_80014E1C(&m_flags.m_bits, 1);
     }
     const Mtx34f *GetFrame(int index) {
@@ -257,10 +263,10 @@ void WalkerModelImpl::SetState(int state) {
 void WalkerModelImpl::UpdateState(float dt) {
     switch (m_state) {
     case 0:
-        UpdateWalk(dt);
+        fn_8020EDDC(dt);
         break;
     case 1:
-        UpdateStop(dt);
+        fn_8020ED30(dt);
         break;
     case 2:
         break;
@@ -268,7 +274,7 @@ void WalkerModelImpl::UpdateState(float dt) {
         UpdateRide(dt);
         break;
     case 4:
-        UpdateCrouch();
+        fn_8008F1AC();
         break;
     case 5:
         switch (m_step) {
@@ -279,13 +285,14 @@ void WalkerModelImpl::UpdateState(float dt) {
         }
         break;
     case 6:
-        UpdateLeave(dt);
+        fn_8020E6D0(dt);
         break;
     }
 }
 
 /* Picks the motion from the walker's speed: standing (0), walking (1) or running (2). */
-void WalkerModelImpl::UpdateWalk(float dt) {
+// fn_8020EDDC: update walk
+void WalkerModelImpl::fn_8020EDDC(float dt) {
     int motion = 0;
     float speed = fn_8040CF50(&m_owner->field_0x18);
     switch (m_step) {
@@ -317,7 +324,8 @@ void WalkerModelImpl::UpdateWalk(float dt) {
     }
 }
 
-void WalkerModelImpl::UpdateStop(float dt) {
+// fn_8020ED30: update stop
+void WalkerModelImpl::fn_8020ED30(float dt) {
     switch (m_step) {
     case 0:
         fn_8022EF30(m_motion, 4, 5.0f);
@@ -360,10 +368,11 @@ void WalkerModelImpl::UpdateRide(float dt) {
  * function that inlines it here does (as in Game/ElecSmallCube.cpp; inferred from the order of
  * the literals). */
 void WalkerModelImpl::UpdateCrouchOutOfLine() {
-    UpdateCrouch();
+    fn_8008F1AC();
 }
 
-void WalkerModelImpl::UpdateLeave(float dt) {
+// fn_8020E6D0: update leave
+void WalkerModelImpl::fn_8020E6D0(float dt) {
     switch (m_step) {
     case 0:
         StartEffects();
@@ -386,9 +395,9 @@ void WalkerModelImpl::Load() {
         Release();
     }
     if (fn_801B6938(m_owner) == 5) {
-        m_motion = new UnkMotion_8022F058(m_owner, 3, &s_kind5Table);
+        m_motion = new UnkMotion_8022F058(m_owner, 3, &lbl_804EE420);
     } else {
-        m_motion = new UnkMotion_8022F058(m_owner, 3, &s_otherTable);
+        m_motion = new UnkMotion_8022F058(m_owner, 3, &lbl_804EE4A4);
     }
     m_effect = fn_801D2C28(0, GetFrame(0), 0x243, &GetTime(m_owner)->field_0x4);
 }
@@ -455,7 +464,7 @@ float fn_8020E1BC(const WalkerModel *model) {
 }
 
 void fn_8020E190(WalkerModel *model) {
-    model->m_impl->RequestPause();
+    model->m_impl->fn_802C8F60();
 }
 
 void fn_8020E16C(WalkerModel *model) {

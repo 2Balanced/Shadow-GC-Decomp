@@ -51,7 +51,7 @@ SIZE_ASSERT(UnkGameState_8057D6A0, 0x150);
 extern UnkGameState_8057D6A0 lbl_8057D6A0;
 
 /* The out-of-line copy of the inline accessor HintRing.cpp defines (0x80109D64). */
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 extern "C" {
 /* Whether the game is paused (behaviour inferred). */
@@ -93,9 +93,12 @@ template <> inline void weak_ptr<UnkHintTarget_801FB180>::reset() {
 /* The page layouts (x, y, scale for field_0x58 nonzero, scale otherwise; names inferred): normal,
  * for field_0xB1, and for the manager's m_altLayout. Tick reaches them through one pooled base
  * address, so the linker keeps this unit's .data whole. */
-static float s_layoutNormal[4] = {0.56f, 0.18f, 0.038f, 0.04f};
-static float s_layoutB1[4] = {0.55f, 0.22f, 0.038f, 0.04f};
-static float s_layoutAlt[4] = {0.61f, 0.18f, 0.04f, 0.04f};
+// lbl_80542690: layout normal
+static float lbl_80542690[4] = {0.56f, 0.18f, 0.038f, 0.04f};
+// lbl_805426A0: layout b 1
+static float lbl_805426A0[4] = {0.55f, 0.22f, 0.038f, 0.04f};
+// lbl_805426B0: layout alt
+static float lbl_805426B0[4] = {0.61f, 0.18f, 0.04f, 0.04f};
 
 class MessageTask : public Task {
   public:
@@ -114,13 +117,13 @@ SIZE_ASSERT(MessageTask, 0x40);
 
 MessageTask::MessageTask(Task *parent) : Task(parent), m_timer(0.0f), m_changed(0), m_message(0) {
     m_name = "MessageTask";
-    fn_801FABE4(GetHintManager());
-    GetHintManager()->SetTaskActive();
+    fn_801FABE4(fn_80109D64());
+    fn_80109D64()->SetTaskActive();
     m_flags |= 0x100;
 }
 
 MessageTask::~MessageTask() {
-    fn_801FABE4(GetHintManager());
+    fn_801FABE4(fn_80109D64());
 }
 
 void MessageTask::Tick(float dt) {
@@ -128,12 +131,12 @@ void MessageTask::Tick(float dt) {
         return;
     }
     float *layout;
-    if (GetHintManager()->m_altLayout) {
-        layout = s_layoutAlt;
+    if (fn_80109D64()->m_altLayout) {
+        layout = lbl_805426B0;
     } else if (lbl_8057D6A0.field_0xB1) {
-        layout = s_layoutB1;
+        layout = lbl_805426A0;
     } else {
-        layout = s_layoutNormal;
+        layout = lbl_80542690;
     }
     m_x = layout[0];
     m_y = layout[1];
@@ -143,12 +146,12 @@ void MessageTask::Tick(float dt) {
         m_scale = layout[2];
     }
 
-    UnkHintManager_801FB180 *manager = GetHintManager();
+    UnkHintManager_801FB180 *manager = fn_80109D64();
     boost::shared_ptr<UnkHintTarget_801FB180> target = manager->m_target.lock();
     if (target) {
         bool started = false;
         if (manager->m_hints.empty() && manager->m_current.id < 0) {
-            GetHintManager()->m_priority = -1;
+            fn_80109D64()->m_priority = -1;
             return;
         }
         UnkHintEntry_801FB180 *next = manager->m_hints.begin();
@@ -177,7 +180,7 @@ void MessageTask::Tick(float dt) {
             }
         }
         if (manager->m_current.id < 0) {
-            GetHintManager()->m_priority = -1;
+            fn_80109D64()->m_priority = -1;
             return;
         }
         target->m_scale = m_scale;
@@ -195,7 +198,7 @@ void MessageTask::Tick(float dt) {
             if (frames == 0) {
                 frames = 180;
             }
-            GetHintManager()->m_priority = m_message->m_priority;
+            fn_80109D64()->m_priority = m_message->m_priority;
             m_timer += dt;
             if (m_timer >= frames / 60.0f) {
                 manager->m_current.id = -1;

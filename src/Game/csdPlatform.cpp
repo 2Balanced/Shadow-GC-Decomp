@@ -31,26 +31,42 @@ namespace CSD {
 
 /* The chunk identifiers of a project file ('NGIF', 'NGTL', ...; set by the platform). */
 #pragma pool_data on
-u32 g_chunkInfo;
-u32 g_chunkTexList;
-u32 g_chunkObject;
-u32 g_chunkMotion;
-u32 g_chunkMM;
-u32 g_chunkMC;
-u32 g_chunkML;
-u32 g_chunkMA;
-u32 g_chunkLI;
-u32 g_chunkCA;
-u32 g_chunkMT;
-u32 g_chunkNN;
-u32 g_chunkOffsets;
-u32 g_chunkEnd;
+// lbl_805859E0: chunk info
+u32 lbl_805859E0;
+// lbl_805859E4: chunk tex list
+u32 lbl_805859E4;
+// lbl_805859E8: chunk object
+u32 lbl_805859E8;
+// lbl_805859EC: chunk motion
+u32 lbl_805859EC;
+// lbl_805859F0: chunk mm
+u32 lbl_805859F0;
+// lbl_805859F4: chunk mc
+u32 lbl_805859F4;
+// lbl_805859F8: chunk ml
+u32 lbl_805859F8;
+// lbl_805859FC: chunk ma
+u32 lbl_805859FC;
+// lbl_80585A00: chunk li
+u32 lbl_80585A00;
+// lbl_80585A04: chunk ca
+u32 lbl_80585A04;
+// lbl_80585A08: chunk mt
+u32 lbl_80585A08;
+// lbl_80585A0C: chunk nn
+u32 lbl_80585A0C;
+// lbl_80585A10: chunk offsets
+u32 lbl_80585A10;
+// lbl_80585A14: chunk end
+u32 lbl_80585A14;
 
-static CPlatform *s_platform;
+// lbl_80585A18: platform
+static CPlatform *lbl_80585A18;
 #pragma pool_data off
 
-void Terminate() {
-    Shutdown();
+// fn_80361CF8: terminate
+void fn_80361CF8() {
+    fn_8035F394();
 }
 
 } // namespace CSD
@@ -65,7 +81,7 @@ extern "C" void fn_80361D18(const char *format, ...) {
     va_start(args, format);
     fn_803A9350(buffer, 0x100, format, args);
     va_end(args);
-    s_platform->Print(buffer);
+    lbl_80585A18->fn_80362E7C(buffer);
     for (;;) {
     }
 }
@@ -77,32 +93,36 @@ extern "C" void fn_80361DC4(const char *format, ...) {
     va_start(args, format);
     fn_803A9350(buffer, 0x100, format, args);
     va_end(args);
-    s_platform->Print(buffer);
+    lbl_80585A18->fn_80362E7C(buffer);
 }
 
 namespace Chao {
 namespace CSD {
 
-void EndPlatform(CPlatform *platform) {
+// fn_80361E80: end platform
+void fn_80361E80(CPlatform *platform) {
     platform->m_beginCount--;
     if (platform->m_beginCount == 0) {
         platform->End();
     }
 }
 
-void BeginPlatform(CPlatform *platform) {
+// fn_80361EC4: begin platform
+void fn_80361EC4(CPlatform *platform) {
     if (platform->m_beginCount == 0) {
         platform->Begin();
     }
     platform->m_beginCount++;
 }
 
-CPlatform *GetPlatform() {
-    return s_platform;
+// fn_80361F14: get platform
+CPlatform *fn_80361F14() {
+    return lbl_80585A18;
 }
 
-void SetPlatform(CPlatform *platform) {
-    s_platform = platform;
+// fn_80361F24: set platform
+void fn_80361F24(CPlatform *platform) {
+    lbl_80585A18 = platform;
 }
 
 } // namespace CSD

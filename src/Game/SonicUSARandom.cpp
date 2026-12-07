@@ -19,10 +19,10 @@ class Random {
     Random(u32 seed);
     virtual ~Random();
 
-    u32 GetInt(u32 count);
-    float GetFloat();
+    u32 fn_8040EABC(u32 count);
+    float fn_8040EB10();
     float GetRange(float lo, float hi);
-    float GetFloatClosed();
+    float fn_8040ED20();
 
     /* The next 32 random bits (MT19937's genrand_int32). */
     u32 Next() {
@@ -79,33 +79,36 @@ Random::Random(u32 seed) {
 Random::~Random() {}
 
 float fn_8040EE90(void) {
-    return lbl_805E07D4.GetFloat();
+    return lbl_805E07D4.fn_8040EB10();
 }
 
-float Random::GetFloatClosed() {
+// fn_8040ED20: get float closed
+float Random::fn_8040ED20() {
     return (1.0 / 4294967295.0) * Next();
 }
 
 float fn_8040ECF8(void) {
-    return lbl_805E07D4.GetFloatClosed();
+    return lbl_805E07D4.fn_8040ED20();
 }
 
 float Random::GetRange(float lo, float hi) {
-    return (hi - lo) * GetFloat() + lo;
+    return (hi - lo) * fn_8040EB10() + lo;
 }
 
 float fn_8040EC80(float lo, float hi) {
     return lbl_805E07D4.GetRange(lo, hi);
 }
 
-float Random::GetFloat() {
+// fn_8040EB10: get float
+float Random::fn_8040EB10() {
     return (1.0 / 4294967296.0) * Next();
 }
 
-u32 Random::GetInt(u32 count) {
-    return std::floor(GetFloat() * count);
+// fn_8040EABC: get int
+u32 Random::fn_8040EABC(u32 count) {
+    return std::floor(fn_8040EB10() * count);
 }
 
 u32 fn_8040EA90(u32 count) {
-    return lbl_805E07D4.GetInt(count);
+    return lbl_805E07D4.fn_8040EABC(count);
 }

@@ -69,22 +69,22 @@ class CameraControl {
 namespace Behavior {
 /* The behavior table (0x80558CA8; name inferred): index 0 is unused; the indices are the ids of
  * InitializeArgs. */
-extern const Info g_idleInfo;
-extern const Info g_moveInfo;
-extern const Info g_bombInfo;
-extern const Info g_beamInfo;
-extern const Info g_wipeInfo;
-extern const Info g_eventInfo;
+extern const Info lbl_80501798;
+extern const Info lbl_8050CCF0;
+extern const Info lbl_80507140;
+extern const Info lbl_80507018;
+extern const Info lbl_80507268;
+extern const Info lbl_805015B4;
 } // namespace Behavior
 
 static const Behavior::Info *s_behaviors[7] = {
     0,
-    &Behavior::g_idleInfo,
-    &Behavior::g_moveInfo,
-    &Behavior::g_bombInfo,
-    &Behavior::g_beamInfo,
-    &Behavior::g_wipeInfo,
-    &Behavior::g_eventInfo,
+    &Behavior::lbl_80501798,
+    &Behavior::lbl_8050CCF0,
+    &Behavior::lbl_80507140,
+    &Behavior::lbl_80507018,
+    &Behavior::lbl_80507268,
+    &Behavior::lbl_805015B4,
 };
 
 class Executer::Impl {
@@ -93,8 +93,8 @@ class Executer::Impl {
     ~Impl();
 
     /* Names inferred. */
-    boost::shared_ptr<Behavior::BehaviorBase> CreateBehavior(int id);
-    bool SwitchBehavior(const Behavior::InitializeArgs &args);
+    boost::shared_ptr<Behavior::BehaviorBase> fn_802DA5D8(int id);
+    bool fn_802DA29C(const Behavior::InitializeArgs &args);
     void UpdateMatrix();
 
     /* 0x00 */ boost::shared_ptr<Diablon> m_owner;
@@ -125,7 +125,8 @@ inline void checked_delete<Boss::Diablon::Executer::Impl>(Boss::Diablon::Execute
 namespace Boss {
 namespace Diablon {
 
-boost::shared_ptr<Behavior::BehaviorBase> Executer::Impl::CreateBehavior(int id) {
+// fn_802DA5D8: create behavior
+boost::shared_ptr<Behavior::BehaviorBase> Executer::Impl::fn_802DA5D8(int id) {
     const Behavior::Info *info = s_behaviors[id];
     if (info != 0 && info->create != 0) {
         return info->create(m_owner);
@@ -170,8 +171,9 @@ Executer::Impl::~Impl() {
     m_owner->m_rootPart = 0;
 }
 
-bool Executer::Impl::SwitchBehavior(const Behavior::InitializeArgs &args) {
-    boost::shared_ptr<Behavior::BehaviorBase> next = CreateBehavior(args.m_id);
+// fn_802DA29C: switch behavior
+bool Executer::Impl::fn_802DA29C(const Behavior::InitializeArgs &args) {
+    boost::shared_ptr<Behavior::BehaviorBase> next = fn_802DA5D8(args.m_id);
     int previous = m_current.get() != 0 ? m_current.get()->GetId() : 7;
     int nextId = next.get() != 0 ? next.get()->field_0x10 : 7;
     if (m_current.get() != 0) {
@@ -218,7 +220,7 @@ void Executer::Tick(float dt) {
         current->Tick(frameTime);
     }
     m_impl->UpdateMatrix();
-    m_impl->m_owner->m_rootPart->TickChildren(frameTime);
+    m_impl->m_owner->m_rootPart->fn_802D5FB0(frameTime);
 }
 
 } // namespace Diablon
@@ -228,7 +230,7 @@ using Boss::Diablon::Executer;
 
 /* Switches the boss to the behavior args names (name inferred). */
 extern "C" void fn_802D9ED8(Executer *executer, const Boss::Diablon::Behavior::InitializeArgs &args) {
-    executer->m_impl->SwitchBehavior(args);
+    executer->m_impl->fn_802DA29C(args);
 }
 
 /* Meant to give the running behavior's id; retail always returns 7 (none), dropping the id it
@@ -242,5 +244,5 @@ extern "C" int fn_802D9E78(Executer *executer) {
 
 /* Passes action to the boss's parts (name inferred). */
 extern "C" void fn_802D9E4C(Executer *executer, const Boss::Diablon::Parts::Action &action) {
-    executer->m_impl->m_owner->m_rootPart->SendAction(action);
+    executer->m_impl->m_owner->m_rootPart->fn_802D5F24(action);
 }

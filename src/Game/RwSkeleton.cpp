@@ -97,10 +97,12 @@ int fn_80051850(int event, void *param);
 int fn_80051598(void *params);
 }
 
-static UnkRwMemoryFunctions s_memoryFunctions;
+// lbl_80575CE0: memory functions
+static UnkRwMemoryFunctions lbl_80575CE0;
 UnkSkeletonGlobals_80575CF0 lbl_80575CF0;
 /* Whether the platform's default video mode is used ("-vms" turns it off). */
-static int s_defaultVideoMode = 1;
+// lbl_805E39C0: default video mode
+static int lbl_805E39C0 = 1;
 
 /* The time in microseconds. */
 extern "C" u64 fn_80051A94(void) {
@@ -146,12 +148,12 @@ inline int Initialize() {
     return fn_80050F3C();
 }
 
-static void *DestroyTexDictionary(void *dictionary, void *data);
+static void *fn_800517E0(void *dictionary, void *data);
 
 /* Ends RenderWare. */
-inline void Terminate() {
+inline void fn_80361CF8() {
     fn_80478F00();
-    fn_8048CC54(DestroyTexDictionary, 0);
+    fn_8048CC54(fn_800517E0, 0);
     fn_80479A80();
     fn_80485EF4();
     fn_80486138();
@@ -178,7 +180,7 @@ extern "C" int fn_80051850(int event, void *param) {
     if (es == 2) {
         switch (event) {
         case 15:
-            return fn_80050F00(s_defaultVideoMode) ? 1 : 0;
+            return fn_80050F00(lbl_805E39C0) ? 1 : 0;
         case 1:
             fn_80051850(2, param);
             result = 1;
@@ -186,7 +188,7 @@ extern "C" int fn_80051850(int event, void *param) {
         case 28: {
             int processed;
             if (strcmp((const char *)param, "-vms") == 0) {
-                s_defaultVideoMode = 0;
+                lbl_805E39C0 = 0;
                 processed = 1;
             } else {
                 processed = 0;
@@ -201,7 +203,7 @@ extern "C" int fn_80051850(int event, void *param) {
             result = 1;
             break;
         case 14:
-            Terminate();
+            fn_80361CF8();
             result = 1;
             break;
         case 13:
@@ -232,13 +234,14 @@ extern "C" char *fn_80051810(const char *path) {
     return fn_80051218(path);
 }
 
-static void *DestroyTexDictionary(void *dictionary, void *data) {
+// fn_800517E0: destroy tex dictionary
+static void *fn_800517E0(void *dictionary, void *data) {
     fn_8048CB38(dictionary);
     return dictionary;
 }
 
 extern "C" void fn_800517A0(void) {
-    Terminate();
+    fn_80361CF8();
 }
 
 /* The pads. */
@@ -254,10 +257,10 @@ UnkPads_80051734 *UnkPads_80051734::s_instance;
 
 /* Starts RenderWare. */
 extern "C" int fn_80051598(void *params) {
-    if (!fn_80051850(30, &s_memoryFunctions)) {
+    if (!fn_80051850(30, &lbl_80575CE0)) {
         return 0;
     }
-    if (!fn_804864F8(&s_memoryFunctions, 1, 0x40000)) {
+    if (!fn_804864F8(&lbl_80575CE0, 1, 0x40000)) {
         return 0;
     }
     fn_80051850(3, 0);

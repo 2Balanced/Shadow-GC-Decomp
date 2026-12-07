@@ -165,7 +165,8 @@ template <> inline void weak_ptr<PathData>::reset() {
  * creates the first time it is called. The game may have it as the weak static of an inline
  * accessor (this unit references it nowhere); it is the first object of the unit's .sbss. */
 class UnkPathManager_8001B494;
-UnkPathManager_8001B494 *g_pathManager;
+// lbl_805EE008: path manager
+UnkPathManager_8001B494 *lbl_805EE008;
 
 /* Index conversions between the path's order and the direction followed. */
 extern "C" u32 fn_80017094(PathData *data, u32 index, bool reverse);

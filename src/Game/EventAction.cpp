@@ -32,7 +32,7 @@ class UnkHintManager_801FB180 {
 };
 
 /* The out-of-line copy of the inline accessor Game/HintRing.cpp defines (0x80109D64). */
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 /* An object with a word at 0x30 (class unknown; see Game/PlayAction.cpp). */
 struct UnkObject_805EF9F4;
@@ -99,7 +99,8 @@ void fn_801FAAA4(UnkHintManager_801FB180 *manager);
 }
 
 /* Whether no event task was running when the action started (name and meaning inferred). */
-static s32 s_noEvent;
+// lbl_805EFC18: no event
+static s32 lbl_805EFC18;
 
 namespace StageAction {
 
@@ -111,17 +112,17 @@ EventAction::EventAction() {
     if (lbl_805EF9F4 != 0) {
         lbl_805EF9F4->Stop();
     }
-    s_noEvent = (fn_801723E0()->m_task == 0) ? 1 : 0;
-    fn_801D4E20(fn_80053164(), s_noEvent);
+    lbl_805EFC18 = (fn_801723E0()->m_task == 0) ? 1 : 0;
+    fn_801D4E20(fn_80053164(), lbl_805EFC18);
     fn_80058B38(fn_800522A8());
     fn_800A8D9C(fn_80074194());
     UnkScore *scores = reinterpret_cast<UnkScore *>(fn_80079808()->m_scores);
     fn_8016F0B4(scores, 0);
     fn_8016F0B4(scores, 1);
-    UnkHintManager_801FB180 *hints = GetHintManager();
+    UnkHintManager_801FB180 *hints = fn_80109D64();
     hints->m_taskActive = 1;
-    fn_801FAAB4(GetHintManager());
-    hints = GetHintManager();
+    fn_801FAAB4(fn_80109D64());
+    hints = fn_80109D64();
     hints->m_altLayout = 1;
     m_hudVisible = lbl_8057D6A0.m_hudVisible;
     lbl_8057D6A0.m_hudVisible = 0;
@@ -131,11 +132,11 @@ EventAction::~EventAction() {
     UnkScore *scores = reinterpret_cast<UnkScore *>(fn_80079808()->m_scores);
     fn_8016F094(scores, 0);
     fn_8016F094(scores, 1);
-    fn_801D4DF0(fn_80053164(), s_noEvent);
+    fn_801D4DF0(fn_80053164(), lbl_805EFC18);
     lbl_8057D6A0.field_0x1C = 1.0f;
     fn_800A8DFC(fn_80074194());
-    fn_801FAAA4(GetHintManager());
-    UnkHintManager_801FB180 *hints = GetHintManager();
+    fn_801FAAA4(fn_80109D64());
+    UnkHintManager_801FB180 *hints = fn_80109D64();
     hints->m_altLayout = 0;
     lbl_8057D6A0.m_hudVisible = m_hudVisible;
 }

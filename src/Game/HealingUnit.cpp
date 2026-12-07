@@ -175,7 +175,8 @@ class HealingUnit : public GadgetPickup::PickupBase {
     static void Spawn(const Vec3f &position, const Vec3f &rotation,
                       const boost::weak_ptr<CharInfo> &owner, float range);
     /* Places a spawned pickup and starts its task (name inferred). */
-    static void StartTask(boost::shared_ptr<GadgetPickup::PickupBase> &pickup,
+    // fn_8010735C: start task
+    static void fn_8010735C(boost::shared_ptr<GadgetPickup::PickupBase> &pickup,
                           const Vec3f &position, const Vec3f &rotation,
                           float range);
 
@@ -412,7 +413,8 @@ void HealingUnit::UpdateFlight(float dt) {
 }
 
 /* Heals a character the blast touches (name inferred). */
-static void HealCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
+// fn_80107EAC: heal character
+static void fn_80107EAC(boost::shared_ptr<CharInfo> hit, void *user) {
     HealData *data = static_cast<HealData *>(user);
 
     if (data != 0) {
@@ -484,7 +486,7 @@ void HealingBlast::OnColliDetect(ColliDetectArgs &args) {
     HealData data;
     data.m_owner = m_owner;
     data.m_amount = m_amount;
-    fn_8015B384(args, HealCharacter, &data);
+    fn_8015B384(args, fn_80107EAC, &data);
     m_handle->TurnOff();
 }
 
@@ -503,28 +505,28 @@ void HealingUnit::Instantiate(UnkPlacement_800C9CD0 *owner) {
     new GadgetPickup::SetPickupBaseTask(parent, owner, pickup);
 }
 
-void HealingUnit::StartTask(boost::shared_ptr<GadgetPickup::PickupBase> &pickup,
+void HealingUnit::fn_8010735C(boost::shared_ptr<GadgetPickup::PickupBase> &pickup,
                             const Vec3f &position, const Vec3f &rotation,
                             float range) {
     pickup->Init(0);
     pickup->SetPlacement(position, rotation);
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     GadgetPickup::PickupBaseTask *task = new GadgetPickup::PickupBaseTask(parent, pickup);
-    task->SetRange(range);
+    task->fn_80168798(range);
 }
 
 void HealingUnit::Spawn(const Vec3f &position, const Vec3f &rotation,
                         const boost::weak_ptr<CharInfo> &owner, float range) {
     boost::shared_ptr<GadgetPickup::PickupBase> pickup =
         boost::shared_ptr<GadgetPickup::PickupBase>(new HealingUnit(owner));
-    StartTask(pickup, position, rotation, range);
+    fn_8010735C(pickup, position, rotation, range);
 }
 
 void HealingUnit::Spawn(const Vec3f &position, const Vec3f &rotation,
                         float range) {
     boost::shared_ptr<GadgetPickup::PickupBase> pickup =
         boost::shared_ptr<GadgetPickup::PickupBase>(new HealingUnit());
-    StartTask(pickup, position, rotation, range);
+    fn_8010735C(pickup, position, rotation, range);
 }
 
 void HealingBlast::Instantiate(const boost::weak_ptr<CharInfo> &owner, const Vec3f &position,

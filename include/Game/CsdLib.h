@@ -249,10 +249,10 @@ class CMemoryAlloc {
     virtual void Free(void *p) {
         Deallocate(p);
     }
-    virtual void *AllocDebug(u32 size, const char *file, int line) {
+    virtual void *fn_80042164(u32 size, const char *file, int line) {
         return Allocate(size);
     }
-    virtual void FreeDebug(void *p) {
+    virtual void fn_80042190(void *p) {
         Deallocate(p);
     }
 };
@@ -298,15 +298,15 @@ class CPlatform {
         __csd_nothing();
     }
     virtual ~CPlatform() {}
-    virtual void Print(const char *message) = 0;
-    virtual s32 IsSwapped() = 0;
+    virtual void fn_80362E7C(const char *message) = 0;
+    virtual s32 fn_80363BE8() = 0;
     virtual void SetBlend(s32 blend, const void *state, s32 count) = 0;
-    virtual void SetAlphaTest(s32 alpha, const void *state, s32 count) = 0;
-    virtual void DrawTextured(const void *vertices, s32 count, const void *state, s32 count2) = 0;
-    virtual void BeginTextured(const void *state, s32 count) = 0;
-    virtual void SetAlphaTestOff(s32 alpha, const void *state, s32 count) = 0;
+    virtual void fn_803632A0(s32 alpha, const void *state, s32 count) = 0;
+    virtual void fn_803631DC(const void *vertices, s32 count, const void *state, s32 count2) = 0;
+    virtual void fn_80362E74(const void *state, s32 count) = 0;
+    virtual void fn_80363198(s32 alpha, const void *state, s32 count) = 0;
     virtual void Draw(const void *vertices, s32 count, const void *state, s32 count2) = 0;
-    virtual void BeginColored(const void *state, s32 count) = 0;
+    virtual void fn_80362E78(const void *state, s32 count) = 0;
     virtual void Begin() = 0;
     virtual void End() = 0;
 
@@ -318,70 +318,70 @@ class CPlatform {
 };
 
 /* Game/csdAccess.cpp */
-int CompareName(const void *a, const void *b);
-void GetAttribute(CValue *out, s32 attr, u32 mask, const CValue *present);
-u32 GetAllAttributes();
+int fn_8035C3C4(const void *a, const void *b);
+void fn_8035C414(CValue *out, s32 attr, u32 mask, const CValue *present);
+u32 fn_8035C574();
 
 /* Game/csdLoader.cpp */
-void SwapEndian(void *p, s32 size);
+void fn_8035E528(void *p, s32 size);
 
 /* Game/csdMatrix.cpp */
 SMatrix *GetMatrix();
-void ScaleMatrix(float x, float y);
-void RotateMatrix(float angle);
-void TranslateMatrix1(float x, float y);
-void TranslateMatrix2(float x, float y);
-void TranslateMatrix0(float x, float y);
-void TranslateMatrix3(float x, float y);
-void LoadMatrix();
-void PopMatrix();
-void PushMatrix(SMatrix *m);
-void ShutdownMatrix();
-void InitMatrix();
+void fn_8035F8A4(float x, float y);
+void fn_8035FA00(float angle);
+void fn_8035FBFC(float x, float y);
+void fn_8035FD58(float x, float y);
+void fn_8035FEB4(float x, float y);
+void fn_80360000(float x, float y);
+void fn_80360144();
+void fn_80360200();
+void fn_8036025C(SMatrix *m);
+void fn_803602F8();
+void fn_803603F4();
 
 /* Game/csdMotionPalette.cpp */
-void InitCastFromInfo(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, void *texList);
-s32 GetWrapT(const SCastInfo *info);
-s32 GetWrapS(const SCastInfo *info);
-s32 IsFlipY(const SCastInfo *info);
-s32 IsFlipX(const SCastInfo *info);
-s32 GetFilter(const SCastInfo *info);
-s32 GetAlphaMode(const SCastInfo *info);
-s32 GetBlendMode(const SCastInfo *info);
+void fn_80361380(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, void *texList);
+s32 fn_803616E4(const SCastInfo *info);
+s32 fn_803616F0(const SCastInfo *info);
+s32 fn_803616FC(const SCastInfo *info);
+s32 fn_80361708(const SCastInfo *info);
+s32 fn_80361714(const SCastInfo *info);
+s32 fn_80361720(const SCastInfo *info);
+s32 fn_8036172C(const SCastInfo *info);
 
 /* The screen parameters (the unit after Game/csdMotionPalette.cpp). */
-float GetScreenAspect();
-void ScaleToScreen(float *x, float *y);
-void GetScreenOffset(float *x, float *y);
-void GetScreenBase(float *x, float *y);
-void GetScreenSize(float *x, float *y);
+float fn_80361A24();
+void fn_80361A34(float *x, float *y);
+void fn_80361A78(float *x, float *y);
+void fn_80361AB4(float *x, float *y);
+void fn_80361ACC(float *x, float *y);
 
 /* Game/csdLoader.cpp */
-void Shutdown();
+void fn_8035F394();
 void Initialize();
 
 /* Game/csdPlatform.cpp */
-extern u32 g_chunkInfo;
-extern u32 g_chunkTexList;
-extern u32 g_chunkObject;
-extern u32 g_chunkMotion;
-extern u32 g_chunkMM;
-extern u32 g_chunkMC;
-extern u32 g_chunkML;
-extern u32 g_chunkMA;
-extern u32 g_chunkLI;
-extern u32 g_chunkCA;
-extern u32 g_chunkMT;
-extern u32 g_chunkNN;
-extern u32 g_chunkOffsets;
-extern u32 g_chunkEnd;
-CPlatform *GetPlatform();
-void EndPlatform(CPlatform *platform);
-void BeginPlatform(CPlatform *platform);
+extern u32 lbl_805859E0;
+extern u32 lbl_805859E4;
+extern u32 lbl_805859E8;
+extern u32 lbl_805859EC;
+extern u32 lbl_805859F0;
+extern u32 lbl_805859F4;
+extern u32 lbl_805859F8;
+extern u32 lbl_805859FC;
+extern u32 lbl_80585A00;
+extern u32 lbl_80585A04;
+extern u32 lbl_80585A08;
+extern u32 lbl_80585A0C;
+extern u32 lbl_80585A10;
+extern u32 lbl_80585A14;
+CPlatform *fn_80361F14();
+void fn_80361E80(CPlatform *platform);
+void fn_80361EC4(CPlatform *platform);
 
 /* The texture lists. */
-void ShutdownTexList();
-void InitTexList();
+void fn_80362328();
+void fn_80362444();
 
 } // namespace CSD
 } // namespace Chao

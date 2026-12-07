@@ -29,7 +29,8 @@
 
 /* Not original: the 0x90 bytes at the head of retail's .bss that nothing references. */
 #pragma force_active on
-static unsigned char s_unusedBss[0x90];
+// lbl_80580530: unused bss
+static unsigned char lbl_80580530[0x90];
 #pragma force_active reset
 
 #include "Game/BkSoldier.h"
@@ -169,7 +170,8 @@ static inline TEnemyAIState *GetAttackState() {
     return &s_state;
 }
 
-static inline TEnemyAIState *GetAttackVacuumState() {
+// fn_801802D8: get attack vacuum state
+static inline TEnemyAIState *fn_801802D8() {
     static EnemyAIState_BkSoldierAI_AttackVacuum s_state;
     return &s_state;
 }
@@ -298,7 +300,7 @@ void BkSoldierAI::StartAttack() {
     if (weapon == 0 || weapon == 1) {
         ChangeState(::GetChaseTargetState());
     } else if (weapon == 6) {
-        ChangeState(::GetAttackVacuumState());
+        ChangeState(::fn_801802D8());
     } else {
         ChangeState(::GetAttackState());
     }

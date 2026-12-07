@@ -233,8 +233,10 @@ static const char *s_projectName = "csdFiles/SelectMode";
 
 /* The colours of the story map's icons, the boss list's icons and the map's lines. */
 static u32 s_storyColor = 0xFFFFFFFF;
-static u32 s_bossColor = 0xFFFFFFFF;
-static u32 s_linesColor = 0x007CB0FF;
+// lbl_805EC000: boss color
+static u32 lbl_805EC000 = 0xFFFFFFFF;
+// lbl_805EC004: lines color
+static u32 lbl_805EC004 = 0x007CB0FF;
 
 /* The project's scenes: the frame, the icons of the first map and the boss list, and the stars,
  * icons of the second map and the cursor. */
@@ -248,7 +250,8 @@ static const s32 s_pictures[59] = {
 };
 
 /* The rank of each mission (dark, normal, hero), and the keys. */
-static const char *s_rankNames[3] = {"rank_dark", "rank_normal", "rank_hero"};
+// lbl_80557A98: rank names
+static const char *lbl_80557A98[3] = {"rank_dark", "rank_normal", "rank_hero"};
 static const char *s_keys[5] = {"key1", "key2", "key3", "key4", "key5"};
 
 /* The cursor position (struct name inferred): a place of the maps (the stage tables' first and
@@ -315,15 +318,15 @@ class Screen {
     void Setup();
     bool LoadProject();
     void Leave();
-    void Back();
-    void DrawTexts();
-    void ShowIcons(bool plain, bool plainLines);
-    void ShowKeys(int index);
-    void ShowStage(int index, s32 id, bool selected, bool keys);
-    void ShowStage2(int index, s32 id, bool selected, bool keys);
-    void ShowBoss(int index, s32 id, int number, bool selected, bool keys);
-    void UpdateMap(bool keys);
-    void Select();
+    void fn_802C4828();
+    void fn_802C485C();
+    void fn_802C4F28(bool plain, bool plainLines);
+    void fn_802C5304(int index);
+    void fn_802C54A0(int index, s32 id, bool selected, bool keys);
+    void fn_802C5F60(int index, s32 id, bool selected, bool keys);
+    void fn_802C6784(int index, s32 id, int number, bool selected, bool keys);
+    void fn_802C6FB0(bool keys);
+    void fn_802C7300();
     void Open();
     void Next();
     void SetState(int state, bool start);
@@ -380,7 +383,8 @@ inline StoryCheck *NewStoryCheck() {
 }
 
 /* Puts the cursor on the first stage. */
-static void ResetCursor() {
+// fn_802C7E9C: reset cursor
+static void fn_802C7E9C() {
     s_cursor.m_values.m_x = 0;
     s_cursor.m_values.m_y = 2;
     s_cursor.m_values.m_secondMap = 0;
@@ -402,10 +406,10 @@ bool Screen::Tick() {
         Open();
         break;
     case 1:
-        Select();
+        fn_802C7300();
         break;
     case 2:
-        Back();
+        fn_802C4828();
         break;
     case 3:
         Leave();
@@ -436,14 +440,15 @@ void Screen::Open() {
     if (LoadProject()) {
         Setup();
         SetState(1, true);
-        UpdateMap(true);
+        fn_802C6FB0(true);
         fn_802C839C(fn_801E5CA8(), 3);
     } else {
         SetState(4, true);
     }
 }
 
-void Screen::Select() {
+// fn_802C7300: select
+void Screen::fn_802C7300() {
     switch (m_step) {
     case 0:
         fn_8003C8D8(&m_scenes, s_sceneNames[0], 1);
@@ -452,7 +457,7 @@ void Screen::Select() {
         fn_8003CEAC(&m_scenes, s_sceneNames[0])->Play("HiLiteOpen", 1);
         fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play("HiLiteOpen", 1);
         fn_8003CEAC(&m_scenes, s_sceneNames[2])->Play("HiLiteOpen", 1);
-        ShowIcons(true, true);
+        fn_802C4F28(true, true);
         m_step = 3;
         break;
     case 3:
@@ -524,7 +529,7 @@ void Screen::Select() {
                     fn_8003CEAC(&m_scenes, s_sceneNames[0])->Play("SelectOpen", 1);
                     fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play("SelectOpen", 1);
                     fn_8003CEAC(&m_scenes, s_sceneNames[2])->Play("SelectOpen", 1);
-                    ShowIcons(true, false);
+                    fn_802C4F28(true, false);
                     m_step = 4;
                     PlaySound(0xE003);
                 } else {
@@ -563,7 +568,7 @@ void Screen::Select() {
                 }
             }
         }
-        UpdateMap(false);
+        fn_802C6FB0(false);
         break;
     case 4:
         if (!m_playing) {
@@ -577,12 +582,12 @@ void Screen::Select() {
                 fn_8003CEAC(&m_scenes, s_sceneNames[0])->Play("SelectClose", 1);
                 fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play("SelectClose", 1);
                 fn_8003CEAC(&m_scenes, s_sceneNames[2])->Play("SelectClose", 1);
-                ShowIcons(false, false);
+                fn_802C4F28(false, false);
                 PlaySound(0xE004);
                 m_text.m_mode = 0;
             }
         }
-        UpdateMap(true);
+        fn_802C6FB0(true);
         break;
     case 2:
         fn_8036AEE0(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[2])->GetScene().Get(), "cursor")
@@ -591,7 +596,7 @@ void Screen::Select() {
         fn_8003CEAC(&m_scenes, s_sceneNames[0])->Play("HiLiteClose", 1);
         fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play("HiLiteClose", 1);
         fn_8003CEAC(&m_scenes, s_sceneNames[2])->Play("HiLiteClose", 1);
-        ShowIcons(true, true);
+        fn_802C4F28(true, true);
         m_text.m_mode = 0;
         Next();
         break;
@@ -608,7 +613,8 @@ static inline const UnkStageInfo_804C4A18 *StageInfo_(int index) {
 }
 
 /* Shows every stage of the maps and the boss list, the one under the cursor chosen. */
-void Screen::UpdateMap(bool keys) {
+// fn_802C6FB0: update map
+void Screen::fn_802C6FB0(bool keys) {
     m_text.m_mode = 3;
     for (int x = 0; x < 6; x++) {
         for (int y = 0; y < 5; y++) {
@@ -640,7 +646,7 @@ void Screen::UpdateMap(bool keys) {
                     if (s_cursor.m_values.m_secondMap || s_cursor.m_values.m_bossList) {
                         chosen = false;
                     }
-                    ShowStage(index, info->m_id, chosen, keys);
+                    fn_802C54A0(index, info->m_id, chosen, keys);
                 }
             }
             index = fn_802BF2EC(x, y, true);
@@ -655,7 +661,7 @@ void Screen::UpdateMap(bool keys) {
                     if (!s_cursor.m_values.m_secondMap) {
                         chosen = false;
                     }
-                    ShowStage2(index, info->m_id, chosen, keys);
+                    fn_802C5F60(index, info->m_id, chosen, keys);
                 }
             }
         }
@@ -665,7 +671,7 @@ void Screen::UpdateMap(bool keys) {
         if (index != -1) {
             const UnkStageInfo_804C4A18 *info = StageInfo_(index);
             if (info != 0) {
-                ShowBoss(index, info->m_id, i,
+                fn_802C6784(index, info->m_id, i,
                          s_cursor.m_values.m_bossList && i == s_cursor.m_values.m_boss, keys);
             }
         }
@@ -673,7 +679,8 @@ void Screen::UpdateMap(bool keys) {
 }
 
 /* Shows entry number of the boss list, and its picture, rank and keys when it is chosen. */
-void Screen::ShowBoss(int index, s32 id, int number, bool selected, bool keys) {
+// fn_802C6784: show boss
+void Screen::fn_802C6784(int index, s32 id, int number, bool selected, bool keys) {
     char name[32];
     sprintf(name, "%d", number + 1);
     RCPtr<CNode> icon =
@@ -703,44 +710,44 @@ void Screen::ShowBoss(int index, s32 id, int number, bool selected, bool keys) {
         for (int i = 0; i < 3; i++) {
             fn_8036AD78(
                 fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                            s_rankNames[i])
+                            lbl_80557A98[i])
                     .Get(),
                 1);
         }
         UnkStageSave_800BB74C *stage = &fn_800BB74C()->m_stages[index];
         fn_8036AD78(
             fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                        s_rankNames[2]).Get(),
+                        lbl_80557A98[2]).Get(),
             0);
         if (stage->m_missions[1].m_cleared) {
             switch (stage->m_missions[1].m_rank) {
             case 0:
                 fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                                        s_rankNames[2])
+                                        lbl_80557A98[2])
                                 .Get(),
                             0);
                 break;
             case 1:
                 fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                                        s_rankNames[2])
+                                        lbl_80557A98[2])
                                 .Get(),
                             1);
                 break;
             case 2:
                 fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                                        s_rankNames[2])
+                                        lbl_80557A98[2])
                                 .Get(),
                             2);
                 break;
             case 3:
                 fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                                        s_rankNames[2])
+                                        lbl_80557A98[2])
                                 .Get(),
                             3);
                 break;
             case 4:
                 fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                                        s_rankNames[2])
+                                        lbl_80557A98[2])
                                 .Get(),
                             4);
                 break;
@@ -748,12 +755,12 @@ void Screen::ShowBoss(int index, s32 id, int number, bool selected, bool keys) {
         } else {
             fn_8036AD14(
                 fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                            s_rankNames[2])
+                            lbl_80557A98[2])
                     .Get(),
                 5);
         }
         if (keys) {
-            ShowKeys(index);
+            fn_802C5304(index);
             m_text.m_mode = 2;
             m_text.m_stage = index;
         }
@@ -761,7 +768,8 @@ void Screen::ShowBoss(int index, s32 id, int number, bool selected, bool keys) {
 }
 
 /* Shows a stage of the second map, and its picture, rank and keys when it is chosen. */
-void Screen::ShowStage2(int index, s32 id, bool selected, bool keys) {
+// fn_802C5F60: show stage 2
+void Screen::fn_802C5F60(int index, s32 id, bool selected, bool keys) {
     char name[32];
     sprintf(name, "%04d", id);
     RCPtr<CNode> icon =
@@ -791,44 +799,44 @@ void Screen::ShowStage2(int index, s32 id, bool selected, bool keys) {
         for (int i = 0; i < 3; i++) {
             fn_8036AD78(
                 fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                            s_rankNames[i])
+                            lbl_80557A98[i])
                     .Get(),
                 1);
         }
         UnkStageSave_800BB74C *stage = &fn_800BB74C()->m_stages[index];
         fn_8036AD78(
             fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                        s_rankNames[2]).Get(),
+                        lbl_80557A98[2]).Get(),
             0);
         if (stage->m_missions[1].m_cleared) {
             switch (stage->m_missions[1].m_rank) {
             case 0:
                 fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                                        s_rankNames[2])
+                                        lbl_80557A98[2])
                                 .Get(),
                             0);
                 break;
             case 1:
                 fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                                        s_rankNames[2])
+                                        lbl_80557A98[2])
                                 .Get(),
                             1);
                 break;
             case 2:
                 fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                                        s_rankNames[2])
+                                        lbl_80557A98[2])
                                 .Get(),
                             2);
                 break;
             case 3:
                 fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                                        s_rankNames[2])
+                                        lbl_80557A98[2])
                                 .Get(),
                             3);
                 break;
             case 4:
                 fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                                        s_rankNames[2])
+                                        lbl_80557A98[2])
                                 .Get(),
                             4);
                 break;
@@ -836,12 +844,12 @@ void Screen::ShowStage2(int index, s32 id, bool selected, bool keys) {
         } else {
             fn_8036AD14(
                 fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                            s_rankNames[2])
+                            lbl_80557A98[2])
                     .Get(),
                 5);
         }
         if (keys) {
-            ShowKeys(index);
+            fn_802C5304(index);
             m_text.m_mode = 2;
             m_text.m_stage = index;
         }
@@ -850,7 +858,8 @@ void Screen::ShowStage2(int index, s32 id, bool selected, bool keys) {
 
 /* Shows a stage of the first map: its star once every mission has the best rank, its picture
  * once fn_801AC1A4 says so, and its picture, ranks and keys when it is chosen. */
-void Screen::ShowStage(int index, s32 id, bool selected, bool keys) {
+// fn_802C54A0: show stage
+void Screen::fn_802C54A0(int index, s32 id, bool selected, bool keys) {
     char star[32];
     char picture[32];
     sprintf(star, "star%04d", id);
@@ -907,12 +916,12 @@ void Screen::ShowStage(int index, s32 id, bool selected, bool keys) {
         for (int i = 0; i < 3; i++) {
             fn_8036AD78(
                 fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                            s_rankNames[i])
+                            lbl_80557A98[i])
                     .Get(),
                 0);
             if (!stage->m_missions[i].m_cleared) {
                 fn_8036AD14(fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                                        s_rankNames[i])
+                                        lbl_80557A98[i])
                                 .Get(),
                             5);
             } else {
@@ -920,35 +929,35 @@ void Screen::ShowStage(int index, s32 id, bool selected, bool keys) {
                 case 0:
                     fn_8036AD14(
                         fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                                    s_rankNames[i])
+                                    lbl_80557A98[i])
                             .Get(),
                         0);
                     break;
                 case 1:
                     fn_8036AD14(
                         fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                                    s_rankNames[i])
+                                    lbl_80557A98[i])
                             .Get(),
                         1);
                     break;
                 case 2:
                     fn_8036AD14(
                         fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                                    s_rankNames[i])
+                                    lbl_80557A98[i])
                             .Get(),
                         2);
                     break;
                 case 3:
                     fn_8036AD14(
                         fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                                    s_rankNames[i])
+                                    lbl_80557A98[i])
                             .Get(),
                         3);
                     break;
                 case 4:
                     fn_8036AD14(
                         fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
-                                    s_rankNames[i])
+                                    lbl_80557A98[i])
                             .Get(),
                         4);
                     break;
@@ -956,7 +965,7 @@ void Screen::ShowStage(int index, s32 id, bool selected, bool keys) {
             }
         }
         if (keys) {
-            ShowKeys(index);
+            fn_802C5304(index);
             m_text.m_mode = 1;
             m_text.m_stage = index;
         }
@@ -969,7 +978,8 @@ void Screen::ShowStage(int index, s32 id, bool selected, bool keys) {
 }
 
 /* Shows which keys of stage index have been found (none past the first map's stages). */
-void Screen::ShowKeys(int index) {
+// fn_802C5304: show keys
+void Screen::fn_802C5304(int index) {
     UnkStageSave_800BB74C *stage = &fn_800BB74C()->m_stages[index];
     if (index < 28) {
         for (int i = 0; i < 5; i++) {
@@ -989,7 +999,8 @@ void Screen::ShowKeys(int index) {
 }
 
 /* Colours the icons of the first map and the boss list, and the map's lines, or restores them. */
-void Screen::ShowIcons(bool plain, bool plainLines) {
+// fn_802C4F28: show icons
+void Screen::fn_802C4F28(bool plain, bool plainLines) {
     char name[32];
     int i;
     for (int x = 0; x < 6; x++) {
@@ -1031,7 +1042,7 @@ void Screen::ShowIcons(bool plain, bool plainLines) {
                     fn_8036ACCC(
                         fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[1])->GetScene().Get(), name)
                             .Get(),
-                        &s_bossColor);
+                        &lbl_805EC000);
                 }
             }
         }
@@ -1044,7 +1055,7 @@ void Screen::ShowIcons(bool plain, bool plainLines) {
         fn_8036ACCC(
             fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[0])->GetScene().Get(),
                         "Null_lines").Get(),
-            &s_linesColor);
+            &lbl_805EC004);
     }
 }
 
@@ -1074,7 +1085,8 @@ static inline TextPlace *PlaceAt_(TextPlace *places, int i) {
 /* Prints the chosen stage's name and its missions' ranks, scores and times, or the number of keys
  * found. The menu's scale is reset through a local: written as one statement GC/2.7 loads the
  * constant before the call. */
-void Screen::DrawTexts() {
+// fn_802C485C: draw texts
+void Screen::fn_802C485C() {
     static float s_messageScale = Pixels(0.03f);
     static float s_numberScaleX = Pixels(0.45f);
     static float s_numberScaleY = Pixels(0.8f);
@@ -1222,7 +1234,8 @@ static const char *s_rodataPool[] = {
     "boost::checked_deleter<SavedataAnalyzer::StoryCheck>",
 };
 
-void Screen::Back() {
+// fn_802C4828: back
+void Screen::fn_802C4828() {
     if (!m_playing) {
         fn_802B7528(fn_801E5E00(), 1);
     }
@@ -1247,7 +1260,7 @@ bool Screen::Draw() {
         m_text.m_wait = 0;
     }
     if (m_text.m_wait > 10) {
-        DrawTexts();
+        fn_802C485C();
     } else {
         m_text.m_wait++;
     }
@@ -1267,7 +1280,7 @@ bool Screen::LoadProject() {
 
 void Screen::Setup() {
     fn_8003CE5C(&m_scenes);
-    ResetCursor();
+    fn_802C7E9C();
     fn_8036AD78(
         fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[2])->GetScene().Get(), "cursor").Get(), 1);
     m_text.m_mode = 0;
@@ -1287,7 +1300,7 @@ void Screen::Setup() {
 void Screen::StartStage() {
     CursorValues &values = s_cursor.m_values;
     fn_801E5858(fn_801E2128(), 5);
-    StageSequence::Manager::SetNext(0);
+    StageSequence::Manager::fn_802CF1DC(0);
     const UnkStageInfo_804C4A18 *info;
     if (s_cursor.m_values.m_secondMap) {
         int index = fn_802BF2EC(values.m_x, values.m_y, false);

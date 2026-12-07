@@ -157,7 +157,7 @@ extern const float lbl_805F3CB4;
 extern const float lbl_805F3CB8;
 
 /* Converts degrees to radians (as in ScatteringRing.cpp). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -345,7 +345,7 @@ void EggLastMechFeverRing::Tick(float dt) {
         m_params.velocity.y *= -0.45f;
         m_params.velocity.z *= damping;
     }
-    m_params.rotation.y += DegToRad(dt * (lbl_805F3CAC * lbl_805F3CB4));
+    m_params.rotation.y += fn_8000AB90(dt * (lbl_805F3CAC * lbl_805F3CB4));
     if (m_collider.get() != 0) {
         m_collider->SetCharInfo(reinterpret_cast<CharInfo *>(&m_params.position));
     }
@@ -398,11 +398,11 @@ void EggLastMechFeverRingGenerator::Spawn() {
     Vec3f velocity;
     float forward = 30.0f * fn_8040EC80(0.3f, 1.0f);
     Vec3f direction(0.0f, 80.0f * fn_8040EC80(1.5f, 2.0f), forward);
-    float angle = DegToRad(360.0f * fn_8040EE90());
+    float angle = fn_8000AB90(360.0f * fn_8040EE90());
     fn_8040C148(&matrix, &lbl_805E0720);
     RpClump *clump = fn_8001277C(fn_800122D4(), 0, 0x7C);
     fn_8040B6F8(&matrix);
-    fn_8040B848(&matrix, DegToRad(360.0f * fn_8040EE90()));
+    fn_8040B848(&matrix, fn_8000AB90(360.0f * fn_8040EE90()));
     fn_8040B848(&matrix, angle);
     AssignVector(velocity, fn_8040B67C(&matrix, &direction));
     RingParams params;

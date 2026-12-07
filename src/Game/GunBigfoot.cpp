@@ -186,7 +186,7 @@ void GunBigfoot::OnModelUpdate(void *data) {
     if (self != 0 && self->m_aiming) {
         Vec3f local;
         fn_800091EC(&local, &(const Vec3f &)fn_8040B67C(&(const Mtx34f &)fn_8040BEF8(&matrix),
-                                                        &(const Vec3f &)self->GetAimPoint()));
+                                                        &(const Vec3f &)self->fn_802883DC()));
         Vec3f direction;
         fn_800091EC(&direction, &(const Vec3f &)fn_8040CEE8(&local));
         Vec2f angles = fn_8040F760(&direction);
@@ -206,10 +206,10 @@ void GunBigfoot::OnModelUpdate(void *data) {
     } else if (pitch < ToRadians(-40.0f)) {
         pitch = ToRadians(-40.0f);
     }
-    float step = self->GetFrameTime();
-    self->m_aimAngles.y = TurnAngleToward(yaw, self->m_aimAngles.y, step);
-    self->m_aimAngles.x = TurnAngleToward(pitch, self->m_aimAngles.x, step);
-    self->m_aimAngles.z = TurnAngleToward(0.0f, self->m_aimAngles.z, step);
+    float step = self->fn_8017C3B0();
+    self->m_aimAngles.y = fn_8012773C(yaw, self->m_aimAngles.y, step);
+    self->m_aimAngles.x = fn_8012773C(pitch, self->m_aimAngles.x, step);
+    self->m_aimAngles.z = fn_8012773C(0.0f, self->m_aimAngles.z, step);
     Mtx34f turn;
     fn_8040B6F8(&turn);
     fn_8001E070(&turn, &self->m_aimAngles, 1);
@@ -346,7 +346,7 @@ void GunBigfoot::vfDisp_0x40(EnemyMotionEventArg &arg) {
 void GunBigfoot::Fire() {
     switch (m_params.WeaponType) {
     case 0:
-        FireVulcan();
+        fn_802879A0();
         break;
     case 1:
         FireMissile();
@@ -354,7 +354,8 @@ void GunBigfoot::Fire() {
     }
 }
 
-void GunBigfoot::FireVulcan() {
+// fn_802879A0: fire vulcan
+void GunBigfoot::fn_802879A0() {
     Mtx34f *matrix = GetPartMatrix(0xC9F);
     if (matrix != 0) {
         Vec3f position;
@@ -398,7 +399,8 @@ void GunBigfoot::FireMissile() {
     }
 }
 
-void GunBigfoot::ResetTube() {
+// fn_802875C8: reset tube
+void GunBigfoot::fn_802875C8() {
     m_tube &= 4;
 }
 

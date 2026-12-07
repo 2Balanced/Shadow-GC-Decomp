@@ -256,7 +256,7 @@ class UnkStage_8003A840 {
     UnkWorldEntry_8051D208 *GetAreas() {
         return lbl_8051D208;
     }
-    void *GetWorld(int area) {
+    void *fn_800593D0(int area) {
         return GetAreas()[area].m_world;
     }
 };
@@ -299,7 +299,7 @@ class MotionHand : public Task {
 
     void Hide();
     void Show();
-    void GetAnims(_stMtnPlayWork **left, _stMtnPlayWork **right);
+    void fn_800B0038(_stMtnPlayWork **left, _stMtnPlayWork **right);
     Mtx34f *GetNodeMatrix(int node);
     void SetTime(float time);
     void SetMotion(const UnkHandMotion_800B07FC *motion, float blendTime);
@@ -425,34 +425,34 @@ class ShadowMotion : public PlayerMotion {
     void Unload();
     void BindNodes();
     void OnIK(IKEventArgs &args);
-    void InstallIK();
+    void fn_800B4088();
 
     void StartMotion();
     void WaitForPlayer();
-    void Stand();
+    void fn_800B3AAC();
     void SelectRunMotion();
     void Walk();
-    void StartWalk();
+    void fn_800B3624();
     void Fall();
     void Land();
     void TurnToPlayer();
-    void Step800B334C();
-    void Step800B32B4();
-    void Step800B31E0();
-    void Step800B30F8();
-    void Step800B2F48();
-    void Step800B2EA4();
-    void Step800B2E28();
-    void Step800B2D38();
+    void fn_800B334C();
+    void fn_800B32B4();
+    void fn_800B31E0();
+    void fn_800B30F8();
+    void fn_800B2F48();
+    void fn_800B2EA4();
+    void fn_800B2E28();
+    void fn_800B2D38();
     void Idle();
-    void Step800B2C0C();
-    void Step800B2B48();
-    void Step800B2B44();
+    void fn_800B2C0C();
+    void fn_800B2B48();
+    void fn_800B2B44();
     void WaitForLanding();
-    void Step800B2A18();
-    void Step800B2844();
-    void Step800B2814();
-    void Step800B27E4();
+    void fn_800B2A18();
+    void fn_800B2844();
+    void fn_800B2814();
+    void fn_800B27E4();
 
     /* 0x458 */ s32 m_state; /* 0: waiting for the model resource, 1: running */
     /* 0x45C */ UnkClumpUpdater_80015A7C *m_part;
@@ -476,34 +476,59 @@ inline float DynamicFloat(float value) {
     return value;
 }
 
-static const float s_landHeight = DynamicFloat(40.0f);
-static const Vec3f s_aimOffset(1.4375f, 3.0f, 0.28125f);
+// lbl_805EE5E4: land height
+static const float lbl_805EE5E4 = DynamicFloat(40.0f);
+static const Vec3f lbl_80576928(1.4375f, 3.0f, 0.28125f);
 
 /* The motions' steps. */
-static MotionSteps s_default = {&ShadowMotion::StartMotion, &ShadowMotion::WaitForPlayer};
-static MotionSteps s_3AAC = {&ShadowMotion::Stand, 0};
-static MotionSteps s_38C8 = {&ShadowMotion::SelectRunMotion, 0};
-static MotionSteps s_36F8 = {&ShadowMotion::Walk, 0};
-static MotionSteps s_3624 = {&ShadowMotion::StartWalk, 0};
-static MotionSteps s_3538 = {&ShadowMotion::Fall, 0};
-static MotionSteps s_34E0 = {&ShadowMotion::Land, 0};
-static MotionSteps s_33D8 = {&ShadowMotion::TurnToPlayer, 0};
-static MotionSteps s_334C = {&ShadowMotion::Step800B334C, &ShadowMotion::Step800B32B4};
-static MotionSteps s_31E0 = {&ShadowMotion::Step800B31E0, 0};
-static MotionSteps s_30F8 = {&ShadowMotion::Step800B30F8, 0};
-static MotionSteps s_2F48 = {&ShadowMotion::Step800B2F48, 0};
-static MotionSteps s_2EA4 = {&ShadowMotion::Step800B2EA4, 0};
-static MotionSteps s_2E28 = {&ShadowMotion::Step800B2E28, 0};
-static MotionSteps s_2D38 = {&ShadowMotion::Step800B2D38, 0};
-static MotionSteps s_2C70 = {&ShadowMotion::Idle, 0};
-static MotionSteps s_2C0C = {&ShadowMotion::Step800B2C0C, 0};
-static MotionSteps s_2B48 = {&ShadowMotion::Step800B2B48, 0};
-static MotionSteps s_2A84 = {&ShadowMotion::Step800B2B44, &ShadowMotion::WaitForLanding};
-static MotionSteps s_2A18 = {&ShadowMotion::Step800B2A18, 0};
-static MotionSteps s_2844 = {&ShadowMotion::Step800B2844, 0};
-static MotionSteps s_2814 = {&ShadowMotion::Step800B2814, 0};
-static MotionSteps s_27E4 = {&ShadowMotion::Step800B27E4, 0};
-static MotionSteps s_none = {0, 0};
+// lbl_80521ED4: default
+static MotionSteps lbl_80521ED4 = {&ShadowMotion::StartMotion, &ShadowMotion::WaitForPlayer};
+// lbl_80521EF8: 3 aac
+static MotionSteps lbl_80521EF8 = {&ShadowMotion::fn_800B3AAC, 0};
+// lbl_80521F1C: 38 c 8
+static MotionSteps lbl_80521F1C = {&ShadowMotion::SelectRunMotion, 0};
+// lbl_80521F40: 36 f 8
+static MotionSteps lbl_80521F40 = {&ShadowMotion::Walk, 0};
+// lbl_80521F64: 3624
+static MotionSteps lbl_80521F64 = {&ShadowMotion::fn_800B3624, 0};
+// lbl_80521F88: 3538
+static MotionSteps lbl_80521F88 = {&ShadowMotion::Fall, 0};
+// lbl_80521FAC: 34 e 0
+static MotionSteps lbl_80521FAC = {&ShadowMotion::Land, 0};
+// lbl_80521FD0: 33 d 8
+static MotionSteps lbl_80521FD0 = {&ShadowMotion::TurnToPlayer, 0};
+// lbl_80522000: 334 c
+static MotionSteps lbl_80522000 = {&ShadowMotion::fn_800B334C, &ShadowMotion::fn_800B32B4};
+// lbl_80522024: 31 e 0
+static MotionSteps lbl_80522024 = {&ShadowMotion::fn_800B31E0, 0};
+// lbl_80522048: 30 f 8
+static MotionSteps lbl_80522048 = {&ShadowMotion::fn_800B30F8, 0};
+// lbl_8052206C: 2 f 48
+static MotionSteps lbl_8052206C = {&ShadowMotion::fn_800B2F48, 0};
+// lbl_80522090: 2 ea 4
+static MotionSteps lbl_80522090 = {&ShadowMotion::fn_800B2EA4, 0};
+// lbl_805220B4: 2 e 28
+static MotionSteps lbl_805220B4 = {&ShadowMotion::fn_800B2E28, 0};
+// lbl_805220D8: 2 d 38
+static MotionSteps lbl_805220D8 = {&ShadowMotion::fn_800B2D38, 0};
+// lbl_805220FC: 2 c 70
+static MotionSteps lbl_805220FC = {&ShadowMotion::Idle, 0};
+// lbl_80522120: 2 c 0 c
+static MotionSteps lbl_80522120 = {&ShadowMotion::fn_800B2C0C, 0};
+// lbl_80522144: 2 b 48
+static MotionSteps lbl_80522144 = {&ShadowMotion::fn_800B2B48, 0};
+// lbl_80522174: 2 a 84
+static MotionSteps lbl_80522174 = {&ShadowMotion::fn_800B2B44, &ShadowMotion::WaitForLanding};
+// lbl_80522198: 2 a 18
+static MotionSteps lbl_80522198 = {&ShadowMotion::fn_800B2A18, 0};
+// lbl_805221BC: 2844
+static MotionSteps lbl_805221BC = {&ShadowMotion::fn_800B2844, 0};
+// lbl_805221E0: 2814
+static MotionSteps lbl_805221E0 = {&ShadowMotion::fn_800B2814, 0};
+// lbl_80522204: 27 e 4
+static MotionSteps lbl_80522204 = {&ShadowMotion::fn_800B27E4, 0};
+// lbl_8052221C: none
+static MotionSteps lbl_8052221C = {0, 0};
 
 /* The skeleton's nodes by character kind (-1: the model's matrix, -2: the character's). */
 static const int s_nodes[3][14] = {
@@ -513,58 +538,59 @@ static const int s_nodes[3][14] = {
 };
 
 static const MotionEntry s_motions[48] = {
-    {-1, -1, 0x2, &s_3AAC},
-    {-1, -1, 0x1, &s_38C8},
-    {-1, -1, 0x1, &s_36F8},
-    {-1, -1, 0x0, &s_3538},
-    {-1, -1, 0x0, &s_34E0},
-    {-1, -1, 0x0, &s_3624},
-    {0x53, -1, 0x0, &s_default},
-    {-1, -1, 0x0, &s_33D8},
-    {0x2A, -1, 0x0, &s_default},
-    {0x3C, -1, 0x0, &s_default},
-    {0x3B, -1, 0x0, &s_default},
-    {0x49, -1, 0x0, &s_default},
-    {-1, -1, 0x1, &s_334C},
-    {0x2C, 0x37, 0x6, &s_default},
-    {-1, -1, 0x6, &s_31E0},
-    {-1, -1, 0x8, &s_30F8},
-    {0x98, 0x53, 0x0, &s_default},
-    {0x9C, 0x9B, 0x0, &s_default},
-    {0x9A, 0x99, 0x0, &s_default},
-    {0x9E, -1, 0x0, &s_default},
-    {0x9D, -1, 0x0, &s_default},
-    {-1, -1, 0x0, &s_2F48},
-    {-1, -1, 0x0, &s_2EA4},
-    {0x65, -1, 0x0, &s_default},
-    {-1, -1, 0x0, &s_2E28},
-    {0x84, -1, 0x0, &s_default},
-    {0x42, -1, 0x0, &s_default},
-    {0x41, -1, 0x0, &s_default},
-    {-1, -1, 0xA, &s_2D38},
-    {-1, -1, 0x0, &s_2C70},
-    {0x29, -1, 0x4, &s_default},
-    {0x2B, -1, 0x0, &s_default},
-    {-1, -1, 0x0, &s_2C0C},
-    {0x73, -1, 0x0, &s_default},
-    {0x74, -1, 0x0, &s_default},
-    {0x78, -1, 0x0, &s_2B48},
-    {0x26, -1, 0xB, &s_default},
-    {0x27, 0x28, 0xC, &s_default},
-    {0x53, -1, 0x0, &s_default},
-    {0x51, -1, 0x0, &s_default},
-    {0x39, -1, 0x6, &s_default},
-    {0x43, -1, 0x0, &s_2A84},
-    {-1, -1, 0x0, &s_2A18},
-    {-1, -1, 0x0, &s_2844},
-    {-1, -1, 0x0, &s_2814},
-    {-1, -1, 0x0, &s_27E4},
-    {-1, -1, 0x0, &s_none},
-    {-1, -1, 0x0, &s_none},
+    {-1, -1, 0x2, &lbl_80521EF8},
+    {-1, -1, 0x1, &lbl_80521F1C},
+    {-1, -1, 0x1, &lbl_80521F40},
+    {-1, -1, 0x0, &lbl_80521F88},
+    {-1, -1, 0x0, &lbl_80521FAC},
+    {-1, -1, 0x0, &lbl_80521F64},
+    {0x53, -1, 0x0, &lbl_80521ED4},
+    {-1, -1, 0x0, &lbl_80521FD0},
+    {0x2A, -1, 0x0, &lbl_80521ED4},
+    {0x3C, -1, 0x0, &lbl_80521ED4},
+    {0x3B, -1, 0x0, &lbl_80521ED4},
+    {0x49, -1, 0x0, &lbl_80521ED4},
+    {-1, -1, 0x1, &lbl_80522000},
+    {0x2C, 0x37, 0x6, &lbl_80521ED4},
+    {-1, -1, 0x6, &lbl_80522024},
+    {-1, -1, 0x8, &lbl_80522048},
+    {0x98, 0x53, 0x0, &lbl_80521ED4},
+    {0x9C, 0x9B, 0x0, &lbl_80521ED4},
+    {0x9A, 0x99, 0x0, &lbl_80521ED4},
+    {0x9E, -1, 0x0, &lbl_80521ED4},
+    {0x9D, -1, 0x0, &lbl_80521ED4},
+    {-1, -1, 0x0, &lbl_8052206C},
+    {-1, -1, 0x0, &lbl_80522090},
+    {0x65, -1, 0x0, &lbl_80521ED4},
+    {-1, -1, 0x0, &lbl_805220B4},
+    {0x84, -1, 0x0, &lbl_80521ED4},
+    {0x42, -1, 0x0, &lbl_80521ED4},
+    {0x41, -1, 0x0, &lbl_80521ED4},
+    {-1, -1, 0xA, &lbl_805220D8},
+    {-1, -1, 0x0, &lbl_805220FC},
+    {0x29, -1, 0x4, &lbl_80521ED4},
+    {0x2B, -1, 0x0, &lbl_80521ED4},
+    {-1, -1, 0x0, &lbl_80522120},
+    {0x73, -1, 0x0, &lbl_80521ED4},
+    {0x74, -1, 0x0, &lbl_80521ED4},
+    {0x78, -1, 0x0, &lbl_80522144},
+    {0x26, -1, 0xB, &lbl_80521ED4},
+    {0x27, 0x28, 0xC, &lbl_80521ED4},
+    {0x53, -1, 0x0, &lbl_80521ED4},
+    {0x51, -1, 0x0, &lbl_80521ED4},
+    {0x39, -1, 0x6, &lbl_80521ED4},
+    {0x43, -1, 0x0, &lbl_80522174},
+    {-1, -1, 0x0, &lbl_80522198},
+    {-1, -1, 0x0, &lbl_805221BC},
+    {-1, -1, 0x0, &lbl_805221E0},
+    {-1, -1, 0x0, &lbl_80522204},
+    {-1, -1, 0x0, &lbl_8052221C},
+    {-1, -1, 0x0, &lbl_8052221C},
 };
 
 /* The idle motions picked at random. */
-static const int s_idleMotions[2] = {0x7F, 0x80};
+// lbl_805F2CB0: idle motions
+static const int lbl_805F2CB0[2] = {0x7F, 0x80};
 
 ShadowMotion::ShadowMotion(Task *parent, const shared_ptr<PlayerBase> &player, const UnkMotionFiles_800ADE78 *files)
     : PlayerMotion(parent, player), m_state(0), m_files(*files) {
@@ -585,7 +611,7 @@ void ShadowMotion::Tick(float dt) {
     UpdateVisibility();
     PlayerMotion::Tick(m_dt);
     if (fn_8006CD78(m_player.get()->m_stateBits, 0x1E) && fn_8006CD78(m_player.get()->m_stateBits, 0x3D)) {
-        InstallIK();
+        fn_800B4088();
     } else {
         vf_0x20(0);
     }
@@ -648,7 +674,7 @@ void ShadowMotion::Show() {
             m_sub->Show();
         }
         if (m_player.get()->m_weapon) {
-            m_player.get()->m_weapon->ShowWeapon();
+            m_player.get()->m_weapon->fn_8023AF34();
         }
     }
 }
@@ -669,7 +695,7 @@ void ShadowMotion::Hide() {
             m_sub->Hide();
         }
         if (m_player.get()->m_weapon) {
-            m_player.get()->m_weapon->HideWeapon();
+            m_player.get()->m_weapon->fn_8023AF6C();
         }
     }
 }
@@ -720,13 +746,13 @@ float ShadowMotion::vf_0x30(int slot) {
 
 void ShadowMotion::vf_0x34(_stMtnPlayWork **left, _stMtnPlayWork **right) {
     if (m_hand) {
-        m_hand->GetAnims(left, right);
+        m_hand->fn_800B0038(left, right);
     }
 }
 
 int ShadowMotion::vf_0x38() {
     if (m_eye) {
-        return m_eye->GetBlinkFrame();
+        return m_eye->fn_800B5B90();
     }
     return 0;
 }
@@ -840,21 +866,21 @@ void ShadowMotion::UpdateVisibility() {
 }
 
 /* The node callbacks (see LoadMotion). */
-static void HeadCallback(void *data);
-static void HoldCallback(void *data);
-static void AimCallback(void *data);
-static void RightArmCallback(void *data);
-static void RightForearmCallback(void *data);
-static void RightHandCallback(void *data);
-static void LeftArmCallback(void *data);
-static void LeftForearmCallback(void *data);
-static void LeftHandCallback(void *data);
-static void Slot2HandCallback(void *data);
-static void Slot2ForearmCallback(void *data);
-static void Slot2ArmCallback(void *data);
-static void Slot3HandCallback(void *data);
-static void Slot3ForearmCallback(void *data);
-static void Slot3ArmCallback(void *data);
+static void fn_800B1808(void *data);
+static void fn_800B1838(void *data);
+static void fn_800B1B1C(void *data);
+static void fn_800B1F44(void *data);
+static void fn_800B1F68(void *data);
+static void fn_800B1F8C(void *data);
+static void fn_800B1ED8(void *data);
+static void fn_800B1EFC(void *data);
+static void fn_800B1F20(void *data);
+static void fn_800B1728(void *data);
+static void fn_800B1760(void *data);
+static void fn_800B1798(void *data);
+static void fn_800B1648(void *data);
+static void fn_800B1680(void *data);
+static void fn_800B16B8(void *data);
 
 void ShadowMotion::LoadMotion() {
     void *loader = fn_800122D4();
@@ -866,7 +892,7 @@ void ShadowMotion::LoadMotion() {
         clump = fn_80457090(clump);
         UnkStage_8003A840 *stage = fn_8003A840();
         int area = fn_80169350(fn_80169364(clump));
-        SetClumpWorld(clump, stage->GetWorld(area));
+        SetClumpWorld(clump, stage->fn_800593D0(area));
         fn_80038198(clump, fn_800AA584(this));
     }
     m_work = fn_8041B908(data, 2);
@@ -874,21 +900,21 @@ void ShadowMotion::LoadMotion() {
         if (clump) {
             m_part = new UnkClumpUpdater_80015A7C(clump, m_work);
         }
-        fn_80415808(m_work, 0x19, RightHandCallback, this);
-        fn_80415808(m_work, 0x1A, RightForearmCallback, this);
-        fn_80415808(m_work, 0x1B, RightArmCallback, this);
-        fn_80415808(m_work, 0x1C, AimCallback, this);
-        fn_80415808(m_work, 0x15, LeftHandCallback, this);
-        fn_80415808(m_work, 0x16, LeftForearmCallback, this);
-        fn_80415808(m_work, 0x17, LeftArmCallback, this);
-        fn_80415808(m_work, 0x18, HoldCallback, this);
-        fn_80415808(m_work, 0x1E, HeadCallback, this);
-        fn_80415808(m_work, 0x29, Slot2ArmCallback, this);
-        fn_80415808(m_work, 0x2A, Slot2ForearmCallback, this);
-        fn_80415808(m_work, 0x2B, Slot2HandCallback, this);
-        fn_80415808(m_work, 0x2D, Slot3ArmCallback, this);
-        fn_80415808(m_work, 0x2E, Slot3ForearmCallback, this);
-        fn_80415808(m_work, 0x2F, Slot3HandCallback, this);
+        fn_80415808(m_work, 0x19, fn_800B1F8C, this);
+        fn_80415808(m_work, 0x1A, fn_800B1F68, this);
+        fn_80415808(m_work, 0x1B, fn_800B1F44, this);
+        fn_80415808(m_work, 0x1C, fn_800B1B1C, this);
+        fn_80415808(m_work, 0x15, fn_800B1F20, this);
+        fn_80415808(m_work, 0x16, fn_800B1EFC, this);
+        fn_80415808(m_work, 0x17, fn_800B1ED8, this);
+        fn_80415808(m_work, 0x18, fn_800B1838, this);
+        fn_80415808(m_work, 0x1E, fn_800B1808, this);
+        fn_80415808(m_work, 0x29, fn_800B1798, this);
+        fn_80415808(m_work, 0x2A, fn_800B1760, this);
+        fn_80415808(m_work, 0x2B, fn_800B1728, this);
+        fn_80415808(m_work, 0x2D, fn_800B16B8, this);
+        fn_80415808(m_work, 0x2E, fn_800B1680, this);
+        fn_80415808(m_work, 0x2F, fn_800B1648, this);
     }
 }
 
@@ -958,12 +984,13 @@ void ShadowMotion::OnIK(IKEventArgs &args) {
     Mtx34f matrix;
     fn_80016370(&matrix, args.m_node->m_frame);
     Vec3f target;
-    fn_800091D0(&target, &Ref(fn_80079628(m_player.get(), &s_aimOffset)));
+    fn_800091D0(&target, &Ref(fn_80079628(m_player.get(), &lbl_80576928)));
     fn_8040CFF8(&target, &Ref(fn_8040FB08(&matrix)));
     fn_800091D0(args.m_target, &target);
 }
 
-void ShadowMotion::InstallIK() {
+// fn_800B4088: install ik
+void ShadowMotion::fn_800B4088() {
     SetIKCallback(0, IKCallback(boost::bind(&ShadowMotion::OnIK, this, _1)));
 }
 
@@ -995,7 +1022,8 @@ void ShadowMotion::WaitForPlayer() {
     }
 }
 
-void ShadowMotion::Stand() {
+// fn_800B3AAC: stand
+void ShadowMotion::fn_800B3AAC() {
     switch (m_step) {
     case 0:
         if ((u32)m_playingMotion == m_motionBase + 0x4A || (u32)m_playingMotion == m_motionBase + 0x4B) {
@@ -1005,7 +1033,7 @@ void ShadowMotion::Stand() {
     case 1: {
         int motion = 0x67;
         if (fn_8006CD78(m_player.get()->m_stateBits, 0x1F)) {
-            switch (m_player.get()->m_weapon->GetWeaponKind()) {
+            switch (m_player.get()->m_weapon->fn_8023B178()) {
             case 5:
                 motion = 0x69;
                 break;
@@ -1023,7 +1051,7 @@ void ShadowMotion::Stand() {
             m_step = 1;
         }
     case 3:
-        if (m_player.get()->m_weapon && m_player.get()->m_weapon->IsFiring()) {
+        if (m_player.get()->m_weapon && m_player.get()->m_weapon->fn_8023AEDC()) {
             if (fn_8005B904(m_player.get()->m_weapon->GetWeaponType()) > 0.7f) {
                 m_nextMotion = m_motionBase + 0x4A;
             } else {
@@ -1171,7 +1199,8 @@ void ShadowMotion::Walk() {
     }
 }
 
-void ShadowMotion::StartWalk() {
+// fn_800B3624: start walk
+void ShadowMotion::fn_800B3624() {
     switch (m_step) {
     case 0: {
         if (fn_8006CD78(m_player.get()->m_stateBits, 0x1E)) {
@@ -1202,7 +1231,7 @@ void ShadowMotion::Fall() {
         }
     case 1: {
         UnkShadow_800B3538 *shadow = ShadowOf(m_player.get());
-        if (!shadow->m_on || shadow->m_height >= s_landHeight) {
+        if (!shadow->m_on || shadow->m_height >= lbl_805EE5E4) {
             m_nextMotion = m_motionBase + 0x71;
             m_step = 500;
         } else {
@@ -1270,7 +1299,8 @@ void ShadowMotion::TurnToPlayer() {
     }
 }
 
-void ShadowMotion::Step800B334C() {
+// fn_800B334C: step 800 b 334 c
+void ShadowMotion::fn_800B334C() {
     switch (m_step) {
     case 0:
         if ((u32)m_nextMotion == m_motionBase + 0x70) {
@@ -1291,7 +1321,8 @@ void ShadowMotion::Step800B334C() {
     }
 }
 
-void ShadowMotion::Step800B32B4() {
+// fn_800B32B4: step 800 b 32 b 4
+void ShadowMotion::fn_800B32B4() {
     switch (m_step) {
     case 1:
         if (m_playingMotion == m_nextMotion && fn_800A9E1C(m_player)) {
@@ -1306,7 +1337,8 @@ void ShadowMotion::Step800B32B4() {
     }
 }
 
-void ShadowMotion::Step800B31E0() {
+// fn_800B31E0: step 800 b 31 e 0
+void ShadowMotion::fn_800B31E0() {
     int motion = -1;
     switch (m_step) {
     case 0:
@@ -1331,7 +1363,8 @@ void ShadowMotion::Step800B31E0() {
     RunSpeed() = 0.0f;
 }
 
-void ShadowMotion::Step800B30F8() {
+// fn_800B30F8: step 800 b 30 f 8
+void ShadowMotion::fn_800B30F8() {
     int motion = -1;
     switch (m_step) {
     case 0:
@@ -1363,7 +1396,8 @@ void ShadowMotion::Step800B30F8() {
     RunSpeed() = 0.0f;
 }
 
-void ShadowMotion::Step800B2F48() {
+// fn_800B2F48: step 800 b 2 f 48
+void ShadowMotion::fn_800B2F48() {
     int motion = -1;
     switch (m_step) {
     case 0:
@@ -1423,7 +1457,8 @@ void ShadowMotion::Step800B2F48() {
 /* The id is the motion plus (base - 1), written before the step's increment: any other grouping
  * or order moves the motion out of r5 or swaps the sum's operands (probes/
  * Game_PlayerShadowMotion_R2.py). */
-void ShadowMotion::Step800B2EA4() {
+// fn_800B2EA4: step 800 b 2 ea 4
+void ShadowMotion::fn_800B2EA4() {
     int next = m_nextMotion;
     switch (m_step) {
     case 0: {
@@ -1442,7 +1477,8 @@ void ShadowMotion::Step800B2EA4() {
     m_nextMotionArg = -1;
 }
 
-void ShadowMotion::Step800B2E28() {
+// fn_800B2E28: step 800 b 2 e 28
+void ShadowMotion::fn_800B2E28() {
     switch (m_step) {
     case 0: {
         int motion = fn_8006CD78(m_player.get()->m_stateBits, 2) ? 0x86 : 0x7C;
@@ -1454,7 +1490,8 @@ void ShadowMotion::Step800B2E28() {
     }
 }
 
-void ShadowMotion::Step800B2D38() {
+// fn_800B2D38: step 800 b 2 d 38
+void ShadowMotion::fn_800B2D38() {
     int motion = -1;
     switch (m_step) {
     case 0:
@@ -1486,7 +1523,7 @@ void ShadowMotion::Idle() {
     int next = m_nextMotion;
     switch (m_step) {
     case 0:
-        next = m_motionBase - 1 + s_idleMotions[(int)(100.0f * fn_8040EE90()) & 1];
+        next = m_motionBase - 1 + lbl_805F2CB0[(int)(100.0f * fn_8040EE90()) & 1];
         fn_800A9F9C(this, 0.0f);
         m_step++;
         break;
@@ -1502,7 +1539,8 @@ void ShadowMotion::Idle() {
     m_nextMotionArg = -1;
 }
 
-void ShadowMotion::Step800B2C0C() {
+// fn_800B2C0C: step 800 b 2 c 0 c
+void ShadowMotion::fn_800B2C0C() {
     switch (m_step) {
     case 0:
         if ((u32)m_nextMotion == m_motionBase + 0x5C || (u32)m_nextMotion == m_motionBase + 0x57 || (u32)m_nextMotion == m_motionBase + 0x59) {
@@ -1516,7 +1554,8 @@ void ShadowMotion::Step800B2C0C() {
     }
 }
 
-void ShadowMotion::Step800B2B48() {
+// fn_800B2B48: step 800 b 2 b 48
+void ShadowMotion::fn_800B2B48() {
     m_nextMotionArg = -1;
     switch (m_step) {
     case 0:
@@ -1538,7 +1577,8 @@ void ShadowMotion::Step800B2B48() {
     RunSpeed() = 0.0f;
 }
 
-void ShadowMotion::Step800B2B44() {}
+// fn_800B2B44: step 800 b 2 b 44
+void ShadowMotion::fn_800B2B44() {}
 
 void ShadowMotion::WaitForLanding() {
     switch (m_step) {
@@ -1559,7 +1599,8 @@ void ShadowMotion::WaitForLanding() {
     }
 }
 
-void ShadowMotion::Step800B2A18() {
+// fn_800B2A18: step 800 b 2 a 18
+void ShadowMotion::fn_800B2A18() {
     if (fn_8006CD78(m_player.get()->m_stateBits, 2)) {
         m_nextMotion = m_motionBase + 0x81;
         m_nextMotionArg = -1;
@@ -1569,7 +1610,8 @@ void ShadowMotion::Step800B2A18() {
     }
 }
 
-void ShadowMotion::Step800B2844() {
+// fn_800B2844: step 800 b 2844
+void ShadowMotion::fn_800B2844() {
     Vec3f across;
     UnkShadowFields_800B10CC *player = Fields(m_player.get());
     fn_8040F990(0, &across, &player->m_front, &player->m_normal);
@@ -1620,7 +1662,8 @@ void ShadowMotion::Step800B2844() {
     }
 }
 
-void ShadowMotion::Step800B2814() {
+// fn_800B2814: step 800 b 2814
+void ShadowMotion::fn_800B2814() {
     switch (m_step) {
     case 0:
         m_nextMotion = field_0x3E4 + 0xA;
@@ -1630,7 +1673,8 @@ void ShadowMotion::Step800B2814() {
     }
 }
 
-void ShadowMotion::Step800B27E4() {
+// fn_800B27E4: step 800 b 27 e 4
+void ShadowMotion::fn_800B27E4() {
     switch (m_step) {
     case 0:
         m_nextMotion = field_0x3E4 + 0xB;
@@ -1642,7 +1686,8 @@ void ShadowMotion::Step800B27E4() {
 
 /* Aims an arm's hand at a point (names inferred): the slot's matrix or callback gives the point,
  * otherwise the aim's target. */
-static void HandIK(UnkNodeArgs_800B10CC *args, int side) {
+// fn_800B23B0: hand ik
+static void fn_800B23B0(UnkNodeArgs_800B10CC *args, int side) {
     ShadowMotion *motion = args->m_motion;
     UnkIKSlot_800B1264 *slot = &motion->m_ik[side];
     if (slot->m_weight != 0.0f) {
@@ -1715,7 +1760,8 @@ static void HandIK(UnkNodeArgs_800B10CC *args, int side) {
 }
 
 /* Turns a forearm towards the aim's target, or places it from the slot's bones. */
-static void ForearmIK(UnkNodeArgs_800B10CC *args, int side) {
+// fn_800B21A8: forearm ik
+static void fn_800B21A8(UnkNodeArgs_800B10CC *args, int side) {
     ShadowMotion *motion = args->m_motion;
     UnkIKSlot_800B1264 *slot = &motion->m_ik[side];
     if (slot->m_weight != 0.0f) {
@@ -1754,7 +1800,8 @@ static void ForearmIK(UnkNodeArgs_800B10CC *args, int side) {
 }
 
 /* Turns an upper arm towards the aim's target, or places it from the slot's bones. */
-static void ArmIK(UnkNodeArgs_800B10CC *args, int side) {
+// fn_800B1FB0: arm ik
+static void fn_800B1FB0(UnkNodeArgs_800B10CC *args, int side) {
     UnkIKSlot_800B1264 *slot = &args->m_motion->m_ik[side];
     if (slot->m_weight != 0.0f) {
         if (slot->m_active) {
@@ -1789,35 +1836,42 @@ static void ArmIK(UnkNodeArgs_800B10CC *args, int side) {
     }
 }
 
-static void RightHandCallback(void *data) {
-    HandIK(static_cast<UnkNodeArgs_800B10CC *>(data), 1);
+// fn_800B1F8C: right hand callback
+static void fn_800B1F8C(void *data) {
+    fn_800B23B0(static_cast<UnkNodeArgs_800B10CC *>(data), 1);
 }
 
-static void RightForearmCallback(void *data) {
-    ForearmIK(static_cast<UnkNodeArgs_800B10CC *>(data), 1);
+// fn_800B1F68: right forearm callback
+static void fn_800B1F68(void *data) {
+    fn_800B21A8(static_cast<UnkNodeArgs_800B10CC *>(data), 1);
 }
 
-static void RightArmCallback(void *data) {
-    ArmIK(static_cast<UnkNodeArgs_800B10CC *>(data), 1);
+// fn_800B1F44: right arm callback
+static void fn_800B1F44(void *data) {
+    fn_800B1FB0(static_cast<UnkNodeArgs_800B10CC *>(data), 1);
 }
 
-static void LeftHandCallback(void *data) {
-    HandIK(static_cast<UnkNodeArgs_800B10CC *>(data), 0);
+// fn_800B1F20: left hand callback
+static void fn_800B1F20(void *data) {
+    fn_800B23B0(static_cast<UnkNodeArgs_800B10CC *>(data), 0);
 }
 
-static void LeftForearmCallback(void *data) {
-    ForearmIK(static_cast<UnkNodeArgs_800B10CC *>(data), 0);
+// fn_800B1EFC: left forearm callback
+static void fn_800B1EFC(void *data) {
+    fn_800B21A8(static_cast<UnkNodeArgs_800B10CC *>(data), 0);
 }
 
-static void LeftArmCallback(void *data) {
-    ArmIK(static_cast<UnkNodeArgs_800B10CC *>(data), 0);
+// fn_800B1ED8: left arm callback
+static void fn_800B1ED8(void *data) {
+    fn_800B1FB0(static_cast<UnkNodeArgs_800B10CC *>(data), 0);
 }
 
 /* Blends a matrix's rotation towards another's (names inferred). It returns the matrix by value
  * (the callers pass the hidden result first). */
 typedef Mtx34f (*BlendRotationFn)(const Mtx34f *from, const Mtx34f *to, float t);
 
-static void BlendRotation(Mtx34f *out, const Mtx34f *from, const Mtx34f *to, float t) {
+// fn_800B1D34: blend rotation
+static void fn_800B1D34(Mtx34f *out, const Mtx34f *from, const Mtx34f *to, float t) {
     if (t >= 1.0f) {
         fn_8040C148(out, to);
     } else {
@@ -1840,7 +1894,8 @@ static void BlendRotation(Mtx34f *out, const Mtx34f *from, const Mtx34f *to, flo
 }
 
 /* Faces the aim with the arm that holds a gun (node 0x1C). */
-static void AimCallback(void *data) {
+// fn_800B1B1C: aim callback
+static void fn_800B1B1C(void *data) {
     UnkNodeArgs_800B10CC *args = static_cast<UnkNodeArgs_800B10CC *>(data);
     ShadowMotion *motion = args->m_motion;
     if (fn_8006CD78(motion->m_player.get()->m_stateBits, 0x1F)) {
@@ -1866,7 +1921,7 @@ static void AimCallback(void *data) {
             fn_8040B848(&rotation, angles.y);
             fn_8040B884(&rotation, angles.x);
             fn_8040B80C(&rotation, angles.z);
-            fn_8040C148(&matrix, &RefM(((BlendRotationFn)BlendRotation)(&matrix, &rotation, motion->m_ik[1].m_weight)));
+            fn_8040C148(&matrix, &RefM(((BlendRotationFn)fn_800B1D34)(&matrix, &rotation, motion->m_ik[1].m_weight)));
         }
         fn_8040FA20(&matrix, &position);
         fn_800163F4(args->m_frame, &matrix);
@@ -1874,7 +1929,8 @@ static void AimCallback(void *data) {
 }
 
 /* Places the object the player holds (node 0x18). */
-static void HoldCallback(void *data) {
+// fn_800B1838: hold callback
+static void fn_800B1838(void *data) {
     UnkNodeArgs_800B10CC *args = static_cast<UnkNodeArgs_800B10CC *>(data);
     ShadowMotion *motion = args->m_motion;
     if (fn_8006CD78(motion->m_player.get()->m_stateBits, 0x1E)) {
@@ -1900,7 +1956,7 @@ static void HoldCallback(void *data) {
             fn_8040B848(&rotation, angles.y);
             fn_8040B884(&rotation, angles.x);
             fn_8040B80C(&rotation, angles.z);
-            fn_8040C148(&matrix, &RefM(((BlendRotationFn)BlendRotation)(&matrix, &rotation, motion->m_ik[0].m_weight)));
+            fn_8040C148(&matrix, &RefM(((BlendRotationFn)fn_800B1D34)(&matrix, &rotation, motion->m_ik[0].m_weight)));
         }
         fn_8040FA20(&matrix, &position);
         fn_800163F4(args->m_frame, &matrix);
@@ -1920,13 +1976,15 @@ static void HoldCallback(void *data) {
 }
 
 /* Turns the head (node 0x1E). */
-static void HeadCallback(void *data) {
+// fn_800B1808: head callback
+static void fn_800B1808(void *data) {
     UnkNodeArgs_800B10CC *args = static_cast<UnkNodeArgs_800B10CC *>(data);
     args->m_motion->m_head.Update(args, args->m_motion->m_dt);
 }
 
 /* The bones of slots 2 and 3, which carry an object in both hands (names inferred). */
-static void Slot2ArmCallback(void *data) {
+// fn_800B1798: slot 2 arm callback
+static void fn_800B1798(void *data) {
     UnkNodeArgs_800B10CC *args = static_cast<UnkNodeArgs_800B10CC *>(data);
     UnkIKSlot_800B1264 *slot = &args->m_motion->m_ik[2];
     if (slot->m_active) {
@@ -1936,21 +1994,24 @@ static void Slot2ArmCallback(void *data) {
     }
 }
 
-static void Slot2ForearmCallback(void *data) {
+// fn_800B1760: slot 2 forearm callback
+static void fn_800B1760(void *data) {
     UnkNodeArgs_800B10CC *args = static_cast<UnkNodeArgs_800B10CC *>(data);
     if (args->m_motion->m_ik[2].m_active) {
         fn_800163F4(args->m_frame, &args->m_motion->m_ik[2].m_bones[1]);
     }
 }
 
-static void Slot2HandCallback(void *data) {
+// fn_800B1728: slot 2 hand callback
+static void fn_800B1728(void *data) {
     UnkNodeArgs_800B10CC *args = static_cast<UnkNodeArgs_800B10CC *>(data);
     if (args->m_motion->m_ik[2].m_active) {
         fn_800163F4(args->m_frame, &args->m_motion->m_ik[2].m_matrix);
     }
 }
 
-static void Slot3ArmCallback(void *data) {
+// fn_800B16B8: slot 3 arm callback
+static void fn_800B16B8(void *data) {
     UnkNodeArgs_800B10CC *args = static_cast<UnkNodeArgs_800B10CC *>(data);
     UnkIKSlot_800B1264 *slot = &args->m_motion->m_ik[3];
     if (slot->m_active) {
@@ -1960,14 +2021,16 @@ static void Slot3ArmCallback(void *data) {
     }
 }
 
-static void Slot3ForearmCallback(void *data) {
+// fn_800B1680: slot 3 forearm callback
+static void fn_800B1680(void *data) {
     UnkNodeArgs_800B10CC *args = static_cast<UnkNodeArgs_800B10CC *>(data);
     if (args->m_motion->m_ik[3].m_active) {
         fn_800163F4(args->m_frame, &args->m_motion->m_ik[3].m_bones[1]);
     }
 }
 
-static void Slot3HandCallback(void *data) {
+// fn_800B1648: slot 3 hand callback
+static void fn_800B1648(void *data) {
     UnkNodeArgs_800B10CC *args = static_cast<UnkNodeArgs_800B10CC *>(data);
     if (args->m_motion->m_ik[3].m_active) {
         fn_800163F4(args->m_frame, &args->m_motion->m_ik[3].m_matrix);

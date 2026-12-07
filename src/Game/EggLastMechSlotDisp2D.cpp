@@ -105,7 +105,7 @@ class EggLastMechSlotDisp2D {
         /* Shows reel's angle (name inferred). */
         void SetAngle(int reel, float angle);
         /* Shows the matched symbol (name inferred). */
-        void ShowResult(int symbol, int shotType);
+        void fn_8032DE1C(int symbol, int shotType);
 
         /* Opens DisplaySml on the next update (name inferred). */
         void Open() {
@@ -164,7 +164,8 @@ SIZE_ASSERT(EggLastMech::EggLastMechSlotDisp2D::Impl, 0x30);
 SIZE_ASSERT(EggLastMech::EggLastMechSlotDisp2D, 0x4);
 
 /* The frame of each symbol's icon (values from .rodata). */
-static const s32 s_symbolFrames[5] = {0, 4, 3, 2, 1};
+// lbl_8050EA70: symbol frames
+static const s32 lbl_8050EA70[5] = {0, 4, 3, 2, 1};
 
 /* Not original: an unused table that pools the unit's .rodata strings in retail's order (the
  * linker drops the table; the RTTI names and literals below reuse these copies). The kept-whole
@@ -202,8 +203,10 @@ static const char *s_rodataPool[] = {
 };
 
 /* The nodes of DisplayLg that show a matched symbol, and the reels' scenes. */
-static const char *s_iconNodes[3] = {"icon1", "icon2", "icon3"};
-static const char *s_reelScenes[3] = {"1", "2", "3"};
+// lbl_8055D220: icon nodes
+static const char *lbl_8055D220[3] = {"icon1", "icon2", "icon3"};
+// lbl_8055D22C: reel scenes
+static const char *lbl_8055D22C[3] = {"1", "2", "3"};
 
 using EggLastMech::EggLastMechSlotDisp2D;
 
@@ -236,7 +239,7 @@ EggLastMechSlotDisp2D::Impl::Impl()
             fn_803659F0(m_small.Get());
             RCPtr<CNode> node = fn_803666B4(m_small.Get(), "Null_display_sml");
             for (int i = 0; i < 3; i++) {
-                m_reels[i] = fn_8036D660(m_project, s_reelScenes[i]);
+                m_reels[i] = fn_8036D660(m_project, lbl_8055D22C[i]);
                 fn_803663C0(m_reels[i].Get(), &node);
                 fn_803659DC(m_reels[i].Get(), 1);
                 fn_803659F0(m_reels[i].Get());
@@ -252,14 +255,15 @@ EggLastMechSlotDisp2D::Impl::~Impl() {
     }
 }
 
-void EggLastMechSlotDisp2D::Impl::ShowResult(int symbol, int shotType) {
+// fn_8032DE1C: show result
+void EggLastMechSlotDisp2D::Impl::fn_8032DE1C(int symbol, int shotType) {
     if (m_large.Get() != 0) {
         fn_80367274(m_large.Get(), shotType);
         fn_80366740(m_large.Get(), 0.0f);
         fn_803659E4(m_large.Get());
         for (u32 i = 0; i < 3; i++) {
-            RCPtr<CNode> node = fn_803666B4(m_large.Get(), s_iconNodes[i]);
-            fn_8036AD14(node.Get(), s_symbolFrames[symbol]);
+            RCPtr<CNode> node = fn_803666B4(m_large.Get(), lbl_8055D220[i]);
+            fn_8036AD14(node.Get(), lbl_8050EA70[symbol]);
         }
     }
     Close();
@@ -329,7 +333,7 @@ EggLastMechSlotDisp2D::~EggLastMechSlotDisp2D() {}
 
 /* Shows the matched symbol (name inferred). */
 extern "C" void fn_8032DA3C(EggLastMechSlotDisp2D *disp, int symbol, int shotType) {
-    disp->m_impl->ShowResult(symbol, shotType);
+    disp->m_impl->fn_8032DE1C(symbol, shotType);
 }
 
 /* Shows reel's angle (name inferred). */

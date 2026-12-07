@@ -44,8 +44,8 @@ class RangeBox : public RangeBase {
     virtual void SetMatrix(Mtx34f *matrix);
     virtual void UpdateBounds();
     /* One of the box's twelve edges, and one of its eight corners (slots 0x60, 0x64). */
-    virtual UnkDebugLine_80020A20 GetEdge(int index);
-    virtual RANGE_EXTENT GetCorner(int index);
+    virtual UnkDebugLine_80020A20 fn_800298BC(int index);
+    virtual RANGE_EXTENT fn_80029700(int index);
 
 #ifdef RANGE_UNIT
     /* The box's matrix (inline; the game's copy is out of line, first emitted by Game/RangeBox.cpp). */
@@ -56,15 +56,15 @@ class RangeBox : public RangeBase {
         return &matrix;
     }
     /* Half the box's size, and setting it. */
-    Fn8040CopyVector3 GetHalfSize();
-    void SetHalfSize(const Vec3f *half);
+    Fn8040CopyVector3 fn_8002988C();
+    void fn_8002B34C(const Vec3f *half);
     /* value clamped to [-half, half]; side says where it was (0 below, 1 inside, 2 above). */
     float Clamp(float value, float half, s32 *side);
     /* The normal of the face nearest point (box space). */
-    Vec3f FaceNormal(const Vec3f *point, const Vec3f *half);
+    Vec3f fn_8002CD30(const Vec3f *point, const Vec3f *half);
     /* The tests in box space: a sphere, and a segment. */
     bool HitSphere(const Vec3f *center, float radius, UnkColliContact_8001FF00 *result);
-    bool HitSegment(const UnkDebugLine_80020A20 *segment, UnkColliContact_8001FF00 *result);
+    bool fn_8002CFAC(const UnkDebugLine_80020A20 *segment, UnkColliContact_8001FF00 *result);
 #endif
 
     /* 0x2C */ UnkBox_8002DBC8 m_box;

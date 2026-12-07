@@ -157,7 +157,7 @@ typedef Vec3f (*VectorSubtract)(const Vec3f *lhs, const Vec3f *rhs);
 #define Subtract(lhs, rhs) (reinterpret_cast<VectorSubtract>(fn_8040CD74)(lhs, rhs))
 
 /* Degrees to radians (name inferred; as in Game/PlayerBehaviorGrind.cpp). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -214,8 +214,8 @@ class WallHang : public Behavior {
     static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
     static void Release();
 
-    WallJumpDirection JumpDirection();
-    void TurnToWall(const Vec3f &normal);
+    WallJumpDirection fn_80091228();
+    void fn_800913C8(const Vec3f &normal);
     void OnCollision(CollisionEventArgs &args);
     bool CheckWall();
     void Fall();
@@ -252,7 +252,8 @@ namespace Behavior {
 inline float DynamicFloat(float value) {
     return value;
 }
-static float s_wallReach = DynamicFloat(4.0f);
+// lbl_805EE4DC: wall reach
+static float lbl_805EE4DC = DynamicFloat(4.0f);
 
 WallHang::WallHang(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 0xD) {}
 
@@ -268,7 +269,7 @@ void WallHang::Enter(int prevId, const InitializeArgs &args) {
     fn_80076CA8(m_player.get()->m_stateBits, 0x36);
     fn_80014E1C(&m_player.get()->m_flags, 1);
     fn_8040CE60(&m_player.get()->field_0x18);
-    TurnToWall(reinterpret_cast<const Vec3f &>(hang->m_normal));
+    fn_800913C8(reinterpret_cast<const Vec3f &>(hang->m_normal));
     fn_800091D0(&m_normal, reinterpret_cast<const Vec3f *>(&hang->m_normal));
     m_wait = 0.125f;
     m_holdTime = 2.0f;
@@ -302,7 +303,7 @@ void WallHang::vf_0x18(CharCommand *command) {
         if (m_wait <= 0.0f) {
             Vec3f direction;
             fn_800091EC(&direction,
-                        reinterpret_cast<const Vec3f *>(&(const WallJumpDirection &)JumpDirection()));
+                        reinterpret_cast<const Vec3f *>(&(const WallJumpDirection &)fn_80091228()));
             UnkColliMoveContact_803334A4 *contact = fn_80078DA0(m_player.get());
             if (contact != 0) {
                 boost::shared_ptr<CharInfo> wall = contact->m_chara.lock();
@@ -408,7 +409,7 @@ bool WallHang::CheckWall() {
     fn_800091D0(&line.m_end,
                 &(const Vec3f &)Subtract(&m_player.px->m_position,
                                          &(const Vec3f &)fn_8040CDA8(
-                                             &m_normal, s_wallReach + m_player.get()->field_0x274)));
+                                             &m_normal, lbl_805EE4DC + m_player.get()->field_0x274)));
     return !(fn_800979A0(&m_player, &line, 0, 0x1A93, 0x40000, 2) < 0.0f);
 }
 
@@ -417,13 +418,14 @@ void WallHang::OnCollision(CollisionEventArgs &args) {
     u32 attributes = contact->GetAttributes();
     if (attributes & lbl_805E4514) {
         fn_800091D0(&m_normal, fn_8001E9C4(contact->m_object));
-        TurnToWall(m_normal);
+        fn_800913C8(m_normal);
         m_contacts++;
     }
 }
 
 /* Turns the player to face normal's wall, upright along it (name inferred). */
-void WallHang::TurnToWall(const Vec3f &normal) {
+// fn_800913C8: turn to wall
+void WallHang::fn_800913C8(const Vec3f &normal) {
     Vec3f side;
     fn_800091EC(&side, &(const Vec3f &)fn_8040CFB8(&FieldsOf(m_player.get())->m_jumpUp, &normal));
     fn_8040CE74(&side);
@@ -445,7 +447,8 @@ void WallHang::TurnToWall(const Vec3f &normal) {
 
 /* The direction a jump off the wall takes: along the wall's normal, the input's direction, or the
  * normal turned 45 degrees towards the input's side (name inferred). */
-WallJumpDirection WallHang::JumpDirection() {
+// fn_80091228: jump direction
+WallJumpDirection WallHang::fn_80091228() {
     if (!fn_8006CD78(m_player.get()->m_stateBits, 0x1B)) {
         return m_normal;
     }
@@ -458,15 +461,15 @@ WallJumpDirection WallHang::JumpDirection() {
     if (fn_8040CF90(&(const Vec3f &)fn_8040CFB8(&front, &FieldsOf(m_player.get())->m_groundNormal),
                     &m_normal) >= 0.0f) {
         if (fn_8040CF90(&front, &m_input) >= 0.0f) {
-            angle = DegToRad(45.0f);
+            angle = fn_8000AB90(45.0f);
         } else {
-            angle = DegToRad(-45.0f);
+            angle = fn_8000AB90(-45.0f);
         }
     } else {
         if (fn_8040CF90(&front, &m_input) >= 0.0f) {
-            angle = DegToRad(-45.0f);
+            angle = fn_8000AB90(-45.0f);
         } else {
-            angle = DegToRad(45.0f);
+            angle = fn_8000AB90(45.0f);
         }
     }
     Mtx34f rotation;

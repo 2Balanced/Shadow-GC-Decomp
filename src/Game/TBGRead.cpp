@@ -84,9 +84,11 @@ const char *TBGReadManager::s_taskName = "TBGReadManager";
 
 s32 TBGRead::s_count;
 /* Whether reading is paused. */
-static u8 s_paused;
+// lbl_805EE13C: paused
+static u8 lbl_805EE13C;
 /* The request queues. */
-static UnkReadNode_800454F8 *s_queues[3];
+// lbl_805731E0: queues
+static UnkReadNode_800454F8 *lbl_805731E0[3];
 
 TFileControlAsycManager::~TFileControlAsycManager() {}
 
@@ -156,22 +158,22 @@ TBGReadManager::TBGReadManager() : Task(fn_800371D8()->m_task) {
     m_loading = false;
     m_name = s_taskName;
     m_flags |= 0x100;
-    memset(s_queues, 0, sizeof(s_queues));
-    s_paused = 0;
+    memset(lbl_805731E0, 0, sizeof(lbl_805731E0));
+    lbl_805EE13C = 0;
 }
 
 bool fn_800454F8(UnkReadRequest_80045044 *request, s32 queue) {
     UnkReadNode_800454F8 *node = (UnkReadNode_800454F8 *)fn_80049B90(0x60, 2);
     node->m_queue = queue;
     node->m_next = 0;
-    UnkReadNode_800454F8 *last = s_queues[queue];
+    UnkReadNode_800454F8 *last = lbl_805731E0[queue];
     if (last != 0) {
         while (last->m_next != 0) {
             last = last->m_next;
         }
         last->m_next = node;
     } else {
-        s_queues[queue] = node;
+        lbl_805731E0[queue] = node;
     }
     if (node == 0) {
         return false;
@@ -184,25 +186,25 @@ bool fn_800454F8(UnkReadRequest_80045044 *request, s32 queue) {
 }
 
 void TBGReadManager::Tick(float dt) {
-    if (TBGRead::s_count != 0 || s_paused != 0) {
+    if (TBGRead::s_count != 0 || lbl_805EE13C != 0) {
         return;
     }
     s32 queue = 0;
     for (s32 i = 0; i < 3; i++) {
-        if (s_queues[i] != 0) {
+        if (lbl_805731E0[i] != 0) {
             break;
         }
         queue++;
     }
     if (queue >= 3) {
-        SetLoading(false);
+        fn_80045348(false);
         return;
     }
-    SetLoading(true);
+    fn_80045348(true);
     UnkFile_8047A178 *file;
     /* The unsigned index keeps GC/2.7 from sharing the queue's address with the removal below,
      * which retail computes afresh. */
-    UnkReadRequest_80045044 *request = &s_queues[(u32)queue]->m_request;
+    UnkReadRequest_80045044 *request = &lbl_805731E0[(u32)queue]->m_request;
     file = fn_80479F50(request->m_path, 1, 0, request);
     if (file != 0) {
         if (request->m_data == 0) {
@@ -213,15 +215,16 @@ void TBGReadManager::Tick(float dt) {
         fn_803591B8();
         fn_803591B4(new TBGRead(request, file));
     }
-    UnkReadNode_800454F8 *node = s_queues[queue];
+    UnkReadNode_800454F8 *node = lbl_805731E0[queue];
     if (node != 0) {
         UnkReadNode_800454F8 *next = node->m_next;
         fn_80049B34(node);
-        s_queues[queue] = next;
+        lbl_805731E0[queue] = next;
     }
 }
 
-void TBGReadManager::SetLoading(bool loading) {
+// fn_80045348: set loading
+void TBGReadManager::fn_80045348(bool loading) {
     if (m_loading != loading) {
         if (loading) {
             fn_8025D1C4(fn_80014B90(), this, 1, "File Loading");
@@ -234,7 +237,7 @@ void TBGReadManager::SetLoading(bool loading) {
 
 /* Pauses (1) or resumes (0) the reads (the messages: "background read stopped" and "resumed"). */
 extern "C" void fn_800452F8(u8 paused) {
-    s_paused = paused;
+    lbl_805EE13C = paused;
     if (paused == 1) {
         fn_803A953C("\x97\xA0\x93\xC7\x82\xDD\x92\xE2\x8E\x7E\n");
     } else {

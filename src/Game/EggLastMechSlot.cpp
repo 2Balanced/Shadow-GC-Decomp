@@ -63,7 +63,8 @@ void fn_80314004(UnkSlot_803142C0 *slot, int reel, int shotType, int symbol);
 }
 
 /* The symbols each shot type's line may show at first (values from .sdata2). */
-static const u32 s_lineMasks[2] = {0x1E, 0x15};
+// lbl_805F99B8: line masks
+static const u32 lbl_805F99B8[2] = {0x1E, 0x15};
 
 UnkSlot_803142C0::UnkSlot_803142C0(EggLastMech *mech) : m_mech(mech) {
     m_result = -2;
@@ -72,7 +73,7 @@ UnkSlot_803142C0::UnkSlot_803142C0(EggLastMech *mech) : m_mech(mech) {
     m_spinMask = 7;
     m_symbolMask = 0x1F;
     for (int i = 0; i < 2; i++) {
-        m_lineMasks[i] = s_lineMasks[i];
+        m_lineMasks[i] = lbl_805F99B8[i];
         m_nextSymbols[i] = 2;
     }
     for (int i = 0; i < 3; i++) {
@@ -92,7 +93,8 @@ UnkSlotLine_803141C4::UnkSlotLine_803141C4() {
     Reset();
 }
 
-bool UnkSlotLine_803141C4::IsAllDifferent() {
+// fn_80314190: is all different
+bool UnkSlotLine_803141C4::fn_80314190() {
     if (m_symbols[0] != m_symbols[1] && m_symbols[1] != m_symbols[2] && m_symbols[2] != m_symbols[0]) {
         return true;
     }
@@ -119,7 +121,7 @@ extern "C" void fn_80314004(UnkSlot_803142C0 *slot, int reel, int shotType, int 
         for (int i = 0; i < 2; i++) {
             slot->m_lineMasks[i] &= ~(1 << slot->m_nextSymbols[shotType]);
             if (slot->m_lineMasks[i] == 0) {
-                slot->m_lineMasks[i] = ~(1 << slot->m_nextSymbols[shotType]) & s_lineMasks[i];
+                slot->m_lineMasks[i] = ~(1 << slot->m_nextSymbols[shotType]) & lbl_805F99B8[i];
             }
         }
     }
@@ -145,12 +147,15 @@ extern "C" int fn_80313F48(UnkSlot_803142C0 *slot) {
 }
 
 /* The result of each matched symbol, by shot type (values from .rodata). */
-static const s32 s_results0[5] = {7, 5, 1, 6, 3};
-static const s32 s_results1[5] = {4, 7, 0, 7, 2};
-static const s32 *s_results[2] = {s_results0, s_results1};
+// lbl_8050C3B0: results 0
+static const s32 lbl_8050C3B0[5] = {7, 5, 1, 6, 3};
+// lbl_8050C3C4: results 1
+static const s32 lbl_8050C3C4[5] = {4, 7, 0, 7, 2};
+// lbl_805ED090: results
+static const s32 *lbl_805ED090[2] = {lbl_8050C3B0, lbl_8050C3C4};
 
 inline s32 GetResult(int shotType, int symbol) {
-    return s_results[shotType][symbol];
+    return lbl_805ED090[shotType][symbol];
 }
 
 /* Picks the next symbol of the two lines, a random one of the line's mask (name inferred). An
@@ -205,19 +210,19 @@ extern "C" void fn_80313CC0(UnkSlot_803142C0 *slot) {
         }
         break;
     case 3:
-        if (!slot->m_mech->IsReady()) {
+        if (!slot->m_mech->fn_802FCE60()) {
             if ((slot->m_timer -= fn_8019FFE0(slot->m_mech)) < 0.0f) {
                 if (slot->m_line.IsMatch()) {
                     s32 shotType = slot->m_line.m_shotType;
                     s32 symbol = slot->m_line.m_symbols[0];
-                    slot->m_result = s_results[shotType][symbol];
+                    slot->m_result = lbl_805ED090[shotType][symbol];
                     fn_8032DA3C(slot->m_disp.get(), slot->m_line.m_symbols[0], slot->m_line.m_shotType);
                     fn_80336B1C(slot->m_mech->m_sound, 0x7F34);
                 } else {
                     slot->m_result = 7;
                     fn_80336B1C(slot->m_mech->m_sound, 0x7F35);
                 }
-                slot->m_mech->OnSlotStop();
+                slot->m_mech->fn_802FD384();
                 slot->m_state = 4;
             }
         }

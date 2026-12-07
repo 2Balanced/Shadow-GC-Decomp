@@ -112,7 +112,7 @@ void fn_8040CFF8(Vec3f *vector, const Vec3f *add);
 }
 
 /* Degrees to radians (name inferred). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -150,9 +150,10 @@ inline void ClearAlternatives() {
 /* How far the plane is turned from its path's direction, how far it sits from its path, and the
  * heading change it turns onto smoothly (names inferred). The static initializer stores them, in
  * this order, as in retail. */
-static const float s_turn = DegToRad(180.0f);
+static const float s_turn = fn_8000AB90(180.0f);
 static Vec3f s_offset(0.186f, -59.141f, 6.969f);
-static const float s_turnLimit = DegToRad(5.0f);
+// lbl_805F0050: turn limit
+static const float lbl_805F0050 = fn_8000AB90(5.0f);
 
 /* The flag word at 0x44 of the controller and 0x70 of its path (struct name unknown). */
 struct ControllerFlags {
@@ -264,7 +265,7 @@ bool PlanePath::Move(const boost::weak_ptr<CharInfo> &target) {
             m_flags.Clear(2);
         } else if (m_flags.Test(1) && m_yaw != character->m_rotation.y) {
             CharInfo *info = character.get();
-            info->m_rotation.y = TurnAngleToward(m_yaw, info->m_rotation.y, DegToRad(0.5f));
+            info->m_rotation.y = fn_8012773C(m_yaw, info->m_rotation.y, fn_8000AB90(0.5f));
             if (m_yaw == character->m_rotation.y) {
                 m_flags.Clear(1);
             }
@@ -291,7 +292,7 @@ bool PlanePath::Move(const boost::weak_ptr<CharInfo> &target) {
             CharInfo *info = character.get();
             bool done = fn_8001C91C(fn_8001B494(), &m_ctrl, 0, &info->m_position, &rotation, 0, m_distance);
             rotation.y += s_turn;
-            if (std::fabs(rotation.y - character->m_rotation.y) >= s_turnLimit) {
+            if (std::fabs(rotation.y - character->m_rotation.y) >= lbl_805F0050) {
                 m_flags.Set(1);
                 m_yaw = rotation.y;
                 fn_801D54F4(fn_80053164(), 0x782F, character.get(), 0, 1);

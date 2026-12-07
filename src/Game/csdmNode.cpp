@@ -47,7 +47,7 @@
 namespace Chao {
 namespace CSD {
 
-void ClearCastDone(SCast *cast);
+void fn_803609D4(SCast *cast);
 
 template <class S, class O>
 CSubject<S, O>::~CSubject() {}
@@ -57,8 +57,8 @@ CNode::CNode(SCastInfo *info, const RCPtr<unsigned char> *data, CMotionPalette *
     : m_fontList(0) {
     Set(info, *data);
     m_pool = (SNodePool *)fn_80360564(sizeof(SNodePool), "csdmNode.cpp", 0x33);
-    m_pattern = palette->CreatePattern(m_pool->m_pattern, entry);
-    m_pattern->m_aspect = scene->GetAspect();
+    m_pattern = palette->fn_803687C0(m_pool->m_pattern, entry);
+    m_pattern->m_aspect = scene->fn_80365BA0();
     m_pattern->m_node = this;
     m_name = entry->m_name;
     m_scene = scene;
@@ -88,7 +88,7 @@ extern "C" void fn_8036AEE0(CNode *node, s32 value) {
 extern "C" SVec2 fn_8036AE98(const CNode *node) {
     const u64 &value = node->m_pattern->GetPosition();
     SVec2 position = *(const SVec2 *)&value;
-    FromLayout(&position.m_x, &position.m_y);
+    fn_80361BB8(&position.m_x, &position.m_y);
     return position;
 }
 
@@ -97,16 +97,17 @@ extern "C" void fn_8036AE70(CNode *node, const SVec2 *position) {
 }
 
 void CNode::SetPosition(float x, float y) {
-    ToLayout(&x, &y);
-    m_pattern->OverridePosition(x, y);
+    fn_80361B30(&x, &y);
+    m_pattern->fn_803697E0(x, y);
 }
 
-void GetNodeAttribute(CValue *out, const CNode *node, s32 attr) {
+// fn_8036ADC0: get node attribute
+void fn_8036ADC0(CValue *out, const CNode *node, s32 attr) {
     const SCastInfo *info = node->m_resource;
-    if (info->m_attributes == GetAllAttributes()) {
+    if (info->m_attributes == fn_8035C574()) {
         *out = info->m_values[attr];
     } else {
-        GetAttribute(out, attr, info->m_attributes, info->m_values);
+        fn_8035C414(out, attr, info->m_attributes, info->m_values);
     }
 }
 
@@ -115,7 +116,7 @@ s32 CNode::GetHide() const {
 }
 
 extern "C" void fn_8036AD78(CNode *node, s32 hide) {
-    node->SetHide(hide);
+    node->fn_80365B74(hide);
 }
 
 float CNode::GetRotation() const {
@@ -123,7 +124,7 @@ float CNode::GetRotation() const {
 }
 
 extern "C" void fn_8036AD14(CNode *node, s32 pattern) {
-    node->SetPatternFrame(MakePatternFrame(pattern, pattern, 0.0f));
+    node->SetPatternFrame(fn_8035C770(pattern, pattern, 0.0f));
 }
 
 u32 CNode::GetColor() const {
@@ -131,11 +132,11 @@ u32 CNode::GetColor() const {
 }
 
 extern "C" void fn_8036ACCC(CNode *node, const u32 *color) {
-    node->m_pattern->OverrideColor(*color);
+    node->m_pattern->fn_803693B8(*color);
 }
 
 extern "C" void fn_8036ACA8(CNode *node) {
-    node->m_pattern->ClearColorOverride();
+    node->m_pattern->fn_80369368();
 }
 
 u32 CNode::GetCornerColor(s32 corner) const {
@@ -143,18 +144,19 @@ u32 CNode::GetCornerColor(s32 corner) const {
 }
 
 extern "C" void fn_8036AC60(CNode *node, s32 corner, const u32 *color) {
-    node->m_pattern->OverrideCornerColor(corner, *color);
+    node->m_pattern->fn_803690E8(corner, *color);
 }
 
 extern "C" void fn_8036AC3C(CNode *node, s32 corner) {
-    node->m_pattern->ClearCornerColorOverride(corner);
+    node->m_pattern->fn_8036908C(corner);
 }
 
 s32 CNode::GetParam(s32 index) const {
     return m_pattern->GetParam(index);
 }
 
-void CNode::NotifyObservers() {
+// fn_8036A954: notify observers
+void CNode::fn_8036A954() {
     Notify(&CNodeObserver::OnUpdate, this);
     FunctorList::iterator it = m_functors.begin();
     while (it != m_functors.end()) {
@@ -177,7 +179,7 @@ void CNode::SetFontList(const CFontList *fontList) {
 }
 
 extern "C" void fn_8036A8BC(CNode *node) {
-    node->m_pattern->ClearHideOverride();
+    node->m_pattern->fn_803696F0();
 }
 
 /* (Not used by the game; the linker drops it.) */
@@ -188,29 +190,30 @@ void CNode::Unused(s32 attr, const RCPtr<CNode> &node) {
 void CNode::Update() {
     LinkMap::iterator it;
     for (it = m_links.begin(); it != m_links.end(); ++it) {
-        ApplyLink(it);
+        fn_8036A44C(it);
     }
 }
 
-void CNode::ApplyLink(LinkMap::iterator &link) {
+// fn_8036A44C: apply link
+void CNode::fn_8036A44C(LinkMap::iterator &link) {
     switch ((*link).first) {
     case 0:
-        SetHide(link->second->GetHide());
+        fn_80365B74(link->second->GetHide());
         break;
     case 1:
-        SetX((*link).second->GetX());
+        fn_8036A3B8((*link).second->fn_8036A408());
         break;
     case 2:
-        SetY((*link).second->GetY());
+        fn_8036A320((*link).second->fn_8036A370());
         break;
     case 3:
         SetRotation(link->second->GetRotation());
         break;
     case 4:
-        SetScaleX(link->second->GetScaleX());
+        SetScaleX(link->second->fn_8036A2F0());
         break;
     case 5:
-        SetScaleY(link->second->GetScaleY());
+        SetScaleY(link->second->fn_8036A29C());
         break;
     case 6:
         CopyPatternFrame(link->second->m_pattern->GetPattern());
@@ -242,39 +245,44 @@ void CNode::ApplyLink(LinkMap::iterator &link) {
     }
 }
 
-float CNode::GetX() const {
+// fn_8036A408: get x
+float CNode::fn_8036A408() const {
     const u64 &value = m_pattern->GetPosition();
     SVec2 position = *(const SVec2 *)&value;
-    FromLayout(&position.m_x, &position.m_y);
+    fn_80361BB8(&position.m_x, &position.m_y);
     return position.m_x;
 }
 
-void CNode::SetX(float x) {
+// fn_8036A3B8: set x
+void CNode::fn_8036A3B8(float x) {
     float lx = x;
     float ly = 0.0f;
-    ToLayout(&lx, &ly);
-    m_pattern->OverrideX(lx);
+    fn_80361B30(&lx, &ly);
+    m_pattern->fn_80368EA4(lx);
 }
 
-float CNode::GetY() const {
+// fn_8036A370: get y
+float CNode::fn_8036A370() const {
     const u64 &value = m_pattern->GetPosition();
     SVec2 position = *(const SVec2 *)&value;
-    FromLayout(&position.m_x, &position.m_y);
+    fn_80361BB8(&position.m_x, &position.m_y);
     return position.m_y;
 }
 
-void CNode::SetY(float y) {
+// fn_8036A320: set y
+void CNode::fn_8036A320(float y) {
     float x = 0.0f;
-    ToLayout(&x, &y);
-    m_pattern->OverrideY(y);
+    fn_80361B30(&x, &y);
+    m_pattern->fn_80368DE8(y);
 }
 
-float CNode::GetScaleX() const {
+// fn_8036A2F0: get scale x
+float CNode::fn_8036A2F0() const {
     union {
         u64 m_value;
         f32 m_floats[2];
     } scale;
-    scale.m_value = m_pattern->GetScale();
+    scale.m_value = m_pattern->fn_803694C0();
     return scale.m_floats[0];
 }
 
@@ -282,12 +290,13 @@ extern "C" void fn_8036A2CC(CNode *node, float scale) {
     node->SetScaleX(scale);
 }
 
-float CNode::GetScaleY() const {
+// fn_8036A29C: get scale y
+float CNode::fn_8036A29C() const {
     union {
         u64 m_value;
         f32 m_floats[2];
     } scale;
-    scale.m_value = m_pattern->GetScale();
+    scale.m_value = m_pattern->fn_803694C0();
     return scale.m_floats[1];
 }
 
@@ -300,12 +309,12 @@ extern "C" void fn_8036A278(CNode *node, float scale) {
 void CNode::Refresh() {
     u32 mode = m_resource->m_mode;
     m_resource->m_mode = mode & ~0xC00;
-    m_scene->RebuildState();
+    m_scene->fn_8036450C();
     m_resource->m_mode = mode;
     SCast *cast = m_pattern->m_resource;
     cast->m_changed &= ~0x200000;
     cast->m_changed &= ~0x80000;
-    ClearCastDone(cast);
+    fn_803609D4(cast);
 }
 
 CNode *CNode::GetSubject() {

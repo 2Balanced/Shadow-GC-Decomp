@@ -112,8 +112,9 @@ struct UnkStaticVector3 {
 /* The control's framing (meanings inferred). */
 static UnkStaticVector3 s_offset(0.0f, 5.0f, 0.0f);
 static Vec2f s_range = fn_80272E70(fn_8005AE20(1.0f), fn_8005AE20(2.0f));
-static UnkStaticVector3 s_awayOffset(0.0f, 40.0f, 0.0f);
-static Vec2f s_awayRange = fn_80272E70(fn_8005AE20(6.0f), fn_8005AE20(1.0f));
+static UnkStaticVector3 lbl_80584EF4(0.0f, 40.0f, 0.0f);
+// lbl_805F0A14: away range
+static Vec2f lbl_805F0A14 = fn_80272E70(fn_8005AE20(6.0f), fn_8005AE20(1.0f));
 
 CameraTask::CameraTask(EggLastMechCamera *camera)
     : Task(fn_801EB304(fn_8001C4F8(), 0xF)), m_owner(0), m_camera(camera) {
@@ -143,12 +144,12 @@ EggLastMechCamera::EggLastMechCamera(EggLastMech *mech) : m_mech(mech), m_ctrl(0
     m_finished = true;
     m_playerAway = 0;
     m_paused = 0;
-    m_ctrl = new UnkCameraCtrl_8031A268(mech->GetPlayer(), mech->GetWeakPtr());
+    m_ctrl = new UnkCameraCtrl_8031A268(mech->GetPlayer(), mech->fn_802FB430());
     if (m_ctrl != 0) {
         fn_8031A10C(m_ctrl, reinterpret_cast<const Vec3f *>(s_offset.m_value));
         fn_8031A0E8(m_ctrl, &s_range);
-        fn_8031A0C4(m_ctrl, reinterpret_cast<const Vec3f *>(s_awayOffset.m_value));
-        fn_8031A0A0(m_ctrl, &s_awayRange);
+        fn_8031A0C4(m_ctrl, reinterpret_cast<const Vec3f *>(lbl_80584EF4.m_value));
+        fn_8031A0A0(m_ctrl, &lbl_805F0A14);
     }
     fn_8031A188(m_ctrl, 0);
     if (lbl_8057D6A0.m_stage == 0x28) {
@@ -258,7 +259,8 @@ bool EggLastMechCamera::HasEnded() {
     return m_finished;
 }
 
-float EggLastMechCamera::GetTimeLeft() {
+// fn_803127CC: get time left
+float EggLastMechCamera::fn_803127CC() {
     if (m_data != 0 && !m_finished) {
         float left = m_data->m_endTime - m_time;
         if (left < 0.0f) {

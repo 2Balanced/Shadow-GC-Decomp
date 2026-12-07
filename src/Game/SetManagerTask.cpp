@@ -729,13 +729,14 @@ static const u8 s_unused0[4] = {0};
 #pragma force_active reset
 
 /* The first four bytes of a set file. */
-static const char *const s_setMagic = "sky2";
+// lbl_805F30D8: set magic
+static const char *const lbl_805F30D8 = "sky2";
 
 bool fn_800CADBC(SetManager *manager, const char *path) {
     SetFileHeader *data = (SetFileHeader *)fn_8004509C(fn_800371D8(), path, 0);
     if (data != 0) {
         fn_800CB368(data);
-        if (fn_803AC8DC(data, s_setMagic, 4) != 0) {
+        if (fn_803AC8DC(data, lbl_805F30D8, 4) != 0) {
             fn_80049B34(data);
             return false;
         }
@@ -916,13 +917,14 @@ void fn_800CB654(UnkObject_800C9B84 *handle) {
 }
 
 /* The switch bank (defined below). */
-extern UnkSwitchBank_800CB69C *s_switchBank;
+// lbl_805EE6F8: switch bank
+extern UnkSwitchBank_800CB69C *lbl_805EE6F8;
 
 UnkSwitchBank_800CB69C *fn_800CB69C(void) {
-    if (s_switchBank == 0) {
-        s_switchBank = fn_800CB6D0();
+    if (lbl_805EE6F8 == 0) {
+        lbl_805EE6F8 = fn_800CB6D0();
     }
-    return s_switchBank;
+    return lbl_805EE6F8;
 }
 
 
@@ -932,7 +934,7 @@ UnkSwitchBank_800CB69C *fn_800CB6D0(void) {
     return &s_bank;
 }
 
-UnkSwitchBank_800CB69C *s_switchBank;
+UnkSwitchBank_800CB69C *lbl_805EE6F8;
 
 /* Never used: retail's .sbss has these four bytes behind the switch bank pointer. */
 #pragma force_active on

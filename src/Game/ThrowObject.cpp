@@ -44,7 +44,8 @@ using SonicteamUSA::System::Collision::CollisionResultList;
 inline float Plain(float value) {
     return value;
 }
-static float s_unused = Plain(0.020000001f);
+// lbl_805F022C: unused
+static float lbl_805F022C = Plain(0.020000001f);
 
 /* What fn_80021934 passes its filter for each candidate hit (layout as in MeteorsHolder.cpp). */
 struct UnkCollisionCandidate_80021934 {
@@ -309,6 +310,7 @@ void ThrowObject::OnRangeEnd() {}
 
 void ThrowObject::OnHit() {}
 
-boost::weak_ptr<CharInfo> ThrowObject::GetThrower() {
+// fn_8027CD50: get thrower
+boost::weak_ptr<CharInfo> ThrowObject::fn_8027CD50() {
     return m_impl->m_thrower;
 }

@@ -139,50 +139,59 @@ inline BlackBullVarParam::BlackBullVarParam() {
 inline BlackBullVarParam::~BlackBullVarParam() {}
 
 /* Never used; it starts the unit's .bss. */
-static u8 s_unused[0x30];
+// lbl_80583BB8: unused
+static u8 lbl_80583BB8[0x30];
 /* The boss's collision spheres, its target and the point its camera looks at (names
  * inferred). */
-static UnkSphere_80035CEC s_bodySphere(Vec3f(0.0f, -10.0f, 0.0f), 45.0f);
-static UnkSphere_80035CEC s_eyeSphere(Vec3f(0.0f, 0.0f, 0.0f), 25.0f);
-static UnkSphere_80035CEC s_otherSphere(Vec3f(0.0f, 0.0f, 0.0f), 15.0f);
-static Vec3f s_target(0.0f, 0.0f, 0.0f);
-static Vec3f s_focusPoint(0.0f, 0.0f, 0.0f);
+static UnkSphere_80035CEC lbl_80583BE8(Vec3f(0.0f, -10.0f, 0.0f), 45.0f);
+static UnkSphere_80035CEC lbl_80583BF8(Vec3f(0.0f, 0.0f, 0.0f), 25.0f);
+static UnkSphere_80035CEC lbl_80583C08(Vec3f(0.0f, 0.0f, 0.0f), 15.0f);
+static Vec3f lbl_80583C18(0.0f, 0.0f, 0.0f);
+static Vec3f lbl_80583C24(0.0f, 0.0f, 0.0f);
 /* Never used; it ends the unit's .bss. */
-static u8 s_unused2[0x98];
+// lbl_80583C30: unused 2
+static u8 lbl_80583C30[0x98];
 
 /* The shapes of the three collisions, each ended by an empty entry. */
-static const UnkBossColliShape s_bodyShapes[2] = {
-    {0, &s_bodySphere, 0x80, 0x13EC},
+// lbl_804F26B0: body shapes
+static const UnkBossColliShape lbl_804F26B0[2] = {
+    {0, &lbl_80583BE8, 0x80, 0x13EC},
     {0},
 };
-static const UnkBossColliShape s_eyeShapes[2] = {
-    {0, &s_eyeSphere, 0x80, 0x1393},
+// lbl_804F26D0: eye shapes
+static const UnkBossColliShape lbl_804F26D0[2] = {
+    {0, &lbl_80583BF8, 0x80, 0x1393},
     {0},
 };
-static const UnkBossColliShape s_otherShapes[3] = {
-    {0, &s_otherSphere, 0, 0x13B2},
-    {0, &s_otherSphere, 0, 0x13B5},
+// lbl_804F26F0: other shapes
+static const UnkBossColliShape lbl_804F26F0[3] = {
+    {0, &lbl_80583C08, 0, 0x13B2},
+    {0, &lbl_80583C08, 0, 0x13B5},
     {0},
 };
 
-static UnkBossColli s_collis[4] = {
-    {s_bodyShapes, -1, 4, 1.0f, 1, 1, 1, 1, 1},
-    {s_eyeShapes, -1, 4, 1.0f, 1, 1, 1, 1, 1},
-    {s_otherShapes, -1, 4, 1.0f, 1, 1, 0, 1, 1},
+// lbl_80547260: collis
+static UnkBossColli lbl_80547260[4] = {
+    {lbl_804F26B0, -1, 4, 1.0f, 1, 1, 1, 1, 1},
+    {lbl_804F26D0, -1, 4, 1.0f, 1, 1, 1, 1, 1},
+    {lbl_804F26F0, -1, 4, 1.0f, 1, 1, 0, 1, 1},
     {0, -1, 0, 1.0f, 6, 0, 0, 6, 0},
 };
 
-static UnkBossTargetEntry s_targets[5] = {
-    {0x800, 0x13EC, &s_target},
-    {0x2C00, 0x1394, &s_target},
-    {0x800, 0x13B2, &s_target},
-    {0x800, 0x13B5, &s_target},
+// lbl_805472F0: targets
+static UnkBossTargetEntry lbl_805472F0[5] = {
+    {0x800, 0x13EC, &lbl_80583C18},
+    {0x2C00, 0x1394, &lbl_80583C18},
+    {0x800, 0x13B2, &lbl_80583C18},
+    {0x800, 0x13B5, &lbl_80583C18},
     {0, 0, 0},
 };
 
-static UnkBossFocus s_focus = {&s_focusPoint, 50.0f};
+// lbl_805E9D18: focus
+static UnkBossFocus lbl_805E9D18 = {&lbl_80583C24, 50.0f};
 
-static UnkBossDef s_def = {3, 4, 5, 1, 2, s_collis, s_targets, &s_focus};
+// lbl_8054732C: def
+static UnkBossDef lbl_8054732C = {3, 4, 5, 1, 2, lbl_80547260, lbl_805472F0, &lbl_805E9D18};
 
 /* BLACK_BULL_0210 has no parameters: its table holds only the end entry. */
 static GadgetParamDesc s_params[1] = {
@@ -260,7 +269,7 @@ inline BlackBull0210ModeCtrlUnit::BlackBull0210ModeCtrlUnit(BlackBull0210VarPara
 
 void BlackBull0210::Init() {
     fn_8027DE28(this);
-    m_param.m_def = &s_def;
+    m_param.m_def = &lbl_8054732C;
     new BossCtrl(this, &m_param);
     m_param.m_maxHealth = 80.0f;
     if (*(s32 *)(lbl_8057D6A0 + 0x38) == 5) {

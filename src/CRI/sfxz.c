@@ -70,7 +70,8 @@ typedef struct SfxZPool {
     SfxZHn hn[8];           /* 0x0C */
 } SfxZPool;
 
-static SfxZPool sfxz_pool;
+// lbl_805C4410: sfxz pool
+static SfxZPool lbl_805C4410;
 
 char *fn_803CACD0(SfxZRange *mem, const char *tag, const char *stop, SfxZRange *found);
 int fn_803AB5B8(const char *s, const char *format, ...); /* sscanf */
@@ -97,7 +98,7 @@ static void sfxz_CnvZ32(SfxZHn *hn, unsigned long *ztbl, void *dst) {
         double zmin = hn->zmin;
         double zmax = hn->zmax;
         unsigned long *out = dst;
-        if (sfxz_pool.field_04 == 1) {
+        if (lbl_805C4410.field_04 == 1) {
             long i;
             for (i = 0; i < 0x100; i++) {
                 out[i] = ztbl[i] & 0x7FFFFF80;
@@ -121,7 +122,7 @@ static void sfxz_CnvZ16(SfxZHn *hn, unsigned long *ztbl, void *dst) {
     double zmin = hn->zmin;
     double zmax = hn->zmax;
     unsigned short *out = dst;
-    if (sfxz_pool.field_04 == 1) {
+    if (lbl_805C4410.field_04 == 1) {
         long i;
         for (i = 0; i < 0x100; i++) {
             out[i] = (ztbl[i] >> 15) & 0xFFFF;
@@ -170,7 +171,7 @@ void fn_803D163C(SfxZHn *hn, unsigned long lo, unsigned long hi, void *dst) {
             zmin = hn->zmin;
             zmax = hn->zmax;
             out16 = dst;
-            if (sfxz_pool.field_04 == 1) {
+            if (lbl_805C4410.field_04 == 1) {
                 for (j = 0; j < 0x100; j++) {
                     out16[j] = (ztbl[j] >> 15) & 0xFFFF;
                 }
@@ -189,7 +190,7 @@ void fn_803D163C(SfxZHn *hn, unsigned long lo, unsigned long hi, void *dst) {
             zmin32 = hn->zmin;
             zmax32 = hn->zmax;
             out32 = dst;
-            if (sfxz_pool.field_04 == 1) {
+            if (lbl_805C4410.field_04 == 1) {
                 for (j = 0; j < 0x100; j++) {
                     out32[j] = ztbl[j] & 0x7FFFFF80;
                     out32[j] <<= 1;
@@ -369,13 +370,13 @@ void fn_803D26EC(SfxZHn *hn) {
         return;
     }
     hn->used = 0;
-    sfxz_pool.count--;
+    lbl_805C4410.count--;
 }
 
 static inline SfxZHn *sfxz_search_free(void) {
-    SfxZHn *hn = sfxz_pool.hn;
+    SfxZHn *hn = lbl_805C4410.hn;
     int i;
-    for (i = 0; i < sfxz_pool.max; i++, hn++) {
+    for (i = 0; i < lbl_805C4410.max; i++, hn++) {
         if (hn->used == 0) {
             return hn;
         }
@@ -394,7 +395,7 @@ SfxZHn *fn_803D2710(void) {
     hn->func = 0;
     hn->field_48 = 0;
     hn->field_04 = 0;
-    sfxz_pool.count++;
+    lbl_805C4410.count++;
     hn->used = 1;
     return hn;
 }
@@ -405,7 +406,7 @@ void fn_803D2790(void) {
 
 /* Init. */
 void fn_803D2794(void) {
-    memset(&sfxz_pool, 0, sizeof(sfxz_pool));
-    sfxz_pool.max = 8;
-    sfxz_pool.field_04 = 0;
+    memset(&lbl_805C4410, 0, sizeof(lbl_805C4410));
+    lbl_805C4410.max = 8;
+    lbl_805C4410.field_04 = 0;
 }

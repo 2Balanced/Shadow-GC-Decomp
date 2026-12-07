@@ -88,7 +88,7 @@ Vec3f fn_8040CDD0(const Vec3f *a, const Vec3f *b);
 Vec3f fn_8040CEE8(const Vec3f *vector);
 }
 
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
 
@@ -211,7 +211,7 @@ class HeavyDog0410ModeCtrlUnit_START : public HeavyDog0410CtrlUnit {
         fn_803358D0(m_owner, new BossCtrlUnit_PlayCameraMotion(m_owner, 0xE, &lbl_805E07A0,
                                                                 &lbl_805E07B8, 0.0f, 0.0f));
         m_owner->m_active = 0;
-        fn_801FAF00(GetHintManager(), 0xDF, 0, 0, 0);
+        fn_801FAF00(fn_80109D64(), 0xDF, 0, 0, 0);
         fn_8035367C("CsdFiles/BChara_HDog", "bchara", "open");
     }
     virtual ~HeavyDog0410ModeCtrlUnit_START();
@@ -229,7 +229,7 @@ class HeavyDog0410ModeCtrlUnit_BELOW_HALF : public HeavyDog0410CtrlUnit {
         m_owner->m_turnFixed = 1;
         fn_803358D0(m_owner, new BossCtrlUnit_PlayCameraMotion(m_owner, 0xC, 0.0f, 0.0f));
         m_owner->m_active = 0;
-        fn_801FAF00(GetHintManager(), 0xE1, 0, 0, 0);
+        fn_801FAF00(fn_80109D64(), 0xE1, 0, 0, 0);
         fn_8034DF48(0xC, -2);
     }
     virtual ~HeavyDog0410ModeCtrlUnit_BELOW_HALF();
@@ -252,7 +252,7 @@ class HeavyDog0410ModeCtrlUnit_DESTROY : public HeavyDog0410CtrlUnit {
                                  m_owner, 0xD, &m_owner->m_charaPtr.get()->m_position,
                                  &m_owner->m_charaPtr.get()->m_rotation, 0.0f, 0.0f));
         m_owner->m_active = 0;
-        fn_801FAF00(GetHintManager(), 0xE2, 0, 0, 0);
+        fn_801FAF00(fn_80109D64(), 0xE2, 0, 0, 0);
         fn_803358D0(m_owner, new HeavyDogCtrlUnit_DestroyEffect(m_owner));
         fn_8034DF48(7, -2);
     }
@@ -282,7 +282,7 @@ class HeavyDog0410ModeCtrlUnit_ATK_BARRIER : public HeavyDog0410CtrlUnit {
         m_owner->m_fixed = 0;
         m_owner->m_turnFixed = 1;
         m_time = 0.0f;
-        fn_801FAF00(GetHintManager(), 0xE5, 0, 0, 0);
+        fn_801FAF00(fn_80109D64(), 0xE5, 0, 0, 0);
         m_owner->m_energy = 1.0f + m_owner->m_energyFull;
         m_state = 0;
     }
@@ -360,7 +360,7 @@ int HeavyDog0410ModeCtrlUnit_ATK_BARRIER::Tick(float dt) {
     case 1:
         m_owner->m_distance = 0.0f;
         if (m_time > m_owner->m_barrierTime) {
-            fn_801FAF00(GetHintManager(), 0xE3, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0xE3, 0, 0, 0);
             m_owner->m_nextMode = 2;
         }
         break;
@@ -516,7 +516,7 @@ int HeavyDog0410ModeCtrlUnit_ESCAPE::Tick(float dt) {
     }
     if (m_owner->m_energy >= m_owner->m_energyFull) {
         m_owner->m_nextMode = 2;
-        fn_801FAF00(GetHintManager(), 0xE4, 0, 0, 0);
+        fn_801FAF00(fn_80109D64(), 0xE4, 0, 0, 0);
     }
     if (m_owner->m_aimDistance < m_owner->m_barrierRadius) {
         if (m_owner->m_distance > m_owner->field_0x1D8) {

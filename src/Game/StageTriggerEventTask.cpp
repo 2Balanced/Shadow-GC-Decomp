@@ -38,7 +38,7 @@ extern UnkObject_8051CE88 *lbl_8051CE88[4];
 /* What fn_801723E0 returns (class name unknown; see Game/GoalAction.cpp). */
 struct UnkEventHolder_801723E0 {
     /* The task, if any (name inferred). */
-    Task *GetTask() {
+    Task *fn_80348F40() {
         return m_task ? m_task : 0;
     }
 
@@ -119,7 +119,7 @@ StageTriggerEventTask::~StageTriggerEventTask() {}
 void StageTriggerEventTask::Tick(float dt) {
     if (fn_801723E0()->m_task == 0) {
         if (m_skip) {
-            fn_80074470()->SetResult(2);
+            fn_80074470()->fn_802E477C(2);
             fn_80175EEC(fn_80074470(), 16, false);
             m_flags |= 1;
         } else if (!(lbl_8051CE88[0]->field_0x978 | (lbl_8051CE88[0]->field_0x40 != 0))) {
@@ -128,7 +128,7 @@ void StageTriggerEventTask::Tick(float dt) {
             m_flags |= 1;
         }
     } else {
-        UnkEventTask_801723E0 *task = (UnkEventTask_801723E0 *)fn_801723E0()->GetTask();
+        UnkEventTask_801723E0 *task = (UnkEventTask_801723E0 *)fn_801723E0()->fn_80348F40();
         if (task != 0 && task->field_0x34 == 0 && !m_faded && task->m_state == 5) {
             m_faded = true;
             fn_80173834(1, 0.0f);
@@ -142,7 +142,8 @@ extern "C" bool fn_8025DD20(UnkFlag_80178678 *flag) {
 }
 
 /* The path of the event scene to load. */
-static char s_path[0x20];
+// lbl_80584078: path
+static char lbl_80584078[0x20];
 
 /* Plays the next event of type if there is one and, unless type is 1, starts the task that ends the
  * stage after it (name inferred). */
@@ -151,8 +152,8 @@ extern "C" bool fn_8025DBC0(UnkFlag_80178678 *flag, int type) {
 
     if (fn_8025D41C(fn_801D3140(), &slot, type, true)) {
         fn_80175EEC(fn_80074470(), 4, false);
-        sprintf(s_path, "event/event%04d_sceneA.one", slot.m_pair.m_event);
-        if (fn_800371D8()->Exists(s_path)) {
+        sprintf(lbl_80584078, "event/event%04d_sceneA.one", slot.m_pair.m_event);
+        if (fn_800371D8()->Exists(lbl_80584078)) {
             fn_8017430C(fn_801723E0(), slot.m_pair.m_event);
         }
         if (type != 1) {

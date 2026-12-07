@@ -40,7 +40,8 @@ static std::map<u32, CTexList *> *s_prototypes;
 #pragma pool_data off
 
 /* Loads the textures named by a texture list chunk into texList, relative to directory (if any). */
-s32 LoadTexList(CTexList *texList, const void *data, u32 size, const char *directory) {
+// fn_80361F30: load tex list
+s32 fn_80361F30(CTexList *texList, const void *data, u32 size, const char *directory) {
     char saved[0x100];
     GetDirectory(saved, 0x100);
     if (directory != 0) {
@@ -94,13 +95,14 @@ namespace CSD {
 
 /* (A declaration here ends fn_80362094 before the destructor: the compiler holds a function that
  * returns a class until the next declaration, and retail has the destructor after it.) */
-void RegisterTexList(CTexList *prototype);
+void fn_80362220(CTexList *prototype);
 
 CTexList::~CTexList() {
 }
 
 /* Registers prototype for its type, in place of any texture list registered for it before. */
-void RegisterTexList(CTexList *prototype) {
+// fn_80362220: register tex list
+void fn_80362220(CTexList *prototype) {
     std::map<u32, CTexList *>::iterator it = s_prototypes->find(prototype->GetType());
     if (it != s_prototypes->end()) {
         s_prototypes->erase(it);
@@ -108,14 +110,16 @@ void RegisterTexList(CTexList *prototype) {
     s_prototypes->insert(std::pair<u32, CTexList *>(prototype->GetType(), prototype));
 }
 
-void ShutdownTexList() {
+// fn_80362328: shutdown tex list
+void fn_80362328() {
     if (s_prototypes != 0) {
         delete s_prototypes;
         s_prototypes = 0;
     }
 }
 
-void InitTexList() {
+// fn_80362444: init tex list
+void fn_80362444() {
     s_prototypes = new std::map<u32, CTexList *>;
 }
 

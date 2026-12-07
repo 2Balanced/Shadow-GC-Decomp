@@ -26,8 +26,10 @@ void fn_8019FED0(EnemyCharInfo *info, CharCommand &command);
 }
 
 /* Two angles in radians (names and use unknown: nothing reads them). */
-static float s_angle240 = 240.0f * (lbl_805FAD38 / 180.0f);
-static float s_angle120 = 120.0f * (lbl_805FAD38 / 180.0f);
+// lbl_805EF708: angle 240
+static float lbl_805EF708 = 240.0f * (lbl_805FAD38 / 180.0f);
+// lbl_805EF70C: angle 120
+static float lbl_805EF70C = 120.0f * (lbl_805FAD38 / 180.0f);
 
 /* The enemies' character infos are handed out as shared_ptr<UnkEnemyInfo_8017D014>, the name
  * Game/Enemy.h gives the boost instances; retail builds them from an EnemyCharInfo pointer (the
@@ -81,7 +83,8 @@ extern "C" float fn_8019FFE0(EnemyCharInfo *info) {
 }
 
 /* Calls callback with command unless it is empty (name inferred). */
-inline void CallCommandCallback(const CharCommandCallback &callback, CharCommand &command) {
+// fn_8019FEF8: call command callback
+inline void fn_8019FEF8(const CharCommandCallback &callback, CharCommand &command) {
     if (!callback.empty()) {
         callback(command);
     }
@@ -107,7 +110,7 @@ void EnemyCharInfo::PushCommand(CharCommand *command) {
 
 /* Hands command straight to the command unit's callback (name inferred). */
 extern "C" void fn_8019FED0(EnemyCharInfo *info, CharCommand &command) {
-    CallCommandCallback(info->m_commandUnit->m_callback.m_function, command);
+    fn_8019FEF8(info->m_commandUnit->m_callback.m_function, command);
 }
 
 /* Gives the character info a command unit whose callback is callback (name inferred). */

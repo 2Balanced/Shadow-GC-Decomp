@@ -813,8 +813,8 @@ insideZ:
             if (shape->m_priority == -1) {
                 if (it.m_node->m_hit != 0) {
                     const Vec3f *p = fn_8001E9BC(it.m_node->m_hit);
-                    if (Above(*v[0], *p, *shape->GetNormal()) < 0.0001f && Above(*v[1], *p, *shape->GetNormal()) < 0.0001f &&
-                        Above(*v[2], *p, *shape->GetNormal()) < 0.0001f) {
+                    if (Above(*v[0], *p, *shape->fn_80035E2C()) < 0.0001f && Above(*v[1], *p, *shape->fn_80035E2C()) < 0.0001f &&
+                        Above(*v[2], *p, *shape->fn_80035E2C()) < 0.0001f) {
                         return false;
                     }
                 }

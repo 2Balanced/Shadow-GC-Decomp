@@ -115,7 +115,8 @@ const char *Damage::s_name = "Damage";
 inline float DynamicFloat(float value) {
     return value;
 }
-static float s_airKnockSpeed = DynamicFloat(700.0f);
+// lbl_805EE3B8: air knock speed
+static float lbl_805EE3B8 = DynamicFloat(700.0f);
 
 Damage::Damage(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 0x1E) {}
 
@@ -142,7 +143,7 @@ void Damage::Enter(int prevId, const InitializeArgs &args) {
         m_player.get()->m_motion->vf_0x10(0x2D, 5.0f);
         fn_80076CC8(m_player.get()->m_stateBits, 2);
         const Vec3f &velocity =
-            fn_8040CDA8(&(const Vec3f &)fn_800796DC(m_player.get()), -s_airKnockSpeed);
+            fn_8040CDA8(&(const Vec3f &)fn_800796DC(m_player.get()), -lbl_805EE3B8);
         fn_800091D0(&m_player.get()->field_0x18, &velocity);
     } else {
         fn_80076CA8(m_player.get()->m_stateBits, 0);

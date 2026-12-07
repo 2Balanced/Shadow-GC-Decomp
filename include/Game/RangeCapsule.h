@@ -61,7 +61,7 @@ class RangeCapsule : public RangeBase {
     static float HalfHeightOf(const UnkCapsule_80030A5C &capsule) {
         return capsule.m_halfHeight;
     }
-    float GetRadius() const {
+    float fn_8002A6FC() const {
         return m_capsule.m_radius;
     }
     float HalfHeight() const {
@@ -71,9 +71,9 @@ class RangeCapsule : public RangeBase {
     void UpdateLine();
     /* The tests against the round side: a segment, and a line (point is an end of the axis, direction
      * points out of that end). */
-    bool HitEndSegment(const Vec3f *point, const Vec3f *direction, const UnkDebugLine_80020A20 *segment,
+    bool fn_8002F97C(const Vec3f *point, const Vec3f *direction, const UnkDebugLine_80020A20 *segment,
                        UnkColliContact_8001FF00 *result);
-    bool HitEndLine(const Vec3f *point, const Vec3f *direction, const UnkDebugLine_80020A20 *line,
+    bool fn_8003022C(const Vec3f *point, const Vec3f *direction, const UnkDebugLine_80020A20 *line,
                     UnkColliContact_8001FF00 *result);
     /* The test against the straight side; outside is set when the segment starts inside the radius
      * but beyond the ends. */

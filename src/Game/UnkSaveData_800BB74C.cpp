@@ -24,12 +24,12 @@ class UnkTime_801E46E4 {
 
     UnkTime_801E46E4 &operator=(const UnkTime_801E46E4 &other) {
         m_time = other.m_time;
-        Split(m_time);
+        fn_801E45A4(m_time);
         return *this;
     }
 
     void Set(s8 minutes, s8 seconds, s8 hundredths);
-    void Split(float time);
+    void fn_801E45A4(float time);
 
     /* 0x0 */ s32 m_minutes;
     /* 0x4 */ s8 m_seconds;

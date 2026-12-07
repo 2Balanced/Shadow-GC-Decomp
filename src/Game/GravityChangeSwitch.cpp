@@ -123,7 +123,7 @@ static struct GravityChangeSwitchEffectDirection {
     }
 
     float m_value[3];
-} s_effectDirection;
+} lbl_80583E48;
 
 /* The flag word at 0x50 (struct name unknown). */
 struct GravityChangeSwitchFlags {
@@ -221,7 +221,7 @@ void GravityChangeSwitch::Behave(float dt) {
     m_model->fn_80162FB0(dt);
     if (m_flags.Test(0)) {
         if (m_effect.expired()) {
-            m_effect = fn_80168C48(&m_chara->m_position, s_effectDirection.Get(), 0xE);
+            m_effect = fn_80168C48(&m_chara->m_position, lbl_80583E48.Get(), 0xE);
         }
         fn_80293928(m_gravity);
         fn_801D54F4(fn_80053164(), 0x773B, m_chara.get(), 0, 1);

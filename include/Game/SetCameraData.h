@@ -113,7 +113,7 @@ class SetCameraDataManager {
 
     /* The number of areas and their range (out of line where used: Game/StageCameraManager.cpp;
      * names inferred). */
-    int GetNum() {
+    int fn_801C9D14() {
         return m_data.size();
     }
     SetCameraData **Begin() {

@@ -33,7 +33,8 @@ inline float Plain(float x) {
 namespace GadgetPickup {
 
 /* What a placed pickup's range is widened by (name inferred). */
-float s_rangeMargin = Plain(50.0f);
+// lbl_805EF238: range margin
+float lbl_805EF238 = Plain(50.0f);
 
 const char *SetPickupBaseTask::s_taskName = "SetPickupBaseTask";
 
@@ -65,18 +66,21 @@ void PickupBaseTask::Tick(float dt) {
     }
 }
 
-void PickupBaseTask::ResetPickup(UnkPlacement_800C9CD0 *owner) {
+// fn_80168804: reset pickup
+void PickupBaseTask::fn_80168804(UnkPlacement_800C9CD0 *owner) {
     m_pickup->ReloadPlacement(owner);
 }
 
-bool PickupBaseTask::IsPickupDone() {
+// fn_801687A4: is pickup done
+bool PickupBaseTask::fn_801687A4() {
     PickupFlags request;
     request.Set(0);
     request.Set(1);
     return m_pickup->IsDone(&request);
 }
 
-void PickupBaseTask::SetRange(float range) {
+// fn_80168798: set range
+void PickupBaseTask::fn_80168798(float range) {
     m_rangeSq = range * range;
 }
 
@@ -99,7 +103,7 @@ SetPickupBaseTask::~SetPickupBaseTask() {
 void SetPickupBaseTask::Behave(float dt) {
     if (m_task != 0) {
         m_task->Tick(dt);
-        if (m_task->IsPickupDone()) {
+        if (m_task->fn_801687A4()) {
             Task *layer = fn_801EB304(fn_8001C4F8(), 11);
             fn_8004EB80(m_task, layer);
             m_task = 0;
@@ -111,10 +115,10 @@ void SetPickupBaseTask::Behave(float dt) {
 
 void SetPickupBaseTask::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     if (m_task != 0) {
-        m_task->ResetPickup(owner);
+        m_task->fn_80168804(owner);
         float range = 0.0f;
         fn_800C9E18(owner, &range);
-        range += s_rangeMargin;
+        range += lbl_805EF238;
         m_task->m_rangeSq = range * range;
     }
 }

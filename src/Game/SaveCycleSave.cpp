@@ -80,7 +80,7 @@ class Impl {
     bool Update();
     void Draw() {}
 
-    bool ShowUnlocks();
+    bool fn_8035B014();
     void WaitCycle();
     void Ask(int message, int next1, int next2, int next3);
 
@@ -150,7 +150,7 @@ bool Impl::Update() {
     }
     switch (m_state) {
     case 0:
-        if (!ShowUnlocks()) {
+        if (!fn_8035B014()) {
             m_state = 1;
         }
         break;
@@ -344,11 +344,11 @@ bool Impl::Update() {
         break;
     case 23:
         lbl_8057D6A0.m_cardUsable = 1;
-        UnkMemoryCard_802E472C::SetCardUsable(1);
+        UnkMemoryCard_802E472C::fn_802E478C(1);
         return false;
     case 24:
         lbl_8057D6A0.m_cardUsable = 0;
-        UnkMemoryCard_802E472C::SetCardUsable(0);
+        UnkMemoryCard_802E472C::fn_802E478C(0);
         return false;
     }
     return true;
@@ -357,7 +357,8 @@ bool Impl::Update() {
 /* Announces what was unlocked since the file was last saved, one message per call, and records it
  * in the saved copy once confirmed. Returns false when there is nothing left to announce (name
  * inferred). */
-bool Impl::ShowUnlocks() {
+// fn_8035B014: show unlocks
+bool Impl::fn_8035B014() {
     UnkSaveData_800BB74C *current = fn_800BB74C();
     UnkSaveData_800BB74C *data = fn_800BB74C();
     UnkUnlockMessage unlocks[5] = {

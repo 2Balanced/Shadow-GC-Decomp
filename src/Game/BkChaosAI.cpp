@@ -84,7 +84,8 @@ class EnemyAIState_BkChaosAI_WaitChibi : public TEnemyAIState {
 
 /* The states' objects (names inferred). They are inline, and the AI switches to them through
  * EnemyBaseAI::ChangeState, so they are called out of line (see Game/EnemyAI.h). */
-static inline TEnemyAIState *GetWaitChibiState() {
+// fn_802B3BC0: get wait chibi state
+static inline TEnemyAIState *fn_802B3BC0() {
     static EnemyAIState_BkChaosAI_WaitChibi s_state;
     return &s_state;
 }
@@ -99,12 +100,14 @@ static inline TEnemyAIState *GetCautionState() {
     return &s_state;
 }
 
-static inline TEnemyAIState *GetAttackStrechState() {
+// fn_802B39E0: get attack strech state
+static inline TEnemyAIState *fn_802B39E0() {
     static EnemyAIState_BkChaosAI_AttackStrech s_state;
     return &s_state;
 }
 
-static inline TEnemyAIState *GetAttackRollingState() {
+// fn_802B3A8C: get attack rolling state
+static inline TEnemyAIState *fn_802B3A8C() {
     static EnemyAIState_BkChaosAI_AttackRolling s_state;
     return &s_state;
 }
@@ -172,8 +175,8 @@ extern "C" void vfAI_0x28__Q27BkChaos9BkChaosAIFv(BkChaos::BkChaosAI *ai,
                                                    UnkEnemyMessage_8019DC9C *message) {
     switch (message->m_id) {
     case 0x14:
-        ai->m_body->Gather();
-        ai->m_body->ReleaseChibis();
+        ai->m_body->fn_802AFA44();
+        ai->m_body->fn_802AF8E0();
         message->m_flags |= 2;
     }
     if (!(message->m_flags & 2)) {
@@ -187,7 +190,7 @@ void BkChaosAI::vfAI_0x38() {
     if (m_body->m_state == 2) {
         ChangeState(GetWaitState());
     } else {
-        ChangeState(GetWaitChibiState());
+        ChangeState(fn_802B3BC0());
     }
 }
 
@@ -196,10 +199,10 @@ void BkChaosAI::vfAI_0x3C() {
 }
 
 void BkChaosAI::vfAI_0x48() {
-    if (m_body->IsTargetNear()) {
-        ChangeState(GetAttackRollingState());
+    if (m_body->fn_802AFC0C()) {
+        ChangeState(fn_802B3A8C());
     } else {
-        ChangeState(GetAttackStrechState());
+        ChangeState(fn_802B39E0());
     }
 }
 

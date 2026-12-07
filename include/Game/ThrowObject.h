@@ -43,7 +43,7 @@ class ThrowObject : public Task {
     virtual void OnHit();
 
     /* The character that threw it (0x8027CD50). */
-    boost::weak_ptr<CharInfo> GetThrower();
+    boost::weak_ptr<CharInfo> fn_8027CD50();
     /* Where it is (0x8027CE48). */
     ThrowObjectPosition GetPosition();
     /* Shows effect id along the flight (0x8027CD80). */

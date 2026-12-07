@@ -73,7 +73,7 @@ struct UnkClumpFade_80027D5C {
  * Game/BossCtrlUnit.cpp). */
 class UnkStage_8003A840 {
   public:
-    void *GetWorld(int area);
+    void *fn_800593D0(int area);
 };
 
 /* What CharInfo's word at 0x60 points to (struct name unknown; see Game/DiablonPartsBody.cpp). */
@@ -281,15 +281,15 @@ class UnkWeaponModelImpl_8006465C {
     void Restart();
     void SetState(int state);
     /* The matrix of node id (node 0 for an id out of range). */
-    const Mtx34f *NodeMatrix(int id);
+    const Mtx34f *fn_8006414C(int id);
     /* Ends the blink, and shows and hides the parts. */
-    void StopBlink();
+    void fn_800640FC();
     void Hide();
     void Show();
     /* Gives the parts' clumps a fade. */
     void SetFade(UnkClumpFade_80027D5C *fade);
     /* Moves the parts with their frames and motions, advancing their clumps by dt. */
-    void UpdateParts(float dt, float speed);
+    void fn_80063DAC(float dt, float speed);
     /* Loads and frees the parts. */
     void LoadParts(s32 slot, const UnkWeaponEffectSet_80063428 *desc);
     void DestroyParts();
@@ -332,10 +332,11 @@ inline void checked_delete<UnkWeaponModelImpl_8006465C>(UnkWeaponModelImpl_80064
 typedef UnkWeaponModelImpl_8006465C Impl;
 
 /* The fade every part starts with. */
-static UnkClumpFade_80027D5C s_fade;
+// lbl_80575EA8: fade
+static UnkClumpFade_80027D5C lbl_80575EA8;
 
 /* The parts' node callback (defined after Impl::UpdateNodes). */
-static void ScaleNode(_stMtnCallbackParam *param);
+static void fn_80063508(_stMtnCallbackParam *param);
 
 namespace Weapon {
 
@@ -365,14 +366,14 @@ void UnkWeaponModelImpl_8006465C::SetTransform(const Vec3f *position, const Vec3
     fn_8040B80C(&matrix, rotation->z);
     frame->modelling = fn_800591F0(&matrix);
     fn_8048722C(m_frame);
-    UpdateParts(0.0f, 0.0f);
+    fn_80063DAC(0.0f, 0.0f);
 }
 
 void UnkWeaponModelImpl_8006465C::SetMatrix(const Mtx34f *matrix) {
     RwFrame *frame = m_frame;
     frame->modelling = fn_800591F0(matrix);
     fn_8048722C(m_frame);
-    UpdateParts(0.0f, 0.0f);
+    fn_80063DAC(0.0f, 0.0f);
 }
 
 void UnkWeaponModelImpl_8006465C::Update(float dt) {
@@ -389,7 +390,7 @@ void UnkWeaponModelImpl_8006465C::Update(float dt) {
     } else {
         speed = reinterpret_cast<UnkCharTime *&>(m_owner.lock()->field_0x60)->m_speed;
     }
-    UpdateParts(dt, speed);
+    fn_80063DAC(dt, speed);
     UpdateNodes();
 }
 
@@ -429,14 +430,16 @@ void UnkWeaponModelImpl_8006465C::SetState(int state) {
     }
 }
 
-const Mtx34f *UnkWeaponModelImpl_8006465C::NodeMatrix(int id) {
+// fn_8006414C: node matrix
+const Mtx34f *UnkWeaponModelImpl_8006465C::fn_8006414C(int id) {
     if (id < m_nodeCount) {
         return &m_nodes[id].m_matrix;
     }
     return &m_nodes[0].m_matrix;
 }
 
-void UnkWeaponModelImpl_8006465C::StopBlink() {
+// fn_800640FC: stop blink
+void UnkWeaponModelImpl_8006465C::fn_800640FC() {
     m_flags.Clear(1);
     if (m_flags.Test(0)) {
         Show();
@@ -476,7 +479,8 @@ void UnkWeaponModelImpl_8006465C::SetFade(UnkClumpFade_80027D5C *fade) {
     }
 }
 
-void UnkWeaponModelImpl_8006465C::UpdateParts(float dt, float speed) {
+// fn_80063DAC: update parts
+void UnkWeaponModelImpl_8006465C::fn_80063DAC(float dt, float speed) {
     for (int i = 0; i < m_partCount; i++) {
         Part *part = &m_parts[i];
         if (part->m_clump != 0) {
@@ -521,7 +525,7 @@ void UnkWeaponModelImpl_8006465C::LoadParts(s32 slot, const UnkWeaponEffectSet_8
             int area = fn_80169350(fn_80169364(part->m_clump));
             fn_80038C84(part->m_clump);
             RpClump *cloned = part->m_clump;
-            SetClumpWorld(cloned, stage->GetWorld(area));
+            SetClumpWorld(cloned, stage->fn_800593D0(area));
             if (partDesc->field_0x0 >= 0) {
                 part->m_attach = fn_80038D24(m_parts[0].m_clump, partDesc->field_0x0);
             }
@@ -562,7 +566,7 @@ void UnkWeaponModelImpl_8006465C::DestroyParts() {
 }
 
 void UnkWeaponModelImpl_8006465C::ResetFade() {
-    SetFade(&s_fade);
+    SetFade(&lbl_80575EA8);
 }
 
 void UnkWeaponModelImpl_8006465C::SetupPart(s32 slot, Part *part, const UnkWeaponEffect_80063428 *desc) {
@@ -584,7 +588,7 @@ void UnkWeaponModelImpl_8006465C::SetupPart(s32 slot, Part *part, const UnkWeapo
             part->m_motion = fn_8041B908(fn_80012684(manager, slot, desc->field_0xC), 1);
             part->m_updater = new UnkClumpUpdater_80015A7C(part->m_clump, part->m_motion);
             if (desc->field_0x4 >= 0) {
-                fn_80415808(part->m_motion, desc->field_0x4, ScaleNode, part);
+                fn_80415808(part->m_motion, desc->field_0x4, fn_80063508, part);
             }
         }
         m_state = -1;
@@ -610,7 +614,8 @@ void UnkWeaponModelImpl_8006465C::UpdateNodes() {
 
 /* The parts' node callback: puts the part's frame on the frame it hangs on, scaled by the part's
  * scale. */
-static void ScaleNode(_stMtnCallbackParam *param) {
+// fn_80063508: scale node
+static void fn_80063508(_stMtnCallbackParam *param) {
     Impl::Part *part = static_cast<Impl::Part *>(param->m_data);
     Mtx34f matrix;
     RwMatrix *ltm = RwFrameGetLTM(part->m_attach);
@@ -661,7 +666,7 @@ void UnkWeaponModel_80063428::fn_80063258(int state) {
 }
 
 const Mtx34f *UnkWeaponModel_80063428::fn_80063234(int id) {
-    return m_impl->NodeMatrix(id);
+    return m_impl->fn_8006414C(id);
 }
 
 } // namespace Weapon
@@ -688,7 +693,7 @@ void UnkWeaponModel_80063428::fn_800631D0() {
 
 /* Ends the blink, and whether the model is blinking (other units call them by their addresses). */
 extern "C" void fn_800631AC(UnkWeaponModel_80063428 *model) {
-    model->m_impl->StopBlink();
+    model->m_impl->fn_800640FC();
 }
 
 extern "C" bool fn_80063178(UnkWeaponModel_80063428 *model) {

@@ -79,7 +79,7 @@ class HeatEffect : public Task {
     void OnAttack(AttackCallbackParam &param);
     void OnAttackEnd(AttackCallbackParam &param);
     void Setup();
-    void RemoveCollider();
+    void fn_8033FC58();
     void UpdatePosition();
 
     /* 0x28 */ boost::shared_ptr<Player::PlayerBase> m_player;
@@ -99,7 +99,7 @@ HeatEffect::HeatEffect(Task *parent, Player::BarrierImpl *barrier)
 
 HeatEffect::~HeatEffect() {
     fn_80076CC8(m_player->m_stateBits, 0x21);
-    RemoveCollider();
+    fn_8033FC58();
 }
 
 void HeatEffect::Tick(float dt) {
@@ -135,7 +135,8 @@ void HeatEffect::Setup() {
     }
 }
 
-void HeatEffect::RemoveCollider() {
+// fn_8033FC58: remove collider
+void HeatEffect::fn_8033FC58() {
     if (m_collider.get() != 0) {
         m_collider.reset();
     }

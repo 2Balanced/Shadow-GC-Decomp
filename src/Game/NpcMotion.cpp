@@ -16,7 +16,7 @@
  * (behaviour inferred). */
 class UnkStage_8003A840 {
   public:
-    void *GetWorld(int area);
+    void *fn_800593D0(int area);
 };
 
 extern "C" {
@@ -163,7 +163,8 @@ void NpcMotion::BindNodes(const int *nodes) {
     }
 }
 
-void NpcMotion::PlaceOnNpc(const Vec3f &offset) {
+// fn_801FD1C4: place on npc
+void NpcMotion::fn_801FD1C4(const Vec3f &offset) {
     Mtx34f matrix;
     Vec3f root;
     Vec3f body;
@@ -198,7 +199,8 @@ void NpcMotion::PlaceOnNpc(const Vec3f &offset) {
     }
 }
 
-void NpcMotion::MoveByRoot(const Vec3f &offset) {
+// fn_801FD130: move by root
+void NpcMotion::fn_801FD130(const Vec3f &offset) {
     fn_800A9EA0(this);
     Vec3f root;
     fn_80415E34(m_work, &root);
@@ -220,7 +222,7 @@ UnkClumpUpdater_80015A7C *NpcMotion::CreatePart(boost::shared_ptr<PlayerBase> pl
         part = new UnkClumpUpdater_80015A7C(clump, work);
         UnkStage_8003A840 *stage = fn_8003A840();
         int area = fn_80169350(fn_80169364(clump));
-        SetClumpWorld(clump, stage->GetWorld(area));
+        SetClumpWorld(clump, stage->fn_800593D0(area));
         if (player.get()->m_motion) {
             fn_80038198(clump, fn_800AA584(player.get()->m_motion));
         }
@@ -228,7 +230,8 @@ UnkClumpUpdater_80015A7C *NpcMotion::CreatePart(boost::shared_ptr<PlayerBase> pl
     return part;
 }
 
-void NpcMotion::DestroyPart(UnkClumpUpdater_80015A7C *part) {
+// fn_801FCFD4: destroy part
+void NpcMotion::fn_801FCFD4(UnkClumpUpdater_80015A7C *part) {
     if (part) {
         RpClump *clump = *reinterpret_cast<RpClump **>(part);
         void *world = fn_8046256C(clump);

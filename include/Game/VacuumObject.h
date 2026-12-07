@@ -51,11 +51,11 @@ class VacuumObject {
     /* The matrix the object follows (0x80238000). */
     Mtx34f *GetMatrix();
     /* How far the object has come, from 0 to 1 (0x8023800C). */
-    float GetProgress();
+    float fn_8023800C();
     /* The vacuum weapon (0x8023804C). */
     boost::weak_ptr<Weapon::WeaponVacuumBase> &GetWeapon();
     /* The kind passed to the constructor (0x802380AC). */
-    int GetKind();
+    int fn_802380AC();
     /* The fn_80014E04 flag word: bit 0 arrived, bit 1 done, bit 2 sound played (0x802380B8). */
     u32 *GetFlags();
     /* Stops the object's effect and starts effect id (0x802380C4). */

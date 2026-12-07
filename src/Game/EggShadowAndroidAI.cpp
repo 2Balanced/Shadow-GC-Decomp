@@ -141,27 +141,32 @@ class EnemyAIState_EggShadowAndroidAI_MissileAttack : public TEnemyAIState {
  * EnemyBaseAI::ChangeState, so they are called out of line (as in GunBigfootAI.cpp). Defined in
  * the reverse of their address order: their statics come out in .sbss and .bss in definition
  * order, and retail has them the other way round (wave 40). */
-static inline TEnemyAIState *GetMissileAttackState() {
+// fn_8029EEBC: get missile attack state
+static inline TEnemyAIState *fn_8029EEBC() {
     static EnemyAIState_EggShadowAndroidAI_MissileAttack s_state;
     return &s_state;
 }
 
-static inline TEnemyAIState *GetJumpState() {
+// fn_8029F0FC: get jump state
+static inline TEnemyAIState *fn_8029F0FC() {
     static EnemyAIState_EggShadowAndroidAI_Jump s_state;
     return &s_state;
 }
 
-static inline TEnemyAIState *GetRejectHomingState() {
+// fn_8029EAB0: get reject homing state
+static inline TEnemyAIState *fn_8029EAB0() {
     static EnemyAIState_EggShadowAndroidAI_RejectHoming s_state;
     return &s_state;
 }
 
-static inline TEnemyAIState *GetHomingJumpState() {
+// fn_8029E5D0: get homing jump state
+static inline TEnemyAIState *fn_8029E5D0() {
     static EnemyAIState_EggShadowAndroidAI_HomingJump s_state;
     return &s_state;
 }
 
-static inline TEnemyAIState *GetFallingState() {
+// fn_8029E0B8: get falling state
+static inline TEnemyAIState *fn_8029E0B8() {
     static EnemyAIState_EggShadowAndroidAI_Falling s_state;
     return &s_state;
 }
@@ -230,7 +235,7 @@ extern "C" void vfAI_0x28__Q216EggShadowAndroid18EggShadowAndroidAIFv(
     if (message->m_id == 0x16 && hit->field_0x1C == 0) {
         ai->m_attacker = hit->m_attacker;
         message->m_flags |= 2;
-        ai->ChangeState(GetJumpState());
+        ai->ChangeState(fn_8029F0FC());
     } else {
         vfAI_0x28__11EnemyBaseAIFv(ai, message);
     }
@@ -249,7 +254,7 @@ void EggShadowAndroidAI::vfAI_0x3C() {
 }
 
 void EggShadowAndroidAI::vfAI_0x48() {
-    ChangeState(GetMissileAttackState());
+    ChangeState(fn_8029EEBC());
 }
 
 void EnemyAIState_EggShadowAndroidAI_MissileAttack::Enter() {
@@ -268,7 +273,7 @@ void EnemyAIState_EggShadowAndroidAI_MissileAttack::Update() {
 }
 
 void EnemyAIState_EggShadowAndroidAI_MissileAttack::Exit() {
-    m_ai->m_body->ClearLockon();
+    m_ai->m_body->fn_8029CDD0();
 }
 
 void EnemyAIState_EggShadowAndroidAI_Jump::Enter() {
@@ -298,7 +303,7 @@ extern "C" bool fn_8029EB5C(EnemyCharInfo *self, const Vec3f *target, float rate
     if (turn < 0.0f) {
         turn = self->field_0xB4;
     }
-    self->m_rotation.y = TurnAngleToward(yaw, self->m_rotation.y, turn * fn_8019FFE0(self));
+    self->m_rotation.y = fn_8012773C(yaw, self->m_rotation.y, turn * fn_8019FFE0(self));
     if (fn_801C455C(yaw, self->m_rotation.y)) {
         return true;
     }
@@ -313,14 +318,14 @@ void EnemyAIState_EggShadowAndroidAI_Jump::Update() {
     if (!m_ai->IsTimeUp()) {
         Vec3f thrust;
         fn_80008E1C(&thrust, 0.0f, 270.0f, 0.0f);
-        fn_8040CFF8(m_ai->m_enemy->GetAcceleration(), &thrust);
+        fn_8040CFF8(m_ai->m_enemy->fn_8029C750(), &thrust);
     }
     if (!m_ai->m_attacker.expired()) {
         bool below = m_ai->m_attacker.lock()->m_position.y <
                      5.0f + m_ai->m_enemy->GetPosition()->y;
         if (below && fn_800B7A48(m_ai->m_attacker.lock())) {
             fn_8019F9F0(&m_ai->m_stateMachine);
-            m_ai->ChangeState(GetRejectHomingState());
+            m_ai->ChangeState(fn_8029EAB0());
             return;
         }
     }
@@ -328,20 +333,20 @@ void EnemyAIState_EggShadowAndroidAI_Jump::Update() {
     case 0:
         if (m_ai->m_enemy->m_status->vfStat_0x2C()) {
             m_ai->m_enemy->m_status->vfStat_0x20(6, true);
-            m_ai->m_body->StartJetEffect();
+            m_ai->m_body->fn_8029C8DC();
             m_ai->m_step = 1;
         }
         break;
     case 1:
         if (fn_8028F324(m_ai->m_enemy)->y < 0.0f || m_ai->m_enemy->m_move->vfMove_0x18()) {
-            m_ai->m_body->StopJetEffect();
+            m_ai->m_body->fn_8029C870();
             m_ai->m_step = 2;
         }
         break;
     case 2:
         if (m_ai->m_enemy->m_status->vfStat_0x28()) {
             fn_8019F9F0(&m_ai->m_stateMachine);
-            m_ai->ChangeState(GetFallingState());
+            m_ai->ChangeState(fn_8029E0B8());
             return;
         }
         break;
@@ -351,7 +356,7 @@ void EnemyAIState_EggShadowAndroidAI_Jump::Update() {
 
 void EnemyAIState_EggShadowAndroidAI_Jump::Exit() {
     m_ai->m_body->m_guardFlags.Clear(0);
-    m_ai->m_body->StopJetEffect();
+    m_ai->m_body->fn_8029C870();
     fn_8019F9F0(&m_ai->m_stateMachine);
 }
 
@@ -362,7 +367,7 @@ void EnemyAIState_EggShadowAndroidAI_RejectHoming::Enter() {
         m_ai->m_enemy->m_status->vfStat_0x20(6, true);
     }
     fn_801D54F4(fn_80053164(), 0x3005, m_ai->m_enemy->GetPosition(), 0, 1);
-    m_ai->m_body->CreateBelt();
+    m_ai->m_body->fn_8029C9BC();
     m_ai->m_body->m_moveFlags.Set(1);
     m_ai->SetTimer(3.0f);
     m_ai->m_step = 0;
@@ -393,9 +398,9 @@ extern "C" inline bool fn_8029E488(EnemyCharInfo *self, const Vec3f *target, flo
     } else if (pitch < -self->field_0xB8) {
         pitch = -self->field_0xB8;
     }
-    self->m_rotation.y = TurnAngleToward(yaw, self->m_rotation.y, turn);
-    self->m_rotation.x = TurnAngleToward(pitch, self->m_rotation.x, turn);
-    self->m_rotation.z = TurnAngleToward(0.0f, self->m_rotation.z, turn);
+    self->m_rotation.y = fn_8012773C(yaw, self->m_rotation.y, turn);
+    self->m_rotation.x = fn_8012773C(pitch, self->m_rotation.x, turn);
+    self->m_rotation.z = fn_8012773C(0.0f, self->m_rotation.z, turn);
     if (!fn_801C455C(yaw, self->m_rotation.y)) {
         return false;
     }
@@ -405,14 +410,14 @@ extern "C" inline bool fn_8029E488(EnemyCharInfo *self, const Vec3f *target, flo
 #pragma opt_propagation reset
 
 void EnemyAIState_EggShadowAndroidAI_RejectHoming::Update() {
-    if (m_ai->m_body->WasHit()) {
+    if (m_ai->m_body->fn_8029C75C()) {
         fn_8019F9F0(&m_ai->m_stateMachine);
-        m_ai->ChangeState(GetHomingJumpState());
+        m_ai->ChangeState(fn_8029E5D0());
         return;
     }
     if (m_ai->IsTimeUp() || m_ai->m_attacker.expired()) {
         fn_8019F9F0(&m_ai->m_stateMachine);
-        m_ai->ChangeState(GetFallingState());
+        m_ai->ChangeState(fn_8029E0B8());
         return;
     }
     fn_8029E488(static_cast<EnemyCharInfo *>(static_cast<CharInfo *>(
@@ -425,7 +430,7 @@ void EnemyAIState_EggShadowAndroidAI_RejectHoming::Update() {
                 &(const Vec3f &)fn_8040D118(&direction, m_ai->m_enemy->GetRotation()->x));
     fn_800091D0(&direction,
                 &(const Vec3f &)fn_8040D044(&direction, m_ai->m_enemy->GetRotation()->z));
-    fn_8040CFF8(m_ai->m_enemy->GetAcceleration(),
+    fn_8040CFF8(m_ai->m_enemy->fn_8029C750(),
                 &(const Vec3f &)fn_800091A4(&direction, 1000.0f));
     fn_800091D0(fn_8028F324(m_ai->m_enemy),
                 &(const Vec3f &)fn_8040CDA8(&direction,
@@ -437,7 +442,7 @@ void EnemyAIState_EggShadowAndroidAI_RejectHoming::Exit() {
     m_ai->m_body->m_guardFlags.Clear(0);
     fn_8019F9F0(&m_ai->m_stateMachine);
     m_ai->m_body->m_moveFlags.Clear(1);
-    m_ai->m_body->DeleteBelt();
+    m_ai->m_body->fn_8029C97C();
 }
 
 void EnemyAIState_EggShadowAndroidAI_HomingJump::Enter() {
@@ -450,25 +455,26 @@ void EnemyAIState_EggShadowAndroidAI_HomingJump::Enter() {
 
 /* The motions of the jump (picked at random). Defined here, after the states' constructors: retail
  * keeps it behind their RTTI names in .rodata (wave 40). */
-static const s32 s_jumpMotions[] = {7, 8, 9};
+// lbl_804FC00C: jump motions
+static const s32 lbl_804FC00C[] = {7, 8, 9};
 
 void EnemyAIState_EggShadowAndroidAI_HomingJump::Update() {
     if (!m_ai->IsTimeUp()) {
         Vec3f thrust;
         fn_80008E1C(&thrust, 0.0f, 200.0f, 0.0f);
-        fn_8040CFF8(m_ai->m_enemy->GetAcceleration(), &thrust);
+        fn_8040CFF8(m_ai->m_enemy->fn_8029C750(), &thrust);
     }
     switch (m_ai->m_step) {
     case 0:
         if (m_ai->m_enemy->m_status->vfStat_0x28()) {
-            m_ai->m_enemy->m_status->vfStat_0x20(s_jumpMotions[fn_8040EA90(3)], true);
+            m_ai->m_enemy->m_status->vfStat_0x20(lbl_804FC00C[fn_8040EA90(3)], true);
             m_ai->m_step++;
         }
         break;
     case 1:
         if (m_ai->m_enemy->m_status->vfStat_0x2C()) {
             fn_8019F9F0(&m_ai->m_stateMachine);
-            m_ai->ChangeState(GetFallingState());
+            m_ai->ChangeState(fn_8029E0B8());
             return;
         }
         break;
@@ -488,7 +494,7 @@ void EnemyAIState_EggShadowAndroidAI_Falling::Enter() {
     if (m_ai->m_enemy->m_status->vfStat_0x24() != 6) {
         m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x50(), true);
     }
-    m_ai->m_body->StartBoostEffect();
+    m_ai->m_body->fn_8029C7D0();
 }
 
 void EnemyAIState_EggShadowAndroidAI_Falling::Update() {
@@ -500,7 +506,7 @@ void EnemyAIState_EggShadowAndroidAI_Falling::Update() {
     float ground = m_ai->m_enemy->m_move->vfMove_0x28();
     if (m_ai->m_enemy->GetPosition()->y - ground < 10.0f) {
         m_ai->m_body->m_guardFlags.Clear(0);
-        m_ai->m_body->StopBoostEffect();
+        m_ai->m_body->fn_8029C764();
     }
     if (m_ai->m_enemy->m_status->vfStat_0x2C()) {
         fn_8019F9F0(&m_ai->m_stateMachine);
@@ -513,7 +519,7 @@ void EnemyAIState_EggShadowAndroidAI_Falling::Update() {
 void EnemyAIState_EggShadowAndroidAI_Falling::Exit() {
     m_ai->m_body->m_guardFlags.Clear(0);
     fn_8019F9F0(&m_ai->m_stateMachine);
-    m_ai->m_body->StopBoostEffect();
+    m_ai->m_body->fn_8029C764();
 }
 
 } // namespace EggShadowAndroid

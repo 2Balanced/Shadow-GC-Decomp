@@ -47,7 +47,8 @@ extern "C" void fn_8040CDD0(Vec3f *out, const Vec3f *a, const Vec3f *b);
 inline float DynamicFloat(float value) {
     return value;
 }
-static const float s_closedWidth = DynamicFloat(40.0f);
+// lbl_805EFE1C: closed width
+static const float lbl_805EFE1C = DynamicFloat(40.0f);
 
 namespace CloseWall {
 
@@ -131,8 +132,8 @@ void SetCloseWall::Behave(float dt) {
         break;
     case 2: {
         m_halfWidth -= m_params.speed * dt;
-        if (m_halfWidth <= s_closedWidth) {
-            m_halfWidth = s_closedWidth;
+        if (m_halfWidth <= lbl_805EFE1C) {
+            m_halfWidth = lbl_805EFE1C;
             m_state = 3;
         }
         Mtx34f matrix;

@@ -100,7 +100,7 @@ struct UnkPads_80051734 {
 class UnkSound_80053164 {
   public:
     void Init();
-    void LoadBanks();
+    void fn_801D6644();
 };
 
 class GamePeripheralTask {
@@ -147,15 +147,15 @@ namespace Chao {
 namespace CSD {
 class CScene {
   public:
-    static void SetFrameTime(float time);
+    static void fn_803649F8(float time);
 };
 } // namespace CSD
 } // namespace Chao
 
 /* The managers whose instances other units reach through these functions (see
  * Game/DeltaMorphAnimManagerTask.cpp, Game/GadgetModelInfo.cpp). */
-void *GetDeltaMorphAnimManager();
-void *GetUVAnimManager();
+void *fn_80130B2C();
+void *fn_8010A458();
 
 /* The effect system the game uses (class name from RTTI; its bases are in
  * Effect/System/EffectSystem.h). */
@@ -170,8 +170,8 @@ class EffectSystemPJS : public SonicteamUSA::System::Effect::EffectSystemUSA {
 
 /* The disc's file list, sorted by name (a table of another unit), and the index into it by first
  * letter (name inferred). */
-extern const char *g_discFileList[];
-extern const s32 g_discFileCount;
+extern const char *lbl_8053E530[];
+extern const s32 lbl_805F6498;
 struct UnkFileTable_80583AF8 {
     /* 0x00 */ s32 m_first[26];
     /* 0x68 */ s32 m_count;
@@ -183,11 +183,11 @@ extern UnkFileTable_80583AF8 lbl_80583AF8;
 struct UnkFileIndex_801E2878 {
     UnkFileIndex_801E2878() {
         memset(&lbl_80583AF8, 0xFF, sizeof(lbl_80583AF8));
-        s32 count = g_discFileCount;
+        s32 count = lbl_805F6498;
         for (int i = count - 1; i >= 0; i--) {
             /* An int: as a char the second loop's start is scheduled ahead of the count's
              * store (see the header comment). */
-            int c = g_discFileList[i][0];
+            int c = lbl_8053E530[i][0];
             if (c >= 'A' && c <= 'Z') {
                 lbl_80583AF8.m_first[c - 'A'] = i;
             }
@@ -423,7 +423,7 @@ extern "C" inline bool fn_801E2718(const char *path) {
         return false;
     }
     for (int i = first; i < end; i++) {
-        if (strcmp(g_discFileList[i], name) == 0) {
+        if (strcmp(lbl_8053E530[i], name) == 0) {
             return true;
         }
     }
@@ -485,7 +485,7 @@ extern "C" bool fn_801E2234(void) {
     new AudioManagerTask(fn_801EB304(fn_8001C4F8(), 1));
     new AudioLoopManagerTask(fn_801EB304(fn_8001C4F8(), 1));
     new TDestroyManager(fn_801EB304(fn_8001C4F8(), 0));
-    fn_80053164()->LoadBanks();
+    fn_80053164()->fn_801D6644();
     fn_801D656C(fn_80053164());
     if (lbl_8057D6A0.m_refRate == 50) {
         fn_8003727C(fn_801EB304(fn_8001C4F8(), 3), 1);
@@ -509,12 +509,12 @@ extern "C" bool fn_801E2234(void) {
     fn_8003A840();
     UnkObject_80046178 *object = static_cast<UnkObject_80046178 *>(fn_80046178());
     fn_8004414C(fn_801EB304(fn_8001C4F8(), 0), object->field_0x3C);
-    GetUVAnimManager();
+    fn_8010A458();
     memory = operator new(0x28);
     if (memory != 0) {
         __ct__24TextureUVAnimManagerTaskFP4Task(memory, fn_801EB304(fn_8001C4F8(), 0));
     }
-    GetDeltaMorphAnimManager();
+    fn_80130B2C();
     fn_801DDEF0();
     fn_800AD3A8(14);
     fn_801D2DE8(0);
@@ -555,10 +555,10 @@ extern "C" bool fn_801E1EB8(void) {
         return true;
     }
     ReadVideoMode();
-    fn_801E2178()->Reap();
+    fn_801E2178()->fn_8035947C();
     fn_801E1BD4();
     lbl_805EE1A8 = lbl_805EF9B4;
-    Chao::CSD::CScene::SetFrameTime(lbl_805EF9B0);
+    Chao::CSD::CScene::fn_803649F8(lbl_805EF9B0);
     s32 frames = lbl_8057D6A0.m_frames;
     if (frames > lbl_8057D6A0.m_maxFrames) {
         frames = lbl_8057D6A0.m_maxFrames;

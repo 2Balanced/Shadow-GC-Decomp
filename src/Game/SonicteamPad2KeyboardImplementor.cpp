@@ -29,7 +29,7 @@ struct Key {
     Key();
     ~Key();
     void SetKey(u16 code);
-    void SetModifier(u32 mask);
+    void fn_8040E310(u32 mask);
 
     void Clear() {
         m_mask = 0;
@@ -50,9 +50,9 @@ class Implementor : public IKeyboardManagerImp {
     virtual bool Read(KeyboardState *keyboards, u32 count);
     virtual void Flush();
 
-    void SetDefaults();
-    void BindModifier(int button, u32 mask);
-    void BindKey(int button, u16 code);
+    void fn_8040E3A0();
+    void fn_8040E454(int button, u32 mask);
+    void fn_8040E488(int button, u16 code);
 
     void Reset() {
         m_state.m_disconnected = 1;
@@ -68,24 +68,27 @@ class Implementor : public IKeyboardManagerImp {
 };
 SIZE_ASSERT(Implementor, 0x100);
 
-void Implementor::BindKey(int button, u16 code) {
+// fn_8040E488: bind key
+void Implementor::fn_8040E488(int button, u16 code) {
     m_keys[button].SetKey(code);
 }
 
-void Implementor::BindModifier(int button, u32 mask) {
-    m_keys[button].SetModifier(mask);
+// fn_8040E454: bind modifier
+void Implementor::fn_8040E454(int button, u32 mask) {
+    m_keys[button].fn_8040E310(mask);
 }
 
-void Implementor::SetDefaults() {
-    BindKey(6, 0x52);
-    BindKey(7, 0x51);
-    BindKey(8, 0x50);
-    BindKey(9, 0x4F);
-    BindKey(9, 0x4F);
-    BindKey(3, 0x28);
-    BindKey(4, 0x2A);
-    BindModifier(13, 0x20);
-    BindModifier(12, 0x1);
+// fn_8040E3A0: set defaults
+void Implementor::fn_8040E3A0() {
+    fn_8040E488(6, 0x52);
+    fn_8040E488(7, 0x51);
+    fn_8040E488(8, 0x50);
+    fn_8040E488(9, 0x4F);
+    fn_8040E488(9, 0x4F);
+    fn_8040E488(3, 0x28);
+    fn_8040E488(4, 0x2A);
+    fn_8040E454(13, 0x20);
+    fn_8040E454(12, 0x1);
 }
 
 Key::Key() {
@@ -100,7 +103,8 @@ void Key::SetKey(u16 code) {
     m_type = TYPE_KEY;
 }
 
-void Key::SetModifier(u32 mask) {
+// fn_8040E310: set modifier
+void Key::fn_8040E310(u32 mask) {
     Clear();
     m_mask = mask;
     m_type = TYPE_MODIFIER;
@@ -108,7 +112,7 @@ void Key::SetModifier(u32 mask) {
 
 Implementor::Implementor(int pad) : m_pad(pad) {
     Reset();
-    SetDefaults();
+    fn_8040E3A0();
 }
 
 Implementor::~Implementor() {}

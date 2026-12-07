@@ -91,7 +91,7 @@ class VacuumPod : public WeaponVacuumBase {
     void StartEffect();
     void StopEffect();
     /* Plays the release animation, effect and sound (name inferred). */
-    void PlayReleaseEffect();
+    void fn_80225E14();
 
     static WeaponBase *Instantiate(const boost::weak_ptr<CharInfo> &owner);
     static Item *CreateItem();
@@ -111,39 +111,46 @@ using Weapon::VacuumPod;
 static const char *s_taskName = "VacuumPod";
 
 /* The effects of the weapon model and of the item's model (meanings inferred). */
-static const UnkWeaponEffectSub_80063428 s_effectSubs0[] = {
+// lbl_804F148C: effect subs 0
+static const UnkWeaponEffectSub_80063428 lbl_804F148C[] = {
     {0x71, 0, 0},
     {0x70, 0, 0},
     {0x72, 0, 2},
 };
 
-static const UnkWeaponEffectSub_80063428 s_effectSubs1[] = {
+// lbl_804F14B0: effect subs 1
+static const UnkWeaponEffectSub_80063428 lbl_804F14B0[] = {
     {0x6F, 0, 0},
     {0x6F, 0, 0},
     {0x6F, 0, 0},
 };
 
 static const UnkWeaponEffect_80063428 s_effects[] = {
-    {-1, 0x2328, 0x1F, 0x60, s_effectSubs0, 3},
-    {0x251C, -1, 0x20, 0x61, s_effectSubs1, 3},
+    {-1, 0x2328, 0x1F, 0x60, lbl_804F148C, 3},
+    {0x251C, -1, 0x20, 0x61, lbl_804F14B0, 3},
     {0x26AC, -1, 0x22, -1, 0, 0},
     {0x2649, -1, 0x21, -1, 0, 0},
 };
 
-static const u32 s_sounds[] = {0x2329};
+// lbl_805F6E98: sounds
+static const u32 lbl_805F6E98[] = {0x2329};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 4, s_sounds, 1};
+// lbl_804F1534: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F1534 = {s_effects, 4, lbl_805F6E98, 1};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
-    {-1, 0x801, 0x1F, 0x60, s_effectSubs0, 3},
-    {0x251C, -1, 0x20, 0x61, s_effectSubs1, 3},
+// lbl_804F1544: item effects
+static const UnkWeaponEffect_80063428 lbl_804F1544[] = {
+    {-1, 0x801, 0x1F, 0x60, lbl_804F148C, 3},
+    {0x251C, -1, 0x20, 0x61, lbl_804F14B0, 3},
     {0x26AC, -1, 0x22, -1, 0, 0},
     {0x2649, -1, 0x21, -1, 0, 0},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F6E9C: item sounds
+static const u32 lbl_805F6E9C[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 4, s_itemSounds, 2};
+// lbl_804F15A4: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F15A4 = {lbl_804F1544, 4, lbl_805F6E9C, 2};
 
 /* A distance (name inferred). As a call it is not a constant expression, so the values are stored
  * by the static initializer, as in retail. */
@@ -182,7 +189,7 @@ void VacuumPod::Tick(float dt) {
     if (m_timer > 0.0f) {
         m_timer = fn_80070494(m_timer - dt, 0.0f);
     }
-    if (fn_80014E34(&m_flags.m_bits, 0) && !HasObject() && m_timer <= 0.0f) {
+    if (fn_80014E34(&m_flags.m_bits, 0) && !fn_80239E5C() && m_timer <= 0.0f) {
         boost::weak_ptr<Target> target = FindTarget(s_range);
         if (!target.expired()) {
             boost::shared_ptr<Target> locked = target.lock();
@@ -264,7 +271,7 @@ void VacuumPod::vf_0x3C(int count) {
 
 void VacuumPod::LetGo(const Vec3f &velocity) {
     WeaponVacuumBase::LetGo(velocity);
-    PlayReleaseEffect();
+    fn_80225E14();
 }
 
 const Mtx34f *VacuumPod::GetMuzzle() {
@@ -285,7 +292,8 @@ void VacuumPod::StopEffect() {
     }
 }
 
-void VacuumPod::PlayReleaseEffect() {
+// fn_80225E14: play release effect
+void VacuumPod::fn_80225E14() {
     m_model->fn_80063258(1);
     fn_8005E418(m_model->fn_80063234(0), 0x141, m_owner);
     fn_801D54F4(fn_80053164(), 0x2027, &m_position, 0, 1);
@@ -311,11 +319,11 @@ extern "C" void fn_80225D34(void) {
 }
 
 Weapon::WeaponBase *VacuumPod::Instantiate(const boost::weak_ptr<CharInfo> &owner) {
-    return new VacuumPod(owner, &s_effectSet);
+    return new VacuumPod(owner, &lbl_804F1534);
 }
 
 Weapon::Item *VacuumPod::CreateItem() {
-    return new Weapon::Item(&s_itemEffectSet);
+    return new Weapon::Item(&lbl_804F15A4);
 }
 
 UnkWeaponTaskInfo lbl_80546558 = {

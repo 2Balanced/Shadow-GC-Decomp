@@ -110,8 +110,10 @@ static void adxb_order(void) {
 /* The key generator (SKG) the ADX header decoder expands: its banner opens this file's .rodata,
  * and a table of 1024 primes from 16411 up turns a key string into the three 16-bit decryption
  * keys. */
-static const char skg_banner[] = "\nSKG/GC Ver.0.64 Build:Feb 28 2005 15:48:53\n";
-static const s16 skg_prime[1024] = {
+// lbl_805146A8: skg banner
+static const char lbl_805146A8[] = "\nSKG/GC Ver.0.64 Build:Feb 28 2005 15:48:53\n";
+// lbl_805146D8: skg prime
+static const s16 lbl_805146D8[1024] = {
     16411, 16417, 16421, 16427, 16433, 16447, 16451, 16453, 16477, 16481, 16487, 16493, 16519, 16529, 16547, 16553,
     16561, 16567, 16573, 16603, 16607, 16619, 16631, 16633, 16649, 16651, 16657, 16661, 16673, 16691, 16693, 16699,
     16703, 16729, 16741, 16747, 16759, 16763, 16787, 16811, 16823, 16829, 16831, 16843, 16871, 16879, 16883, 16889,
@@ -542,7 +544,8 @@ void fn_803BABD8(ADXB adxb) {
 
 /* Derives the three keys from the header's version, its encryption flag and the sample count. */
 #pragma inline_max_size(2000)
-static const char skg_fmt[] = "%08X";
+// lbl_80514ED8: skg fmt
+static const char lbl_80514ED8[] = "%08X";
 static inline s32 adxb_GetKey(ADXB adxb, u8 ver, u8 flag, s32 nsmpl, s16 *k0, s16 *k1, s16 *k2) {
     char str[16];
     s32 i;
@@ -555,24 +558,24 @@ static inline s32 adxb_GetKey(ADXB adxb, u8 ver, u8 flag, s32 nsmpl, s16 *k0, s1
         *k1 = 0;
         *k2 = 0;
     } else if (flag >= 0x10) {
-        sprintf(str, skg_fmt, nsmpl);
+        sprintf(str, lbl_80514ED8, nsmpl);
         if (lbl_805A6F48 == 0) {
             lbl_805A6F48++;
         }
         *k0 = 0;
         *k1 = 0;
         *k2 = 0;
-        a = skg_prime[0x100];
+        a = lbl_805146D8[0x100];
         for (i = 0; i < 8; i++) {
-            a = skg_prime[(a * skg_prime[0x80 + str[i]]) % 1024];
+            a = lbl_805146D8[(a * lbl_805146D8[0x80 + str[i]]) % 1024];
         }
-        b = skg_prime[0x200];
+        b = lbl_805146D8[0x200];
         for (i = 0; i < 8; i++) {
-            b = skg_prime[(b * skg_prime[0x80 + str[i]]) % 1024];
+            b = lbl_805146D8[(b * lbl_805146D8[0x80 + str[i]]) % 1024];
         }
-        c = skg_prime[0x300];
+        c = lbl_805146D8[0x300];
         for (i = 0; i < 8; i++) {
-            c = skg_prime[(c * skg_prime[0x80 + str[i]]) % 1024];
+            c = lbl_805146D8[(c * lbl_805146D8[0x80 + str[i]]) % 1024];
         }
         *k0 = a;
         *k1 = b;
@@ -672,7 +675,8 @@ s32 ADXB_DecodeHeaderAdx(ADXB adxb, u8 *hdr, s32 len) {
     return hdrlen;
 }
 
-static const char skg_name[] = "CRI-MW";
+// lbl_80514F24: skg name
+static const char lbl_80514F24[] = "CRI-MW";
 
 void fn_803BB7F8(ADXB adxb) {
     void *adxpd;

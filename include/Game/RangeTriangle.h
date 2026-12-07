@@ -38,8 +38,8 @@ class RangeTriangle : public RangeBase {
     static void operator delete(void *memory);
 
     /* The triangle's normal, computed from its corners on first use, and corner index. */
-    const Vec3f *GetNormal();
-    Vec3f GetVertex(int index);
+    const Vec3f *fn_80035E2C();
+    Vec3f fn_80035F0C(int index);
 
     virtual Vec3f GetRotation();
     virtual RANGE_EXTENT GetExtent();

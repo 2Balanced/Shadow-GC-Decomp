@@ -40,7 +40,7 @@ Sint32 fn_80406A78(Sint32 err);
 MwsfdWork *fn_80406EB0(void);
 void fn_80406EBC(MwPly *ply);
 void MWSFCRE_SetSupplySj(MwPly *ply);
-void mwPlyPause(MwPly *ply, Sint32 sw);
+void fn_80406F64(MwPly *ply, Sint32 sw);
 void mwPlySfdStart(MwPly *ply);
 Sint32 fn_804084C4(MwStm *stm);
 void fn_80408438(MwStm *stm, Sint32 arg);
@@ -298,7 +298,7 @@ Sint32 fn_80407D30(MwPly *ply) {
             if (stat == 3 && (stmStat == 2 || stm->obj->vtbl->query(stm->obj, 1) == 0)) {
                 mwPlySfdStart(ply);
                 if (!ply->f072) {
-                    mwPlyPause(ply, 0);
+                    fn_80406F64(ply, 0);
                 }
                 if (ply->f070 == 1 && fn_803F0894(ply->sfd) != 0) {
                     fn_804030F8("E99072103 mwPlyStartXX: can't link stream");
@@ -310,7 +310,7 @@ Sint32 fn_80407D30(MwPly *ply) {
         } else if (fn_803FC410(ply->sfd) == 3) {
             mwPlySfdStart(ply);
             if (!ply->f072) {
-                mwPlyPause(ply, 0);
+                fn_80406F64(ply, 0);
             }
             if (ply->f070 == 1 && fn_803F0894(ply->sfd) != 0) {
                 fn_804030F8("E99072103 mwPlyStartXX: can't link stream");

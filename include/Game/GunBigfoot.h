@@ -76,17 +76,17 @@ class GunBigfoot : public EnemyWalkerCommon {
     /* Fires the weapon: one vulcan shot from the muzzle, or a homing missile from the next of the
      * eight launcher tubes (names inferred). */
     void Fire();
-    void FireVulcan();
+    void fn_802879A0();
     void FireMissile();
     /* Goes back to the first tube of the launcher's side (0x802875C8; name inferred). */
-    void ResetTube();
+    void fn_802875C8();
 
     /* Sets the point the walker aims at (weak copy first at 0x80184C20). */
-    void SetAimPoint(const Vec3f &point) {
+    void fn_80184C20(const Vec3f &point) {
         AssignVector(&m_aimPoint, &point);
     }
     /* The point the walker aims at (weak copy 0x802883DC; name inferred). */
-    Fn8040CopyVector3 GetAimPoint() {
+    Fn8040CopyVector3 fn_802883DC() {
         return *reinterpret_cast<const Fn8040CopyVector3 *>(&m_aimPoint);
     }
 

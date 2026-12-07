@@ -57,7 +57,8 @@ boost::weak_ptr<Vibration::RequestHandle> fn_8034DF48(int pattern, int player);
 }
 
 /* The longest charge, in seconds. */
-const float kMaxCharge = 3.0f;
+// lbl_805F93B4: k max charge
+const float lbl_805F93B4 = 3.0f;
 
 namespace Weapon {
 namespace ChaosSpear {
@@ -85,8 +86,8 @@ class ChaosSpear : public WeaponGunBase {
     virtual void vf_0x40();
 
     /* The charging effect. */
-    void StartChargeEffect();
-    void StopChargeEffect();
+    void fn_802F0974();
+    void fn_802F08F8();
     /* Places m_matrix at the owner. */
     void UpdateMatrix();
 
@@ -110,14 +111,14 @@ ChaosSpear::ChaosSpear(const boost::weak_ptr<CharInfo> &owner) : WeaponGunBase(o
 
 ChaosSpear::~ChaosSpear() {
     fn_801D2D14(2);
-    StopChargeEffect();
+    fn_802F08F8();
     m_sound.fn_801D455C();
 }
 
 void ChaosSpear::Tick(float dt) {
     WeaponGunBase::Tick(dt);
     if (m_charging) {
-        m_charge = fn_800704AC(m_charge + dt, kMaxCharge);
+        m_charge = fn_800704AC(m_charge + dt, lbl_805F93B4);
         if (!m_charged && m_charge >= 2.4f) {
             m_charged = true;
             fn_801D51A0(fn_80053164(), 0xF, -1, -1);
@@ -197,7 +198,7 @@ float ChaosSpear::vf_0x38(const Vec3f *aim) {
     m_charge = 0.0f;
     m_charged = false;
     m_charging = false;
-    StopChargeEffect();
+    fn_802F08F8();
     return 0.0f;
 }
 
@@ -206,8 +207,8 @@ void ChaosSpear::vf_0x3C() {
     m_charged = false;
     m_charging = true;
     m_sound = fn_801D3EF0(0x812F, this);
-    StopChargeEffect();
-    StartChargeEffect();
+    fn_802F08F8();
+    fn_802F0974();
 }
 
 void ChaosSpear::vf_0x40() {
@@ -215,7 +216,7 @@ void ChaosSpear::vf_0x40() {
     m_charged = false;
     m_charging = false;
     m_sound.fn_801D455C();
-    StopChargeEffect();
+    fn_802F08F8();
 }
 
 /* Rotates m by a character's Euler angles in order (see WeaponSpecialKatana.cpp). */
@@ -233,7 +234,8 @@ void ChaosSpear::UpdateMatrix() {
     }
 }
 
-void ChaosSpear::StartChargeEffect() {
+// fn_802F0974: start charge effect
+void ChaosSpear::fn_802F0974() {
     boost::shared_ptr<CharInfo> owner = fn_80065034(this).lock();
     if (owner.get() != 0) {
         m_chargeEffect = fn_80305900(m_launcher.get(), &m_matrix, 9,
@@ -241,7 +243,8 @@ void ChaosSpear::StartChargeEffect() {
     }
 }
 
-void ChaosSpear::StopChargeEffect() {
+// fn_802F08F8: stop charge effect
+void ChaosSpear::fn_802F08F8() {
     if (!m_chargeEffect.expired()) {
         m_chargeEffect.lock()->Stop();
         m_chargeEffect.reset();

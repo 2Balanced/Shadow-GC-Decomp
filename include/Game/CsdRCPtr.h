@@ -29,10 +29,10 @@ class CMemoryAlloc {
     virtual void Free(void *p) {
         Deallocate(p);
     }
-    virtual void *AllocDebug(u32 size, const char *file, int line) {
+    virtual void *fn_80042164(u32 size, const char *file, int line) {
         return Allocate(size);
     }
-    virtual void FreeDebug(void *p) {
+    virtual void fn_80042190(void *p) {
         Deallocate(p);
     }
 };
@@ -51,9 +51,9 @@ class UnkCsdAllocator_803605AC {
     /* Frees memory from Alloc (name inferred; the class operator delete of csdBase.h). */
     virtual void Free(void *p);
     /* Allocates size bytes for the library's own records (name inferred; fn_80360564). */
-    virtual void *AllocDebug(u32 size, const char *file, int line);
+    virtual void *fn_80042164(u32 size, const char *file, int line);
     /* Frees memory from AllocDebug (name inferred; fn_80360528). */
-    virtual void FreeDebug(void *p);
+    virtual void fn_80042190(void *p);
 };
 #endif
 
@@ -193,7 +193,7 @@ class RCPtr
 
         template <class D>
         RCObject(U *object, D d) : m_object(object), m_count(0), m_functor(0), m_dealloc(-1) {
-            SetDealloc(d);
+            fn_80368B9C(d);
         }
 #ifdef CSD_OBJECT_LAYER
         /* Holds object with its deallocation left unset (Set(T *) makes it; name inferred). */
@@ -215,18 +215,18 @@ class RCPtr
 #endif
 
         /* Makes LetGo delete the object (name inferred). */
-        void SetDealloc(RCDeleteTag) {
+        void fn_80368B9C(RCDeleteTag) {
             m_functor = 0;
             m_dealloc = 1;
         }
 #ifdef CSD_OBJECT_LAYER
         /* Makes LetGo free the object with the library allocator (name inferred). */
-        void SetDealloc(RCFreeTag) {
+        void fn_80368B9C(RCFreeTag) {
             m_functor = 0;
             m_dealloc = 0;
         }
         /* Makes LetGo call func (name inferred). */
-        void SetDealloc(RCFreeFunc<U> func) {
+        void fn_80368B9C(RCFreeFunc<U> func) {
             m_functor = (CFunctorBase *)func.m_func;
             m_dealloc = 3;
             __csd_object_nothing();

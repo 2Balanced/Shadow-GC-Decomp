@@ -100,7 +100,7 @@ bool Dead::vf_0x0C(int prevId, const InitializeArgs &args) {
 void Dead::Enter(int prevId, const InitializeArgs &args) {
     m_player.get()->vf_0x48();
     if (m_player.get()->m_weapon != 0) {
-        m_player.get()->m_weapon->DropWeapon();
+        m_player.get()->m_weapon->fn_8023AFF0();
     }
     if (fn_8006CD78(m_player.get()->m_stateBits, 0x24)) {
         fn_800A2B44(reinterpret_cast<void *>(m_player.get()->field_0x23C));

@@ -45,7 +45,8 @@ namespace Chao {
 namespace CSD {
 
 /* The time a frame takes when the scene is advanced without one. */
-static f32 s_frameTime = 0.016666f;
+// lbl_8055FCF8: frame time
+static f32 lbl_8055FCF8 = 0.016666f;
 
 /* (Not original; never called, the linker drops it.) Its message is the node allocator's, which
  * retail pools ahead of the tree's insert message in .rodata; GC/2.7 otherwise pools the two in
@@ -55,7 +56,8 @@ void UnusedAllocMessage() {
 }
 
 template <>
-void CObserver<CScene>::OnSubjectDestroyed(CScene *subject) {
+// fn_80367A70: on subject destroyed
+void CObserver<CScene>::fn_80367A70(CScene *subject) {
     m_subjects.remove(subject);
 }
 
@@ -66,7 +68,7 @@ template <>
 CSubject<CScene, CSceneObserver>::~CSubject() {}
 
 CScene::~CScene() {
-    Notify(&CSceneObserver::OnSubjectDestroyed, GetSubject());
+    Notify(&CSceneObserver::fn_80367A70, GetSubject());
     m_observers.clear();
     NodeMap::const_iterator it;
     for (it = m_nodes.begin(); it != m_nodes.end();) {
@@ -108,7 +110,7 @@ void CScene::CopyFrom(const CResourceBase<SSceneInfo> &base) {
     if (other.m_fontList != 0) {
         m_fontList = new (m_pool->m_fontList) CFontList(other.m_fontList);
     }
-    InitState();
+    fn_80366FD0();
     m_parent = other.m_parent;
     m_prevFrame = other.m_prevFrame;
     m_frame = other.m_frame;
@@ -169,7 +171,7 @@ extern "C" void fn_80367274(CScene *scene, s32 index) {
 }
 
 extern "C" void fn_80367238(CScene *scene, const char *name) {
-    s32 index = scene->FindMotion(name);
+    s32 index = scene->fn_80367148(name);
     if (index >= 0) {
         fn_80367274(scene, index);
     }
@@ -183,8 +185,9 @@ void CScene::ClearMotion() {
     }
 }
 
-s32 CScene::FindMotion(const char *name) {
-    return FindMotionIndex((const SScene2 *)m_resource, name);
+// fn_80367148: find motion
+s32 CScene::fn_80367148(const char *name) {
+    return fn_8035E104((const SScene2 *)m_resource, name);
 }
 
 extern "C" void fn_80367140(CScene *scene, float speed) {
@@ -195,7 +198,8 @@ extern "C" float fn_80367138(CScene *scene) {
     return scene->m_speed;
 }
 
-void CScene::InitState() {
+// fn_80366FD0: init state
+void CScene::fn_80366FD0() {
     if (m_palette != 0) {
         m_palette->~CMotionPalette();
         m_palette = 0;
@@ -212,7 +216,7 @@ void CScene::InitState() {
 
 /* Advances the scene by one frame of the default length. */
 extern "C" void fn_80366F9C(CScene *scene) {
-    scene->Update(s_frameTime);
+    scene->Update(lbl_8055FCF8);
 }
 
 #pragma pool_data on
@@ -272,8 +276,8 @@ void CScene::Update(float dt) {
     for (node = m_nodes.begin(); node != m_nodes.end(); ++node) {
         (*node).second->Update();
     }
-    UpdateScene(m_palette->m_resource, m_resource, motion, fontList, parent, m_frame);
-    Notify(&CSceneObserver::OnPostUpdate, this);
+    fn_8035E15C(m_palette->m_resource, m_resource, motion, fontList, parent, m_frame);
+    Notify(&CSceneObserver::fn_8036F970, this);
     FunctorList::iterator post = m_onPostUpdate.begin();
     while (post != m_onPostUpdate.end()) {
         if (!(*post->Get())(this)) {
@@ -292,8 +296,8 @@ void CScene::Update(float dt) {
         }
     }
     for (node = m_nodes.begin(); node != m_nodes.end(); ++node) {
-        if ((*node).second->GetObserverCount() != 0) {
-            (*node).second->NotifyObservers();
+        if ((*node).second->fn_80366F78() != 0) {
+            (*node).second->fn_8036A954();
         }
     }
 }
@@ -303,7 +307,7 @@ void CScene::Render(const RCPtr<CTexList> &texList) {
     if (m_resource == 0) {
         return;
     }
-    Notify(&CSceneObserver::OnDraw, this);
+    Notify(&CSceneObserver::fn_8036F974, this);
     FunctorList::iterator it = m_onDraw.begin();
     while (it != m_onDraw.end()) {
         if (!(*it->Get())(this)) {
@@ -312,14 +316,14 @@ void CScene::Render(const RCPtr<CTexList> &texList) {
             ++it;
         }
     }
-    BeginPlatform(GetPlatform());
+    fn_80361EC4(fn_80361F14());
     void *fontList = 0;
     if (m_fontList != 0) {
         fontList = m_fontList->m_resource;
     }
-    DrawScene(m_resource, texList, fontList, m_palette->m_resource);
-    EndPlatform(GetPlatform());
-    Notify(&CSceneObserver::OnPostDraw, this);
+    fn_8035EAEC(m_resource, texList, fontList, m_palette->m_resource);
+    fn_80361E80(fn_80361F14());
+    Notify(&CSceneObserver::fn_8036F978, this);
     FunctorList::iterator post = m_onPostDraw.begin();
     while (post != m_onPostDraw.end()) {
         if (!(*post->Get())(this)) {
@@ -330,9 +334,10 @@ void CScene::Render(const RCPtr<CTexList> &texList) {
     }
 }
 
-void CScene::InitFrames() {
-    m_startFrame = GetInfo()->m_startFrame;
-    m_endFrame = GetInfo()->m_endFrame;
+// fn_8036674C: init frames
+void CScene::fn_8036674C() {
+    m_startFrame = fn_8036679C()->m_startFrame;
+    m_endFrame = fn_8036679C()->m_endFrame;
     m_frame = m_prevFrame = m_startFrame;
 }
 
@@ -345,7 +350,8 @@ extern "C" float fn_80366738(CScene *scene) {
     return scene->m_prevFrame;
 }
 
-float CScene::GetStartFrame() {
+// fn_80366730: get start frame
+float CScene::fn_80366730() {
     return m_startFrame;
 }
 
@@ -354,14 +360,15 @@ extern "C" float fn_80366728(CScene *scene) {
 }
 
 extern "C" RCPtr<CNode> fn_803666B4(CScene *scene, const char *name) {
-    SNameIndex2 entry = scene->FindNodeEntry(name);
+    SNameIndex2 entry = scene->fn_80366640(name);
     if (entry.m_name != 0) {
         return scene->GetNode(&entry);
     }
     return RCPtr<CNode>(0);
 }
 
-SNameIndex2 CScene::FindNodeEntry(const char *name) {
+// fn_80366640: find node entry
+SNameIndex2 CScene::fn_80366640(const char *name) {
     SNameIndex2 *found = FindEntry(name, (const SNameTable2Owner *)m_resource);
     if (found != 0) {
         return *found;
@@ -389,7 +396,7 @@ RCPtr<CNode> CScene::GetNode(const SNameIndex2 *entry) {
 
 extern "C" void fn_803663C0(CScene *scene, const RCPtr<CNode> &parent) {
     scene->m_parent = parent;
-    if (scene->m_parent.Get() != 0 && scene->IsParentVisible()) {
+    if (scene->m_parent.Get() != 0 && scene->fn_8036635C()) {
         scene->m_parent->Refresh();
     }
     if (scene->m_pattern != 0) {
@@ -403,7 +410,8 @@ extern "C" void fn_803663C0(CScene *scene, const RCPtr<CNode> &parent) {
  * where GC/2.7 with propagation on folds the layer local back and the +4 into an indexed load
  * (wave 40, probes/Game_csdmScene_R3.py); the state is declared before the info. */
 #pragma opt_propagation off
-s32 CScene::IsParentVisible() {
+// fn_8036635C: is parent visible
+s32 CScene::fn_8036635C() {
     SSceneState *state = m_palette->m_resource;
     SSceneInfo *info = m_resource;
     for (s32 i = 0; i < state->m_layerCount; i++) {
@@ -432,13 +440,14 @@ CMotionPattern *CScene::GetPattern() {
     if (m_pattern != 0) {
         return m_pattern;
     }
-    CMotionPattern *pattern = new ("csdmScene.cpp", 0x464) CMotionPattern(GetAspect());
+    CMotionPattern *pattern = new ("csdmScene.cpp", 0x464) CMotionPattern(fn_80365BA0());
     SetPattern(pattern);
     delete pattern;
     return m_pattern;
 }
 
-float CScene::GetAspect() {
+// fn_80365BA0: get aspect
+float CScene::fn_80365BA0() {
     if (m_resource->m_version >= 1) {
         return m_resource->m_aspect;
     }
@@ -446,7 +455,7 @@ float CScene::GetAspect() {
 }
 
 extern "C" void fn_80365B40(CScene *scene, s32 hide) {
-    scene->GetPattern()->SetHide(hide);
+    scene->GetPattern()->fn_80365B74(hide);
 }
 
 extern "C" void fn_80365B18(CScene *scene, const SVec2 &position) {
@@ -459,7 +468,7 @@ extern "C" void fn_80365AC8(CScene *scene, float x, float y) {
     float lx;
     lx = x;
     ly = y;
-    ToLayout(&lx, &ly);
+    fn_80361B30(&lx, &ly);
     scene->GetPattern()->SetPosition(lx, ly);
 }
 
@@ -484,7 +493,8 @@ extern "C" void fn_803659DC(CScene *scene, s32 mode) {
     scene->m_playMode.m_endMode = mode;
 }
 
-s32 CScene::GetEndMode() {
+// fn_803659D4: get end mode
+s32 CScene::fn_803659D4() {
     return m_playMode.m_endMode;
 }
 
@@ -495,7 +505,7 @@ extern "C" void fn_803659CC(CScene *scene, s32 mode) {
 /* (Not used by the game; the linker drops it.) */
 #pragma dont_inline on
 void CScene::Unused(CSceneObserver *observer, CNode *node, CNodeObserver *nodeObserver, const SCastIndex &index) {
-    Detach(observer);
+    fn_80365958(observer);
     m_nodes.clear();
     m_nodes.insert(std::pair<SCastIndex, RCPtr<CNode> >(index, m_parent));
     SCastIndex other(1, 2);
@@ -511,7 +521,8 @@ void CScene::Unused(CSceneObserver *observer, CNode *node, CNodeObserver *nodeOb
 }
 #pragma dont_inline reset
 
-float CScene::GetFrameCount() {
+// fn_80365424: get frame count
+float CScene::fn_80365424() {
     return m_frameCount;
 }
 
@@ -521,8 +532,9 @@ CScene::CScene(const CScene &other) : m_parent(other.m_parent), m_pool(0) {
     CopyFrom(other);
 }
 
-void CScene::SetFrameTime(float time) {
-    s_frameTime = time;
+// fn_803649F8: set frame time
+void CScene::fn_803649F8(float time) {
+    lbl_8055FCF8 = time;
 }
 
 void CScene::Initialize(SSceneInfo *info, const RCPtr<unsigned char> &data, void *owner, CProject *project,
@@ -533,8 +545,8 @@ void CScene::Initialize(SSceneInfo *info, const RCPtr<unsigned char> &data, void
     if (fontList != 0) {
         m_fontList = new (m_pool->m_fontList) CFontList(fontList);
     }
-    InitState();
-    InitFrames();
+    fn_80366FD0();
+    fn_8036674C();
     m_frameCount = info->m_frameCount + 1.0f;
     m_project = project;
 }
@@ -550,16 +562,18 @@ void CScene::SetFontList(const CFontList *fontList) {
     }
     if (fontList != 0) {
         m_fontList = new (m_pool->m_fontList) CFontList(fontList);
-        InitLayers(m_palette->m_resource, m_resource, m_fontList->m_resource);
+        fn_80361418(m_palette->m_resource, m_resource, m_fontList->m_resource);
     }
 }
 
 /* Rebuilds the run-time state's layers. */
-void CScene::RebuildState() {
+// fn_8036450C: rebuild state
+void CScene::fn_8036450C() {
     m_palette->Rebuild(this, m_fontList);
 }
 
-float CScene::GetMotionStartFrame(s32 index) {
+// fn_803644E4: get motion start frame
+float CScene::fn_803644E4(s32 index) {
     if (m_resource->m_version >= 2) {
         return m_resource->m_motionFrames[index].m_x;
     }
@@ -568,14 +582,15 @@ float CScene::GetMotionStartFrame(s32 index) {
 
 /* The start frame of the motion named name (the scene's when there is none). */
 extern "C" float fn_803644A0(CScene *scene, const char *name) {
-    s32 index = scene->FindMotion(name);
+    s32 index = scene->fn_80367148(name);
     if (index >= 0) {
-        return scene->GetMotionStartFrame(index);
+        return scene->fn_803644E4(index);
     }
     return scene->m_startFrame;
 }
 
-float CScene::GetMotionEndFrame(s32 index) {
+// fn_80364474: get motion end frame
+float CScene::fn_80364474(s32 index) {
     if (m_resource->m_version >= 2) {
         return m_resource->m_motionFrames[index].m_y;
     }
@@ -584,9 +599,9 @@ float CScene::GetMotionEndFrame(s32 index) {
 
 /* The end frame of the motion named name (the scene's when there is none). */
 extern "C" float fn_80364430(CScene *scene, const char *name) {
-    s32 index = scene->FindMotion(name);
+    s32 index = scene->fn_80367148(name);
     if (index >= 0) {
-        return scene->GetMotionEndFrame(index);
+        return scene->fn_80364474(index);
     }
     return scene->m_endFrame;
 }

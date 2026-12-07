@@ -185,15 +185,19 @@ SIZE_ASSERT(Monster, 0x78);
 const char *Monster::s_taskName = "Monster";
 
 /* The collider's size and offset (in metres, scaled to game units). */
-static Vec3f s_colliderSize(fn_8005AE20(6.0f), fn_8005AE20(6.0f), fn_8005AE20(0.5f));
-static Vec3f s_colliderOffset(0.0f, fn_8005AE20(-5.0f), fn_8005AE20(-6.0f));
+static Vec3f lbl_805800F8(fn_8005AE20(6.0f), fn_8005AE20(6.0f), fn_8005AE20(0.5f));
+static Vec3f lbl_80580104(0.0f, fn_8005AE20(-5.0f), fn_8005AE20(-6.0f));
 /* How far behind the collider's front the player is measured from (name inferred). */
-static float s_frontDepth = std::fabs(s_colliderOffset.z);
+// lbl_805EEF54: front depth
+static float lbl_805EEF54 = std::fabs(lbl_80580104.z);
 /* The initial lead, how much command 1 reduces it, and the speed at which the run motion plays
  * at normal rate (names inferred). */
-static const float s_initialLead = Span(150.0f); /* const: retail loads it early */
-static float s_leadStep = Span(75.0f);
-static float s_motionSpeed = Span(500.0f);
+// lbl_805EEF58: initial lead
+static const float lbl_805EEF58 = Span(150.0f); /* const: retail loads it early */
+// lbl_805EEF5C: lead step
+static float lbl_805EEF5C = Span(75.0f);
+// lbl_805EEF60: motion speed
+static float lbl_805EEF60 = Span(500.0f);
 
 MonsterCharInfo::~MonsterCharInfo() {}
 
@@ -203,7 +207,7 @@ void MonsterCharInfo::Issue(int command, MonsterControl *control) {
 }
 
 Monster::Monster(Task *parent, UnkPlacement_800C9CD0 *owner)
-    : Gadget(parent, owner), m_state(0), m_lead(s_initialLead), m_started(false) {
+    : Gadget(parent, owner), m_state(0), m_lead(lbl_805EEF58), m_started(false) {
     m_name = s_taskName;
     m_path = boost::shared_ptr<PathCtrl>(new PathCtrl);
     fn_8001C7B4(fn_8001B494(), m_path.get(), 0x22);
@@ -221,8 +225,8 @@ Monster::Monster(Task *parent, UnkPlacement_800C9CD0 *owner)
     fn_801DCD8C(fn_800DDF20(), boost::shared_ptr<CharInfo>(m_chara));
     m_model = fn_8015F800(1, "MONSTER.BIN");
     m_model->fn_80162A68(0, 0);
-    m_collider = fn_800C7C34(fn_80021B08(), m_chara, &s_colliderSize, 0x10120, 6, 0,
-                             &s_colliderOffset, &lbl_805E07B8, 0);
+    m_collider = fn_800C7C34(fn_80021B08(), m_chara, &lbl_805800F8, 0x10120, 6, 0,
+                             &lbl_80580104, &lbl_805E07B8, 0);
     {
         boost::shared_ptr<CharaColliAttack> attack =
             fn_800C4374(fn_80021B08(), m_collider).lock();
@@ -300,7 +304,7 @@ void Monster::Behave(float dt) {
         if (player.get() != 0) {
             Vec3f local;
             fn_800091EC(&local, &(const Vec3f &)fn_8040B67C(&matrix, &player->m_position));
-            float distance = -local.z - s_frontDepth;
+            float distance = -local.z - lbl_805EEF54;
             float speed = fn_8040CF50(&m_chara->field_0x18);
             float target;
             if (distance < m_lead) {
@@ -337,7 +341,7 @@ void Monster::Behave(float dt) {
                 } else {
                     rate = distance / dt;
                 }
-                fn_80416DC8(work.get(), 0, rate / (60.0f * (s_motionSpeed / 80.0f)));
+                fn_80416DC8(work.get(), 0, rate / (60.0f * (lbl_805EEF60 / 80.0f)));
             }
         }
         RebuildTransform();
@@ -438,7 +442,7 @@ void Monster::Issue(int command) {
         break;
     case 1:
         if (m_state == 2) {
-            m_lead -= s_leadStep;
+            m_lead -= lbl_805EEF5C;
             fn_801D54F4(fn_80053164(), 0x744F, m_chara.get(), 0, 1);
         }
         break;

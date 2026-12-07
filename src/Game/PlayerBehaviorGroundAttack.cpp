@@ -127,7 +127,7 @@ GroundAttack::~GroundAttack() {}
 
 bool GroundAttack::vf_0x0C(int prevId, const InitializeArgs &args) {
     if (fn_8006CD78(m_player.get()->m_stateBits, 0x1F) &&
-        m_player.get()->m_weapon->GetWeaponKind() != 5) {
+        m_player.get()->m_weapon->fn_8023B178() != 5) {
         return false;
     }
     return true;
@@ -140,7 +140,7 @@ void GroundAttack::Enter(int prevId, const InitializeArgs &args) {
     fn_80076CA8(m_player.get()->m_stateBits, 0);
     fn_80014E1C(&m_player.get()->m_flags, 6);
     if (fn_8006CD78(m_player.get()->m_stateBits, 0x1F)) {
-        switch (m_player.get()->m_weapon->GetWeaponKind()) {
+        switch (m_player.get()->m_weapon->fn_8023B178()) {
         case 5:
             m_player.get()->m_motion->vf_0x10(0x1F, 0.0f);
             break;

@@ -46,7 +46,8 @@ struct UnkVehicleEffectIds {
     s32 m_burst;
 };
 
-static const UnkVehicleEffectIds s_effectIds[14] = {
+// lbl_80511B20: effect ids
+static const UnkVehicleEffectIds lbl_80511B20[14] = {
     {{-1, -1, -1}, -1},
     {{-1, 0x230, 0x237}, 0x72},
     {{-1, 0x230, 0x237}, 0x72},
@@ -150,7 +151,7 @@ void EffectImpl::Update() {
                 m_effect.lock()->Stop();
                 m_effect.reset();
             }
-            int id = s_effectIds[fn_801B6938(m_vehicle.get())].m_levels[m_level];
+            int id = lbl_80511B20[fn_801B6938(m_vehicle.get())].m_levels[m_level];
             if (id >= 0) {
                 m_effect = fn_801D2C28(0, m_node, id,
                                        &reinterpret_cast<UnkCharTime *&>(m_vehicle->field_0x60)->field_0x4);
@@ -179,8 +180,9 @@ void Effect::SetNode(void *frame) {
     fn_80014E1C(&m_impl->m_flags.m_bits, 0);
 }
 
-void Effect::StartBurst(void *frame) {
-    int id = s_effectIds[fn_801B6938(m_impl->m_vehicle.get())].m_burst;
+// fn_8034F1D0: start burst
+void Effect::fn_8034F1D0(void *frame) {
+    int id = lbl_80511B20[fn_801B6938(m_impl->m_vehicle.get())].m_burst;
     if (id >= 0) {
         fn_801D2B74(0, frame, id, &reinterpret_cast<UnkCharTime *&>(m_impl->m_vehicle->field_0x60)->field_0x4);
     }

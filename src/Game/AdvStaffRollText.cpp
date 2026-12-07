@@ -34,8 +34,10 @@ void fn_80049B34(void *data);
 using namespace AdvReal::StaffRoll;
 
 /* The text colours. */
-static const RwRGBA s_white = {255, 255, 255, 255};
-static const RwRGBA s_yellow = {255, 255, 0, 255};
+// lbl_805FA290: white
+static const RwRGBA lbl_805FA290 = {255, 255, 255, 255};
+// lbl_805FA294: yellow
+static const RwRGBA lbl_805FA294 = {255, 255, 0, 255};
 
 Text::Text(Context *context) {
     m_font = 0;
@@ -79,11 +81,11 @@ void Text::Tick(Context *context) {}
 void Text::Draw(Context *context) {
     if (m_textures != 0) {
         /* Where the text goes for each layout. */
-        Position positions[5] = {{320, 16}, {320, 16}, {32, 16}, {32, 16}, {320, 16}};
-        RwRGBA white = s_white;
-        RwRGBA yellow = s_yellow;
+        fn_801E7410 positions[5] = {{320, 16}, {320, 16}, {32, 16}, {32, 16}, {320, 16}};
+        RwRGBA white = lbl_805FA290;
+        RwRGBA yellow = lbl_805FA294;
         Page *page = &context->m_file->m_pages[context->m_page];
-        Position *position = &positions[context->m_layout];
+        fn_801E7410 *position = &positions[context->m_layout];
         u32 alpha = 255.0f * context->m_alpha;
         void *vertexAlpha;
         void *zTest;
@@ -102,7 +104,7 @@ void Text::Draw(Context *context) {
         color = white;
         color.alpha = alpha;
         m_font->SetOffset(position->x, position->y);
-        m_font->BindTexture();
+        m_font->fn_80342CDC();
         m_font->SetColor(color);
         for (u32 i = 0; i < page->m_lineCount; i++) {
             if (page->m_lines[i].m_type == 1) {
@@ -110,7 +112,7 @@ void Text::Draw(Context *context) {
                 color.alpha = alpha;
                 m_font->SetColor(color);
             }
-            m_font->DrawLine(&page->m_lines[i]);
+            m_font->fn_80342B94(&page->m_lines[i]);
             if (page->m_lines[i].m_type == 1) {
                 color = white;
                 color.alpha = alpha;

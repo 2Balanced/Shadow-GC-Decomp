@@ -56,26 +56,31 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
     {0x251C, -1, 0x12, -1, 0, 0},
 };
 
-static const u32 s_sounds[] = {0x2329};
+// lbl_805F2058: sounds
+static const u32 lbl_805F2058[] = {0x2329};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 3, s_sounds, 1};
+// lbl_804AD8C8: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804AD8C8 = {s_effects, 3, lbl_805F2058, 1};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_804AD8D8: item effects
+static const UnkWeaponEffect_80063428 lbl_804AD8D8[] = {
     {-1, 0x2328, 0x10, -1, 0, 0},
     {0x251C, -1, 0x11, 0x5B, s_motions, 1},
     {0x251C, -1, 0x12, -1, 0, 0},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F205C: item sounds
+static const u32 lbl_805F205C[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 3, s_itemSounds, 2};
+// lbl_804AD920: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804AD920 = {lbl_804AD8D8, 3, lbl_805F205C, 2};
 
 namespace Weapon {
 
 class RingShot : public WeaponGunBase {
   public:
     RingShot(const boost::weak_ptr<CharInfo> &owner) : WeaponGunBase(owner, 0xA) {
-        m_model = new UnkWeaponModel_80063428(owner, &s_effectSet);
+        m_model = new UnkWeaponModel_80063428(owner, &lbl_804AD8C8);
     }
     virtual ~RingShot();
     virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
@@ -161,7 +166,7 @@ Weapon::WeaponBase *Weapon::RingShot::Instantiate(const boost::weak_ptr<CharInfo
 }
 
 Weapon::Item *Weapon::RingShot::CreateItem() {
-    return new Item(&s_itemEffectSet);
+    return new Item(&lbl_804AD920);
 }
 
 UnkWeaponTaskInfo lbl_8051EDA8 = {

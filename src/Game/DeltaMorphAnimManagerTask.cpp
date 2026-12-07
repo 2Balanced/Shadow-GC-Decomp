@@ -78,7 +78,7 @@ inline UnkDeltaMorphAnimManager_801DE414 &DeltaMorphAnimManagerObject() {
     return s_object;
 }
 
-inline UnkDeltaMorphAnimManager_801DE414 *GetDeltaMorphAnimManager() {
+inline UnkDeltaMorphAnimManager_801DE414 *fn_80130B2C() {
     if (UnkDeltaMorphAnimManager_801DE414::s_cached == 0) {
         UnkDeltaMorphAnimManager_801DE414::s_cached = &DeltaMorphAnimManagerObject();
     }
@@ -127,7 +127,7 @@ class UnkReset_801DDE9C {
 static const struct {
     bool kinds[18][18];
     u32 field_0x144;
-} s_collisionTable = {{
+} lbl_804D0C98 = {{
     {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0},
     {1, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 0},
     {1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 0},
@@ -220,7 +220,7 @@ void fn_801DDFDC(UnkDeltaMorphAnimManager_801DE414 *manager, const std::string &
 DeltaMorphAnimManagerTask::~DeltaMorphAnimManagerTask() {}
 
 void DeltaMorphAnimManagerTask::Tick(float dt) {
-    fn_801DE1F0(GetDeltaMorphAnimManager(), dt);
+    fn_801DE1F0(fn_80130B2C(), dt);
 }
 
 /* Starts the task (name inferred). */
@@ -239,7 +239,7 @@ extern "C" void fn_801DDDD4(void) {
     SonicteamUSA::System::BitTable matrix(18, 18, false);
     for (s32 i = 0; i < 18; i++) {
         for (s32 j = 0; j < 18; j++) {
-            if (s_collisionTable.kinds[i][j]) {
+            if (lbl_804D0C98.kinds[i][j]) {
                 matrix.Set(i, j);
             } else {
                 matrix.Clear(i, j);

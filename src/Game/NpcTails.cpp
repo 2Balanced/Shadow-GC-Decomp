@@ -126,7 +126,7 @@ static const float s_range = Value(5.0f);
 
 /* Sets the NPC's range at 0x274 and passes it on (meaning inferred; the value stays in the
  * argument register for both). */
-inline void SetRange(Npc *npc, float range) {
+inline void fn_80168798(Npc *npc, float range) {
     npc->field_0x274 = range;
     fn_80073820(npc, range);
 }
@@ -154,7 +154,7 @@ shared_ptr<Npc> NpcTails::Create() {
 }
 
 NpcTails::NpcTails() : Npc(2, 2, s_name, 2) {
-    SetRange(this, s_range);
+    fn_80168798(this, s_range);
 }
 
 NpcTails::~NpcTails() {}

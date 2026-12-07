@@ -189,15 +189,15 @@ class FootingBreak : public Gadget {
     void ReadPlacement(UnkPlacement_800C9CD0 *owner);
     /* Place the platform's and the float's models at their character infos. */
     void RebuildTransform();
-    void RebuildFloatTransform();
+    void fn_80262654();
     /* Enters state (0 none, 1 waiting for the switch, 2 shaking, 3 breaking off, 4 moving,
      * 5 bursting, 6 burst, 7 hovering at the new place). */
     void SetState(int state);
     /* Swaps the models' variants, collisions and particles from one state to the next. */
-    void ChangeModels(int from, int to);
+    void fn_80261ED0(int from, int to);
     /* The command units' callbacks: fade the platform or the float. */
     void OnCommand(CharCommand &command);
-    void OnFloatCommand(CharCommand &command);
+    void fn_80261DE8(CharCommand &command);
 
     static const char *s_taskName;
     /* The debris of a bursting footing. */
@@ -240,7 +240,7 @@ FootingBreak::FootingBreak(Task *parent, UnkPlacement_800C9CD0 *owner)
     fn_8015CF7C(m_floatChara.get());
     fn_800729B0(&m_floatChara->m_commandUnit->m_callback,
                 &(const CharCommandCallback &)CharCommandCallback(
-                    boost::bind(&FootingBreak::OnFloatCommand, this, _1)));
+                    boost::bind(&FootingBreak::fn_80261DE8, this, _1)));
     ReadPlacement(owner);
     m_model = fn_8015F800(1, "FOOTINGBREAK.BIN");
     m_floatModel = fn_8015F800(1, "FOOTINGBREAK.BIN");
@@ -293,7 +293,7 @@ void FootingBreak::Behave(float dt) {
         if (m_timer >= 2.0f) {
             fn_801D54F4(fn_80053164(), 0x773E, m_chara.get(), 0, 1);
             SetState(4);
-            RebuildFloatTransform();
+            fn_80262654();
             m_floatModel->fn_80162FB0(dt);
         }
         break;
@@ -317,7 +317,7 @@ void FootingBreak::Behave(float dt) {
                 SetState(7);
             }
         }
-        RebuildFloatTransform();
+        fn_80262654();
         m_floatModel->fn_80162FB0(dt);
         break;
     case 5:
@@ -329,14 +329,14 @@ void FootingBreak::Behave(float dt) {
             fn_801D54F4(fn_80053164(), 0x773E, m_chara.get(), 0, 1);
             SetState(6);
         }
-        RebuildFloatTransform();
+        fn_80262654();
         m_floatModel->fn_80162FB0(dt);
         break;
     case 6:
         m_hoverTimer += dt;
         Hover(&m_floatChara->m_position, &m_hoverBase, m_params.hoverLength, m_hoverTimer,
               m_params.hoverSec);
-        RebuildFloatTransform();
+        fn_80262654();
         m_floatModel->fn_80162FB0(dt);
         break;
     case 7:
@@ -346,7 +346,7 @@ void FootingBreak::Behave(float dt) {
         m_hoverTimer += dt;
         Hover(&m_floatChara->m_position, &m_hoverBase, m_params.hoverLength, m_hoverTimer,
               m_params.hoverSec);
-        RebuildFloatTransform();
+        fn_80262654();
         m_floatModel->fn_80162FB0(dt);
         break;
     }
@@ -406,7 +406,8 @@ void FootingBreak::RebuildTransform() {
     m_model->fn_801633DC(&matrix);
 }
 
-void FootingBreak::RebuildFloatTransform() {
+// fn_80262654: rebuild float transform
+void FootingBreak::fn_80262654() {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -462,11 +463,12 @@ void FootingBreak::SetState(int state) {
         m_moveHoverTimer = 0.0f;
         break;
     }
-    ChangeModels(m_state, state);
+    fn_80261ED0(m_state, state);
     m_state = state;
 }
 
-void FootingBreak::ChangeModels(int from, int to) {
+// fn_80261ED0: change models
+void FootingBreak::fn_80261ED0(int from, int to) {
     switch (from) {
     case 1:
     case 2:
@@ -580,7 +582,8 @@ void FootingBreak::OnCommand(CharCommand &command) {
     command.field_0x4[3] |= 2;
 }
 
-void FootingBreak::OnFloatCommand(CharCommand &command) {
+// fn_80261DE8: on float command
+void FootingBreak::fn_80261DE8(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x17: /* SetTransparentCommand */
         m_floatAlpha = static_cast<SetTransparentCommand &>(command).m_alpha;

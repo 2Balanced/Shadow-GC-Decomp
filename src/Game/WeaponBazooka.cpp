@@ -43,24 +43,29 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
     {0x233C, -1, 0x37, -1, 0, 0},
 };
 
-static const u32 s_sounds[] = {0x2329, 0x2332};
+// lbl_805F1EB0: sounds
+static const u32 lbl_805F1EB0[] = {0x2329, 0x2332};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 2, s_sounds, 2};
+// lbl_804ACD00: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804ACD00 = {s_effects, 2, lbl_805F1EB0, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_804ACD10: item effects
+static const UnkWeaponEffect_80063428 lbl_804ACD10[] = {
     {-1, 0x801, 0x36, -1, 0, 0},
     {0x233C, -1, 0x37, -1, 0, 0},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F1EB8: item sounds
+static const u32 lbl_805F1EB8[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 2, s_itemSounds, 2};
+// lbl_804ACD40: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804ACD40 = {lbl_804ACD10, 2, lbl_805F1EB8, 2};
 
 namespace Weapon {
 
 class Bazooka : public WeaponCannonBase {
   public:
-    Bazooka(const boost::weak_ptr<CharInfo> &owner) : WeaponCannonBase(owner, 0xD, &s_effectSet) {}
+    Bazooka(const boost::weak_ptr<CharInfo> &owner) : WeaponCannonBase(owner, 0xD, &lbl_804ACD00) {}
     virtual ~Bazooka() {}
     virtual bool vf_0x2C() {
         return 1;
@@ -113,7 +118,7 @@ Weapon::WeaponBase *Weapon::Bazooka::Instantiate(const boost::weak_ptr<CharInfo>
 }
 
 Weapon::Item *Weapon::Bazooka::CreateItem() {
-    return new Item(&s_itemEffectSet);
+    return new Item(&lbl_804ACD40);
 }
 
 UnkWeaponTaskInfo lbl_8051E660 = {

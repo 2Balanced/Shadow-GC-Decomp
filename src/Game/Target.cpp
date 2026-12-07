@@ -28,11 +28,12 @@ Target::Target(const boost::weak_ptr<CharInfo> &owner, u32 flags)
 
 Target::~Target() {}
 
-TargetPosition Target::Position() {
+// fn_801E7410: position
+fn_80061F0C Target::fn_801E7410() {
     return m_position;
 }
 
-TargetPosition Target::GetPosition(const Vec3f *from) {
+fn_80061F0C Target::GetPosition(const Vec3f *from) {
     return m_position;
 }
 
@@ -43,21 +44,22 @@ extern "C" void fn_801E73B0(Target *target, const Vec3f *position) {
 }
 
 /* The deleter of the shared_ptrs targets are created in (name inferred). */
-static void DeleteTarget(Target *target) {
+// fn_801E7370: delete target
+static void fn_801E7370(Target *target) {
     delete target;
     fn_801E7A20(fn_80060058());
 }
 
 /* Creates a target without an owner (name inferred). */
 extern "C" boost::shared_ptr<Target> fn_801E72DC(u32 flags) {
-    boost::shared_ptr<Target> target(new Target(flags), DeleteTarget);
+    boost::shared_ptr<Target> target(new Target(flags), fn_801E7370);
     fn_801E7AF4(fn_80060058(), target);
     return target;
 }
 
 /* Creates a target for owner (name inferred). */
 extern "C" boost::shared_ptr<Target> fn_801E7128(const boost::weak_ptr<CharInfo> &owner, u32 flags) {
-    boost::shared_ptr<Target> target(new Target(owner, flags), DeleteTarget);
+    boost::shared_ptr<Target> target(new Target(owner, flags), fn_801E7370);
     fn_801E7AF4(fn_80060058(), target);
     return target;
 }

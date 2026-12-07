@@ -21,7 +21,7 @@ namespace CSD {
 CSceneObserver::~CSceneObserver() {
     CPtrList<CScene>::iterator it;
     for (it = m_subjects.begin(); it != m_subjects.end();) {
-        (*it++)->Detach(this);
+        (*it++)->fn_80365958(this);
     }
 }
 

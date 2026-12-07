@@ -41,7 +41,7 @@ class TDestroyManager : public Task {
     virtual void Tick(float dt);
 
     /* Destroys the first object of the list; false if it is empty (name inferred). */
-    bool DestroyOne();
+    bool fn_80043740();
 
     static TDestroyManager *s_instance;
 
@@ -76,10 +76,11 @@ TDestroyManager::~TDestroyManager() {
 }
 
 void TDestroyManager::Tick(float dt) {
-    DestroyOne();
+    fn_80043740();
 }
 
-bool TDestroyManager::DestroyOne() {
+// fn_80043740: destroy one
+bool TDestroyManager::fn_80043740() {
     if (m_list.empty()) {
         return false;
     }
@@ -102,7 +103,7 @@ bool TDestroyManager::DestroyOne() {
 /* Destroys every object of the list (name inferred); false if there is no manager. */
 extern "C" bool fn_800436FC(void) {
     if (TDestroyManager::s_instance != 0) {
-        while (TDestroyManager::s_instance->DestroyOne()) {
+        while (TDestroyManager::s_instance->fn_80043740()) {
         }
         return true;
     }

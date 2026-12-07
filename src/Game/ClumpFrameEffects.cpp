@@ -56,7 +56,8 @@ struct UnkFrameEffect {
     /* 0x8 */ s32 m_effect;
 };
 
-static const UnkFrameEffect s_frameEffects[3] = {
+// lbl_8050D888: frame effects
+static const UnkFrameEffect lbl_8050D888[3] = {
     {25000, 0, 0x22},
     {25001, 0, 0x1B},
     {25002, 0, 0x1F},
@@ -69,7 +70,8 @@ struct UnkFrameEffectEntry {
     /* 0xC */ Mtx34f *m_matrix;
 };
 
-static UnkFrameEffectEntry s_entries[128];
+// lbl_80584F5C: entries
+static UnkFrameEffectEntry lbl_80584F5C[128];
 
 /* The number of effects the last Attach started. */
 static s32 s_count;
@@ -83,13 +85,13 @@ class UnkFrameEffects_803284B4 {
     s32 Attach(RpClump *clump);
     void Tick();
 
-    static RwFrame *AttachFrame(RwFrame *frame, void *data);
+    static RwFrame *fn_803281B0(RwFrame *frame, void *data);
     static bool Add(const boost::weak_ptr<EffectElement> &effect, RwMatrix *ltm, Mtx34f *matrix);
 };
 
 UnkFrameEffects_803284B4::UnkFrameEffects_803284B4() {
     for (int i = 0; i < 128; i++) {
-        s_entries[i].m_matrix = 0;
+        lbl_80584F5C[i].m_matrix = 0;
     }
 }
 
@@ -103,42 +105,43 @@ void UnkFrameEffects_803284B4::Start() {
 
 void UnkFrameEffects_803284B4::Clear() {
     for (int i = 0; i < 128; i++) {
-        boost::shared_ptr<EffectElement> effect(s_entries[i].m_effect.lock());
+        boost::shared_ptr<EffectElement> effect(lbl_80584F5C[i].m_effect.lock());
         if (effect) {
             effect->Stop();
             effect->Kill();
             effect->Retire();
         }
-        s_entries[i].m_effect.reset();
-        if (s_entries[i].m_matrix != 0) {
-            delete s_entries[i].m_matrix;
-            s_entries[i].m_matrix = 0;
+        lbl_80584F5C[i].m_effect.reset();
+        if (lbl_80584F5C[i].m_matrix != 0) {
+            delete lbl_80584F5C[i].m_matrix;
+            lbl_80584F5C[i].m_matrix = 0;
         }
     }
 }
 
 s32 UnkFrameEffects_803284B4::Attach(RpClump *clump) {
     s_count = 0;
-    fn_8048752C((RwFrame *)clump->object.parent, AttachFrame, 0);
+    fn_8048752C((RwFrame *)clump->object.parent, fn_803281B0, 0);
     return s_count;
 }
 
 void UnkFrameEffects_803284B4::Tick() {
     for (int i = 0; i < 128; i++) {
-        boost::shared_ptr<EffectElement> effect(s_entries[i].m_effect.lock());
-        if (effect && s_entries[i].m_matrix != 0 && s_entries[i].m_ltm != 0) {
-            fn_8040C148(s_entries[i].m_matrix, &RefM(fn_800635A4(s_entries[i].m_ltm)));
+        boost::shared_ptr<EffectElement> effect(lbl_80584F5C[i].m_effect.lock());
+        if (effect && lbl_80584F5C[i].m_matrix != 0 && lbl_80584F5C[i].m_ltm != 0) {
+            fn_8040C148(lbl_80584F5C[i].m_matrix, &RefM(fn_800635A4(lbl_80584F5C[i].m_ltm)));
         }
     }
 }
 
-RwFrame *UnkFrameEffects_803284B4::AttachFrame(RwFrame *frame, void *data) {
+// fn_803281B0: attach frame
+RwFrame *UnkFrameEffects_803284B4::fn_803281B0(RwFrame *frame, void *data) {
     Mtx34f *matrix;
     const UnkFrameEffect *entry;
     for (u32 i = 0; i < 3; i++) {
         /* The first id read is dropped; the assignment in the test gives retail's registers. */
         fn_8044758C(frame);
-        if ((entry = &s_frameEffects[i])->m_frameId == fn_8044758C(frame)) {
+        if ((entry = &lbl_8050D888[i])->m_frameId == fn_8044758C(frame)) {
             RwMatrix *ltm = RwFrameGetLTM(frame);
             matrix = new Mtx34f;
             fn_8040C148(matrix, &RefM(fn_800635A4(ltm)));
@@ -152,11 +155,11 @@ RwFrame *UnkFrameEffects_803284B4::AttachFrame(RwFrame *frame, void *data) {
 bool UnkFrameEffects_803284B4::Add(const boost::weak_ptr<EffectElement> &effect, RwMatrix *ltm,
                                    Mtx34f *matrix) {
     for (int i = 0; i < 128; i++) {
-        boost::shared_ptr<EffectElement> current(s_entries[i].m_effect.lock());
+        boost::shared_ptr<EffectElement> current(lbl_80584F5C[i].m_effect.lock());
         if (!current) {
-            s_entries[i].m_effect = effect;
-            s_entries[i].m_ltm = ltm;
-            s_entries[i].m_matrix = matrix;
+            lbl_80584F5C[i].m_effect = effect;
+            lbl_80584F5C[i].m_ltm = ltm;
+            lbl_80584F5C[i].m_matrix = matrix;
             return true;
         }
     }

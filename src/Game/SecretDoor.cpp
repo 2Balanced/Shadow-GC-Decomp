@@ -142,7 +142,7 @@ class SecretDoor : public Gadget {
     void RebuildTransform();
     /* Removes up to count lock parts from the world, optionally with an effect and a sound (name
      * inferred). */
-    void RemoveLocks(int count, bool showEffect);
+    void fn_8011B754(int count, bool showEffect);
 
     static const char *s_fileName; /* (name inferred) */
     static const char *s_taskName;
@@ -170,7 +170,8 @@ inline float Square(float x) {
 
 /* The squared distance within which the player's arrival with new keys removes locks (name
  * inferred). Being initialised through a function call, it is set up at startup. */
-static float s_openRangeSq = Square(100.0f);
+// lbl_805EECF0: open range sq
+static float lbl_805EECF0 = Square(100.0f);
 
 /* Removes the part's clump from its world while locks remain to be removed (name inferred). */
 extern "C" UnkModelPart_8015FA78 *fn_8011BC70(UnkModelPart_8015FA78 *part, void *param) {
@@ -240,7 +241,7 @@ void SecretDoor::Behave(float dt) {
         m_state = 1;
         m_player = fn_800A8B74(fn_80074194(), lbl_805EE588);
         if (m_owner != 0 && fn_800C9E80(m_owner, 0x400000)) {
-            RemoveLocks(5, false);
+            fn_8011B754(5, false);
             fn_80161A24(m_model.px, 1);
             m_state = 3;
             m_model->fn_80160B18(0);
@@ -256,7 +257,7 @@ void SecretDoor::Behave(float dt) {
                     Vec3f offset;
 
                     fn_8040CD74(&offset, &m_chara->m_position, &player->m_position);
-                    if (fn_8040CF2C(&offset) <= s_openRangeSq) {
+                    if (fn_8040CF2C(&offset) <= lbl_805EECF0) {
                         m_state = 2;
                         m_timer = 0.5f;
                         m_locksToRemove = keys - m_keys;
@@ -284,7 +285,7 @@ void SecretDoor::Behave(float dt) {
             if (m_locksToRemove <= 0) {
                 m_state = 1;
             } else {
-                RemoveLocks(1, true);
+                fn_8011B754(1, true);
                 m_locksToRemove--;
             }
         }
@@ -302,7 +303,8 @@ void SecretDoor::Behave(float dt) {
     RebuildTransform();
 }
 
-void SecretDoor::RemoveLocks(int count, bool showEffect) {
+// fn_8011B754: remove locks
+void SecretDoor::fn_8011B754(int count, bool showEffect) {
     RemoveLocksData data;
 
     data.count = count;

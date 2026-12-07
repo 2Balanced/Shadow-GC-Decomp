@@ -94,7 +94,7 @@ extern const SweepVector lbl_805E07A0;
 
 static void Slide(SweepVector *result, SweepVector *velocity, SweepVector *move,
                   CollisionResultList *hits, bool *hit);
-static void PushOut(SweepVector *result, CollisionResultList *hits);
+static void fn_8026EF38(SweepVector *result, CollisionResultList *hits);
 
 /* Moves position by move in up to five steps (see fn_8026EE9C); position and move receive where
  * it ended and how far it went. */
@@ -135,7 +135,7 @@ static bool Sweep(SweepVector *velocity, SweepVector *position, SweepVector *mov
         }
         fn_8040CFF8(&current, &step);
         if (hits != 0) {
-            PushOut(&out, hits);
+            fn_8026EF38(&out, hits);
             fn_800091EC(&push, &out);
             fn_8040CFF8(&current, &push);
         }
@@ -196,7 +196,8 @@ extern "C" s32 fn_8026F0B4(CollisionResultList *hits) {
 }
 
 /* How far to push the sphere out of what it touches. */
-static void PushOut(SweepVector *result, CollisionResultList *hits) {
+// fn_8026EF38: push out
+static void fn_8026EF38(SweepVector *result, CollisionResultList *hits) {
     if (hits == 0 || hits->m_count == 0) {
         fn_800091EC(result, &lbl_805E07A0);
         return;

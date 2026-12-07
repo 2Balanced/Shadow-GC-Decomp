@@ -64,8 +64,8 @@ class EffectLocus : public EffectElement {
     EffectLocus(UnkEffectDesc_801D0AFC *desc, EffectLaunchInfo *info, EffectManager *manager);
     /* Adds the points since the last sample (0x8042B938), and starts the commands that are due
      * (0x8042BD8C). */
-    void AddPoints(float dt);
-    void StartCommands();
+    void fn_8042B938(float dt);
+    void fn_8042BD8C();
 
     /* 0x0FC */ EffectLocusExecUnit *m_head; /* the oldest point */
     /* 0x100 */ EffectLocusExecUnit *m_tail; /* the newest point */
@@ -174,7 +174,7 @@ class EffectLocusRW3 : public ::Effect::System::EffectLocus {
 
 #ifdef EFFECT_ELEMENT_FULL
     /* Fills m_vertices from the trail's points (0x80439B18, Game/EffectLocusRW3.cpp). */
-    void BuildVertices();
+    void fn_80439B18();
 
     /* 0x170 */ ::UnkLocusVertex_80439B18 *m_vertices; /* two per point and section */
     /* 0x174 */ u8 field_0x174[0x17C - 0x174];

@@ -30,15 +30,18 @@ UnkSaveData_800BB74C *fn_800BB74C(void);
 
 /* The stages of the first and the second story map, by row and column, and of the boss list
  * (-1 where there is none). */
-static const s32 s_storyStages[6][5] = {
+// lbl_804FF688: story stages
+static const s32 lbl_804FF688[6][5] = {
     {-1, -1, 5, -1, -1},     {-1, 6, 7, 8, -1},       {-1, 9, 10, 11, -1},
     {12, 13, 14, 15, 16},    {17, 18, 19, 20, 21},    {22, 23, 24, 25, 26},
 };
-static const s32 s_storyStages2[6][5] = {
+// lbl_804FF700: story stages 2
+static const s32 lbl_804FF700[6][5] = {
     {-1, -1, -1, -1, -1},    {-1, -1, -1, 28, -1},    {-1, 29, -1, -1, -1},
     {-1, 30, -1, 31, 32},    {33, -1, 34, -1, -1},    {-1, -1, -1, -1, -1},
 };
-static const s32 s_bossStages[10] = {36, 35, 38, 37, 39, 39, 40, 41, 43, 42};
+// lbl_804FF778: boss stages
+static const s32 lbl_804FF778[10] = {36, 35, 38, 37, 39, 39, 40, 41, 43, 42};
 
 /* The stage at row, column of the first map, or -1; with cleared, -1 also when none of its
  * missions has been cleared. */
@@ -51,11 +54,11 @@ extern "C" s32 fn_802BF3C0(int row, int column, bool cleared) {
     }
     UnkSaveData_800BB74C *save = fn_800BB74C();
     if (!cleared) {
-        return s_storyStages[row][column];
+        return lbl_804FF688[row][column];
     }
     for (int i = 0; i < 3; i++) {
-        if (save->m_stages[s_storyStages[row][column]].m_missions[i].m_cleared) {
-            return s_storyStages[row][column];
+        if (save->m_stages[lbl_804FF688[row][column]].m_missions[i].m_cleared) {
+            return lbl_804FF688[row][column];
         }
     }
     return -1;
@@ -71,11 +74,11 @@ extern "C" s32 fn_802BF2EC(int row, int column, bool cleared) {
     }
     UnkSaveData_800BB74C *save = fn_800BB74C();
     if (!cleared) {
-        return s_storyStages2[row][column];
+        return lbl_804FF700[row][column];
     }
     for (int i = 0; i < 3; i++) {
-        if (save->m_stages[s_storyStages2[row][column]].m_missions[i].m_cleared) {
-            return s_storyStages2[row][column];
+        if (save->m_stages[lbl_804FF700[row][column]].m_missions[i].m_cleared) {
+            return lbl_804FF700[row][column];
         }
     }
     return -1;
@@ -88,11 +91,11 @@ extern "C" s32 fn_802BF244(int index, bool cleared) {
     }
     UnkSaveData_800BB74C *save = fn_800BB74C();
     if (!cleared) {
-        return s_bossStages[index];
+        return lbl_804FF778[index];
     }
     for (int i = 0; i < 3; i++) {
-        if (save->m_stages[s_bossStages[index]].m_missions[i].m_cleared) {
-            return s_bossStages[index];
+        if (save->m_stages[lbl_804FF778[index]].m_missions[i].m_cleared) {
+            return lbl_804FF778[index];
         }
     }
     return -1;

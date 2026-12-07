@@ -44,36 +44,42 @@ boost::weak_ptr<Effect::System::EffectElement> fn_8005E418(const Mtx34f *matrix,
 static const char *s_taskName = "FlashShot";
 
 /* The effects of the weapon model and of the item's model (meanings inferred). */
-static const UnkWeaponEffectSub_80063428 s_effectSubs[] = {
+// lbl_804AD1DC: effect subs
+static const UnkWeaponEffectSub_80063428 lbl_804AD1DC[] = {
     {0x69, 0, 0},
 };
 
 static const UnkWeaponEffect_80063428 s_effects[] = {
     {-1, 0x2328, 0xD, -1, 0, 0},
-    {0x251C, -1, 0xE, 0x5A, s_effectSubs, 1},
+    {0x251C, -1, 0xE, 0x5A, lbl_804AD1DC, 1},
     {0x251C, -1, 0xF, -1, 0, 0},
 };
 
-static const u32 s_sounds[] = {0x2329};
+// lbl_805F1F70: sounds
+static const u32 lbl_805F1F70[] = {0x2329};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 3, s_sounds, 1};
+// lbl_804AD230: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804AD230 = {s_effects, 3, lbl_805F1F70, 1};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_804AD240: item effects
+static const UnkWeaponEffect_80063428 lbl_804AD240[] = {
     {-1, 0x801, 0xD, -1, 0, 0},
-    {0x251C, -1, 0xE, 0x5A, s_effectSubs, 1},
+    {0x251C, -1, 0xE, 0x5A, lbl_804AD1DC, 1},
     {0x251C, -1, 0xF, -1, 0, 0},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F1F74: item sounds
+static const u32 lbl_805F1F74[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 3, s_itemSounds, 2};
+// lbl_804AD288: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804AD288 = {lbl_804AD240, 3, lbl_805F1F74, 2};
 
 namespace Weapon {
 
 class FlashShot : public WeaponGunBase {
   public:
     FlashShot(const boost::weak_ptr<CharInfo> &owner) : WeaponGunBase(owner, 9) {
-        m_model = new UnkWeaponModel_80063428(owner, &s_effectSet);
+        m_model = new UnkWeaponModel_80063428(owner, &lbl_804AD230);
     }
     virtual ~FlashShot();
     virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
@@ -159,7 +165,7 @@ Weapon::WeaponBase *Weapon::FlashShot::Instantiate(const boost::weak_ptr<CharInf
 }
 
 Weapon::Item *Weapon::FlashShot::CreateItem() {
-    return new Item(&s_itemEffectSet);
+    return new Item(&lbl_804AD288);
 }
 
 UnkWeaponTaskInfo lbl_8051E9B0 = {

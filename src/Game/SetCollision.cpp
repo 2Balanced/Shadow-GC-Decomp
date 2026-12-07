@@ -111,10 +111,10 @@ class SetCollision : public Gadget {
     /* Method names are inferred. */
     void SetupCollision();
     void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
-    void OnColliNone(ColliDetectArgs &args);
-    void OnColliSwitchOn(ColliDetectArgs &args);
-    void OnColliGoal(ColliDetectArgs &args);
-    void OnColliSwitchOff(ColliDetectArgs &args);
+    void fn_8011CDBC(ColliDetectArgs &args);
+    void fn_8011CD60(ColliDetectArgs &args);
+    void fn_8011CD04(ColliDetectArgs &args);
+    void fn_8011CCA8(ColliDetectArgs &args);
 
     static const char *s_taskName;
 
@@ -274,16 +274,16 @@ void SetCollision::SetupCollision() {
 
     switch (m_params.kind) {
     case 1:
-        fn_800F5980(m_handle.get(), boost::bind(&SetCollision::OnColliNone, this, _1));
+        fn_800F5980(m_handle.get(), boost::bind(&SetCollision::fn_8011CDBC, this, _1));
         break;
     case 2:
-        fn_800F5980(m_handle.get(), boost::bind(&SetCollision::OnColliSwitchOn, this, _1));
+        fn_800F5980(m_handle.get(), boost::bind(&SetCollision::fn_8011CD60, this, _1));
         break;
     case 11:
-        fn_800F5980(m_handle.get(), boost::bind(&SetCollision::OnColliGoal, this, _1));
+        fn_800F5980(m_handle.get(), boost::bind(&SetCollision::fn_8011CD04, this, _1));
         break;
     case 12:
-        fn_800F5980(m_handle.get(), boost::bind(&SetCollision::OnColliSwitchOff, this, _1));
+        fn_800F5980(m_handle.get(), boost::bind(&SetCollision::fn_8011CCA8, this, _1));
         break;
     }
     m_handle->m_collider->SetSize(m_params.x, m_params.y, m_params.z, -2);
@@ -297,23 +297,27 @@ void SetCollision::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
 }
 
-void SetCollision::OnColliNone(ColliDetectArgs &args) {}
+// fn_8011CDBC: on colli none
+void SetCollision::fn_8011CDBC(ColliDetectArgs &args) {}
 
-void SetCollision::OnColliSwitchOn(ColliDetectArgs &args) {
+// fn_8011CD60: on colli switch on
+void SetCollision::fn_8011CD60(ColliDetectArgs &args) {
     if (m_state == 2 && fn_8015D3E8(args.m_contacts)) {
         fn_801690D0(fn_800CB69C(), m_params.id, 1);
         m_state = 3;
     }
 }
 
-void SetCollision::OnColliGoal(ColliDetectArgs &args) {
+// fn_8011CD04: on colli goal
+void SetCollision::fn_8011CD04(ColliDetectArgs &args) {
     if (m_state == 2 && fn_8015D3E8(args.m_contacts)) {
         fn_80175EEC(fn_80074470(), 6, 0);
         m_state = 3;
     }
 }
 
-void SetCollision::OnColliSwitchOff(ColliDetectArgs &args) {
+// fn_8011CCA8: on colli switch off
+void SetCollision::fn_8011CCA8(ColliDetectArgs &args) {
     if (m_state == 2 && fn_8015D3E8(args.m_contacts)) {
         fn_801690D0(fn_800CB69C(), m_params.id, 0);
         m_state = 3;

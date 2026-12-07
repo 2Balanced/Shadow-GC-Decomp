@@ -25,7 +25,8 @@ RwTexture *fn_8048CFFC(RwTexDictionary *dict, const char *name);
 using namespace AdvReal::StaffRoll;
 
 /* The text colour before any escape. */
-static const RwRGBA s_white = {255, 255, 255, 255};
+// lbl_805FA218: white
+static const RwRGBA lbl_805FA218 = {255, 255, 255, 255};
 
 Font::Font(Context *context, RwTexDictionary *textures) {
     File *file = context->m_file;
@@ -39,7 +40,7 @@ Font::Font(Context *context, RwTexDictionary *textures) {
     m_texelV = 0.0f;
     for (int i = 0; i < 4; i++) {
         m_vertices[i].z = 0.1f;
-        m_vertices[i].emissiveColor = s_white;
+        m_vertices[i].emissiveColor = lbl_805FA218;
     }
     m_offsetY = 0;
     m_offsetX = 0;
@@ -58,7 +59,8 @@ void Font::SetColor(const RwRGBA &color) {
     }
 }
 
-void Font::BindTexture() {
+// fn_80342CDC: bind texture
+void Font::fn_80342CDC() {
     RwTexture *texture = fn_8048CFFC(m_textures, "font");
     if (texture != 0) {
         RwRaster *raster = texture->raster;
@@ -68,7 +70,8 @@ void Font::BindTexture() {
     }
 }
 
-void Font::DrawLine(const Line *line) {
+// fn_80342B94: draw line
+void Font::fn_80342B94(const Line *line) {
     m_scale = m_baseScale;
     s32 x = line->m_x + m_offsetX;
     if (line->m_type != 2) {
@@ -82,20 +85,21 @@ void Font::DrawLine(const Line *line) {
             if (*text == ' ') {
                 x += spaceWidth;
             } else if (*text == '%' && *++text != '%') {
-                text = ParseEscape(text);
+                text = fn_803424B0(text);
                 continue;
             } else {
-                DrawGlyph(&x, y, *text);
+                fn_80342960(&x, y, *text);
                 x += m_spacing;
             }
             text++;
         }
     } else {
-        DrawLogo(x, line->m_y + m_offsetY, line->m_text);
+        fn_80342794(x, line->m_y + m_offsetY, line->m_text);
     }
 }
 
-void Font::DrawGlyph(s32 *x, s32 y, u8 c) {
+// fn_80342960: draw glyph
+void Font::fn_80342960(s32 *x, s32 y, u8 c) {
     const Glyph *glyph = GetGlyph(c);
     if (glyph != 0) {
         s32 right = *x + (s32)(glyph->m_width * m_scale);
@@ -125,7 +129,8 @@ void Font::DrawGlyph(s32 *x, s32 y, u8 c) {
     }
 }
 
-void Font::DrawLogo(s32 x, s32 y, const char *text) {
+// fn_80342794: draw logo
+void Font::fn_80342794(s32 x, s32 y, const char *text) {
     const char *name;
     switch (lbl_8057D6A0.m_region) {
     case 0:
@@ -215,7 +220,8 @@ static inline u8 ParseHex(const char *text) {
  * test's lbz + extsb (the block that runs every pass; the later tests re-extend in the loop). A
  * while loop and a u32 counter keep it (98 rows); do-while and goto loops lose the counted loop
  * (226), the range tests through an inline InRange(c, lo, hi) change the code (160). */
-const char *Font::ParseEscape(const char *text) {
+// fn_803424B0: parse escape
+const char *Font::fn_803424B0(const char *text) {
     const char *p = text + 1;
     switch (*text) {
     case 'C': {

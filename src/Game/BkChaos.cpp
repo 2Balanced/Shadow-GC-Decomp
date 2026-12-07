@@ -241,7 +241,7 @@ struct MotionMatrixStack {
 extern MotionMatrixStack *lbl_805F13A8;
 
 class UnkUVAnimManager_801EB994;
-UnkUVAnimManager_801EB994 *GetUVAnimManager();
+UnkUVAnimManager_801EB994 *fn_8010A458();
 
 /* a - b (0x8000AD64, Game/CameraAdjust.cpp). */
 Vec3f operator-(const Vec3f &a, const Vec3f &b);
@@ -343,7 +343,7 @@ void fn_804114D0(Vec3f *translation, const Mtx34f *matrix);
 
 /* Turns current toward target by at most step (0x8012773C; see Game/AngleUtil.h, which this unit
  * does not include: its inline copy would be emitted here). */
-float TurnAngleToward(float target, float current, float step);
+float fn_8012773C(float target, float current, float step);
 
 /* fn_8040CD74 called as returning a - b by value (see ArkCannon.cpp). */
 typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
@@ -375,7 +375,7 @@ inline Vec3f operator/(const Vec3f &v, float scale) {
 }
 
 /* Degrees to radians (name inferred; as in BalloonGenerator.cpp). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -389,7 +389,7 @@ struct MotionTable : public EnemyMotionTable {
 
 /* The chaos's home and the time its chibis take to gather (names inferred; inline, so they are
  * read before the statements that use them, as retail has it). */
-inline Vec3f *GetHome(Enemy *enemy) {
+inline Vec3f *fn_80322BCC(Enemy *enemy) {
     return &enemy->Enemy::field_0x48;
 }
 
@@ -411,7 +411,8 @@ inline float DynamicFloat(float value) {
 }
 
 /* How close the target has to be for the rolling attack, by the chaos's size (name inferred). */
-static const float s_rollRange = DynamicFloat(50.0f);
+// lbl_805F0484: roll range
+static const float lbl_805F0484 = DynamicFloat(50.0f);
 
 namespace BkChaos {
 
@@ -423,8 +424,8 @@ class BkChibiChaos {
     BkChibiChaos(BkChaos *owner);
     ~BkChibiChaos();
 
-    Fn8040CopyVector3 RandomPoint();
-    void Scatter();
+    Fn8040CopyVector3 fn_802B1D20();
+    void fn_802B1C94();
     void Update(float dt);
     void OnHit(AttackCallbackParam &param);
     void OnAttacked(AttackCallbackParam &param);
@@ -507,7 +508,7 @@ BkChibiChaos::BkChibiChaos(BkChaos *owner) : m_owner(owner) {
     m_owner->m_chibis.push_back(this);
     if (m_owner->m_params.ShapeType == 0) {
         m_state = 0;
-        Scatter();
+        fn_802B1C94();
         fn_800091D0(&m_offset, &(const Vec3f &)Vec3f(fn_8040EC80(10.0f, fn_8018346C(m_owner)), 0.0f, 0.0f));
         AssignVector(m_offset, fn_8040D0AC(&m_offset, fn_8040EC80(0.0f, 2.0f * lbl_805FAD38)));
         m_offset.y = fn_8040EC80(m_owner->m_minY, m_owner->m_maxY);
@@ -540,7 +541,8 @@ BkChibiChaos::~BkChibiChaos() {
     m_owner->m_chibis.remove(this);
 }
 
-Fn8040CopyVector3 BkChibiChaos::RandomPoint() {
+// fn_802B1D20: random point
+Fn8040CopyVector3 BkChibiChaos::fn_802B1D20() {
     Vec3f point(fn_8040EC80(10.0f, fn_8018346C(m_owner)), 0.0f, 0.0f);
     AssignVector(point, fn_8040D0AC(&point, fn_8040EC80(0.0f, 2.0f * lbl_805FAD38)));
     point.x += m_owner->Enemy::field_0x48.x;
@@ -549,8 +551,9 @@ Fn8040CopyVector3 BkChibiChaos::RandomPoint() {
     return Fn8040CopyVector3(point);
 }
 
-void BkChibiChaos::Scatter() {
-    fn_800091D0(&m_info->m_position, &reinterpret_cast<const Vec3f &>(RandomPoint()));
+// fn_802B1C94: scatter
+void BkChibiChaos::fn_802B1C94() {
+    fn_800091D0(&m_info->m_position, &reinterpret_cast<const Vec3f &>(fn_802B1D20()));
     Vec2f angles = fn_8040F760(&(m_info->m_position - *fn_80198BD8(m_owner)));
     m_info->m_rotation.x = angles.x;
     m_info->m_rotation.y = angles.y;
@@ -570,7 +573,7 @@ void BkChibiChaos::Update(float dt) {
     }
     switch (m_state) {
     case 0: {
-        float turn = dt * DegToRad(0.5f);
+        float turn = dt * fn_8000AB90(0.5f);
         AssignVector(m_offset, fn_8040D0AC(&m_offset, fn_8040EC80(-turn, turn)));
         m_offset.y = 0.8f * m_offset.y + 0.2f * fn_8040EC80(m_owner->m_minY, m_owner->m_maxY);
         Vec3f target;
@@ -608,7 +611,7 @@ void BkChibiChaos::Update(float dt) {
             fn_800091EC(&edge, &(const Vec3f &)fn_8040CDD0(
                                    &(const Vec3f &)fn_8040CDA8(&(const Vec3f &)fn_8040CEE8(&fromHome),
                                                                fn_8018346C(m_owner)),
-                                   GetHome(m_owner)));
+                                   fn_80322BCC(m_owner)));
             m_info->m_position.x = edge.x;
             m_info->m_position.z = edge.z;
         }
@@ -627,7 +630,7 @@ void BkChibiChaos::Update(float dt) {
     }
     case 1: {
         Vec3f toCore;
-        fn_800091EC(&toCore, &(const Vec3f &)(m_owner->GetCorePosition() - m_info->m_position));
+        fn_800091EC(&toCore, &(const Vec3f &)(m_owner->fn_802AF888() - m_info->m_position));
         Vec3f velocity;
         fn_800091EC(&velocity,
                     &(const Vec3f &)fn_8040CDA8(
@@ -689,8 +692,8 @@ void BkChibiChaos::Update(float dt) {
             fn_802CD5F0(m_render.get());
             m_owner->m_combined--;
             fn_800091D0(&m_info->m_position,
-                        &reinterpret_cast<const Vec3f &>(m_owner->GetCorePosition()));
-            fn_800091D0(&m_offset, &reinterpret_cast<const Vec3f &>(RandomPoint()));
+                        &reinterpret_cast<const Vec3f &>(m_owner->fn_802AF888()));
+            fn_800091D0(&m_offset, &reinterpret_cast<const Vec3f &>(fn_802B1D20()));
             m_state = 2;
             break;
         }
@@ -726,8 +729,8 @@ void BkChibiChaos::OnAttacked(AttackCallbackParam &param) {
         if (attack.get() != 0) {
             boost::shared_ptr<CharInfo> attacker = attack->m_owner.lock();
             m_owner->m_hits++;
-            m_owner->TakeHit(attacker);
-            m_owner->Gather();
+            m_owner->fn_802AFD80(attacker);
+            m_owner->fn_802AFA44();
         }
         m_state = 4;
     } else {
@@ -742,8 +745,8 @@ void BkChibiChaos::OnCommand(CharCommand &command) {
             VacuumCommand *vacuum = static_cast<VacuumCommand *>(&command);
             fn_8028CFC4(vacuum, m_render, &m_info->m_position, &m_info->m_rotation, 1);
             boost::shared_ptr<CharInfo> attacker = fn_801DADFC(vacuum).lock();
-            m_owner->TakeHit(attacker);
-            m_owner->Gather();
+            m_owner->fn_802AFD80(attacker);
+            m_owner->fn_802AFA44();
             m_flags |= 4;
         }
         command.Flags() |= 2;
@@ -759,14 +762,16 @@ void BkChibiChaos::OnCommand(CharCommand &command) {
 }
 
 /* The motion's node callbacks (names inferred). The body's scale follows its size. */
-static void ScaleCallback(_stMtnCallbackParam *param) {
+// fn_802B112C: scale callback
+static void fn_802B112C(_stMtnCallbackParam *param) {
     float size = *static_cast<float *>(param->m_data);
     Vec3f scale(size, size, size);
     fn_8040B790(&lbl_805F13A8->m_matrices[lbl_805F13A8->m_top], &scale);
 }
 
 /* A node follows node 3000. */
-static void FollowCallback(_stMtnCallbackParam *param) {
+// fn_802B10C4: follow callback
+static void fn_802B10C4(_stMtnCallbackParam *param) {
     Vec3f position;
     /* A named node: retail moves the call's result through r0 (as in BkLarva.cpp). */
     Mtx34f *node = fn_80415E70(static_cast<_stMtnPlayWork *>(param->m_data), 3000);
@@ -791,7 +796,8 @@ static inline float Lean(float scale, u32 index) {
  * angles bound to a reference to the returned value give retail's registers (wave 43,
  * probes/Game_BkChaos_W43b.py to _W43f.py). */
 #pragma opt_propagation off
-static void StretchCallback(_stMtnCallbackParam *param) {
+// fn_802B0DC8: stretch callback
+static void fn_802B0DC8(_stMtnCallbackParam *param) {
     BkChaos *chaos = ChaosOf(param);
     Mtx34f matrix;
     fn_80016370(&matrix, param->m_frame);
@@ -819,15 +825,15 @@ static void StretchCallback(_stMtnCallbackParam *param) {
         pitch = angles.x;
         yaw = angles.y;
         yaw += Lean(scale, index);
-        if (yaw > DegToRad(60.0f)) {
-            yaw = DegToRad(60.0f);
-        } else if (yaw < -DegToRad(60.0f)) {
-            yaw = -DegToRad(60.0f);
+        if (yaw > fn_8000AB90(60.0f)) {
+            yaw = fn_8000AB90(60.0f);
+        } else if (yaw < -fn_8000AB90(60.0f)) {
+            yaw = -fn_8000AB90(60.0f);
         }
-        if (pitch > DegToRad(40.0f)) {
-            pitch = DegToRad(40.0f);
-        } else if (pitch < DegToRad(-80.0f)) {
-            pitch = DegToRad(-80.0f);
+        if (pitch > fn_8000AB90(40.0f)) {
+            pitch = fn_8000AB90(40.0f);
+        } else if (pitch < fn_8000AB90(-80.0f)) {
+            pitch = fn_8000AB90(-80.0f);
         }
         /* Read as volatile (not original as far as is known): retail loads the count again for
          * the decrement, which GC/2.7 only does for a volatile object. */
@@ -836,11 +842,11 @@ static void StretchCallback(_stMtnCallbackParam *param) {
             chaos->field_0x2FC--;
         }
     }
-    float turn = 10.0f * chaos->GetFrameTime();
-    float rate = (scale / 0.16666667f) * chaos->GetFrameTime();
-    chaos->m_tilt[index].y = TurnAngleToward(yaw, chaos->m_tilt[index].y, turn);
-    chaos->m_tilt[index].x = TurnAngleToward(pitch, chaos->m_tilt[index].x, turn);
-    chaos->m_tilt[index].z = TurnAngleToward(0.0f, chaos->m_tilt[index].z, turn);
+    float turn = 10.0f * chaos->fn_8017C3B0();
+    float rate = (scale / 0.16666667f) * chaos->fn_8017C3B0();
+    chaos->m_tilt[index].y = fn_8012773C(yaw, chaos->m_tilt[index].y, turn);
+    chaos->m_tilt[index].x = fn_8012773C(pitch, chaos->m_tilt[index].x, turn);
+    chaos->m_tilt[index].z = fn_8012773C(0.0f, chaos->m_tilt[index].z, turn);
     float value = chaos->m_tiltRate[index];
     if (stretch > value) {
         value += rate;
@@ -873,9 +879,9 @@ BkChaos::BkChaos() : EnemyFlyerCommon(10), m_minY(0.0f), m_maxY(0.0f) {
     m_combineTimer = 0.0f;
     void *loader = fn_800122D4();
     void *body = fn_8001277C(loader, m_motionBase, 4);
-    fn_801EB660(GetUVAnimManager(), "CHAOSBODY_UVA", body);
+    fn_801EB660(fn_8010A458(), "CHAOSBODY_UVA", body);
     void *drop = fn_8001277C(loader, m_motionBase, 6);
-    fn_801EB660(GetUVAnimManager(), "CHIBIDROP_UVA", drop);
+    fn_801EB660(fn_8010A458(), "CHIBIDROP_UVA", drop);
     fn_8040E970(&m_tilt[0]);
     fn_8040E970(&m_tilt[1]);
     m_tiltRate[0] = 1.0f;
@@ -903,8 +909,8 @@ BkChaos::~BkChaos() {
             fn_80415808(work, 0x1774, 0, 0);
         }
     }
-    fn_801EB550(GetUVAnimManager(), "CHIBIDROP_UVA");
-    fn_801EB550(GetUVAnimManager(), "CHAOSBODY_UVA");
+    fn_801EB550(fn_8010A458(), "CHIBIDROP_UVA");
+    fn_801EB550(fn_8010A458(), "CHAOSBODY_UVA");
 }
 
 void BkChaos::vfSet_0x1C(UnkPlacement_800C9CD0 *placement) {
@@ -917,7 +923,7 @@ void BkChaos::vfSet_0x1C(UnkPlacement_800C9CD0 *placement) {
 
 /* An inline function: GC/2.7 evaluates its arguments right to left, which is the order retail
  * loads MoveHeightOffset and MoveHeight in, ahead of the call. */
-inline void BkChaos::SetRange(float y, float height, float offset) {
+inline void BkChaos::fn_80168798(float y, float height, float offset) {
     m_maxY = offset + (y + height);
     m_minY = offset + (y - height);
 }
@@ -925,7 +931,7 @@ inline void BkChaos::SetRange(float y, float height, float offset) {
 void BkChaos::vfSet_0x20(UnkPlacement_800C9CD0 *placement) {
     TEnemySetBase::vfSet_0x20(placement);
     fn_800C9DBC(placement, &m_params, sizeof(m_params));
-    SetRange(GetPosition()->y, m_params.MoveHeight, m_params.MoveHeightOffset);
+    fn_80168798(GetPosition()->y, m_params.MoveHeight, m_params.MoveHeightOffset);
     if (m_params.ShapeType == 0) {
         if (m_params.CombineStartTime > 0.0f) {
             m_state = 0;
@@ -952,10 +958,10 @@ void BkChaos::vfDisp_0x64() {
     m_render = fn_802CDB08(slot, MotionTable(lbl_804FD6FC, 3), model, motion);
     _stMtnPlayWork *work = fn_802CD420(m_render.get());
     if (work != 0) {
-        fn_80415808(work, 0x1773, ScaleCallback, &m_size);
-        fn_80415808(work, 0xFA0, FollowCallback, work);
-        fn_80415808(work, 0x1776, StretchCallback, this);
-        fn_80415808(work, 0x1774, StretchCallback, this);
+        fn_80415808(work, 0x1773, fn_802B112C, &m_size);
+        fn_80415808(work, 0xFA0, fn_802B10C4, work);
+        fn_80415808(work, 0x1776, fn_802B0DC8, this);
+        fn_80415808(work, 0x1774, fn_802B0DC8, this);
     }
 }
 
@@ -976,7 +982,7 @@ extern "C" void vfStat_0x10__Q27BkChaos7BkChaosFv(BkChaos::BkChaos *self, float 
     switch (self->m_state) {
     case 0:
         if ((self->m_combineTimer -= dt) < 0.0f) {
-            self->Gather();
+            self->fn_802AFA44();
         }
         break;
     case 1:
@@ -1002,7 +1008,7 @@ void BkChaos::vfDisp_0x08() {
 }
 
 void BkChaos::vfDisp_0x10(float dt) {
-    UpdateSize();
+    fn_802AF7D4();
     EnemyDispCommon::vfDisp_0x10(dt);
     if (m_size > 0.2f) {
         if (m_effect.expired()) {
@@ -1029,7 +1035,7 @@ void BkChaos::vfDisp_0x10(float dt) {
 void BkChaos::vfDisp_0x40(EnemyMotionEventArg &arg) {
     EnemyDispCommon::vfDisp_0x40(arg);
     if (m_size > 0.0f && arg.m_type == 0xD000) {
-        EnemyMotionEventArg::Data *data = arg.m_data;
+        EnemyMotionEventArg::fn_8010B27C *data = arg.m_data;
         Vec3f left;
         fn_800091EC(&left, &(const Vec3f &)fn_800496F8(GetPartMatrix(0x177A)));
         Vec3f right;
@@ -1104,8 +1110,9 @@ class BkChaosSlotView {
     /* 0x244 */ virtual void vfStat_0x98(const boost::shared_ptr<CharInfo> &attacker);
 };
 
-void BkChaos::TakeHit(boost::shared_ptr<CharInfo> attacker) {
-    field_0x7C -= GetChibiLife();
+// fn_802AFD80: take hit
+void BkChaos::fn_802AFD80(boost::shared_ptr<CharInfo> attacker) {
+    field_0x7C -= fn_802AFD14();
     if (field_0x7C <= 0.0f) {
         field_0x76 = 1;
         if (attacker.get() != 0) {
@@ -1122,7 +1129,7 @@ void BkChaos::TakeHit(boost::shared_ptr<CharInfo> attacker) {
 /* Defined under its symbol over a const chaos (as GetViewport in Game/CameraScreenSet.cpp): only
  * for a const object does GC/2.7 read ChibiNum and m_hits above the prologue's stores, the way
  * retail does. */
-extern "C" float GetChibiLife__Q27BkChaos7BkChaosFv(const BkChaos::BkChaos *self) {
+extern "C" float fn_802AFD14__Q27BkChaos7BkChaosFv(const BkChaos::BkChaos *self) {
     int count = self->m_params.ChibiNum - self->m_hits;
     if (count > 0) {
         return const_cast<BkChaos::BkChaos *>(self)->vfStat_0xAC() / count;
@@ -1152,12 +1159,13 @@ int BkChaos::vfPara_0x5C() const {
     return 1;
 }
 
-bool BkChaos::IsTargetNear() {
+// fn_802AFC0C: is target near
+bool BkChaos::fn_802AFC0C() {
     Vec3f target;
     fn_800091EC(&target, static_cast<Vec3f *>(m_enemy->m_ctrl->vfCtrl_0x10()));
     if (std::fabs(target.y) < 20.0f) {
         target.y = 0.0f;
-        if (fn_8019B298(this, &target) < s_rollRange * m_size) {
+        if (fn_8019B298(this, &target) < lbl_805F0484 * m_size) {
             return true;
         }
     }
@@ -1165,7 +1173,7 @@ bool BkChaos::IsTargetNear() {
 }
 
 int BkChaos::vfPara_0x58() {
-    return IsTargetNear() ? 2 : 3;
+    return fn_802AFC0C() ? 2 : 3;
 }
 
 void BkChaos::vfStat_0x70(AttackCallbackParam &param) {
@@ -1175,8 +1183,8 @@ void BkChaos::vfStat_0x70(AttackCallbackParam &param) {
             (*it)->m_state = 4;
         }
     } else {
-        Gather();
-        ReleaseChibis();
+        fn_802AFA44();
+        fn_802AF8E0();
     }
 }
 
@@ -1202,14 +1210,16 @@ extern "C" void vfStat_0x98__Q27BkChaos7BkChaosFv(BkChaos::BkChaos *self,
 
 namespace BkChaos {
 
-void BkChaos::Gather() {
+// fn_802AFA44: gather
+void BkChaos::fn_802AFA44() {
     m_state = 2;
     for (ChibiList::iterator it = m_chibis.begin(); it != m_chibis.end(); ++it) {
         (*it)->m_flags |= 2;
     }
 }
 
-void BkChaos::ReleaseChibis() {
+// fn_802AF8E0: release chibis
+void BkChaos::fn_802AF8E0() {
     for (ChibiList::iterator it = m_chibis.begin(); it != m_chibis.end(); ++it) {
         BkChibiChaos *chibi = *it;
         if (chibi->m_state == 3) {
@@ -1219,7 +1229,8 @@ void BkChaos::ReleaseChibis() {
     fn_8019AA40(this, 0x606D, 1);
 }
 
-Fn8040CopyVector3 BkChaos::GetCorePosition() {
+// fn_802AF888: get core position
+Fn8040CopyVector3 BkChaos::fn_802AF888() {
     Mtx34f *matrix = fn_802CD560(m_render.get(), 0x1773);
     if (matrix != 0) {
         return ((MatrixTranslationFn)fn_800496F8)(matrix);
@@ -1227,13 +1238,14 @@ Fn8040CopyVector3 BkChaos::GetCorePosition() {
     return Fn8040CopyVector3(lbl_805E07A0);
 }
 
-void BkChaos::UpdateSize() {
+// fn_802AF7D4: update size
+void BkChaos::fn_802AF7D4() {
     float size = m_combined / 5.0f;
     if (size >= m_size) {
-        if ((m_size += 3.0f * GetFrameTime()) > size) {
+        if ((m_size += 3.0f * fn_8017C3B0()) > size) {
             m_size = size;
         }
-    } else if ((m_size -= 4.0f * GetFrameTime()) < size) {
+    } else if ((m_size -= 4.0f * fn_8017C3B0()) < size) {
         m_size = size;
     }
 }

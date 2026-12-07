@@ -52,7 +52,8 @@ void fn_800532F8(CharaColliAttack *attack, boost::weak_ptr<CharaColliAttack> oth
 }
 
 /* The default shape (name inferred). */
-static const UnkColliShape_800C86A8 s_shape = {0, 0, 0x40000, {0, 0, 0, 0, 0}};
+// lbl_805055A8: shape
+static const UnkColliShape_800C86A8 lbl_805055A8 = {0, 0, 0x40000, {0, 0, 0, 0, 0}};
 
 /* What AttackCallbackParam holds beyond its named members (names inferred): the other side's
  * attack collision, the hit point, a flag and the direction OnHit stores. */
@@ -112,7 +113,7 @@ void EnemyAttack::Reset() {
  * Game/PlayerAttack.cpp); the registers are the same either way. */
 void EnemyAttack::Create(const Desc &desc) {
     Release();
-    UnkColliShape_800C86A8 shape = s_shape;
+    UnkColliShape_800C86A8 shape = lbl_805055A8;
     shape.field_0x0 = desc.field_0x8;
     shape.field_0x4 = desc.field_0xC;
     m_collider = fn_800C86A8(fn_80021B08(), &shape, &lbl_805E07A0, &lbl_805E07B8, 2, 6, 0,

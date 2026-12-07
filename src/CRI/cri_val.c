@@ -14,16 +14,18 @@ typedef struct CriVal {
     long val;
 } CriVal;
 
-static long cri_nval = 0;
-static CriVal *cri_val;
+// lbl_805C0AF0: cri nval
+static long lbl_805C0AF0 = 0;
+// lbl_805C0AF4: cri val
+static CriVal *lbl_805C0AF4;
 
 static inline CriVal *cri_search_val(const char *name) {
-    CriVal *v = cri_val;
+    CriVal *v = lbl_805C0AF4;
     int i;
     if (name[0] == '\0') {
         return 0;
     }
-    for (i = 0; i < cri_nval; i++, v++) {
+    for (i = 0; i < lbl_805C0AF0; i++, v++) {
         if (strncmp(v->name, name, 12) == 0) {
             return v;
         }
@@ -34,7 +36,7 @@ static inline CriVal *cri_search_val(const char *name) {
 /* Looks a named number up: 0 and the number, -1 without a table, -3 if the name is not in it. */
 long fn_803CC9D0(const char *name, long *val) {
     CriVal *v;
-    if (cri_val == 0) {
+    if (lbl_805C0AF4 == 0) {
         return -1;
     }
     v = cri_search_val(name);

@@ -78,7 +78,7 @@ struct UnkGameState_8057D6A0 {
 extern UnkGameState_8057D6A0 lbl_8057D6A0;
 
 /* The frame time the effects follow. */
-#define FrameTime() ((u32)&lbl_8057D6A0.m_dt)
+#define fn_80087F84() ((u32)&lbl_8057D6A0.m_dt)
 
 /* The save data (see EggLastMech.cpp): the record at 0x70C keeps the score. */
 struct UnkObject_80079808 {
@@ -329,8 +329,8 @@ BlackBullCtrlUnit_AttackCallback::BlackBullCtrlUnit_AttackCallback(BlackBullVarP
         if (i == index) {
             boost::weak_ptr<CharaColliAttack> attack = fn_800C42D0(fn_80021B08(), *it);
             boost::shared_ptr<CharaColliAttack> collision(attack.lock());
-            collision->m_hitCallback = GetHitCallback();
-            collision->m_attackCallback = GetDamageCallback();
+            collision->m_hitCallback = fn_80335FFC();
+            collision->m_attackCallback = fn_80335A80();
         }
     }
 }
@@ -535,7 +535,7 @@ int BlackBullCtrlUnit_KnockOff::Tick(float dt) {
 BlackBullCtrlUnit_AdjustEye::BlackBullCtrlUnit_AdjustEye(BlackBullVarParam *param)
     : BossCtrlUnit(param), BlackBullCtrlUnit(param) {
     m_kind = 2;
-    m_callback = GetCallback();
+    m_callback = fn_8033637C();
     fn_80415808(m_owner->m_motion, 0x1394, fn_80335844, &m_callback);
     m_blend = 0.0f;
 }
@@ -579,7 +579,7 @@ inline UnkMotionCallback_802414D4 &UnkMotionCallback_802414D4::operator=(
 BlackBullCtrlUnit_AdjustNeck::BlackBullCtrlUnit_AdjustNeck(BlackBullVarParam *param)
     : BossCtrlUnit(param), BlackBullCtrlUnit(param) {
     m_kind = 2;
-    m_callback = GetCallback();
+    m_callback = fn_8033637C();
     fn_80415808(m_owner->m_motion, 0x1392, fn_80335844, &m_callback);
     m_blend = 0.0f;
 }
@@ -647,7 +647,7 @@ BlackBullCtrlUnit_FireBall::BlackBullCtrlUnit_FireBall(BlackBullVarParam *param,
         fn_8040B720(&matrix, scale, scale, scale);
         fn_80425E68(effect.get(), &matrix);
         effect->SetField4C((u32)&m_position);
-        effect->SetField14(FrameTime());
+        effect->SetField14(fn_80087F84());
     }
     void *manager = fn_80021B08();
     m_collider = fn_800C7EA8(manager, &m_position, 0, 4, 0, lbl_805EE698, &lbl_805E07A0, m_radius);
@@ -660,10 +660,10 @@ BlackBullCtrlUnit_FireBall::BlackBullCtrlUnit_FireBall(BlackBullVarParam *param,
             collision->m_kind = 4;
             collision->m_flags = 0x40;
             collision->field_0x54 = 1;
-            collision->m_hitCallback = GetHitCallback();
+            collision->m_hitCallback = fn_80335FFC();
             *reinterpret_cast<u32 *>(collision->field_0x3C) = 4;
             collision->field_0x55 = 1;
-            collision->m_attackCallback = GetDamageCallback();
+            collision->m_attackCallback = fn_80335A80();
         }
     }
 }
@@ -746,7 +746,7 @@ BlackBullCtrlUnit_FireExplosion::BlackBullCtrlUnit_FireExplosion(BlackBullVarPar
         float scale = m_maxRadius / 50.0f;
         fn_8040B720(&matrix, scale, scale, scale);
         fn_80425E68(effect.get(), &matrix);
-        effect->SetField14(FrameTime());
+        effect->SetField14(fn_80087F84());
     }
 }
 
@@ -789,7 +789,7 @@ int BlackBullCtrlUnit_FireExplosion::Tick(float dt) {
                 collision->m_kind = 4;
                 collision->m_flags = 0x40;
                 collision->field_0x54 = 1;
-                collision->m_hitCallback = GetHitCallback();
+                collision->m_hitCallback = fn_80335FFC();
             }
         }
     }
@@ -813,7 +813,7 @@ BlackBullCtrlUnit_WaveRingFire::BlackBullCtrlUnit_WaveRingFire(BlackBullVarParam
     boost::shared_ptr<EffectElement> effect(m_effect.lock());
     if (effect) {
         effect->SetMatrix(&m_matrix);
-        effect->SetField14(FrameTime());
+        effect->SetField14(fn_80087F84());
     }
     m_radius = 0.0f;
     m_speed = m_owner->field_0xB4 / 120.0f;
@@ -865,7 +865,7 @@ int BlackBullCtrlUnit_WaveRingFire::Tick(float dt) {
                 collision->m_kind = 4;
                 collision->m_flags = 0x40;
                 collision->field_0x54 = 1;
-                collision->m_hitCallback = GetHitCallback();
+                collision->m_hitCallback = fn_80335FFC();
             }
         }
     }
@@ -920,7 +920,7 @@ BlackBullCtrlUnit_WallFire::BlackBullCtrlUnit_WallFire(BlackBullVarParam *param,
         rotation.y = m_angle = fn_80016260(-velocity->x, -velocity->z);
         fn_80425D94(effect.get(), &rotation);
         effect->SetField4C((u32)&m_position);
-        effect->SetField14(FrameTime());
+        effect->SetField14(fn_80087F84());
     }
 }
 
@@ -964,7 +964,7 @@ int BlackBullCtrlUnit_WallFire::Tick(float dt) {
                 collision->m_kind = 4;
                 collision->m_flags = 0x40;
                 collision->field_0x54 = 1;
-                collision->m_hitCallback = GetHitCallback();
+                collision->m_hitCallback = fn_80335FFC();
             }
         }
     }

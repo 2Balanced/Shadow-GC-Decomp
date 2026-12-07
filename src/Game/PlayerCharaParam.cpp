@@ -12,7 +12,8 @@ struct UnkGameState_8057D6A0 {
 extern UnkGameState_8057D6A0 lbl_8057D6A0;
 
 /* The name of each character kind. */
-static const char *s_charaNames[] = {
+// lbl_80546768: chara names
+static const char *lbl_80546768[] = {
     "---",       "Sonic",     "Tails",     "Knuckles",       "Amy",
     "Rouge",     "Omega",     "Vector",    "Espio",          "Maria",
     "Charmy",    "EggMonitor", "DoomsEye", "BossSonic",      "Shadow",
@@ -44,7 +45,7 @@ const UnkCharaParam_804F1834 lbl_804F1834[20] = {
 
 /* The name of character kind (name inferred). */
 extern "C" const char *fn_802285D4(int kind) {
-    return s_charaNames[kind];
+    return lbl_80546768[kind];
 }
 
 /* The word at 0x0 of character kind's record; kind 11 (EggMonitor) gives 2 on stage 402 (name

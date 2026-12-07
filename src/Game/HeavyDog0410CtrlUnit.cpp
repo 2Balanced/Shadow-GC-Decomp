@@ -158,7 +158,7 @@ template <> inline void boost::shared_ptr<BossCharInfo>::reset() {
 }
 
 /* The frame time the effects follow (as in DevilDoomCtrlUnit.cpp). */
-#define FrameTime() ((u32)&lbl_8057D6A0.m_dt)
+#define fn_80087F84() ((u32)&lbl_8057D6A0.m_dt)
 
 class HeavyDog0410CtrlUnit_Dust : public HeavyDog0410CtrlUnit {
   public:
@@ -266,7 +266,7 @@ HeavyDog0410CtrlUnit_Mine::HeavyDog0410CtrlUnit_Mine(HeavyDog0410VarParam *param
             collision->field_0x54 = 0;
             *reinterpret_cast<u32 *>(collision->field_0x3C) = 1;
             collision->field_0x55 = 1;
-            collision->m_attackCallback = GetDamageCallback();
+            collision->m_attackCallback = fn_80335A80();
         }
     }
     m_targetPoint = fn_801E7128(m_chara, 0x2C00);
@@ -385,7 +385,7 @@ HeavyDog0410CtrlUnit_Dust::HeavyDog0410CtrlUnit_Dust(HeavyDog0410VarParam *param
     boost::shared_ptr<EffectElement> effect(m_effect.lock());
     if (effect) {
         effect->SetField4C((u32)fn_801792D0(&m_owner->m_chara));
-        effect->SetField14(FrameTime());
+        effect->SetField14(fn_80087F84());
     }
 }
 

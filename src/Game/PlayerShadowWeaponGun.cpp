@@ -74,7 +74,8 @@ inline float Span(float length) {
 }
 
 /* How far a homing bullet looks for a new target (name inferred). */
-static float s_homingRange = Span(100.0f);
+// lbl_805EFF2C: homing range
+static float lbl_805EFF2C = Span(100.0f);
 
 namespace {
 
@@ -108,8 +109,8 @@ class ControlGun : public ControlWeaponBase {
     /* Tells the locked-on target it is being attacked. */
     void AnnounceAttack();
     /* The laser hit callbacks: bounce, and bounce toward the nearest target. */
-    BulletPosition OnHitBounce(LaserReflectEventArgs &context);
-    BulletPosition OnHitHoming(LaserReflectEventArgs &context);
+    BulletPosition fn_8023C260(LaserReflectEventArgs &context);
+    BulletPosition fn_8023BF2C(LaserReflectEventArgs &context);
 
     /* 0x08 */ boost::shared_ptr<Weapon::WeaponGunBase> m_gun;
     /* 0x10 */ float m_reload;
@@ -128,12 +129,12 @@ ControlGun::ControlGun(ShadowWeapon *owner, const boost::shared_ptr<Weapon::Weap
         switch (laser->TypeId()) {
         case 25:
         case 26:
-            laser->SetHitCallback(HitFunction(boost::bind(&ControlGun::OnHitBounce, this, _1)));
+            laser->fn_8023CDE8(HitFunction(boost::bind(&ControlGun::fn_8023C260, this, _1)));
             break;
         case 27:
         case 63:
         case 64:
-            laser->SetHitCallback(HitFunction(boost::bind(&ControlGun::OnHitHoming, this, _1)));
+            laser->fn_8023CDE8(HitFunction(boost::bind(&ControlGun::fn_8023BF2C, this, _1)));
             break;
         }
     }
@@ -147,7 +148,7 @@ ControlGun::~ControlGun() {
             m_reload = 0.0f;
         }
         m_owner->m_flags.Clear(2);
-        m_owner->LowerArm();
+        m_owner->fn_8023AC40();
     }
 }
 
@@ -162,7 +163,7 @@ void ControlGun::Update(float dt) {
         if (!m_owner->m_flags.Test(2) && !(m_reload > 0.0f)) {
             m_shots = 0;
             m_owner->m_flags.Set(2);
-            m_owner->RaiseArm();
+            m_owner->fn_8023ACA4();
         }
         m_gun->vf_0x3C();
     }
@@ -193,13 +194,13 @@ void ControlGun::Update(float dt) {
                 m_reload = 0.0f;
             }
             m_owner->m_flags.Clear(2);
-            m_owner->LowerArm();
+            m_owner->fn_8023AC40();
         }
         m_gun->vf_0x40();
     }
-    m_owner->AddAmmo(-m_gun->field_0x38);
-    if (!m_owner->HasAmmo()) {
-        m_owner->DropWeapon();
+    m_owner->fn_8023AB30(-m_gun->field_0x38);
+    if (!m_owner->fn_8023AAB4()) {
+        m_owner->fn_8023AFF0();
     }
 }
 
@@ -216,7 +217,8 @@ void ControlGun::AnnounceAttack() {
     }
 }
 
-BulletPosition ControlGun::OnHitBounce(LaserReflectEventArgs &context) {
+// fn_8023C260: on hit bounce
+BulletPosition ControlGun::fn_8023C260(LaserReflectEventArgs &context) {
     BulletPosition next(context.m_after);
     if (context.m_result.m_struck) {
         fn_800091D0(&next.m_direction, &Reflect(context));
@@ -226,7 +228,8 @@ BulletPosition ControlGun::OnHitBounce(LaserReflectEventArgs &context) {
     return next;
 }
 
-BulletPosition ControlGun::OnHitHoming(LaserReflectEventArgs &context) {
+// fn_8023BF2C: on hit homing
+BulletPosition ControlGun::fn_8023BF2C(LaserReflectEventArgs &context) {
     BulletPosition next(context.m_after);
     Vec3f direction;
     if (context.m_result.m_struck) {
@@ -240,7 +243,7 @@ BulletPosition ControlGun::OnHitHoming(LaserReflectEventArgs &context) {
         fn_801E80C0(list.get(), 0x800);
         fn_801E7FB4(list.get(), HitPosition(context), 0.0f, &direction);
         fn_801E7C94(list.get(), context.m_result.m_target);
-        fn_801E8218(list.get(), HitPosition(context), s_homingRange);
+        fn_801E8218(list.get(), HitPosition(context), lbl_805EFF2C);
         boost::weak_ptr<Target> target = fn_801E848C(list.get(), HitPosition(context));
         if (!target.expired()) {
             boost::shared_ptr<Target> locked = target.lock();
@@ -264,7 +267,8 @@ BulletPosition ControlGun::OnHitHoming(LaserReflectEventArgs &context) {
 namespace Player {
 namespace Shadow {
 
-ControlWeaponBase *CreateControlGun(ShadowWeapon *owner,
+// fn_8023BEDC: create control gun
+ControlWeaponBase *fn_8023BEDC(ShadowWeapon *owner,
                                     const boost::shared_ptr<Weapon::WeaponBase> &weapon) {
     return new ControlGun(owner, weapon);
 }

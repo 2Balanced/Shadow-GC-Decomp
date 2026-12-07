@@ -42,13 +42,14 @@ bool fn_80031EEC(RangeBase *cylinder, RangeBase *box);
 typedef bool (*HitFn)(RangeBase *self, RangeBase *other);
 
 static bool HitSphere(RangeBase *self, RangeBase *other);
-static bool HitBox(RangeBase *self, RangeBase *other);
-static bool HitCapsule(RangeBase *self, RangeBase *other);
-static bool HitCylinder(RangeBase *self, RangeBase *other);
-static bool HitPlane(RangeBase *self, RangeBase *other);
+static bool fn_8003494C(RangeBase *self, RangeBase *other);
+static bool fn_80034920(RangeBase *self, RangeBase *other);
+static bool fn_800348F4(RangeBase *self, RangeBase *other);
+static bool fn_800348D4(RangeBase *self, RangeBase *other);
 
 /* The tests by the other shape's kind (sphere, box, capsule, cylinder, plane). */
-static HitFn s_hitTable[] = {HitSphere, HitBox, HitCapsule, HitCylinder, HitPlane};
+// lbl_8051CC48: hit table
+static HitFn lbl_8051CC48[] = {HitSphere, fn_8003494C, fn_80034920, fn_800348F4, fn_800348D4};
 
 RangePlane::RangePlane(const UnkColliShapeDesc_80037668 *desc, const Vec3f *position, const Vec3f *rotation,
                        s32 order, boost::weak_ptr<CharaColliBase> owner)
@@ -61,25 +62,29 @@ RangePlane::RangePlane(const UnkColliShapeDesc_80037668 *desc, const Vec3f *posi
 RangePlane::~RangePlane() {}
 
 bool RangePlane::vf_0x48(RangeBase *other) {
-    return s_hitTable[other->m_priority](this, other);
+    return lbl_8051CC48[other->m_priority](this, other);
 }
 
 static bool HitSphere(RangeBase *self, RangeBase *other) {
     return fn_8002A67C(self, other);
 }
 
-static bool HitBox(RangeBase *self, RangeBase *other) {
+// fn_8003494C: hit box
+static bool fn_8003494C(RangeBase *self, RangeBase *other) {
     return fn_80029ED0(self, other);
 }
 
-static bool HitCapsule(RangeBase *self, RangeBase *other) {
+// fn_80034920: hit capsule
+static bool fn_80034920(RangeBase *self, RangeBase *other) {
     return fn_8002EC10(other, self);
 }
 
-static bool HitCylinder(RangeBase *self, RangeBase *other) {
+// fn_800348F4: hit cylinder
+static bool fn_800348F4(RangeBase *self, RangeBase *other) {
     return fn_80031EEC(other, self);
 }
 
-static bool HitPlane(RangeBase *self, RangeBase *other) {
+// fn_800348D4: hit plane
+static bool fn_800348D4(RangeBase *self, RangeBase *other) {
     return fn_80029ED0(self, other);
 }

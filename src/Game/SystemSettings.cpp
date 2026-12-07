@@ -23,11 +23,12 @@ void fn_801D4D0C(void *manager, s32 mode);
 }
 
 /* A flag nothing sets (name inferred). */
-static s32 s_flag_805F0950;
+// lbl_805F0950: flag 805 f 0950
+static s32 lbl_805F0950;
 
 /* Returns the flag (name of the function unknown). */
 extern "C" s32 fn_80305BE8(void) {
-    return s_flag_805F0950;
+    return lbl_805F0950;
 }
 
 /* The sound output setting (class name unknown): 0 stereo, 1 mono, 2 surround (inferred). */
@@ -69,14 +70,15 @@ void UnkSoundSetting_80305B34::Init() {
 class UnkVibrationSetting_80305AD8 {
   public:
     UnkVibrationSetting_80305AD8();
-    void SetEnabled(bool enabled);
+    void fn_80305AF0(bool enabled);
 
     /* 0x0 */ bool m_enabled;
     /* 0x1 */ u8 field_0x1;
     /* 0x2 */ u8 field_0x2;
 };
 
-void UnkVibrationSetting_80305AD8::SetEnabled(bool enabled) {
+// fn_80305AF0: set enabled
+void UnkVibrationSetting_80305AD8::fn_80305AF0(bool enabled) {
     if (m_enabled != enabled) {
         m_enabled = enabled;
         if (!m_enabled) {

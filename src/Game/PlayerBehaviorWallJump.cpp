@@ -111,8 +111,8 @@ class WallJump : public Behavior {
     static void Release();
 
     void OnCollision(CollisionEventArgs &args);
-    bool HitsWall(const Vec3f *from, const Vec3f *offset);
-    bool WallAhead(const Vec3f &normal, const Vec3f &direction);
+    bool fn_800925FC(const Vec3f *from, const Vec3f *offset);
+    bool fn_80092694(const Vec3f &normal, const Vec3f &direction);
 
     static const char *s_name;
 
@@ -142,7 +142,7 @@ void WallJump::Enter(int prevId, const InitializeArgs &args) {
     m_player.get()->m_motion->vf_0x10(0x10, 10.0f);
     fn_800091D0(&m_direction, reinterpret_cast<const Vec3f *>(&jump->m_direction));
     field_0x34 = 0;
-    if (WallAhead(reinterpret_cast<const Vec3f &>(jump->m_normal),
+    if (fn_80092694(reinterpret_cast<const Vec3f &>(jump->m_normal),
                   reinterpret_cast<const Vec3f &>(jump->m_direction))) {
         m_time = 4.0f;
         fn_800091D0(&m_player.px->field_0x18, &(const Vec3f &)fn_8040CDA8(&m_direction, 200.0f));
@@ -172,7 +172,7 @@ void WallJump::Update(float dt) {
         AddVector(m_player->field_0x24, fn_800091A4(&m_direction, 400.0f));
     } else {
         AddVector(m_player->field_0x24, fn_800091A4(&m_direction, 450.0f));
-        if (!HitsWall(&m_player.px->m_position,
+        if (!fn_800925FC(&m_player.px->m_position,
                       &(const Vec3f &)fn_8040CDA8(
                           &(const Vec3f &)fn_8040CEE8(&m_player.get()->field_0x18), 113.6f))) {
             m_time = 0.0f;
@@ -189,17 +189,19 @@ void WallJump::Update(float dt) {
 }
 
 /* Whether a wall lies along direction, within 80 along normal (name inferred). */
-bool WallJump::WallAhead(const Vec3f &normal, const Vec3f &direction) {
+// fn_80092694: wall ahead
+bool WallJump::fn_80092694(const Vec3f &normal, const Vec3f &direction) {
     Vec3f ray;
     fn_800091EC(&ray, &(const Vec3f &)fn_8040CEE8(&direction));
     float dot = fn_8040CF90(&ray, &normal);
     fn_8040CE38(&ray, 80.0f * (1.0f / dot));
-    return HitsWall(&m_player.get()->m_position, &ray);
+    return fn_800925FC(&m_player.get()->m_position, &ray);
 }
 
 /* Whether the segment from from to from + offset meets a wall the player may hang on (name
  * inferred). */
-bool WallJump::HitsWall(const Vec3f *from, const Vec3f *offset) {
+// fn_800925FC: hits wall
+bool WallJump::fn_800925FC(const Vec3f *from, const Vec3f *offset) {
     u32 attributes;
     UnkSegment_80020A20 segment;
     fn_80020A20(&segment, from, &(const Vec3f &)fn_8040CDD0(from, offset));

@@ -94,7 +94,8 @@ SIZE_ASSERT(UnkBulletType_80546018, 0x14);
 
 /* The speeds of the bullets. */
 static const float s_speed = Plain(500.0f);
-static const float s_slowSpeed = Plain(300.0f);
+// lbl_805EE258: slow speed
+static const float lbl_805EE258 = Plain(300.0f);
 
 extern const UnkBulletType_80546018 lbl_8051DB34;
 extern const UnkBulletType_80546018 lbl_8051DB48;
@@ -240,7 +241,7 @@ void BulletGun::OnHitTarget(const HitResult &result) {
         fn_802B3FE8(1, &result);
         break;
     case 3:
-        StartCannonBomb(*this, 6, m_attack);
+        fn_800544A8(*this, 6, m_attack);
         break;
     case 4:
         fn_8005E32C((const Vec3f *)&result.m_position, (const Vec3f *)&result.m_normal, 0x286, m_owner);
@@ -357,15 +358,18 @@ static void Create10(const ShotInfo &info) {
     new BulletGun(info, 8.0f, lbl_8051DBFC.m_reach, s_speed, 0x130, 3);
 }
 
-static void Create11(const ShotInfo &info) {
+// fn_80055794: create 11
+static void fn_80055794(const ShotInfo &info) {
     new BulletGun(info, 4.0f, lbl_8051DC10.m_reach, s_speed, 0x1FA, 5);
 }
 
-static void Create12(const ShotInfo &info) {
+// fn_80055738: create 12
+static void fn_80055738(const ShotInfo &info) {
     new BulletGun(info, 8.0f, lbl_8051DC24.m_reach, s_speed, 0x2FA, 6);
 }
 
-static void Create13(const ShotInfo &info) {
+// fn_800556DC: create 13
+static void fn_800556DC(const ShotInfo &info) {
     new BulletGun(info, 32.0f, lbl_8051DC38.m_reach, s_speed, 0x277, 7);
 }
 
@@ -405,12 +409,14 @@ static HitResult HitTest(const ShotInfo &info, float range, float speed, float t
 }
 
 /* The hit tests of the types that have one (names inferred). */
-static HitResult HitTest9(const ShotInfo &info, float time) {
+// fn_800554C4: hit test 9
+static HitResult fn_800554C4(const ShotInfo &info, float time) {
     return HitTest(info, lbl_8051DBE8.m_reach, s_speed, time);
 }
 
-static HitResult HitTest10(const ShotInfo &info, float time) {
-    return HitTest(info, lbl_8051DBFC.m_reach, s_slowSpeed, time);
+// fn_80055484: hit test 10
+static HitResult fn_80055484(const ShotInfo &info, float time) {
+    return HitTest(info, lbl_8051DBFC.m_reach, lbl_805EE258, time);
 }
 
 const UnkBulletType_80546018 lbl_8051DB34 = {0, 0, Create0, 0, Plain(250.0f)};
@@ -422,8 +428,8 @@ const UnkBulletType_80546018 lbl_8051DB98 = {0, 0, Create5, 0, Plain(250.0f)};
 const UnkBulletType_80546018 lbl_8051DBAC = {0, 0, Create6, 0, Plain(250.0f)};
 const UnkBulletType_80546018 lbl_8051DBC0 = {0, 0, Create7, 0, Plain(250.0f)};
 const UnkBulletType_80546018 lbl_8051DBD4 = {0, 0, Create8, 0, Plain(400.0f)};
-const UnkBulletType_80546018 lbl_8051DBE8 = {0, 0, Create9, HitTest9, Plain(2000.0f)};
-const UnkBulletType_80546018 lbl_8051DBFC = {0, 0, Create10, HitTest10, Plain(2000.0f)};
-const UnkBulletType_80546018 lbl_8051DC10 = {0, 0, Create11, 0, Plain(100.0f)};
-const UnkBulletType_80546018 lbl_8051DC24 = {0, 0, Create12, 0, Plain(200.0f)};
-const UnkBulletType_80546018 lbl_8051DC38 = {0, 0, Create13, 0, Plain(600.0f)};
+const UnkBulletType_80546018 lbl_8051DBE8 = {0, 0, Create9, fn_800554C4, Plain(2000.0f)};
+const UnkBulletType_80546018 lbl_8051DBFC = {0, 0, Create10, fn_80055484, Plain(2000.0f)};
+const UnkBulletType_80546018 lbl_8051DC10 = {0, 0, fn_80055794, 0, Plain(100.0f)};
+const UnkBulletType_80546018 lbl_8051DC24 = {0, 0, fn_80055738, 0, Plain(200.0f)};
+const UnkBulletType_80546018 lbl_8051DC38 = {0, 0, fn_800556DC, 0, Plain(600.0f)};

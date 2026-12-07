@@ -29,7 +29,7 @@ class AdvCsdEffect {
 
     /* Takes the scenes from a project and plays their loop; true when one was found (0x80355DAC;
      * name inferred). */
-    bool Bind(UnkCsdHandle_80042DF0 project);
+    bool fn_80355DAC(UnkCsdHandle_80042DF0 project);
     /* Ends and drops the scenes (0x80355D0C; name inferred). */
     void Release();
 

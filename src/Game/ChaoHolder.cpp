@@ -49,7 +49,7 @@ struct _stMtnPlayWork;
 class UnkHintManager_801FB180;
 
 /* The out-of-line copy of the inline accessor HintRing.cpp defines (0x80109D64). */
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 extern "C" {
 /* A 32-bit flag word: fn_8000AAEC constructs one from a value, fn_80014E10 clears it, fn_80014E1C
@@ -147,14 +147,20 @@ inline float Span(float length) {
 /* The model's height above the ground, the collider's radius, the height of the positioned object,
  * its range, and the walking speed at which the walk motion plays at its normal rate (names
  * inferred). */
-static float s_modelHeight = Span(2.0f);
-static float s_colliRadius = Span(2.0f);
-static float s_soundHeight = Span(8.0f);
-static float s_soundRange = Span(80.0f);
-static float s_walkSpeed = Span(7.0f);
+// lbl_805EEE6C: model height
+static float lbl_805EEE6C = Span(2.0f);
+// lbl_805EEE70: colli radius
+static float lbl_805EEE70 = Span(2.0f);
+// lbl_805EEE74: sound height
+static float lbl_805EEE74 = Span(8.0f);
+// lbl_805EEE78: sound range
+static float lbl_805EEE78 = Span(80.0f);
+// lbl_805EEE7C: walk speed
+static float lbl_805EEE7C = Span(7.0f);
 
 /* The sounds a Chao chirps while walking (name inferred). */
-static const u16 s_chirps[2] = {0x7447, 0x745D};
+// lbl_805F4160: chirps
+static const u16 lbl_805F4160[2] = {0x7447, 0x745D};
 
 /* A 32-bit flag word (class name unknown). */
 struct ChaoFlags {
@@ -223,7 +229,7 @@ class ChaoHolder : public Gadget {
     /* Copies the owner's parameters. */
     void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
     /* Creates the Chao of the type parameter. */
-    void CreateChao(UnkPlacement_800C9CD0 *owner);
+    void fn_8012DACC(UnkPlacement_800C9CD0 *owner);
     ChaoParams &GetParams();
 
     static const char *s_taskName;
@@ -245,7 +251,7 @@ class Chao {
     /* Re-reads the owner's position, rotation and switch id. */
     void Reset(UnkPlacement_800C9CD0 *owner);
     /* Puts the Chao back at the start of its circle. */
-    void ResetPosition();
+    void fn_8012E670();
     /* Walks the circle, or turns to the nearest player. */
     void Move(float dt);
     void RebuildTransform();
@@ -301,7 +307,7 @@ Chao::Chao(ChaoHolder *holder, UnkPlacement_800C9CD0 *owner)
     if (owner->m_adapterState == 0) {
         m_data = new ChaoData;
         m_data->m_flags.Clear();
-        ResetPosition();
+        fn_8012E670();
         fn_800C9930(owner, m_data);
     } else {
         m_data = dynamic_cast<ChaoData *>(owner->m_adapterState);
@@ -316,7 +322,7 @@ Chao::Chao(ChaoHolder *holder, UnkPlacement_800C9CD0 *owner)
                 m_state = 0;
             }
             m_sound = fn_802B4254(2, 0);
-            fn_802B4498(m_sound.get(), s_soundRange);
+            fn_802B4498(m_sound.get(), lbl_805EEE78);
             fn_802B4510(m_sound.get(), 1);
         }
     } else {
@@ -330,7 +336,7 @@ Chao::Chao(ChaoHolder *holder, UnkPlacement_800C9CD0 *owner)
     }
     m_model = fn_8015F800(1, m_type->fileName);
     SetMotion(&m_type->motions[m_state], false);
-    m_collider = fn_800C7DEC(fn_80021B08(), m_chara, 2, 7, 0, &lbl_805E07A0, s_colliRadius);
+    m_collider = fn_800C7DEC(fn_80021B08(), m_chara, 2, 7, 0, &lbl_805E07A0, lbl_805EEE70);
     boost::weak_ptr<CharaColliAttack> attack = fn_800C4374(fn_80021B08(), m_collider);
     boost::shared_ptr<CharaColliAttack> collision = attack.lock();
     fn_80096B64(collision.get(), 1, boost::bind(&Chao::OnAttack, this, _1));
@@ -357,7 +363,7 @@ void Chao::Tick(float dt) {
                             if (player.get() != 0) {
                                 player->AddCount(1, 0);
                                 if (!player->IsState(1)) {
-                                    fn_801FAF00(GetHintManager(), 0x3D2, fn_801FAAC4(2), 0, 0);
+                                    fn_801FAF00(fn_80109D64(), 0x3D2, fn_801FAAC4(2), 0, 0);
                                 }
                             }
                         }
@@ -386,7 +392,7 @@ void Chao::Tick(float dt) {
     case 0:
         m_chirpTimer -= dt;
         if (m_chirpTimer < 0.0f) {
-            fn_801D54F4(fn_80053164(), s_chirps[fn_8040EA90(2)], m_chara.get(), 0, 1);
+            fn_801D54F4(fn_80053164(), lbl_805F4160[fn_8040EA90(2)], m_chara.get(), 0, 1);
             m_chirpTimer = fn_8040EC80(6.0f, 12.0f);
         }
         break;
@@ -412,7 +418,7 @@ void Chao::Reset(UnkPlacement_800C9CD0 *owner) {
     fn_800C9F14(owner, &m_center);
     fn_800C9ED4(owner, &m_rotation);
     fn_800C9E60(owner, &m_switchId);
-    ResetPosition();
+    fn_8012E670();
     RebuildTransform();
     m_model->fn_80162EF4();
 }
@@ -421,7 +427,8 @@ ChaoParams &ChaoHolder::GetParams() {
     return m_params;
 }
 
-void Chao::ResetPosition() {
+// fn_8012E670: reset position
+void Chao::fn_8012E670() {
     Vec3f offset(0.0f, 0.0f, -m_holder->GetParams().radius);
 
     AssignVector(offset, fn_8040D0AC(&offset, m_rotation.y));
@@ -463,7 +470,7 @@ void Chao::Move(float dt) {
                                 &previous, &m_data->m_position)) /
                             dt;
                 }
-                fn_80416DC8(work.get(), 0, speed / (60.0f * (s_walkSpeed / 60.0f)));
+                fn_80416DC8(work.get(), 0, speed / (60.0f * (lbl_805EEE7C / 60.0f)));
             }
         }
         break;
@@ -501,7 +508,7 @@ void Chao::Move(float dt) {
 
 void Chao::RebuildTransform() {
     fn_800091D0(&m_chara->m_position, &m_data->m_position);
-    m_chara->m_position.y += s_modelHeight;
+    m_chara->m_position.y += lbl_805EEE6C;
 
     Mtx34f matrix;
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -511,7 +518,7 @@ void Chao::RebuildTransform() {
     m_collider->SetCharInfo(m_chara.get());
     m_target->fn_800CCE38(&m_chara->m_position);
     if (m_sound.get() != 0) {
-        Vec3f offset(0.0f, s_soundHeight, 0.0f);
+        Vec3f offset(0.0f, lbl_805EEE74, 0.0f);
         const Vec3f &position = fn_8040CDD0(&offset, &m_chara->m_position);
         fn_802B44C8(m_sound.get(), &position);
     }
@@ -580,7 +587,7 @@ extern "C" void fn_8012DE90(void) {}
 
 void ChaoHolder::Instantiate(UnkPlacement_800C9CD0 *owner) {
     ChaoHolder *holder = new ChaoHolder(fn_801EB304(fn_8001C4F8(), 11), owner);
-    holder->CreateChao(owner);
+    holder->fn_8012DACC(owner);
 }
 
 void ChaoHolder::Behave(float dt) {
@@ -594,7 +601,7 @@ void ChaoHolder::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
 
     LoadFromOwner(owner);
     if (params.type != m_params.type) {
-        CreateChao(owner);
+        fn_8012DACC(owner);
     }
     m_chao->Reset(owner);
 }
@@ -605,7 +612,8 @@ void ChaoHolder::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_params.speed = MetresToUnits(m_params.speed);
 }
 
-void ChaoHolder::CreateChao(UnkPlacement_800C9CD0 *owner) {
+// fn_8012DACC: create chao
+void ChaoHolder::fn_8012DACC(UnkPlacement_800C9CD0 *owner) {
     m_chao = boost::shared_ptr<Chao>(new Chao(this, owner));
 }
 

@@ -97,14 +97,15 @@ Advertise::Advertise() {
 Advertise::~Advertise() {}
 
 /* The event list (name inferred). */
-static UnkCard_801D3140 *GetCard() {
+// fn_801D3174: get card
+static UnkCard_801D3140 *fn_801D3174() {
     static UnkCard_801D3140 s_card;
     return &s_card;
 }
 
 extern "C" UnkCard_801D3140 *fn_801D3140(void) {
     if (lbl_805EF2C8 == 0) {
-        lbl_805EF2C8 = GetCard();
+        lbl_805EF2C8 = fn_801D3174();
     }
     return lbl_805EF2C8;
 }

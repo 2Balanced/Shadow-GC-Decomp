@@ -74,7 +74,8 @@ struct UnkTargetPanel_805224F0 {
     /* 0x0C */ UnkTargetNumbers_805224F0 m_numbers;
 };
 
-static UnkTargetPanel_805224F0 s_panels[2] = {
+// lbl_805224F0: panels
+static UnkTargetPanel_805224F0 lbl_805224F0[2] = {
     {"TargetDark", "DarkOpen", "DarkClose",
      {24, 128, 1.0f, 1.0f, {{{255, 255, 255, 255}, {128, 128, 128, 255}, {64, 64, 64, 255}, {255, 255, 255, 255}}},
       0.0f, -2.7f, 1}},
@@ -84,14 +85,16 @@ static UnkTargetPanel_805224F0 s_panels[2] = {
 };
 
 /* The digits' scale for counts of three digits (meaning inferred). */
-static float s_smallScale = 0.8f;
+// lbl_805E4BE8: small scale
+static float lbl_805E4BE8 = 0.8f;
 
 /* The players of the panels: dark and hero. */
-static s32 s_players[2] = {0, 2};
+// lbl_805E4BEC: players
+static s32 lbl_805E4BEC[2] = {0, 2};
 
 /* The player of panel index (name inferred). */
 inline s32 PanelPlayer(int index) {
-    return s_players[index];
+    return lbl_805E4BEC[index];
 }
 
 /* Resets both panels (name inferred). An inline function: inlined, the loop's offset and the
@@ -116,25 +119,26 @@ void folderTargetWindow::InitScenes(Chao::CSD::CProject *project) {
     m_sceneList = fn_8036D2FC(project, "Root/TargetWindow", 0);
     if (m_sceneList != UnkCsdHandle_80042DF0(0)) {
         for (int i = 0; i < 2; i++) {
-            m_panels[i].m_scene.SetScene(fn_8036F470(m_sceneList.Get(), s_panels[i].m_scene));
+            m_panels[i].m_scene.fn_800BAC10(fn_8036F470(m_sceneList.Get(), lbl_805224F0[i].m_scene));
         }
     }
     fn_800BCEA8(&m_numbers, lbl_805EE68C, "ad_hpasc1");
     fn_800BCC54(&m_numbers, 64, 64, 16, 18, 4);
-    InitNumbers();
+    fn_800BC040();
 }
 
-void folderTargetWindow::DrawCount(int index) {
+// fn_800BC364: draw count
+void folderTargetWindow::fn_800BC364(int index) {
     boost::shared_ptr<Mission::Mission> mission = fn_800740E4(fn_8006D6A8(), PanelPlayer(index)).lock();
     if (mission) {
         char text[16];
         sprintf(text, "%d/%d", mission->GetCount(0), mission->GetTarget());
         if (mission->GetTarget() >= 100) {
-            SetNumberScale(s_smallScale);
+            fn_800BC004(lbl_805E4BE8);
         } else {
-            SetNumberScale(1.0f);
+            fn_800BC004(1.0f);
         }
-        fn_800BC7BC(&m_numbers, text, s_panels[index].m_numbers.m_x, 0, s_panels[index].m_numbers.m_y);
+        fn_800BC7BC(&m_numbers, text, lbl_805224F0[index].m_numbers.m_x, 0, lbl_805224F0[index].m_numbers.m_y);
     }
 }
 
@@ -220,7 +224,7 @@ bool folderTargetWindow::Update() {
                     }
                 }
                 if (panel->m_selected && panel->m_counting) {
-                    m_panels[i].m_scene.Play(s_panels[i].m_open, 1);
+                    m_panels[i].m_scene.Play(lbl_805224F0[i].m_open, 1);
                     m_panels[i].m_state = 1;
                 }
                 break;
@@ -240,7 +244,7 @@ bool folderTargetWindow::Update() {
                     }
                 }
                 if (!panel->m_selected || !panel->m_counting) {
-                    m_panels[i].m_scene.Play(s_panels[i].m_close, 1);
+                    m_panels[i].m_scene.Play(lbl_805224F0[i].m_close, 1);
                     m_panels[i].m_state = 3;
                 }
                 break;
@@ -256,9 +260,10 @@ bool folderTargetWindow::Update() {
 }
 #pragma opt_propagation reset
 
-void folderTargetWindow::InitNumbers() {
+// fn_800BC040: init numbers
+void folderTargetWindow::fn_800BC040() {
     for (int i = 0; i < 2; i++) {
-        const UnkTargetNumbers_805224F0 *numbers = &s_panels[i].m_numbers;
+        const UnkTargetNumbers_805224F0 *numbers = &lbl_805224F0[i].m_numbers;
         fn_800BCB7C(&m_numbers, &numbers->m_colors);
         fn_800BCB2C(&m_numbers, numbers->m_depth);
         m_numbers.SetScale(numbers->m_scaleX, numbers->m_scaleY);
@@ -266,9 +271,10 @@ void folderTargetWindow::InitNumbers() {
     }
 }
 
-void folderTargetWindow::SetNumberScale(float scale) {
+// fn_800BC004: set number scale
+void folderTargetWindow::fn_800BC004(float scale) {
     for (int i = 0; i < 2; i++) {
-        const UnkTargetNumbers_805224F0 *numbers = &s_panels[i].m_numbers;
+        const UnkTargetNumbers_805224F0 *numbers = &lbl_805224F0[i].m_numbers;
         m_numbers.SetScale(numbers->m_scaleX * scale, numbers->m_scaleY);
     }
 }
@@ -281,7 +287,7 @@ void folderTargetWindow::Draw() {
         case 1:
             break;
         case 2:
-            DrawCount(i);
+            fn_800BC364(i);
             break;
         case 3:
             break;

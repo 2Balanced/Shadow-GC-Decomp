@@ -178,7 +178,7 @@ Vec3f fn_8040CEE8(const Vec3f *vector);
 }
 
 /* Turns current towards target by at most step (behaviour inferred). */
-float TurnAngleToward(float target, float current, float step);
+float fn_8012773C(float target, float current, float step);
 
 /* fn_8040CD74 called as returning a - b by value (it stores the result through its first argument;
  * as in ChaoHolder.cpp). */
@@ -199,7 +199,7 @@ inline bool IsWithin(float rangeSq, const Vec3f &delta) {
     return fn_8040CF2C(&delta) < rangeSq;
 }
 
-inline bool IsBeyond(float rangeSq, const Vec3f &delta) {
+inline bool fn_801E9120(float rangeSq, const Vec3f &delta) {
     return fn_8040CF2C(&delta) > rangeSq;
 }
 
@@ -209,29 +209,42 @@ inline void AddVector(Vec3f &vector, const Vec3f &value) {
 }
 
 static const char *s_fileName = "VINE.BIN";
-static const char *s_vineName = "vine";
-static const char *s_seedName = "seed";
+// lbl_805E63AC: vine name
+static const char *lbl_805E63AC = "vine";
+// lbl_805E63B0: seed name
+static const char *lbl_805E63B0 = "seed";
 
 /* The motion sequences of the vine (0 standing, 1 attacking, 2 hit, 3 dying, 4 growing back) and of
  * the seed (0 dropping, 1 growing back); names inferred. */
-static const MotionSequenceStep s_vineStand[] = {{5, -1, -1, 30, 1}};
-static const MotionSequenceStep s_vineAttack[] = {{4, -1, -1, 30, 0}};
-static const MotionSequenceStep s_vineHit[] = {{3, -1, -1, 30, 0}};
-static const MotionSequenceStep s_vineDie[] = {{1, -1, -1, 30, 0}};
-static const MotionSequenceStep s_vineRevive[] = {{2, -1, -1, 30, 0}};
-static const MotionSequence s_vineSequences[] = {
-    {s_vineStand, 1, -1}, {s_vineAttack, 1, -1}, {s_vineHit, 1, -1},
-    {s_vineDie, 1, -1},   {s_vineRevive, 1, -1},
+// lbl_805F4798: vine stand
+static const MotionSequenceStep lbl_805F4798[] = {{5, -1, -1, 30, 1}};
+// lbl_805F47A0: vine attack
+static const MotionSequenceStep lbl_805F47A0[] = {{4, -1, -1, 30, 0}};
+// lbl_805F47A8: vine hit
+static const MotionSequenceStep lbl_805F47A8[] = {{3, -1, -1, 30, 0}};
+// lbl_805F47B0: vine die
+static const MotionSequenceStep lbl_805F47B0[] = {{1, -1, -1, 30, 0}};
+// lbl_805F47B8: vine revive
+static const MotionSequenceStep lbl_805F47B8[] = {{2, -1, -1, 30, 0}};
+// lbl_804C1684: vine sequences
+static const MotionSequence lbl_804C1684[] = {
+    {lbl_805F4798, 1, -1}, {lbl_805F47A0, 1, -1}, {lbl_805F47A8, 1, -1},
+    {lbl_805F47B0, 1, -1},   {lbl_805F47B8, 1, -1},
 };
-static const MotionSequenceTable s_vineTable = {s_vineSequences, 5};
+// lbl_805F47C0: vine table
+static const MotionSequenceTable lbl_805F47C0 = {lbl_804C1684, 5};
 
-static const MotionSequenceStep s_seedDrop[] = {{1, -1, -1, 30, 0}};
-static const MotionSequenceStep s_seedRevive[] = {{2, -1, -1, 30, 0}};
-static const MotionSequence s_seedSequences[] = {
-    {s_seedDrop, 1, -1},
-    {s_seedRevive, 1, -1},
+// lbl_805F47C8: seed drop
+static const MotionSequenceStep lbl_805F47C8[] = {{1, -1, -1, 30, 0}};
+// lbl_805F47D0: seed revive
+static const MotionSequenceStep lbl_805F47D0[] = {{2, -1, -1, 30, 0}};
+// lbl_804C16AC: seed sequences
+static const MotionSequence lbl_804C16AC[] = {
+    {lbl_805F47C8, 1, -1},
+    {lbl_805F47D0, 1, -1},
 };
-static const MotionSequenceTable s_seedTable = {s_seedSequences, 2};
+// lbl_805F47D8: seed table
+static const MotionSequenceTable lbl_805F47D8 = {lbl_804C16AC, 2};
 
 namespace Vine {
 
@@ -266,15 +279,15 @@ class Vine : public Gadget {
     /* Keeps or finds a character in range; true while there is one. */
     bool FindTarget();
     /* The states. */
-    void UpdateStart(float dt);
+    void fn_8014F620(float dt);
     void UpdateIdle(float dt);
     void UpdateAttack(float dt);
-    void UpdateDie(float dt);
-    void UpdateDead(float dt);
-    void UpdateRevive(float dt);
-    void UpdateHit(float dt);
+    void fn_8014F3E0(float dt);
+    void fn_8014F2F0(float dt);
+    void fn_8014F234(float dt);
+    void fn_8014F1B4(float dt);
     /* Sets up the motion works and sequences of both parts. */
-    void InitMotion();
+    void fn_8014EFFC();
     /* Deletes the sequence modules. */
     void ReleaseSequences() {
         for (int i = 0; i < 2; i++) {
@@ -288,10 +301,10 @@ class Vine : public Gadget {
     void ReleaseMotion();
     void UpdateMotion(float dt);
     /* Starts sequence index of part which, and whether the sequence of part which ended. */
-    void PlaySequence(int which, int index);
-    bool IsSequenceDone(int which);
+    void fn_8014EE84(int which, int index);
+    bool fn_8014EE60(int which);
     /* The square of the range at which a character is lost. */
-    float GetLoseRangeSq();
+    float fn_8014EE4C();
 
     static const char *s_taskName;
 
@@ -322,25 +335,25 @@ Vine::Vine(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
     m_chara = fn_8015CB88(0x29, 4, "Vine");
     LoadFromOwner(owner);
     m_models[0] = fn_8015F800(1, s_fileName);
-    fn_801629D8(m_models[0].get(), s_vineName, 0);
+    fn_801629D8(m_models[0].get(), lbl_805E63AC, 0);
     m_models[1] = fn_8015F800(1, s_fileName);
-    fn_801629D8(m_models[1].get(), s_seedName, 0);
+    fn_801629D8(m_models[1].get(), lbl_805E63B0, 0);
     fn_80162790(m_models[1].get());
-    m_models[0]->fn_80160BA0(s_vineName);
+    m_models[0]->fn_80160BA0(lbl_805E63AC);
     m_models[0]->fn_8015FF60();
-    m_models[1]->fn_80160BA0(s_seedName);
+    m_models[1]->fn_80160BA0(lbl_805E63B0);
     m_models[1]->fn_8015FF60();
-    InitMotion();
-    fn_80161AB8(m_models[0].get(), s_vineName, m_chara, s_vineName);
+    fn_8014EFFC();
+    fn_80161AB8(m_models[0].get(), lbl_805E63AC, m_chara, lbl_805E63AC);
     {
-        boost::weak_ptr<CharaColliAttack> attack = fn_80161334(m_models[0].get(), s_vineName);
+        boost::weak_ptr<CharaColliAttack> attack = fn_80161334(m_models[0].get(), lbl_805E63AC);
         if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
             collision->field_0x54 = 0;
             collision->field_0x55 = 1;
             collision->m_attackCallback = AttackCallback(boost::bind(&Vine::OnAttack, this, _1));
         }
-        m_models[1]->fn_80161F08(s_seedName, m_chara);
-        fn_801611A4(m_models[1].get(), s_seedName, -1);
+        m_models[1]->fn_80161F08(lbl_805E63B0, m_chara);
+        fn_801611A4(m_models[1].get(), lbl_805E63B0, -1);
     }
     UnkFrameSearch_80169E8C search;
     search.id = 1;
@@ -365,7 +378,7 @@ void Vine::Behave(float dt) {
 
     switch (m_state) {
     case 0:
-        UpdateStart(dt);
+        fn_8014F620(dt);
         break;
     case 1:
         UpdateIdle(dt);
@@ -374,16 +387,16 @@ void Vine::Behave(float dt) {
         UpdateAttack(dt);
         break;
     case 3:
-        UpdateDie(dt);
+        fn_8014F3E0(dt);
         break;
     case 4:
-        UpdateDead(dt);
+        fn_8014F2F0(dt);
         break;
     case 6:
-        UpdateRevive(dt);
+        fn_8014F234(dt);
         break;
     case 7:
-        UpdateHit(dt);
+        fn_8014F1B4(dt);
         break;
     case 8:
         break;
@@ -432,14 +445,14 @@ void Vine::UpdateMatrix() {
             float pitch;
             fn_8003B9E8(&direction, &pitch, &yaw);
             yaw += s_halfTurn;
-            m_chara->m_rotation.y = TurnAngleToward(yaw, m_chara->m_rotation.y, s_turnStep);
+            m_chara->m_rotation.y = fn_8012773C(yaw, m_chara->m_rotation.y, s_turnStep);
         } else {
             fn_800091D0(&direction, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
                                         &m_targetPosition, &m_chara->m_position));
             float yaw;
             float pitch;
             fn_8003B9E8(&direction, &pitch, &yaw);
-            m_chara->m_rotation.y = TurnAngleToward(yaw, m_chara->m_rotation.y, s_turnStep);
+            m_chara->m_rotation.y = fn_8012773C(yaw, m_chara->m_rotation.y, s_turnStep);
         }
     }
 
@@ -514,7 +527,7 @@ class FireBall : public Task {
 
     /* Method names are inferred. */
     /* Moves the clump to the character info. */
-    void UpdateClump();
+    void fn_8014E454();
     /* The collision handle's callback. */
     void OnColliDetect(ColliDetectArgs &args);
 
@@ -597,7 +610,7 @@ bool Vine::FindTarget() {
             Vec3f from;
             fn_800091D0(&from, &m_chara->m_position);
             from.y = 0.0f;
-            if (IsBeyond(GetLoseRangeSq(), ((VectorSubtractFn)fn_8040CD74)(&to, &from))) {
+            if (fn_801E9120(fn_8014EE4C(), ((VectorSubtractFn)fn_8040CD74)(&to, &from))) {
                 m_targetChar.reset();
                 return false;
             }
@@ -608,7 +621,8 @@ bool Vine::FindTarget() {
     return false;
 }
 
-void Vine::UpdateStart(float dt) {
+// fn_8014F620: update start
+void Vine::fn_8014F620(float dt) {
     switch (m_subState) {
     case 0:
         m_state = 1;
@@ -624,7 +638,7 @@ void Vine::UpdateStart(float dt) {
 void Vine::UpdateIdle(float dt) {
     switch (m_subState) {
     case 0:
-        PlaySequence(0, 0);
+        fn_8014EE84(0, 0);
         m_subState = 1;
         m_timer = m_params.attackSec;
         break;
@@ -645,7 +659,7 @@ void Vine::UpdateIdle(float dt) {
 void Vine::UpdateAttack(float dt) {
     switch (m_subState) {
     case 0:
-        PlaySequence(0, 1);
+        fn_8014EE84(0, 1);
         m_subState = 1;
         break;
     case 1:
@@ -655,7 +669,7 @@ void Vine::UpdateAttack(float dt) {
                 Shoot();
             }
         }
-        if (IsSequenceDone(0)) {
+        if (fn_8014EE60(0)) {
             m_state = 1;
             m_subState = 0;
         }
@@ -665,16 +679,17 @@ void Vine::UpdateAttack(float dt) {
     }
 }
 
-void Vine::UpdateDie(float dt) {
+// fn_8014F3E0: update die
+void Vine::fn_8014F3E0(float dt) {
     switch (m_subState) {
     case 0:
         fn_8016271C(m_models[1].get());
         m_subState = 1;
-        PlaySequence(0, 3);
-        PlaySequence(1, 0);
+        fn_8014EE84(0, 3);
+        fn_8014EE84(1, 0);
         break;
     case 1:
-        if (IsSequenceDone(0)) {
+        if (fn_8014EE60(0)) {
             m_state = 4;
             m_subState = 0;
         }
@@ -684,22 +699,23 @@ void Vine::UpdateDie(float dt) {
     }
 }
 
-void Vine::UpdateDead(float dt) {
+// fn_8014F2F0: update dead
+void Vine::fn_8014F2F0(float dt) {
     switch (m_subState) {
     case 0:
         m_subState = 1;
         m_timer = m_params.reviveSec;
-        fn_801611A4(m_models[0].get(), s_vineName, -1);
-        fn_80161090(m_models[1].get(), s_seedName, -1);
+        fn_801611A4(m_models[0].get(), lbl_805E63AC, -1);
+        fn_80161090(m_models[1].get(), lbl_805E63B0, -1);
         break;
     case 1:
-        if (IsSequenceDone(1)) {
+        if (fn_8014EE60(1)) {
             m_timer -= dt;
             if (m_timer <= 0.0f) {
                 m_state = 6;
                 m_subState = 0;
-                PlaySequence(0, 4);
-                PlaySequence(1, 1);
+                fn_8014EE84(0, 4);
+                fn_8014EE84(1, 1);
             }
         }
         break;
@@ -708,7 +724,8 @@ void Vine::UpdateDead(float dt) {
     }
 }
 
-void Vine::UpdateRevive(float dt) {
+// fn_8014F234: update revive
+void Vine::fn_8014F234(float dt) {
     switch (m_subState) {
     case 0:
         m_subState = 1;
@@ -716,12 +733,12 @@ void Vine::UpdateRevive(float dt) {
         fn_801D54F4(fn_80053164(), 0x7530, &m_chara->m_position, 0, 1);
         break;
     case 1:
-        if (IsSequenceDone(0)) {
+        if (fn_8014EE60(0)) {
             m_state = 1;
             m_subState = 0;
-            fn_80161090(m_models[0].get(), s_vineName, -1);
+            fn_80161090(m_models[0].get(), lbl_805E63AC, -1);
             fn_80162790(m_models[1].get());
-            fn_801611A4(m_models[1].get(), s_seedName, -1);
+            fn_801611A4(m_models[1].get(), lbl_805E63B0, -1);
         }
         break;
     case 2:
@@ -729,14 +746,15 @@ void Vine::UpdateRevive(float dt) {
     }
 }
 
-void Vine::UpdateHit(float dt) {
+// fn_8014F1B4: update hit
+void Vine::fn_8014F1B4(float dt) {
     switch (m_subState) {
     case 0:
-        PlaySequence(0, 2);
+        fn_8014EE84(0, 2);
         m_subState = 1;
         break;
     case 1:
-        if (IsSequenceDone(0)) {
+        if (fn_8014EE60(0)) {
             m_state = 1;
             m_subState = 0;
         }
@@ -746,16 +764,17 @@ void Vine::UpdateHit(float dt) {
     }
 }
 
-void Vine::InitMotion() {
-    m_motions[0] = fn_801601A0(m_models[0].get(), s_vineName);
-    m_motionBase[0] = fn_80160124(m_models[0].get(), s_vineName);
+// fn_8014EFFC: init motion
+void Vine::fn_8014EFFC() {
+    m_motions[0] = fn_801601A0(m_models[0].get(), lbl_805E63AC);
+    m_motionBase[0] = fn_80160124(m_models[0].get(), lbl_805E63AC);
     m_sequences[0] = new MotionSequenceModule();
-    m_sequences[0]->m_table = &s_vineTable;
+    m_sequences[0]->m_table = &lbl_805F47C0;
     m_sequences[0]->Start(0);
-    m_motions[1] = fn_801601A0(m_models[1].get(), s_seedName);
-    m_motionBase[1] = fn_80160124(m_models[1].get(), s_seedName);
+    m_motions[1] = fn_801601A0(m_models[1].get(), lbl_805E63B0);
+    m_motionBase[1] = fn_80160124(m_models[1].get(), lbl_805E63B0);
     m_sequences[1] = new MotionSequenceModule();
-    m_sequences[1]->m_table = &s_seedTable;
+    m_sequences[1]->m_table = &lbl_805F47D8;
     m_sequences[1]->Start(0);
 }
 
@@ -778,14 +797,16 @@ void Vine::UpdateMotion(float dt) {
     }
 }
 
-void Vine::PlaySequence(int which, int index) {
+// fn_8014EE84: play sequence
+void Vine::fn_8014EE84(int which, int index) {
     MotionSequenceModule *sequence = m_sequences[which];
     if (sequence != 0) {
         sequence->Start(index);
     }
 }
 
-bool Vine::IsSequenceDone(int which) {
+// fn_8014EE60: is sequence done
+bool Vine::fn_8014EE60(int which) {
     MotionSequenceModule *sequence = m_sequences[which];
     if (sequence != 0) {
         return sequence->HasEnded();
@@ -793,7 +814,8 @@ bool Vine::IsSequenceDone(int which) {
     return false;
 }
 
-float Vine::GetLoseRangeSq() {
+// fn_8014EE4C: get lose range sq
+float Vine::fn_8014EE4C() {
     float radius = m_params.radius;
     float margin = 10.0f;
     return (radius + margin) * (radius + margin);
@@ -888,7 +910,7 @@ void FireBall::Tick(float dt) {
         break;
     }
 
-    UpdateClump();
+    fn_8014E454();
     if (m_handle.get() != 0) {
         fn_8015BE9C(m_handle.get(), dt);
     }
@@ -897,7 +919,8 @@ void FireBall::Tick(float dt) {
     }
 }
 
-void FireBall::UpdateClump() {
+// fn_8014E454: update clump
+void FireBall::fn_8014E454() {
     RwV3d translation;
     CopyToRwV3d(translation, m_chara->m_position);
     fn_804875B0((RwFrame *)m_clump->object.parent, &translation, 0);

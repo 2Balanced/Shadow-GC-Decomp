@@ -39,7 +39,8 @@ void fn_8025D1C4(void *registry, Task *task, int arg2, const char *name);
 }
 
 /* The characters' CSD projects (name inferred). */
-static const char *s_files[20] = {
+// lbl_80543C30: files
+static const char *lbl_80543C30[20] = {
     0,
     "CsdFiles/Mchara_sonic",
     "CsdFiles/Mchara_tails",
@@ -56,7 +57,8 @@ static const char *s_files[20] = {
 };
 
 /* The load request (name inferred). */
-static FogRequest s_request;
+// lbl_80583BA0: request
+static FogRequest lbl_80583BA0;
 
 class NpcNameDisplay : public Task, public TPjsCsd {
   public:
@@ -141,12 +143,12 @@ void NpcNameDisplay::Draw(RednerDrawArgs &args) {
 }
 
 void NpcNameDisplay::Load(int character) {
-    s_request.m_path = fn_800423B8(fn_8003F8D4(), s_files[character], 0);
-    s_request.m_data = 0;
-    s_request.m_size = 0;
-    s_request.m_user = this;
-    s_request.m_callback = OnLoaded;
-    fn_80045044(fn_800371D8(), &s_request, 1);
+    lbl_80583BA0.m_path = fn_800423B8(fn_8003F8D4(), lbl_80543C30[character], 0);
+    lbl_80583BA0.m_data = 0;
+    lbl_80583BA0.m_size = 0;
+    lbl_80583BA0.m_user = this;
+    lbl_80583BA0.m_callback = OnLoaded;
+    fn_80045044(fn_800371D8(), &lbl_80583BA0, 1);
     m_state = 1;
 }
 

@@ -72,7 +72,8 @@ CountMessage::CountMessage(const MessageInfo *info, int target) : Message(info) 
 CountMessage::~CountMessage() {}
 
 /* Sorts the messages with the highest count first. */
-static bool CompareCount(boost::shared_ptr<CountMessage> a, boost::shared_ptr<CountMessage> b) {
+// fn_802ED870: compare count
+static bool fn_802ED870(boost::shared_ptr<CountMessage> a, boost::shared_ptr<CountMessage> b) {
     return a->m_count > b->m_count;
 }
 
@@ -130,7 +131,7 @@ void CountMessageManage::Reset() {
                 m_messages.push_back(boost::shared_ptr<CountMessage>(new CountMessage(info, m_target)));
             }
         }
-        std::sort(m_messages.begin(), m_messages.end(), &CompareCount);
+        std::sort(m_messages.begin(), m_messages.end(), &fn_802ED870);
         UpdateNext();
     }
 }

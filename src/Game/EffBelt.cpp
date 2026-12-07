@@ -435,7 +435,8 @@ void EffBelt::Tick(float dt) {
     m_impl->Draw();
 }
 
-void EffBelt::AddPosition(const Vec3f &position) {
+// fn_802DDCC8: add position
+void EffBelt::fn_802DDCC8(const Vec3f &position) {
     m_impl->Add(position);
 }
 

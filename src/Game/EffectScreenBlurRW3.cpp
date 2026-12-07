@@ -222,7 +222,7 @@ UnkScreenBlur_8042DA00::UnkScreenBlur_8042DA00(EffectManagerRW3 *manager,
     if (!system) {
         return;
     }
-    RwCamera_8042DA00 *camera = (RwCamera_8042DA00 *)system->GetCamera();
+    RwCamera_8042DA00 *camera = (RwCamera_8042DA00 *)system->fn_80028730();
     if (!camera) {
         return;
     }
@@ -327,7 +327,7 @@ void UnkScreenBlur_8042DA00::Capture() {
     if (!system) {
         return;
     }
-    RwCamera_8042DA00 *camera = (RwCamera_8042DA00 *)system->GetCamera();
+    RwCamera_8042DA00 *camera = (RwCamera_8042DA00 *)system->fn_80028730();
     if (!camera) {
         return;
     }
@@ -367,7 +367,7 @@ void UnkScreenBlur_8042DA00::Draw() {
     if (!system) {
         return;
     }
-    RwCamera_8042DA00 *camera = (RwCamera_8042DA00 *)system->GetCamera();
+    RwCamera_8042DA00 *camera = (RwCamera_8042DA00 *)system->fn_80028730();
     if (!camera) {
         return;
     }

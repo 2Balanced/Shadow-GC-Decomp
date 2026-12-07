@@ -43,7 +43,8 @@ struct UnkBgmTrack {
     /* 0x8 */ s32 m_next;
 };
 
-static UnkBgmTrack s_tracks[6] = {
+// lbl_80557B68: tracks
+static UnkBgmTrack lbl_80557B68[6] = {
     {{0, 0}, 0},
     {{"sng_sys01.adx", 0}, 0},
     {{"sng_sys02.adx", 0}, 0},
@@ -63,7 +64,7 @@ extern "C" void fn_802C839C(UnkBgmPlayer_801E5CA8 *player, int track) {
         player->m_track = 0;
     } else if (player->m_track != track) {
         const char *file;
-        UnkBgmTrack *entry = &s_tracks[track];
+        UnkBgmTrack *entry = &lbl_80557B68[track];
         file = entry->m_files[entry->m_next];
         if (file != 0) {
             fn_801D524C(fn_80053164(), file);

@@ -113,7 +113,8 @@ namespace GoalRing {
 const char *GoalRing::s_taskName = "GoalRing";
 
 /* Records that a player touched the ring and reports the goal (name inferred). */
-static void TouchCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
+// fn_80106F48: touch character
+static void fn_80106F48(boost::shared_ptr<CharInfo> hit, void *user) {
     bool *touched = static_cast<bool *>(user);
 
     if (touched != 0) {
@@ -217,7 +218,7 @@ void GoalRing::UpdatePosition() {
 void GoalRing::OnColliDetect(ColliDetectArgs &args) {
     bool touched = false;
 
-    fn_8015AA84(args, TouchCharacter, &touched);
+    fn_8015AA84(args, fn_80106F48, &touched);
     if (touched) {
         if (m_model.get() != 0) {
             fn_801612E0(m_model.get());

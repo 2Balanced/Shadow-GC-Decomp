@@ -50,15 +50,15 @@ namespace Mission {
 /* The missions of the stage (Game/Mission.cpp). */
 class MissionManager {
   public:
-    void ResetAll();
+    void fn_8016DEF4();
 };
 } // namespace Mission
 
 /* The hint manager (see Game/HintRing.cpp). */
 struct UnkHintManager_801FB180;
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 /* The candlesticks' switch counters (Game/CandleStick.cpp). */
-UnkCandleSwitchManager_801660A0 *GetCandleSwitchManager();
+UnkCandleSwitchManager_801660A0 *fn_8012D064();
 
 /* The effect manager fn_800A31F0 returns (class unknown), and the settings it hands out and takes
  * back (struct name and member meanings unknown). */
@@ -144,7 +144,7 @@ void RestartAction::Execute() {
     switch (m_state) {
     case 0:
         if (fn_80044E10() == 1) {
-            fn_801FABE4(GetHintManager());
+            fn_801FABE4(fn_80109D64());
             fn_800CB7E0(fn_800C9B84());
             fn_80074CA8(fn_8006F754());
             fn_8042554C(fn_800A31F0());
@@ -176,8 +176,8 @@ void RestartAction::Execute() {
             new TStageInitalizeTask(fn_801EB304(fn_8001C4F8(), 3), 2);
             fn_80175EEC(fn_80074470(), 2, true);
             fn_800CB798(fn_800C9B84());
-            fn_8006D6A8()->ResetAll();
-            GetCandleSwitchManager()->ResetCounters();
+            fn_8006D6A8()->fn_8016DEF4();
+            fn_8012D064()->fn_80165D4C();
             fn_80119178();
             fn_801A2520();
             fn_800289B0();

@@ -74,7 +74,7 @@ EffectObject::EffectObject(UnkEffectDesc_801D0AFC *desc, EffectLaunchInfo *info,
 
 EffectObject::~EffectObject() {
     EffectCommandExec *exec = m_head;
-    fn_8042A5D0()->SetPool(m_commandPool);
+    fn_8042A5D0()->fn_8042A5C0(m_commandPool);
     while (exec != 0) {
         EffectCommandExec *next = exec->m_next;
         delete exec;
@@ -211,7 +211,7 @@ void EffectObject::Update(float dt) {
         m_flags &= ~1;
         return;
     }
-    fn_8042A5D0()->SetPool(m_commandPool);
+    fn_8042A5D0()->fn_8042A5C0(m_commandPool);
     ParseCommands();
     if (!(m_state & 1)) {
         EffectCommandExec *next;

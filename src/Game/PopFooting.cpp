@@ -46,7 +46,8 @@ extern "C" void fn_8040CDD0(Vec3f *out, const Vec3f *a, const Vec3f *b);
 inline float DynamicFloat(float value) {
     return value;
 }
-static const float s_depth = DynamicFloat(80.0f);
+// lbl_805EFE68: depth
+static const float lbl_805EFE68 = DynamicFloat(80.0f);
 static const float s_speed = DynamicFloat(10.0f);
 
 namespace PopFooting {
@@ -97,7 +98,7 @@ class SetPopFooting : public Gadget {
     /* Places both models at their character infos. */
     void RebuildTransform();
     /* Moves the footing to its offset below its place. */
-    void UpdateFooting();
+    void fn_8022BCB0();
 
     static const char *s_fileName;
     static const char *s_taskName;
@@ -150,7 +151,7 @@ void SetPopFooting::Behave(float dt) {
     switch (m_state) {
     case 0:
         m_timer = m_params.secBegin;
-        m_offset = -s_depth;
+        m_offset = -lbl_805EFE68;
         m_state = 1;
         break;
     case 1:
@@ -178,8 +179,8 @@ void SetPopFooting::Behave(float dt) {
         break;
     case 4:
         m_offset -= s_speed * dt;
-        if (m_offset < -s_depth) {
-            m_offset = -s_depth;
+        if (m_offset < -lbl_805EFE68) {
+            m_offset = -lbl_805EFE68;
             m_state = 1;
             m_timer = m_params.secBegin;
             m_flags.Clear(0);
@@ -188,7 +189,7 @@ void SetPopFooting::Behave(float dt) {
     case 5:
         break;
     }
-    UpdateFooting();
+    fn_8022BCB0();
     RebuildTransform();
 }
 
@@ -235,7 +236,8 @@ void SetPopFooting::RebuildTransform() {
     }
 }
 
-void SetPopFooting::UpdateFooting() {
+// fn_8022BCB0: update footing
+void SetPopFooting::fn_8022BCB0() {
     Mtx34f matrix;
     Vec3f offset(0.0f, 0.0f, m_offset);
     fn_8040B6F8(&matrix);

@@ -129,12 +129,12 @@ class UnkMemoryCard_802E472C {
 
     void ChangePhase(int id);
 
-    static void SetCardUsable(u8 usable);
-    static void SetResult(int result);
+    static void fn_802E478C(u8 usable);
+    static void fn_802E477C(int result);
     static int GetResult();
 
     /* Whether the checked card can be used, and the last result. */
-    static u8 s_cardUsable;
+    static u8 lbl_805F0708;
     static int s_result;
 
     /* 0x0 */ boost::shared_ptr<SaveCycle::CycleBase> m_phase;

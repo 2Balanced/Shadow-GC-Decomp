@@ -70,14 +70,19 @@ struct UnkFlags_80014E04 {
 
 /* How far beyond its range a gadget stays in view (name inferred), and the gadgets' global flags
  * (bit 0: placements are being shown; meaning inferred). */
-static float s_viewMargin = DynamicFloat(50.0f);
+// lbl_805EE6C8: view margin
+static float lbl_805EE6C8 = DynamicFloat(50.0f);
 static UnkFlags_80014E04 s_flags;
 
 /* The set manager (a function-local static object). */
-static s8 s_setManagerInitialized;
-static u32 s_setManagerObject[2];
-static UnkObject_800C9B84 *s_setManager;
-static u32 s_setManagerRecord[3];
+// lbl_805EE6D0: set manager initialized
+static s8 lbl_805EE6D0;
+// lbl_805EE6D4: set manager object
+static u32 lbl_805EE6D4[2];
+// lbl_805EE6DC: set manager
+static UnkObject_800C9B84 *lbl_805EE6DC;
+// lbl_8057A868: set manager record
+static u32 lbl_8057A868[3];
 
 extern "C" {
 
@@ -197,14 +202,14 @@ void fn_800C9BE8(UnkPlacement_800C9CD0 *owner) {
 }
 
 UnkObject_800C9B84 *fn_800C9B84(void) {
-    if (s_setManager == 0) {
-        if (!s_setManagerInitialized) {
-            __register_global_object(fn_800CBA08(s_setManagerObject), fn_800CB9A0, s_setManagerRecord);
-            s_setManagerInitialized = 1;
+    if (lbl_805EE6DC == 0) {
+        if (!lbl_805EE6D0) {
+            __register_global_object(fn_800CBA08(lbl_805EE6D4), fn_800CB9A0, lbl_8057A868);
+            lbl_805EE6D0 = 1;
         }
-        s_setManager = (UnkObject_800C9B84 *)s_setManagerObject;
+        lbl_805EE6DC = (UnkObject_800C9B84 *)lbl_805EE6D4;
     }
-    return s_setManager;
+    return lbl_805EE6DC;
 }
 
 void fn_800C9B34(UnkPlacement_800C9CD0 *owner) {
@@ -252,7 +257,7 @@ bool fn_800C996C(UnkPlacement_800C9CD0 *owner) {
         return false;
     }
     Vec3f position(record->m_position.x, record->m_position.y, record->m_position.z);
-    float radius = 100.0f * record->m_range + s_viewMargin;
+    float radius = 100.0f * record->m_range + lbl_805EE6C8;
     radius *= radius;
     return fn_80169BE4(&position, radius);
 }

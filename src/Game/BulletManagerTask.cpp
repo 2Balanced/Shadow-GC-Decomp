@@ -77,13 +77,14 @@ inline void BulletListKeep() {}
 
 /* The number of values of a list of pointers (other units call it by its address). It calls
  * SizeOf, so both stay out of line. */
-inline u32 &SizeOf(UnkPtrList_8001B5B8 *list) {
+// fn_80058F24: size of
+inline u32 &fn_80058F24(UnkPtrList_8001B5B8 *list) {
     BulletListKeep();
     return list->m_size;
 }
 
 extern "C" inline u32 fn_80058F00(UnkPtrList_8001B5B8 *list) {
-    return SizeOf(list);
+    return fn_80058F24(list);
 }
 
 /* The end node of a list of pointers (0x8001B6A8, which an earlier unit is the first to emit). */
@@ -172,7 +173,7 @@ class BulletManager::Impl {
     void Add(BulletBase *bullet);
     void Remove(BulletBase *bullet);
     /* Deletes every bullet. */
-    void DeleteAll();
+    void fn_80058E9C();
     /* Ticks every bullet with its owner's frame time. */
     void Tick(float dt);
 
@@ -210,7 +211,8 @@ class UnkStage_8003A840 {
     UnkWorldEntry_8051D208 *GetAreas() {
         return lbl_8051D208;
     }
-    void *GetWorld(int area) {
+    // fn_800593D0: get world
+    void *fn_800593D0(int area) {
         return GetAreas()[area].m_world;
     }
 };
@@ -248,7 +250,7 @@ UnkBulletModel_8005930C::UnkBulletModel_8005930C(int group, int id) : m_frame(0)
         m_frame = fn_804872D8(m_clump->frame);
         int area = fn_80169350(fn_80169364(m_clump));
         RpClump *clump = m_clump;
-        SetClumpWorld(clump, fn_8003A840()->GetWorld(area));
+        SetClumpWorld(clump, fn_8003A840()->fn_800593D0(area));
     }
 }
 
@@ -312,7 +314,8 @@ void BulletManager::Impl::Remove(BulletBase *bullet) {
     m_bullets.remove(bullet);
 }
 
-void BulletManager::Impl::DeleteAll() {
+// fn_80058E9C: delete all
+void BulletManager::Impl::fn_80058E9C() {
     /* Each bullet removes itself when it is deleted. */
     while (fn_80058F00(&m_bullets) != 0) {
         delete m_bullets.front();
@@ -348,7 +351,7 @@ void BulletManager::Remove(BulletBase *bullet) {
 
 /* Deletes every bullet (name inferred; other units call it by its address). */
 extern "C" void fn_80058B38(BulletManager *manager) {
-    manager->m_impl->DeleteAll();
+    manager->m_impl->fn_80058E9C();
 }
 
 namespace Weapon {
@@ -368,7 +371,7 @@ BulletManagerTask::BulletManagerTask(Task *parent) : Task(parent) {
 }
 
 BulletManagerTask::~BulletManagerTask() {
-    fn_800522A8()->m_impl->DeleteAll();
+    fn_800522A8()->m_impl->fn_80058E9C();
 }
 
 void BulletManagerTask::Tick(float dt) {

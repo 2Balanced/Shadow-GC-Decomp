@@ -49,7 +49,7 @@ class PickupCharInfo : public CharInfo {
     virtual void PushCommand(CharCommand *command);
 
     /* Sets the word at 0x5C (meaning unknown; 4 for a bomb). */
-    void SetKind(s32 kind) {
+    void fn_8007876C(s32 kind) {
         field_0x5C = kind;
     }
 

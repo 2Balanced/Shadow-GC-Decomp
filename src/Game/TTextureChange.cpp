@@ -93,7 +93,7 @@ class TTextureChange : public Task, public HandleUser {
     virtual void Tick(float dt);
 
     bool Setup(UnkTextureChangeParam_8004F22C *params, s32 count);
-    void FreeTextures();
+    void fn_8004F1D0();
     void Update(s32 index);
     s32 GetFrame(UnkTextureChangeEntry_8004F0A4 *entry);
 
@@ -110,7 +110,7 @@ UnkHandle_80045A98 fn_8004F678(void *params, s32 count, const char *name, Task *
 std::string fn_8004F5DC(const std::string &a, const char *b);
 }
 
-std::string UnkStringConcat(const std::string &a, const std::string &b);
+std::string fn_8004F57C(const std::string &a, const std::string &b);
 
 /* String concatenation: the game's copies (fn_8004F5DC is called by other units by that name).
  * Defined as friends of a class template, so that GC/2.7 treats them as the template instances
@@ -120,7 +120,8 @@ template <class T> struct UnkStringConcat_8004F5DC {
         std::string result(a);
         return result.append(b);
     }
-    friend std::string UnkStringConcat(const std::string &a, const std::string &b) {
+    // fn_8004F57C: unk string concat
+    friend std::string fn_8004F57C(const std::string &a, const std::string &b) {
         std::string result(a);
         return result.append(b);
     }
@@ -141,7 +142,7 @@ UnkHandle_80045A98 fn_8004F678(void *params, s32 count, const char *name, Task *
 TTextureChange::TTextureChange(Task *parent, UnkTextureChangeParam_8004F22C *params, s32 count,
                                const char *name)
     : Task(parent) {
-    m_label = fn_8004F5DC(UnkStringConcat(fn_8004F5DC(std::string("Texture Change : "), name), std::string(" : ")),
+    m_label = fn_8004F5DC(fn_8004F57C(fn_8004F5DC(std::string("Texture Change : "), name), std::string(" : ")),
                           params->m_holder->m_anim->m_baseName);
     m_name = m_label.c_str();
     fn_80045A64(*this);
@@ -149,7 +150,7 @@ TTextureChange::TTextureChange(Task *parent, UnkTextureChangeParam_8004F22C *par
 }
 
 TTextureChange::~TTextureChange() {
-    FreeTextures();
+    fn_8004F1D0();
     fn_800459CC(*this);
 }
 
@@ -203,7 +204,8 @@ bool TTextureChange::Setup(UnkTextureChangeParam_8004F22C *params, s32 count) {
     return true;
 }
 
-void TTextureChange::FreeTextures() {
+// fn_8004F1D0: free textures
+void TTextureChange::fn_8004F1D0() {
     for (s32 i = 0; i < m_count; i++) {
         if (m_entries[i].m_textures) {
             fn_80049B34(m_entries[i].m_textures);

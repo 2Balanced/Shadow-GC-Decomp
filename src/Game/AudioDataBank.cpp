@@ -42,7 +42,8 @@ struct UnkStageBank {
 };
 
 /* The stages' bank files, ended by -1 (name inferred). */
-static UnkStageBank s_stageBanks[] = {
+// lbl_8053CF20: stage banks
+static UnkStageBank lbl_8053CF20[] = {
     {5, "sound/AudioDataStageCity.bin"},       {8, "sound/AudioDataStageCity.bin"},
     {12, "sound/AudioDataStageCity.bin"},      {7, "sound/AudioDataStageCanyon.bin"},
     {14, "sound/AudioDataStageCanyon.bin"},    {10, "sound/AudioDataStageJungle.bin"},
@@ -131,9 +132,9 @@ bool UnkSoundBank_801D8890::fn_801D8680(int stage, int group) {
         return LoadFile("sound/AudioDataEnemy.bin", group);
     case 7:
         s32 entry;
-        for (int i = 0; (entry = s_stageBanks[i].m_stage) != -1; i++) {
+        for (int i = 0; (entry = lbl_8053CF20[i].m_stage) != -1; i++) {
             if (stage == entry) {
-                return LoadFile(s_stageBanks[i].m_file, group);
+                return LoadFile(lbl_8053CF20[i].m_file, group);
             }
         }
         break;
@@ -146,7 +147,7 @@ bool UnkSoundBank_801D8890::fn_801D8600(int group) {
 }
 
 UnkSoundBankEntry *UnkSoundBank_801D8890::fn_801D852C(int id) {
-    UnkSoundBankGroup *group = GetGroup(id);
+    UnkSoundBankGroup *group = fn_801D8498(id);
     if (group == 0) {
         return 0;
     }
@@ -176,7 +177,8 @@ UnkSoundBankEntry *UnkSoundBank_801D8890::fn_801D852C(int id) {
     return found;
 }
 
-UnkSoundBankGroup *UnkSoundBank_801D8890::GetGroup(int id) {
+// fn_801D8498: get group
+UnkSoundBankGroup *UnkSoundBank_801D8890::fn_801D8498(int id) {
     int group;
     switch ((id >> 12) & 0xF) {
     case 0xE:

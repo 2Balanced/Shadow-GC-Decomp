@@ -149,7 +149,8 @@ inline float Span(float length) {
 
 /* How far the sweep pushes away from what it touched, and the radius of the vehicle's sphere
  * (names inferred). */
-static float s_skin = Span(0.020000001f);
+// lbl_805F0C58: skin
+static float lbl_805F0C58 = Span(0.020000001f);
 static float s_radius = Span(7.0f);
 
 /* The colliders the sweep skips: a std::list<boost::shared_ptr<CharaColliBase> > of the game's
@@ -204,7 +205,7 @@ struct UnkColliContactNode_800587A0 {
     u32 GetAttributes() {
         return fn_80026588(this) & 0x0FFFFFFF;
     }
-    u32 GetKind() {
+    u32 fn_802380AC() {
         return fn_80026588(this) >> 28;
     }
 
@@ -402,13 +403,13 @@ class UnkVehicleColliMove_8033377C {
     ~UnkVehicleColliMove_8033377C();
 
     bool Move(Vec3f *position, Vec3f *velocity, bool ground, UnkColliList_80095314 *ignore);
-    void SetTrackGround(u8 track);
+    void fn_80333700(u8 track);
     /* Ticks the ground effect (name inferred). */
-    void TickGround(float dt);
-    void ClearOnGround();
-    bool IsLanding();
+    void fn_80333708(float dt);
+    void fn_80333568();
+    bool fn_80333540();
     bool IsOnGround();
-    bool IsLineDrawn();
+    bool fn_803334F0();
 
     /* 0x00 */ Vec3f m_velocity;
     /* 0x0C */ Vec3f m_normal;
@@ -480,7 +481,7 @@ static bool Sweep(Vec3f *normal, TVehicleBase *vehicle, Vec3f *position, Vec3f *
             filter.m_ignore.insert(filter.m_ignore.end(), reinterpret_cast<const ColliderList *>(ignore)->begin(),
                                    reinterpret_cast<const ColliderList *>(ignore)->end());
         }
-        filter.m_owner = vehicle->GetRider();
+        filter.m_owner = vehicle->fn_801B67C4();
         if (fn_80014E34(&vehicle->m_vehicleFlags, 0)) {
             mode = 2;
         }
@@ -543,7 +544,7 @@ static bool Sweep(Vec3f *normal, TVehicleBase *vehicle, Vec3f *position, Vec3f *
                                 grounds += 1.0f;
                                 AssignVector(groundPosition, *fn_8001E9BC(object));
                                 attributes = node->GetAttributes();
-                                kind = node->GetKind();
+                                kind = node->fn_802380AC();
                                 onGround = true;
                                 boost::shared_ptr<CharaColliBase> collider = fn_800587A0(node).lock();
                                 boost::weak_ptr<CharInfo> owner;
@@ -559,7 +560,7 @@ static bool Sweep(Vec3f *normal, TVehicleBase *vehicle, Vec3f *position, Vec3f *
                         }
                     }
                 }
-                AddVector(reinterpret_cast<Vec3f &>(sphere.center), fn_800091A4(&hitNormal, s_skin));
+                AddVector(reinterpret_cast<Vec3f &>(sphere.center), fn_800091A4(&hitNormal, lbl_805F0C58));
                 if (fn_80099080(object) == 1) {
                     Vec3f offset;
                     fn_800091EC(&offset, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
@@ -616,7 +617,8 @@ static inline const UnkColliMoveFilter_80333AE4 *SettleFilter(const UnkColliMove
     return filter;
 }
 
-static UnkCopyVector3_800091EC Settle(const Vec3f &position, const Vec3f &direction,
+// fn_803337EC: settle
+static UnkCopyVector3_800091EC fn_803337EC(const Vec3f &position, const Vec3f &direction,
                                       float distance) {
     void *world;
     int i;
@@ -634,7 +636,7 @@ static UnkCopyVector3_800091EC Settle(const Vec3f &position, const Vec3f &direct
     /* A named constant: GC/2.7 then adds distance + 1.0f in retail's operand order. */
     float one = 1.0f;
     float reach = distance + one;
-    float lift = distance + s_skin;
+    float lift = distance + lbl_805F0C58;
     self = SettleFilter(&filter);
     for (i = 3; i > 0; i--) {
         UnkHitList_800270CC list;
@@ -691,11 +693,13 @@ UnkVehicleColliMove_8033377C::UnkVehicleColliMove_8033377C(TVehicleBase *vehicle
 
 UnkVehicleColliMove_8033377C::~UnkVehicleColliMove_8033377C() {}
 
-void UnkVehicleColliMove_8033377C::TickGround(float dt) {
+// fn_80333708: tick ground
+void UnkVehicleColliMove_8033377C::fn_80333708(float dt) {
     fn_80344528(&m_ground, dt);
 }
 
-void UnkVehicleColliMove_8033377C::SetTrackGround(u8 track) {
+// fn_80333700: set track ground
+void UnkVehicleColliMove_8033377C::fn_80333700(u8 track) {
     m_trackGround = track;
 }
 
@@ -724,15 +728,17 @@ bool UnkVehicleColliMove_8033377C::Move(Vec3f *position, Vec3f *velocity, bool g
             fn_80014E1C(&m_flags.m_bits, 1);
         }
     }
-    fn_800091D0(position, reinterpret_cast<const Vec3f *>(&Settle(*position, Vec3f(0.0f, 1.0f, 0.0f), s_radius)));
+    fn_800091D0(position, reinterpret_cast<const Vec3f *>(&fn_803337EC(*position, Vec3f(0.0f, 1.0f, 0.0f), s_radius)));
     return onGround;
 }
 
-void UnkVehicleColliMove_8033377C::ClearOnGround() {
+// fn_80333568: clear on ground
+void UnkVehicleColliMove_8033377C::fn_80333568() {
     fn_8006127C(&m_flags.m_bits, 0);
 }
 
-bool UnkVehicleColliMove_8033377C::IsLanding() {
+// fn_80333540: is landing
+bool UnkVehicleColliMove_8033377C::fn_80333540() {
     return fn_80014E34(&m_flags.m_bits, 2);
 }
 
@@ -740,7 +746,8 @@ bool UnkVehicleColliMove_8033377C::IsOnGround() {
     return fn_80014E34(&m_flags.m_bits, 0);
 }
 
-bool UnkVehicleColliMove_8033377C::IsLineDrawn() {
+// fn_803334F0: is line drawn
+bool UnkVehicleColliMove_8033377C::fn_803334F0() {
     return fn_80014E34(&m_flags.m_bits, 1);
 }
 

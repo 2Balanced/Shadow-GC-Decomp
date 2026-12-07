@@ -200,8 +200,8 @@ void TBlockManage::Release() {
 }
 
 void TBlockManage::Tick(float dt) {
-    UpdateRequests();
-    UpdateLoads();
+    fn_8003A8AC();
+    fn_8003A6B4();
     if ((s32)field_0x40 != 0) {
         field_0x40--;
     }
@@ -238,7 +238,8 @@ bool (TBlockManage::*KeepIsRequested())(int, int) {
     return &TBlockManage::IsRequested;
 }
 
-void TBlockManage::UpdateRequests() {
+// fn_8003A8AC: update requests
+void TBlockManage::fn_8003A8AC() {
     if (m_data == 0) {
         return;
     }
@@ -299,7 +300,8 @@ inline int BlockId(s16 i) {
     return i;
 }
 
-void TBlockManage::UpdateLoads() {
+// fn_8003A6B4: update loads
+void TBlockManage::fn_8003A6B4() {
     int id;
     s16 i;
     bool anyShown = false;

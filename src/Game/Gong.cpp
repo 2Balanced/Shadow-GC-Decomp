@@ -195,8 +195,8 @@ class Gong : public Gadget {
     /* Places the three models (name inferred). */
     void RebuildTransform();
     /* The collision callbacks of the gong and of the striker (names inferred). */
-    void OnGongColliDetect(ColliDetectArgs &args);
-    void OnStrikerColliDetect(ColliDetectArgs &args);
+    void fn_801375AC(ColliDetectArgs &args);
+    void fn_801373F4(ColliDetectArgs &args);
 
     static const char *s_taskName;
     static const char *s_fileName;
@@ -268,7 +268,8 @@ static const char *s_rodataPool[] = {
 };
 
 /* Launches hit off the gong along the stand's facing (name inferred). */
-static void HitGong(boost::shared_ptr<CharInfo> hit, void *user) {
+// fn_80138338: hit gong
+static void fn_80138338(boost::shared_ptr<CharInfo> hit, void *user) {
     Mtx34f matrix;
     Vec3f from;
     Vec3f to;
@@ -340,7 +341,8 @@ static void HitGong(boost::shared_ptr<CharInfo> hit, void *user) {
 }
 
 /* Bounces hit straight up off the striker (name inferred). */
-static void HitStriker(boost::shared_ptr<CharInfo> hit, void *user) {
+// fn_801380C0: hit striker
+static void fn_801380C0(boost::shared_ptr<CharInfo> hit, void *user) {
     GongHitContext *context = static_cast<GongHitContext *>(user);
 
     if (context != 0 && !context->m_hit) {
@@ -380,14 +382,14 @@ Gong::Gong(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
     m_striker = fn_8015F800(1, s_fileName);
     m_striker->fn_80162A68(2, 0);
     fn_80161FC8(m_striker.get(), 2, m_chara);
-    fn_800D0B64(m_striker->field_0x4, boost::bind(&Gong::OnStrikerColliDetect, this, _1));
+    fn_800D0B64(m_striker->field_0x4, boost::bind(&Gong::fn_801373F4, this, _1));
     m_striker->fn_80160C28(1);
     m_striker->fn_8015FF60();
 
     m_gong = fn_8015F800(1, s_fileName);
     m_gong->fn_80162A68(1, 0);
     fn_80161FC8(m_gong.get(), 1, m_chara);
-    fn_800D0B64(m_gong->field_0x4, boost::bind(&Gong::OnGongColliDetect, this, _1));
+    fn_800D0B64(m_gong->field_0x4, boost::bind(&Gong::fn_801375AC, this, _1));
     m_gong->fn_80160C28(0);
     m_gong->fn_8015FF60();
 
@@ -456,7 +458,8 @@ void Gong::RebuildTransform() {
     }
 }
 
-void Gong::OnGongColliDetect(ColliDetectArgs &args) {
+// fn_801375AC: on gong colli detect
+void Gong::fn_801375AC(ColliDetectArgs &args) {
     GongHitContext context;
 
     context.m_hitList = m_hitList;
@@ -464,7 +467,7 @@ void Gong::OnGongColliDetect(ColliDetectArgs &args) {
     context.m_params = &m_params;
     fn_800091D0(&context.m_position, &m_chara->m_position);
     context.m_gongHits = m_gongHits;
-    fn_8015AA84(args, HitGong, &context);
+    fn_8015AA84(args, fn_80138338, &context);
     if (context.m_hit) {
         if (m_gong.get() != 0) {
             m_gong->fn_80160B18(0);
@@ -473,7 +476,8 @@ void Gong::OnGongColliDetect(ColliDetectArgs &args) {
     }
 }
 
-void Gong::OnStrikerColliDetect(ColliDetectArgs &args) {
+// fn_801373F4: on striker colli detect
+void Gong::fn_801373F4(ColliDetectArgs &args) {
     GongHitContext context;
 
     context.m_chara = m_chara;
@@ -481,7 +485,7 @@ void Gong::OnStrikerColliDetect(ColliDetectArgs &args) {
     context.m_rangFlags = m_rangFlags;
     fn_800091D0(&context.m_position, &m_chara->m_position);
     context.m_position.y += 300.0f;
-    fn_8015B004(args, HitStriker, &context);
+    fn_8015B004(args, fn_801380C0, &context);
     if (context.m_hit) {
         if (m_striker.get() != 0) {
             fn_80161308(m_striker.get(), 1.0f);

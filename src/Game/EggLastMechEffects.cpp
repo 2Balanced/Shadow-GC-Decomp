@@ -69,7 +69,8 @@ static const UnkEffectEntry_80336C48 s_effects[6] = {
 };
 
 /* The bone of each effect (values from .rodata). */
-static const s32 s_bones[10] = {0x1394, 0x139E, 0x13A8, 0x13B2, 0x1388, 0x13CE, 0x13CF, 0x13CE, 0x13CF, 0x1389};
+// lbl_8050FD98: bones
+static const s32 lbl_8050FD98[10] = {0x1394, 0x139E, 0x13A8, 0x13B2, 0x1388, 0x13CE, 0x13CF, 0x13CE, 0x13CF, 0x1389};
 
 /* The sound manager (see Game/GadgetSound.h and Game/EggLastMechSlotSwitch.cpp). */
 struct UnkSoundManager_80053164;
@@ -155,7 +156,7 @@ void fn_80336C48(UnkSound_80336F48 *sound, int index, int group) {
     boost::shared_ptr<EffectElement> effect = sound->m_effects[index].lock();
     if (!effect || reinterpret_cast<UnkEffectDef_80336C48 **>(effect.get())[0x44 / 4]->m_id != entry.m_id) {
         fn_80336B9C(sound, index);
-        sound->m_effects[index] = fn_801D2C28(entry.m_kind, sound->m_mech->SetMotion(s_bones[index]),
+        sound->m_effects[index] = fn_801D2C28(entry.m_kind, sound->m_mech->SetMotion(lbl_8050FD98[index]),
                                               entry.m_id, &GetEffectData(sound->m_mech)->field_0x4);
     }
 }

@@ -172,7 +172,8 @@ static MotionSequenceTable lbl_805EB598 = {lbl_804FBA10, 15};
 static const EnemyMotionEntry lbl_805F8670[] = {{3, -1}};
 
 /* The belt's colour (name inferred). */
-static UnkColor_8040D2EC s_beltColor = UnkColor_8040D2EC(0x7F, 0x40, 0);
+// lbl_805F0398: belt color
+static UnkColor_8040D2EC lbl_805F0398 = UnkColor_8040D2EC(0x7F, 0x40, 0);
 
 namespace EggShadowAndroid {
 
@@ -180,9 +181,9 @@ const char *EggShadowAndroidTask::s_taskName = "EggShadowAndroid";
 
 Belt::Belt(Task *parent, EggShadowAndroid *owner, float width) : Task(parent), m_owner(owner) {
     m_name = "Android Belt";
-    m_belt = new Test::EffBelt(0x3C, s_beltColor, width);
+    m_belt = new Test::EffBelt(0x3C, lbl_805F0398, width);
     if (m_owner != 0) {
-        m_owner->StartBoostEffect();
+        m_owner->fn_8029C7D0();
     }
 }
 
@@ -191,7 +192,7 @@ Belt::~Belt() {
         m_belt->m_flags |= 1;
     }
     if (m_owner != 0) {
-        m_owner->StopBoostEffect();
+        m_owner->fn_8029C764();
     }
 }
 
@@ -202,7 +203,7 @@ void Belt::Tick(float dt) {
     if (m_belt == 0) {
         m_flags |= 1;
     } else if (m_belt != 0) {
-        m_belt->AddPosition(fn_8040FB08(m_owner->GetPartMatrix(1)));
+        m_belt->fn_802DDCC8(fn_8040FB08(m_owner->GetPartMatrix(1)));
     }
 }
 
@@ -212,7 +213,7 @@ void Belt::Finish() {
         m_belt = 0;
     }
     if (m_owner != 0) {
-        m_owner->StopBoostEffect();
+        m_owner->fn_8029C764();
     }
 }
 
@@ -229,7 +230,7 @@ EggShadowAndroid::EggShadowAndroid() : EnemyWalkerCommon(0xE), m_belt(0), m_hit(
 }
 
 EggShadowAndroid::~EggShadowAndroid() {
-    DeleteBelt();
+    fn_8029C97C();
 }
 
 void EggShadowAndroid::vfSet_0x1C(UnkPlacement_800C9CD0 *placement) {
@@ -381,7 +382,7 @@ void EggShadowAndroid::vfDisp_0x40(EnemyMotionEventArg &arg) {
     EnemyDispCommon::vfDisp_0x40(arg);
     if (arg.m_type == 0x5000 && arg.m_data->kind == 2) {
         if (arg.m_data->value == 100) {
-            Lockon();
+            fn_8029CE00();
             if (++m_tube > 7) {
                 m_tube = 0;
             }
@@ -398,7 +399,8 @@ bool EggShadowAndroid::vfDisp_0x44(int *command) {
     return true;
 }
 
-void EggShadowAndroid::Lockon() {
+// fn_8029CE00: lockon
+void EggShadowAndroid::fn_8029CE00() {
     m_lockon = boost::shared_ptr<Weapon::LockonTarget>(new Weapon::LockonTarget());
     if (m_lockon) {
         boost::weak_ptr<CharInfo> player = fn_800A8A7C(fn_80074194(), GetPosition());
@@ -415,7 +417,8 @@ void EggShadowAndroid::Lockon() {
     }
 }
 
-void EggShadowAndroid::ClearLockon() {
+// fn_8029CDD0: clear lockon
+void EggShadowAndroid::fn_8029CDD0() {
     if (m_lockon) {
         m_lockon.reset();
     }
@@ -501,20 +504,23 @@ int EggShadowAndroid::vfStat_0xB8() {
     return fn_801A2030() ? 0x6D : 0x67;
 }
 
-void EggShadowAndroid::CreateBelt() {
+// fn_8029C9BC: create belt
+void EggShadowAndroid::fn_8029C9BC() {
     if (m_belt == 0) {
         m_belt = new Belt(fn_801EB304(fn_8001C4F8(), 0xE), this, 5.0f);
     }
 }
 
-void EggShadowAndroid::DeleteBelt() {
+// fn_8029C97C: delete belt
+void EggShadowAndroid::fn_8029C97C() {
     if (m_belt != 0) {
         m_belt->Finish();
         m_belt = 0;
     }
 }
 
-void EggShadowAndroid::StartJetEffect() {
+// fn_8029C8DC: start jet effect
+void EggShadowAndroid::fn_8029C8DC() {
     if (m_jetEffect.expired()) {
         m_jetEffect = fn_801D2C28(0, &m_jetMatrix, 0x23,
                                   &(*reinterpret_cast<float **>(
@@ -522,14 +528,16 @@ void EggShadowAndroid::StartJetEffect() {
     }
 }
 
-void EggShadowAndroid::StopJetEffect() {
+// fn_8029C870: stop jet effect
+void EggShadowAndroid::fn_8029C870() {
     if (!m_jetEffect.expired()) {
         m_jetEffect.lock()->Kill();
         m_jetEffect.reset();
     }
 }
 
-void EggShadowAndroid::StartBoostEffect() {
+// fn_8029C7D0: start boost effect
+void EggShadowAndroid::fn_8029C7D0() {
     if (m_boostEffect.expired()) {
         m_boostEffect = fn_801D2C28(0, &m_boostMatrix, 0x24,
                                     &(*reinterpret_cast<float **>(
@@ -537,14 +545,16 @@ void EggShadowAndroid::StartBoostEffect() {
     }
 }
 
-void EggShadowAndroid::StopBoostEffect() {
+// fn_8029C764: stop boost effect
+void EggShadowAndroid::fn_8029C764() {
     if (!m_boostEffect.expired()) {
         m_boostEffect.lock()->Kill();
         m_boostEffect.reset();
     }
 }
 
-u8 EggShadowAndroid::WasHit() {
+// fn_8029C75C: was hit
+u8 EggShadowAndroid::fn_8029C75C() {
     return m_hit;
 }
 
@@ -558,10 +568,10 @@ void EggShadowAndroid::Fall() {
     }
     Vec3f gravity;
     fn_80008E1C(&gravity, 0.0f, -320.0f, 0.0f);
-    fn_8040CFF8(GetAcceleration(), &gravity);
+    fn_8040CFF8(fn_8029C750(), &gravity);
     Vec3f up(0.0f, 1.0f, 0.0f);
-    fn_80093728(GetPosition(), fn_8028F324(this), GetAcceleration(), &up, &flags, GetFrameTime());
-    fn_8040CE60(GetAcceleration());
+    fn_80093728(GetPosition(), fn_8028F324(this), fn_8029C750(), &up, &flags, fn_8017C3B0());
+    fn_8040CE60(fn_8029C750());
 }
 
 EggShadowAndroidTask::EggShadowAndroidTask(Task *parent, UnkPlacement_800C9CD0 *placement)

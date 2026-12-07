@@ -51,26 +51,30 @@ inline void AssignVector(Vec3f &vector, const Vec3f &value) {
 }
 
 /* The boss's collision sphere and its target (names inferred). */
-static UnkSphere_80035CEC s_sphere(Vec3f(0.0f, 0.0f, 0.0f), 10.0f);
-static Vec3f s_target(0.0f, 0.0f, 0.0f);
+static UnkSphere_80035CEC lbl_805842B8(Vec3f(0.0f, 0.0f, 0.0f), 10.0f);
+static Vec3f lbl_805842C8(0.0f, 0.0f, 0.0f);
 
 /* The shape of the boss's collision, ended by an empty entry (see Game/BossDef.h). */
-static const UnkBossColliShape s_colliShapes[2] = {
-    {0, &s_sphere, 0x80, 0x1E},
+// lbl_804F82F0: colli shapes
+static const UnkBossColliShape lbl_804F82F0[2] = {
+    {0, &lbl_805842B8, 0x80, 0x1E},
     {0},
 };
 
-static UnkBossColli s_collis[2] = {
-    {&s_colliShapes[0], -1, 4, 1.0f, 1, 1, 0, 1, 1},
+// lbl_8054E250: collis
+static UnkBossColli lbl_8054E250[2] = {
+    {&lbl_804F82F0[0], -1, 4, 1.0f, 1, 1, 0, 1, 1},
     {0, -1, 0, 1.0f, 6, 0, 0, 6, 0},
 };
 
-static UnkBossTargetEntry s_targets[2] = {
-    {0x2C00, 0x1E, &s_target},
+// lbl_8054E298: targets
+static UnkBossTargetEntry lbl_8054E298[2] = {
+    {0x2C00, 0x1E, &lbl_805842C8},
     {0, 0, 0},
 };
 
-static UnkBossDef s_def = {3, 4, 5, 1, 2, s_collis, s_targets, 0};
+// lbl_8054E2B0: def
+static UnkBossDef lbl_8054E2B0 = {3, 4, 5, 1, 2, lbl_8054E250, lbl_8054E298, 0};
 
 /* BLACK_DOOM has no parameters: its table holds only the end entry. */
 static GadgetParamDesc s_params[1] = {
@@ -181,12 +185,13 @@ inline const std::type_info &TaskType() {
  * which a const defined after its use reproduces (as HeavyDog::kMaxLaunchers in
  * Game/HeavyDogCtrlUnit.cpp). */
 namespace BlackDoomData {
-extern const s32 kAlterEgoCount;
+// lbl_805F81E8: k alter ego count
+extern const s32 lbl_805F81E8;
 } // namespace BlackDoomData
 
 void BlackDoom::Init() {
     fn_8027DE28(this);
-    m_param.m_def = &s_def;
+    m_param.m_def = &lbl_8054E2B0;
     new BossCtrl(this, &m_param);
     m_param.m_maxHealth = 100.0f;
     m_param.m_health = m_param.m_maxHealth;
@@ -199,7 +204,7 @@ void BlackDoom::Init() {
     fn_803358D0(&m_param, new BossCtrlUnit_DispGauge(&m_param));
     fn_803358D0(&m_param, new BossCtrlUnit_CheckEvent(&m_param));
     fn_803358D0(&m_param, new BlackDoomCtrlUnit_FixLookCharCamera(&m_param));
-    for (int i = 0; i < BlackDoomData::kAlterEgoCount; i++) {
+    for (int i = 0; i < BlackDoomData::lbl_805F81E8; i++) {
         fn_803358D0(&m_param, new BlackDoomCtrlUnit_AlterEgo(&m_param));
     }
     Vec3f corners[4];
@@ -245,7 +250,7 @@ void BlackDoom::Init() {
 }
 
 namespace BlackDoomData {
-const s32 kAlterEgoCount = 10;
+const s32 lbl_805F81E8 = 10;
 } // namespace BlackDoomData
 
 BlackDoomVarParam::~BlackDoomVarParam() {}

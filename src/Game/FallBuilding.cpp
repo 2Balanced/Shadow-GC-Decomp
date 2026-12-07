@@ -190,7 +190,8 @@ struct FallBuildingDesc {
 };
 SIZE_ASSERT(FallBuildingDesc, 0x34);
 
-static const FallBuildingDesc s_descs[] = {
+// lbl_804B8438: descs
+static const FallBuildingDesc lbl_804B8438[] = {
     {0, 3, 0, 0, 1, 5, 1, 0, 0x7137, -1, {0.3f, 1.24f, 10.0f}, 1000},
     {1, 4, 1, 2, 3, 5, 1, 0, 0x7137, -1, {0.3f, 1.24f, 10.0f}, 1000},
     {2, -1, 2, 4, -1, -1, 0, 1, 0x712F, 0x7130, {5.0f, 1.0f, 10.0f}, -1},
@@ -277,10 +278,11 @@ class FallBuildingHolder : public Gadget {
 SIZE_ASSERT(FallBuildingHolder, 0x40);
 
 /* The highest building type the stage allows (name inferred; set by the load hook). */
-static s32 s_maxType;
+// lbl_805EE874: max type
+static s32 lbl_805EE874;
 
 FallBuilding::FallBuilding(FallBuildingHolder *holder, UnkPlacement_800C9CD0 *owner)
-    : m_holder(holder), m_desc(&s_descs[m_holder->m_params.type]) {
+    : m_holder(holder), m_desc(&lbl_804B8438[m_holder->m_params.type]) {
     m_flags.Clear();
     m_chara = fn_8015CD90(0x50, 4);
     fn_800C9F14(owner, &m_chara->m_position);
@@ -490,11 +492,11 @@ FallBuildingHolder::~FallBuildingHolder() {}
 extern "C" void fn_800E292C(void) {
     s32 stage = *(s32 *)(lbl_8057D6A0 + 0xAC);
     if (stage == 12) {
-        s_maxType = 1;
+        lbl_805EE874 = 1;
     } else if (stage == 5) {
-        s_maxType = 2;
+        lbl_805EE874 = 2;
     } else {
-        s_maxType = 0;
+        lbl_805EE874 = 0;
     }
     fn_8006B474("FALLBUILDING.BIN", 1);
 }
@@ -516,8 +518,8 @@ void FallBuildingHolder::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     FallBuildingParams old = m_params;
 
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
-    if (m_params.type > s_maxType) {
-        m_params.type = s_maxType;
+    if (m_params.type > lbl_805EE874) {
+        m_params.type = lbl_805EE874;
         fn_800C9D68(owner, &m_params, sizeof(m_params));
     }
     if (old.type != m_params.type) {

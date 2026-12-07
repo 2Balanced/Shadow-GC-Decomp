@@ -69,16 +69,17 @@ inline float Plain(float value) {
 
 /* The gravity, the range and the (lack of) acceleration of a bomb a vacuum lets go (names
  * inferred). */
-static const float s_gravity = Plain(5.0f);
+// lbl_805F0D30: gravity
+static const float lbl_805F0D30 = Plain(5.0f);
 static const float s_range = Plain(600.0f);
-static Vec3f s_noAcceleration(0.0f, 0.0f, 0.0f);
+static Vec3f lbl_805857B8(0.0f, 0.0f, 0.0f);
 
 namespace ThrowVacuumBomb {
 
 Bomb::Bomb(const boost::weak_ptr<CharInfo> &thrower, const boost::shared_ptr<GadgetModelInfo> &model,
            int type, const Vec3f &position, const Vec3f &rotation, const Vec3f &velocity,
            const Vec3f &acceleration, float spin, float scale, float range)
-    : ThrowObject(thrower, position, velocity, acceleration, s_gravity, range) {
+    : ThrowObject(thrower, position, velocity, acceleration, lbl_805F0D30, range) {
     fn_8040C148(&m_matrix, &lbl_805E0720);
     m_model = model;
     m_type = type;
@@ -113,7 +114,7 @@ void Bomb::OnHit() {
         ::Bomb::BombBlast::Instantiate(position);
         break;
     case 1:
-        HealingUnit::HealingBlast::Instantiate(GetThrower(), position, 0);
+        HealingUnit::HealingBlast::Instantiate(fn_8027CD50(), position, 0);
         break;
     }
 }
@@ -139,7 +140,7 @@ extern "C" void fn_8033ED10(const boost::weak_ptr<CharInfo> &thrower,
                             const boost::shared_ptr<GadgetModelInfo> &model, int type,
                             const Vec3f &position, const Vec3f &rotation, const Vec3f &velocity,
                             float spin, float scale) {
-    ThrowVacuumBomb::Bomb *bomb = new ThrowVacuumBomb::Bomb(thrower, model, type, position, rotation, velocity, s_noAcceleration,
+    ThrowVacuumBomb::Bomb *bomb = new ThrowVacuumBomb::Bomb(thrower, model, type, position, rotation, velocity, lbl_805857B8,
                           spin, scale, s_range);
     bomb->SetEffect(0x254);
 }

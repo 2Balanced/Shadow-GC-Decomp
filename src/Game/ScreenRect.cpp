@@ -5,7 +5,9 @@
 #include "Game/ScreenRect.h"
 #include <dolphin/types.h>
 
-static ScreenPoint s_screenPosition = ScreenPoint(0, 340);
-static ScreenSize s_screenSize = ScreenSize(640, 120);
+// lbl_805EE158: screen position
+static ScreenPoint lbl_805EE158 = ScreenPoint(0, 340);
+// lbl_805EE160: screen size
+static ScreenSize lbl_805EE160 = ScreenSize(640, 120);
 
 ScreenRect::ScreenRect(ScreenPoint position, ScreenPoint size) : position(position), size(size) {}

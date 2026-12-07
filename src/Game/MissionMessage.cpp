@@ -23,7 +23,7 @@ s32 fn_801FAAC4(int player);
 s32 fn_801FAF00(UnkHintManager_801FB180 *manager, s32 id, s32 branch, int arg3, int arg4);
 }
 
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 namespace Mission {
 
@@ -37,7 +37,8 @@ const std::type_info &MessageType() {
 /* The hints of each mission number, and the table used in game mode 5. */
 /* The hint lists are 8-byte aligned in retail (alignment of the first one inferred from its
  * offset; the rest follow from their sizes). */
-const MessageInfo s_mission1Hints[6] __attribute__((aligned(8))) = {
+// lbl_80507EF8: mission 1 hints
+const MessageInfo lbl_80507EF8[6] __attribute__((aligned(8))) = {
 
     {0x2C7, 1, 0, 1, 0.0f, -1},
 
@@ -55,7 +56,8 @@ const MessageInfo s_mission1Hints[6] __attribute__((aligned(8))) = {
 
 
 
-const MessageInfo s_mission12Hints[6] = {
+// lbl_80507F88: mission 12 hints
+const MessageInfo lbl_80507F88[6] = {
 
     {0x2CD, 1, 0, 10, 0.0f, -1},
 
@@ -73,7 +75,8 @@ const MessageInfo s_mission12Hints[6] = {
 
 
 
-const MessageInfo s_mission6Hints[2] = {
+// lbl_80508018: mission 6 hints
+const MessageInfo lbl_80508018[2] = {
 
     {0x309, 0, 0, 0, 0.0f, -1},
 
@@ -83,7 +86,8 @@ const MessageInfo s_mission6Hints[2] = {
 
 
 
-const MessageInfo s_mission14Hints[27] = {
+// lbl_80508048: mission 14 hints
+const MessageInfo lbl_80508048[27] = {
 
     {0x321, 1, 0, 1, 0.0f, -1},
 
@@ -143,7 +147,8 @@ const MessageInfo s_mission14Hints[27] = {
 
 
 
-const MessageInfo s_mission13Hints[11] = {
+// lbl_805082D0: mission 13 hints
+const MessageInfo lbl_805082D0[11] = {
 
     {0x336, 1, 0, 1, 0.0f, -1},
 
@@ -171,7 +176,8 @@ const MessageInfo s_mission13Hints[11] = {
 
 
 
-const MessageInfo s_mission4Hints[5] = {
+// lbl_805083D8: mission 4 hints
+const MessageInfo lbl_805083D8[5] = {
 
     {0x350, 1, 0, 1, 0.0f, -1},
 
@@ -187,7 +193,8 @@ const MessageInfo s_mission4Hints[5] = {
 
 
 
-const MessageInfo s_mission18Hints[9] = {
+// lbl_80508450: mission 18 hints
+const MessageInfo lbl_80508450[9] = {
 
     {0x367, 1, 0, 1, 0.0f, 2},
 
@@ -211,7 +218,8 @@ const MessageInfo s_mission18Hints[9] = {
 
 
 
-const MessageInfo s_mission17Hints[9] = {
+// lbl_80508528: mission 17 hints
+const MessageInfo lbl_80508528[9] = {
 
     {0x36E, 1, 0, 1, 0.0f, 2},
 
@@ -235,7 +243,8 @@ const MessageInfo s_mission17Hints[9] = {
 
 
 
-const MessageInfo s_mission3Hints[1] = {
+// lbl_80508600: mission 3 hints
+const MessageInfo lbl_80508600[1] = {
 
     {0x389, 0, 0, 0, 0.0f, -1},
 
@@ -243,7 +252,8 @@ const MessageInfo s_mission3Hints[1] = {
 
 
 
-const MessageInfo s_mission20Hints[4] = {
+// lbl_80508618: mission 20 hints
+const MessageInfo lbl_80508618[4] = {
 
     {0x3A9, 1, 0, 1, 0.0f, -1},
 
@@ -257,7 +267,8 @@ const MessageInfo s_mission20Hints[4] = {
 
 
 
-const MessageInfo s_mission19Hints[5] = {
+// lbl_80508678: mission 19 hints
+const MessageInfo lbl_80508678[5] = {
 
     {0x3AE, 1, 1, 0, 0.25f, -1},
 
@@ -273,7 +284,8 @@ const MessageInfo s_mission19Hints[5] = {
 
 
 
-const MessageInfo s_mission7Hints[5] = {
+// lbl_805086F0: mission 7 hints
+const MessageInfo lbl_805086F0[5] = {
 
     {0x3D5, 1, 0, 1, 0.0f, -1},
 
@@ -289,7 +301,8 @@ const MessageInfo s_mission7Hints[5] = {
 
 
 
-const MessageInfo s_mission10Hints[5] = {
+// lbl_80508768: mission 10 hints
+const MessageInfo lbl_80508768[5] = {
 
     {0x405, 1, 0, 1, 0.0f, -1},
 
@@ -305,7 +318,8 @@ const MessageInfo s_mission10Hints[5] = {
 
 
 
-const MessageInfo s_mission26Hints[2] = {
+// lbl_805087E0: mission 26 hints
+const MessageInfo lbl_805087E0[2] = {
 
     {0x433, 0, 0, 0, 0.0f, -1},
 
@@ -315,7 +329,8 @@ const MessageInfo s_mission26Hints[2] = {
 
 
 
-const MessageInfo s_mission16Hints[10] = {
+// lbl_80508810: mission 16 hints
+const MessageInfo lbl_80508810[10] = {
 
     {0x44F, 1, 0, 1, 0.0f, -1},
 
@@ -341,7 +356,8 @@ const MessageInfo s_mission16Hints[10] = {
 
 
 
-const MessageInfo s_mission22Hints[4] = {
+// lbl_80508900: mission 22 hints
+const MessageInfo lbl_80508900[4] = {
 
     {0x46F, 1, 0, 1, 0.0f, -1},
 
@@ -355,7 +371,8 @@ const MessageInfo s_mission22Hints[4] = {
 
 
 
-const MessageInfo s_mission28Hints[6] = {
+// lbl_80508960: mission 28 hints
+const MessageInfo lbl_80508960[6] = {
 
     {0x496, 2, 1, 0, 0.800000011920929f, -1},
 
@@ -373,7 +390,8 @@ const MessageInfo s_mission28Hints[6] = {
 
 
 
-const MessageInfo s_mission27Hints[7] = {
+// lbl_805089F0: mission 27 hints
+const MessageInfo lbl_805089F0[7] = {
 
     {0x49F, 1, 0, 1, 0.0f, 0},
 
@@ -393,7 +411,8 @@ const MessageInfo s_mission27Hints[7] = {
 
 
 
-const MessageInfo s_mission34Hints[7] = {
+// lbl_80508A98: mission 34 hints
+const MessageInfo lbl_80508A98[7] = {
 
     {0x4DF, 2, 1, 0, 0.800000011920929f, -1},
 
@@ -413,7 +432,8 @@ const MessageInfo s_mission34Hints[7] = {
 
 
 
-const MessageInfo s_mission33Hints[6] = {
+// lbl_80508B40: mission 33 hints
+const MessageInfo lbl_80508B40[6] = {
 
     {0x4DF, 2, 1, 0, 0.800000011920929f, -1},
 
@@ -431,7 +451,8 @@ const MessageInfo s_mission33Hints[6] = {
 
 
 
-const MessageInfo s_mission23Hints[2] = {
+// lbl_80508BD0: mission 23 hints
+const MessageInfo lbl_80508BD0[2] = {
 
     {0x4F5, 0, 0, 0, 0.0f, -1},
 
@@ -441,7 +462,8 @@ const MessageInfo s_mission23Hints[2] = {
 
 
 
-const MessageInfo s_mission30Hints[3] = {
+// lbl_80508C00: mission 30 hints
+const MessageInfo lbl_80508C00[3] = {
 
     {0x50A, 1, 0, 1, 0.0f, -1},
 
@@ -453,7 +475,8 @@ const MessageInfo s_mission30Hints[3] = {
 
 
 
-const MessageInfo s_mission32Hints[5] = {
+// lbl_80508C48: mission 32 hints
+const MessageInfo lbl_80508C48[5] = {
 
     {0x522, 1, 0, 1, 0.0f, -1},
 
@@ -469,77 +492,78 @@ const MessageInfo s_mission32Hints[5] = {
 
 
 
-const MessageTableEntry s_messageTable[41] = {
+// lbl_80508CC0: message table
+const MessageTableEntry lbl_80508CC0[41] = {
 
     {0, 0},
 
-    {s_mission1Hints, 6},
+    {lbl_80507EF8, 6},
 
-    {s_mission1Hints, 6},
+    {lbl_80507EF8, 6},
 
-    {s_mission3Hints, 1},
+    {lbl_80508600, 1},
 
-    {s_mission4Hints, 5},
+    {lbl_805083D8, 5},
 
-    {s_mission1Hints, 6},
+    {lbl_80507EF8, 6},
 
-    {s_mission6Hints, 2},
+    {lbl_80508018, 2},
 
-    {s_mission7Hints, 5},
+    {lbl_805086F0, 5},
 
     {0, 0},
 
-    {s_mission1Hints, 6},
+    {lbl_80507EF8, 6},
 
-    {s_mission10Hints, 5},
+    {lbl_80508768, 5},
 
-    {s_mission1Hints, 6},
+    {lbl_80507EF8, 6},
 
-    {s_mission12Hints, 6},
+    {lbl_80507F88, 6},
 
-    {s_mission13Hints, 11},
+    {lbl_805082D0, 11},
 
-    {s_mission14Hints, 27},
+    {lbl_80508048, 27},
 
-    {s_mission1Hints, 6},
+    {lbl_80507EF8, 6},
 
-    {s_mission16Hints, 10},
+    {lbl_80508810, 10},
 
-    {s_mission17Hints, 9},
+    {lbl_80508528, 9},
 
-    {s_mission18Hints, 9},
+    {lbl_80508450, 9},
 
-    {s_mission19Hints, 5},
+    {lbl_80508678, 5},
 
-    {s_mission20Hints, 4},
+    {lbl_80508618, 4},
 
-    {s_mission1Hints, 6},
+    {lbl_80507EF8, 6},
 
-    {s_mission22Hints, 4},
+    {lbl_80508900, 4},
 
-    {s_mission23Hints, 2},
+    {lbl_80508BD0, 2},
 
-    {s_mission1Hints, 6},
+    {lbl_80507EF8, 6},
 
-    {s_mission1Hints, 6},
+    {lbl_80507EF8, 6},
 
-    {s_mission26Hints, 2},
+    {lbl_805087E0, 2},
 
-    {s_mission27Hints, 7},
+    {lbl_805089F0, 7},
 
-    {s_mission28Hints, 6},
+    {lbl_80508960, 6},
 
-    {s_mission1Hints, 6},
+    {lbl_80507EF8, 6},
 
-    {s_mission30Hints, 3},
+    {lbl_80508C00, 3},
 
-    {s_mission1Hints, 6},
+    {lbl_80507EF8, 6},
 
-    {s_mission32Hints, 5},
+    {lbl_80508C48, 5},
 
-    {s_mission33Hints, 6},
+    {lbl_80508B40, 6},
 
-    {s_mission34Hints, 7},
+    {lbl_80508A98, 7},
 
     {0, 0},
 
@@ -557,7 +581,8 @@ const MessageTableEntry s_messageTable[41] = {
 
 
 
-const MessageInfo s_mission7HintsMode5[2] = {
+// lbl_80508E08: mission 7 hints mode 5
+const MessageInfo lbl_80508E08[2] = {
 
     {0x3D8, 1, 0, 1, 0.0f, -1},
 
@@ -567,77 +592,78 @@ const MessageInfo s_mission7HintsMode5[2] = {
 
 
 
-const MessageTableEntry s_messageTableMode5[41] = {
+// lbl_80508E38: message table mode 5
+const MessageTableEntry lbl_80508E38[41] = {
 
     {0, 0},
 
-    {s_mission1Hints, 6},
+    {lbl_80507EF8, 6},
 
-    {s_mission1Hints, 6},
+    {lbl_80507EF8, 6},
 
-    {s_mission3Hints, 1},
+    {lbl_80508600, 1},
 
-    {s_mission4Hints, 5},
+    {lbl_805083D8, 5},
 
-    {s_mission1Hints, 6},
+    {lbl_80507EF8, 6},
 
-    {s_mission6Hints, 2},
+    {lbl_80508018, 2},
 
-    {s_mission7HintsMode5, 2},
+    {lbl_80508E08, 2},
 
     {0, 0},
 
-    {s_mission1Hints, 6},
+    {lbl_80507EF8, 6},
 
-    {s_mission10Hints, 5},
+    {lbl_80508768, 5},
 
-    {s_mission1Hints, 6},
+    {lbl_80507EF8, 6},
 
-    {s_mission12Hints, 6},
+    {lbl_80507F88, 6},
 
-    {s_mission13Hints, 11},
+    {lbl_805082D0, 11},
 
-    {s_mission14Hints, 27},
+    {lbl_80508048, 27},
 
-    {s_mission1Hints, 6},
+    {lbl_80507EF8, 6},
 
-    {s_mission16Hints, 10},
+    {lbl_80508810, 10},
 
-    {s_mission17Hints, 9},
+    {lbl_80508528, 9},
 
-    {s_mission18Hints, 9},
+    {lbl_80508450, 9},
 
-    {s_mission19Hints, 5},
+    {lbl_80508678, 5},
 
-    {s_mission20Hints, 4},
+    {lbl_80508618, 4},
 
-    {s_mission1Hints, 6},
+    {lbl_80507EF8, 6},
 
-    {s_mission22Hints, 4},
+    {lbl_80508900, 4},
 
-    {s_mission23Hints, 2},
+    {lbl_80508BD0, 2},
 
-    {s_mission1Hints, 6},
+    {lbl_80507EF8, 6},
 
-    {s_mission1Hints, 6},
+    {lbl_80507EF8, 6},
 
-    {s_mission26Hints, 2},
+    {lbl_805087E0, 2},
 
-    {s_mission27Hints, 7},
+    {lbl_805089F0, 7},
 
-    {s_mission28Hints, 6},
+    {lbl_80508960, 6},
 
-    {s_mission1Hints, 6},
+    {lbl_80507EF8, 6},
 
-    {s_mission30Hints, 3},
+    {lbl_80508C00, 3},
 
-    {s_mission1Hints, 6},
+    {lbl_80507EF8, 6},
 
-    {s_mission32Hints, 5},
+    {lbl_80508C48, 5},
 
-    {s_mission33Hints, 6},
+    {lbl_80508B40, 6},
 
-    {s_mission34Hints, 7},
+    {lbl_80508A98, 7},
 
     {0, 0},
 
@@ -655,22 +681,24 @@ const MessageTableEntry s_messageTableMode5[41] = {
 
 
 /* A mission number's hints and how many there are. */
-static const MessageInfo *GetMessageInfos(int id) {
+// fn_802EEBF8: get message infos
+static const MessageInfo *fn_802EEBF8(int id) {
     if (id >= 0 && id < 41) {
         if (lbl_8057D6A0.m_gameMode == 5) {
-            return s_messageTableMode5[id].m_infos;
+            return lbl_80508E38[id].m_infos;
         }
-        return s_messageTable[id].m_infos;
+        return lbl_80508CC0[id].m_infos;
     }
     return 0;
 }
 
-static int GetMessageCount(int id) {
+// fn_802EEB9C: get message count
+static int fn_802EEB9C(int id) {
     if (id >= 0 && id < 41) {
         if (lbl_8057D6A0.m_gameMode == 5) {
-            return s_messageTableMode5[id].m_count;
+            return lbl_80508E38[id].m_count;
         }
-        return s_messageTable[id].m_count;
+        return lbl_80508CC0[id].m_count;
     }
     return 0;
 }
@@ -681,12 +709,12 @@ Message::~Message() {}
 
 void Message::Show(int player) {
     s32 branch = fn_801FAAC4(player);
-    fn_801FAF00(GetHintManager(), m_info->m_hintId, branch, 0, 0);
+    fn_801FAF00(fn_80109D64(), m_info->m_hintId, branch, 0, 0);
 }
 
 MessageManage::MessageManage(int id, int player) : m_player(player) {
-    m_infos = GetMessageInfos(id);
-    m_infoCount = GetMessageCount(id);
+    m_infos = fn_802EEBF8(id);
+    m_infoCount = fn_802EEB9C(id);
 }
 
 } // namespace Mission

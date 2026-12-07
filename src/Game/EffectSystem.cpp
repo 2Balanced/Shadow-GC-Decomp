@@ -12,28 +12,31 @@
 namespace Effect {
 namespace System {
 
-static EffectSystem *s_system;
+// lbl_805E1508: system
+static EffectSystem *lbl_805E1508;
 
 extern "C" {
 
 /* Makes system the current effect system (name inferred). */
 void fn_8042A5E0(EffectSystem *system) {
-    s_system = system;
+    lbl_805E1508 = system;
 }
 
 /* The current effect system (name inferred). */
 EffectSystem *fn_8042A5D0(void) {
-    return s_system;
+    return lbl_805E1508;
 }
 }
 
-UnkEffectPool_8042A344 *EffectSystem::SetPool(UnkEffectPool_8042A344 *pool) {
+// fn_8042A5C0: set pool
+UnkEffectPool_8042A344 *EffectSystem::fn_8042A5C0(UnkEffectPool_8042A344 *pool) {
     UnkEffectPool_8042A344 *previous = m_pool;
     m_pool = pool;
     return previous;
 }
 
-void *EffectSystem::PoolAlloc() {
+// fn_8042A50C: pool alloc
+void *EffectSystem::fn_8042A50C() {
     UnkEffectPoolNode_8042A344 *node;
     if (m_pool == 0 || (node = m_pool->m_freeHead) == 0) {
         return 0;
@@ -58,7 +61,8 @@ void *EffectSystem::PoolAlloc() {
     return node + 1;
 }
 
-void EffectSystem::PoolFree(void *p) {
+// fn_8042A444: pool free
+void EffectSystem::fn_8042A444(void *p) {
     if (p == 0) {
         return;
     }
@@ -94,7 +98,7 @@ UnkEffectPool_8042A344::UnkEffectPool_8042A344(u32 size, s32 count) {
         m_stride += 0x10 - (m_stride & 0xF);
     }
     if (count != 0) {
-        m_buffer = s_system->Allocate(m_stride * count);
+        m_buffer = lbl_805E1508->Allocate(m_stride * count);
     } else {
         m_buffer = 0;
     }
@@ -124,7 +128,7 @@ UnkEffectPool_8042A344::UnkEffectPool_8042A344(u32 size, s32 count) {
 
 UnkEffectPool_8042A344::~UnkEffectPool_8042A344() {
     if (m_buffer != 0) {
-        s_system->Free(m_buffer);
+        lbl_805E1508->Free(m_buffer);
     }
 }
 

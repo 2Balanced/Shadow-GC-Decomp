@@ -120,17 +120,20 @@ class EnemyAIState_GunBigfootAI_WaitCrouching : public TEnemyAIState {
 
 /* The states' objects (names inferred). They are inline, and the AI switches to them through
  * EnemyBaseAI::ChangeState, so they are called out of line (see Game/EnemyAI.h). */
-static inline TEnemyAIState *GetWaitCrouchingState() {
+// fn_80185B7C: get wait crouching state
+static inline TEnemyAIState *fn_80185B7C() {
     static EnemyAIState_GunBigfootAI_WaitCrouching s_state;
     return &s_state;
 }
 
-static inline TEnemyAIState *GetWaitHoveringState() {
+// fn_80185950: get wait hovering state
+static inline TEnemyAIState *fn_80185950() {
     static EnemyAIState_GunBigfootAI_WaitHovering s_state;
     return &s_state;
 }
 
-static inline TEnemyAIState *GetWaitActAttackState() {
+// fn_80185AD0: get wait act attack state
+static inline TEnemyAIState *fn_80185AD0() {
     static EnemyAIState_GunBigfootAI_WaitActAttack s_state;
     return &s_state;
 }
@@ -140,7 +143,8 @@ static inline TEnemyAIState *GetGunAttackState() {
     return &s_state;
 }
 
-static inline TEnemyAIState *GetHoverAttackState() {
+// fn_801857C0: get hover attack state
+static inline TEnemyAIState *fn_801857C0() {
     static EnemyAIState_GunBigfootAI_HoverAttack s_state;
     return &s_state;
 }
@@ -201,24 +205,24 @@ GunBigfootAI::~GunBigfootAI() {}
 void GunBigfootAI::vfAI_0x38() {
     switch (m_body->m_params.AppearType) {
     case 0:
-        ChangeState(::GunBigfoot::GetWaitCrouchingState());
+        ChangeState(::GunBigfoot::fn_80185B7C());
         break;
     case 1:
     case 4:
-        ChangeState(::GunBigfoot::GetWaitHoveringState());
+        ChangeState(::GunBigfoot::fn_80185950());
         break;
     case 2:
         fn_8019F944(&m_stateMachine, GetGoHomeState());
         break;
     case 3:
-        ChangeState(::GunBigfoot::GetWaitActAttackState());
+        ChangeState(::GunBigfoot::fn_80185AD0());
         break;
     }
 }
 
 void GunBigfootAI::vfAI_0x3C() {
     if (m_body->m_hovering) {
-        ChangeState(::GunBigfoot::GetWaitHoveringState());
+        ChangeState(::GunBigfoot::fn_80185950());
     } else {
         fn_8019F944(&m_stateMachine, GetWaitState());
     }
@@ -226,7 +230,7 @@ void GunBigfootAI::vfAI_0x3C() {
 
 void GunBigfootAI::vfAI_0x48() {
     if (m_body->m_hovering) {
-        ChangeState(::GunBigfoot::GetHoverAttackState());
+        ChangeState(::GunBigfoot::fn_801857C0());
     } else {
         ChangeState(::GunBigfoot::GetGunAttackState());
     }
@@ -269,7 +273,7 @@ void EnemyAIState_GunBigfootAI_WaitHovering::Update() {
         m_ai->m_enemy->vf_0x10();
         float width = m_ai->m_body->m_params.OffsetPos_Y;
         if (width > 0.1f) {
-            float step = 20.0f * m_ai->GetDeltaTime();
+            float step = 20.0f * m_ai->fn_80181F28();
             if (m_ai->m_rising) {
                 if ((m_ai->m_wave += step) > width) {
                     m_ai->m_rising = 0;
@@ -283,7 +287,7 @@ void EnemyAIState_GunBigfootAI_WaitHovering::Update() {
             fn_800091EC(&move, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
                                    &m_ai->m_enemy->field_0x48, m_ai->m_enemy->GetPosition()));
             float wave = width * std::sin(0.5f * m_ai->m_wave * lbl_805FAD38 / width);
-            SubtractSide(&move, wave, m_ai->m_enemy->GetHomeRotation()->y);
+            SubtractSide(&move, wave, m_ai->m_enemy->fn_80183EAC()->y);
             if (fn_8040CF50(&move) > 2.0f * step) {
                 fn_8040CE74(&move);
                 fn_8040CE38(&move, step);
@@ -351,12 +355,12 @@ void EnemyAIState_GunBigfootAI_WaitActAttack::Update() {
 void EnemyAIState_GunBigfootAI_WaitActAttack::Exit() {}
 
 void EnemyAIState_GunBigfootAI_GunAttack::Enter() {
-    m_ai->m_body->ResetTube();
+    m_ai->m_body->fn_802875C8();
     m_ai->m_step = -1;
 }
 
 void EnemyAIState_GunBigfootAI_GunAttack::Update() {
-    m_ai->m_body->SetAimPoint(fn_8040CDD0(
+    m_ai->m_body->fn_80184C20(fn_8040CDD0(
         (const Vec3f *)m_ai->vfCtrl_0x10(),
         &(const Vec3f &)fn_8040D0AC(&(const Vec3f &)Vec3f(0.0f, 0.0f, -20.0f), m_ai->vfCtrl_0x18())));
     switch (m_ai->m_step) {
@@ -411,7 +415,7 @@ void EnemyAIState_GunBigfootAI_HoverAttack::Update() {
     }
     switch (m_ai->m_step) {
     case 0: {
-        m_ai->m_body->SetAimPoint(fn_8040CDD0(
+        m_ai->m_body->fn_80184C20(fn_8040CDD0(
             &(const Vec3f &)m_ai->vfCtrl_0x1C(-1.0f),
             &(const Vec3f &)fn_8040D0AC(&(const Vec3f &)Vec3f(0.0f, 0.0f, -20.0f),
                                         m_ai->vfCtrl_0x18())));
@@ -421,7 +425,7 @@ void EnemyAIState_GunBigfootAI_HoverAttack::Update() {
         if (m_ai->IsTimeUp()) {
             m_ai->SetTimer(2.0f);
             m_ai->m_enemy->m_status->vfStat_0x20(8, true);
-            m_ai->m_body->ResetTube();
+            m_ai->m_body->fn_802875C8();
             m_ai->m_step++;
         }
         break;
@@ -433,7 +437,7 @@ void EnemyAIState_GunBigfootAI_HoverAttack::Update() {
         } else {
             rate = 0.0f;
         }
-        m_ai->m_body->SetAimPoint(fn_8040CDD0(
+        m_ai->m_body->fn_80184C20(fn_8040CDD0(
             &(const Vec3f &)m_ai->vfCtrl_0x1C(-1.0f),
             &(const Vec3f &)fn_8040D0AC(&(const Vec3f &)Vec3f(0.0f, 0.0f, -20.0f * rate),
                                         m_ai->vfCtrl_0x18())));
@@ -447,7 +451,7 @@ void EnemyAIState_GunBigfootAI_HoverAttack::Update() {
         break;
     }
     case 2: {
-        m_ai->m_body->SetAimPoint(fn_8040CDD0(
+        m_ai->m_body->fn_80184C20(fn_8040CDD0(
             &(const Vec3f &)m_ai->vfCtrl_0x1C(-1.0f),
             &(const Vec3f &)fn_8040D0AC(&(const Vec3f &)Vec3f(0.0f, 0.0f, -20.0f),
                                         m_ai->vfCtrl_0x18())));
@@ -461,7 +465,7 @@ void EnemyAIState_GunBigfootAI_HoverAttack::Update() {
             Vec3f move;
             fn_800091EC(&move, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
                                    &m_ai->m_enemy->field_0x6C, m_ai->m_enemy->GetPosition()));
-            float step = m_ai->m_enemy->m_para->vfPara_0x20() * m_ai->m_enemy->GetFrameTime();
+            float step = m_ai->m_enemy->m_para->vfPara_0x20() * m_ai->m_enemy->fn_8017C3B0();
             float distance = fn_8040CF50(&move);
             if (step > distance) {
                 step = distance;

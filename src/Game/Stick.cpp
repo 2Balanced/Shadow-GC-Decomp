@@ -211,10 +211,10 @@ class Stick : public Gadget {
     /* The attack collision's callback (name inferred). */
     void OnAttack(AttackCallbackParam &param);
     /* Spawns the break debris and plays the break sound of the model entry (name inferred). */
-    void SpawnBreakDebris();
+    void fn_80121D50();
     /* Switches the model to the entry's break part and plays its break motion and sound; false
      * when the entry has none (name inferred). */
-    bool StartBreak();
+    bool fn_80121B30();
 
     static const char *s_taskName;
 
@@ -328,12 +328,12 @@ void Stick::Behave(float dt) {
         }
         break;
     case 2:
-        SpawnBreakDebris();
+        fn_80121D50();
         if (m_particles.get() != 0) {
             m_particles.reset();
         }
         m_sound.fn_801D455C();
-        if (StartBreak()) {
+        if (fn_80121B30()) {
             m_timer = 0.5f;
         } else {
             m_model.reset();
@@ -452,7 +452,8 @@ void Stick::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-void Stick::SpawnBreakDebris() {
+// fn_80121D50: spawn break debris
+void Stick::fn_80121D50() {
     if (m_entry.get() != 0) {
         UnkEffectEntry_802086C0 *effect = fn_802086C0(m_entry.get());
         if (effect != 0) {
@@ -483,7 +484,8 @@ void Stick::SpawnBreakDebris() {
     }
 }
 
-bool Stick::StartBreak() {
+// fn_80121B30: start break
+bool Stick::fn_80121B30() {
     if (m_entry.get() != 0 && fn_802087A0(m_entry.get()) != 0) {
         m_model->fn_80161880();
         m_model->fn_80162804();

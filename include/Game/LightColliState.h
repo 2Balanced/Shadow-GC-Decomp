@@ -131,13 +131,13 @@ class UnkLightColliState_801E6500 {
     ~UnkLightColliState_801E6500();
 
     /* The light number last sent to chara, or -1 (name inferred). */
-    int GetLight(boost::weak_ptr<CharInfo> chara);
+    int fn_801ED890(boost::weak_ptr<CharInfo> chara);
     /* Records the light number sent to chara (name inferred). */
     void SetLight(boost::weak_ptr<CharInfo> chara, int light);
     /* The light number chara returns to, or 0 (name inferred). */
-    int GetDefaultLight(boost::weak_ptr<CharInfo> chara);
+    int fn_801EDA0C(boost::weak_ptr<CharInfo> chara);
     /* Sets the light number chara returns to; -1 only registers chara, with 0 (name inferred). */
-    void SetDefaultLight(boost::weak_ptr<CharInfo> chara, int light);
+    void fn_801EDA60(boost::weak_ptr<CharInfo> chara, int light);
     /* Takes chara out of the colliders of type 1 (name inferred). */
     void Leave(boost::weak_ptr<CharInfo> chara);
 

@@ -47,9 +47,9 @@ class UnkClumpManager_800144C8 {
     ~UnkClumpManager_800144C8();
 
     /* Gives every atomic of clump the preset of index. */
-    void SetSettings(RpClump *clump, int index);
+    void fn_802E2A60(RpClump *clump, int index);
 
-    static RpAtomic *SetAtomicSettings(RpAtomic *atomic, void *data);
+    static RpAtomic *fn_802E2A2C(RpAtomic *atomic, void *data);
 
     /* 0x00 */ UnkGeometrySettings_80462FAC m_settings[2];
 };
@@ -71,13 +71,15 @@ UnkClumpManager_800144C8::UnkClumpManager_800144C8() {
 
 UnkClumpManager_800144C8::~UnkClumpManager_800144C8() {}
 
-void UnkClumpManager_800144C8::SetSettings(RpClump *clump, int index) {
+// fn_802E2A60: set settings
+void UnkClumpManager_800144C8::fn_802E2A60(RpClump *clump, int index) {
     if (clump != 0) {
-        fn_80456C54(clump, SetAtomicSettings, &m_settings[index]);
+        fn_80456C54(clump, fn_802E2A2C, &m_settings[index]);
     }
 }
 
-RpAtomic *UnkClumpManager_800144C8::SetAtomicSettings(RpAtomic *atomic, void *data) {
+// fn_802E2A2C: set atomic settings
+RpAtomic *UnkClumpManager_800144C8::fn_802E2A2C(RpAtomic *atomic, void *data) {
     fn_80463104(atomic->m_geometry, data);
     return atomic;
 }

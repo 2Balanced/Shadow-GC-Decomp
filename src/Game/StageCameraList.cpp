@@ -50,7 +50,8 @@ void fn_8000D270(UnkCameraManager_80009548 *manager, int index);
 }
 
 /* Turns off the camera unit of a screen (out of line here; behaviour inferred). */
-inline void DisableCameraUnit(UnkCameraManager_80009548 *manager, int index) {
+// fn_801CE838: disable camera unit
+inline void fn_801CE838(UnkCameraManager_80009548 *manager, int index) {
     fn_8000D0F0(manager, index)->field_0x0 = 0;
 }
 
@@ -60,8 +61,9 @@ UnkCameraManager_80099954::UnkCameraManager_80099954() : m_numScreens(-1), m_set
 
 UnkCameraManager_80099954::~UnkCameraManager_80099954() {}
 
-void UnkCameraManager_80099954::ResetStageCamera(int screen) {
-    StageCameraManager *camera = GetStageCamera(screen);
+// fn_801CF04C: reset stage camera
+void UnkCameraManager_80099954::fn_801CF04C(int screen) {
+    StageCameraManager *camera = fn_801CE644(screen);
     if (camera != 0) {
         camera->Reset();
     }
@@ -76,7 +78,7 @@ boost::weak_ptr<ExternalCameraRequest> fn_801CED24(const boost::shared_ptr<Camer
     boost::shared_ptr<ExternalCameraRequest> request(new ExternalCameraRequest(
         mode, flags, blendKindIn, (const UnkCameraBlend_8000B2C0 *)blendIn, blendKindOut,
         (const UnkCameraBlend_8000B2C0 *)blendOut, requestFlags));
-    StageCameraManager *camera = fn_80099954()->GetStageCamera(mode->GetScreen());
+    StageCameraManager *camera = fn_80099954()->fn_801CE644(mode->GetScreen());
     if (camera != 0) {
         camera->AddRequest(request);
         return request;
@@ -89,7 +91,7 @@ void fn_801CEAD4(boost::weak_ptr<ExternalCameraRequest> *request) {
     boost::shared_ptr<ExternalCameraRequest> locked = request->lock();
     if (locked.get() != 0) {
         StageCameraManager *camera =
-            fn_80099954()->GetStageCamera(locked->GetMode()->GetScreen());
+            fn_80099954()->fn_801CE644(locked->GetMode()->GetScreen());
         if (camera != 0) {
             camera->RemoveRequest(locked);
         }
@@ -99,14 +101,14 @@ void fn_801CEAD4(boost::weak_ptr<ExternalCameraRequest> *request) {
 
 void fn_801CEA54(UnkCameraManager_80099954 *manager, boost::shared_ptr<CameraMode> mode,
                  int blendKind, const UnkCameraBlend_8000B2C0 &blend, int flags, int arg) {
-    StageCameraManager *camera = manager->GetStageCamera(mode->GetScreen());
+    StageCameraManager *camera = manager->fn_801CE644(mode->GetScreen());
     if (camera != 0) {
         camera->SetExternalMode(mode, blendKind, &blend, flags, arg);
     }
 }
 
 void fn_801CE9F4(UnkCameraManager_80099954 *manager, const boost::shared_ptr<CameraMode> &mode) {
-    StageCameraManager *camera = manager->GetStageCamera(mode->GetScreen());
+    StageCameraManager *camera = manager->fn_801CE644(mode->GetScreen());
     if (camera != 0) {
         camera->ReleaseExternalMode(mode);
     }
@@ -141,7 +143,7 @@ void fn_801CE760(UnkCameraManager_80099954 *manager, StageCameraManager *camera)
                 }
                 manager->m_setCameraData = 0;
                 if (manager->m_numScreens == 2) {
-                    DisableCameraUnit(fn_80009548(), 1);
+                    fn_801CE838(fn_80009548(), 1);
                 }
                 manager->m_numScreens = -1;
             }
@@ -160,7 +162,8 @@ void UnkCameraManager_80099954::ResetStageCameras() {
     }
 }
 
-StageCameraManager *UnkCameraManager_80099954::GetStageCamera(int screen) {
+// fn_801CE644: get stage camera
+StageCameraManager *UnkCameraManager_80099954::fn_801CE644(int screen) {
     if (m_cameras.size() > screen) {
         return m_cameras.at(screen);
     }

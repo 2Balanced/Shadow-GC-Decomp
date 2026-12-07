@@ -273,7 +273,8 @@ void ElecCoreWall::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
 
 /* Atomic callback: sets the atomic's delta morph values to *data and its bounding radius to 1000
  * (name inferred). */
-static RpAtomic *SetMorphValues(RpAtomic *atomic, void *data) {
+// fn_80264DF8: set morph values
+static RpAtomic *fn_80264DF8(RpAtomic *atomic, void *data) {
     RpGeometry *geometry = atomic->geometry;
 
     if (geometry != 0) {
@@ -359,7 +360,7 @@ void ElecCoreWall::Draw(RednerDrawArgs &args) {
             } else {
                 float t = m_openTime;
                 if (i == 0) {
-                    fn_80456C54(m_clump11, SetMorphValues, &t);
+                    fn_80456C54(m_clump11, fn_80264DF8, &t);
                     {
                         RwFrame *frame = (RwFrame *)m_clump11->object.parent;
 
@@ -368,7 +369,7 @@ void ElecCoreWall::Draw(RednerDrawArgs &args) {
                         fn_80456BC4(m_clump11);
                     }
                 } else {
-                    fn_80456C54(m_clump11, SetMorphValues, &t);
+                    fn_80456C54(m_clump11, fn_80264DF8, &t);
                     {
                         RwFrame *frame = (RwFrame *)m_clump11->object.parent;
 
@@ -376,7 +377,7 @@ void ElecCoreWall::Draw(RednerDrawArgs &args) {
                         fn_804875B0(frame, &position, 2);
                         fn_80456BC4(m_clump11);
                     }
-                    fn_80456C54(m_clump11, SetMorphValues, &t);
+                    fn_80456C54(m_clump11, fn_80264DF8, &t);
                     {
                         RwFrame *frame = (RwFrame *)m_clump11->object.parent;
 
@@ -384,7 +385,7 @@ void ElecCoreWall::Draw(RednerDrawArgs &args) {
                         fn_804875B0(frame, &position, 2);
                         fn_80456BC4(m_clump11);
                     }
-                    fn_80456C54(m_clump21, SetMorphValues, &t);
+                    fn_80456C54(m_clump21, fn_80264DF8, &t);
                     {
                         RwFrame *frame = (RwFrame *)m_clump21->object.parent;
 
@@ -392,7 +393,7 @@ void ElecCoreWall::Draw(RednerDrawArgs &args) {
                         fn_804875B0(frame, &position, 2);
                         fn_80456BC4(m_clump21);
                     }
-                    fn_80456C54(m_clump21, SetMorphValues, &t);
+                    fn_80456C54(m_clump21, fn_80264DF8, &t);
                     {
                         RwFrame *frame = (RwFrame *)m_clump21->object.parent;
 

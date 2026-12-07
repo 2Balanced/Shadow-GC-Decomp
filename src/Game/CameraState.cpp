@@ -49,7 +49,8 @@ inline float fabs(float x) {
 }
 } // namespace std
 
-inline float DegToRad(float degrees) {
+// fn_8000AB90: deg to rad
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -63,7 +64,7 @@ extern const Vec3f lbl_8056EE40;
 const Vec3f lbl_8056EE28(0.0f, 20.0f, 20.0f);
 const Vec3f lbl_8056EE34(0.0f, 0.0f, 0.0f);
 const float lbl_805F1708 = 0.0f;
-const Vec2f lbl_805EDFA8(DegToRad(63.250149f), DegToRad(53.130096f));
+const Vec2f lbl_805EDFA8(fn_8000AB90(63.250149f), fn_8000AB90(53.130096f));
 const Vec3f lbl_8056EE40(0.0f, 1.0f, 0.0f);
 
 /* A matrix built from its columns: the axes and the position (class name unknown). */

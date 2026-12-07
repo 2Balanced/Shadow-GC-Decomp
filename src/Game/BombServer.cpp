@@ -96,7 +96,7 @@ void fn_801D54F4(void *manager, int id, GadgetCharInfo *source, int arg3, int ar
 }
 
 /* The kind of a character (offset from its use here; meaning unknown). */
-inline s32 GetKind(CharInfo *info) {
+inline s32 fn_802380AC(CharInfo *info) {
     return *(s32 *)&info->field_0x3C[0x50 - 0x3C];
 }
 
@@ -191,7 +191,7 @@ void BombServer::Behave(float dt) {
                         clear = false;
                         break;
                     }
-                    if (GetKind(hit.get()) == 0x4E || GetKind(hit.get()) == 0xE) {
+                    if (fn_802380AC(hit.get()) == 0x4E || fn_802380AC(hit.get()) == 0xE) {
                         clear = false;
                         break;
                     }

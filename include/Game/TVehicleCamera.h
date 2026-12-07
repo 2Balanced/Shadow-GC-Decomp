@@ -33,7 +33,7 @@ class TVehicleCamera {
 
     /* The distance of the eye (name inferred). An inline function in the original: retail loads it
      * in its place among the arguments. */
-    float GetDistance() const {
+    float fn_8002B270() const {
         return m_state.m_distance;
     }
 

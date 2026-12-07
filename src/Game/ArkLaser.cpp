@@ -40,7 +40,7 @@ struct _stMtnPlayWork;
 typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
 
 /* The degrees-to-radians conversion (see BAGunShip.cpp). */
-float DegToRad(float degrees);
+float fn_8000AB90(float degrees);
 
 extern "C" {
 /* The collider manager, a collider for a character info, and the two attack collisions of a
@@ -91,8 +91,10 @@ inline float Span(float length) {
 }
 
 /* The model's length in units at scale 1, and the radius of the beam (names inferred). */
-static const float s_modelLength = Span(100.0f);
-static const float s_beamRadius = Span(50.0f);
+// lbl_805F012C: model length
+static const float lbl_805F012C = Span(100.0f);
+// lbl_805F0130: beam radius
+static const float lbl_805F0130 = Span(50.0f);
 
 /* The direction of the warm-up effect (name inferred). The original copy-constructs it from a
  * temporary through the vector type's out-of-line copy constructor, fn_800091EC. */
@@ -111,10 +113,11 @@ static struct ArkLaserEffectDirection {
     }
 
     float m_value[3];
-} s_effectDirection;
+} lbl_805840B8;
 
 /* The speed a hit pushes with (name inferred). */
-static const float s_pushSpeed = Span(100.0f);
+// lbl_805F0134: push speed
+static const float lbl_805F0134 = Span(100.0f);
 
 /* The parameters of the owner record. */
 struct ArkLaserParams {
@@ -134,7 +137,7 @@ inline Vec3f AddVectors(const Vec3f &a, const Vec3f &b) {
 
 /* The model's scale along its axis for a laser of length (name inferred). */
 inline float LengthToScale(float length) {
-    return length / s_modelLength;
+    return length / lbl_805F012C;
 }
 
 /* Builds the model's matrix: placed at position, turned by rotation and stretched to length
@@ -195,9 +198,9 @@ ArkLaser::ArkLaser(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, 
     m_chara = fn_8015CD90(0x6E, 4);
     ReadPlacement(owner);
     m_model = fn_8015F800(1, "ARKLASER.BIN");
-    Vec3f rotation(DegToRad(90.0f), 0.0f, 0.0f);
+    Vec3f rotation(fn_8000AB90(90.0f), 0.0f, 0.0f);
     m_collider = fn_800C7A84(fn_80021B08(), m_chara, 0x140000, 7, 0, &lbl_805E07A0, &rotation,
-                             0.5f * m_params.length, s_beamRadius, 0);
+                             0.5f * m_params.length, lbl_805F0130, 0);
     {
         boost::shared_ptr<CharaColliAttack> attack = fn_800C4374(fn_80021B08(), m_collider).lock();
         fn_80054DD0(attack.get(), 4, 0x100, 1.0f, boost::bind(&ArkLaser::OnHit, this, _1),
@@ -274,7 +277,7 @@ void ArkLaser::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     ReadPlacement(owner);
     SetState(6);
     RebuildTransform();
-    m_collider->SetSize(s_beamRadius, 0.0f, 0.5f * m_params.length, -2);
+    m_collider->SetSize(lbl_805F0130, 0.0f, 0.5f * m_params.length, -2);
     m_model->fn_80162EF4();
     m_collider->Reset();
 }
@@ -340,7 +343,7 @@ void ArkLaser::ChangeState(int from, int to) {
     switch (to) {
     case 1:
         if (m_effect.expired()) {
-            m_effect = fn_80168C48(&m_chara->m_position, s_effectDirection.Get(), 0x27);
+            m_effect = fn_80168C48(&m_chara->m_position, lbl_805840B8.Get(), 0x27);
             boost::shared_ptr<Effect::System::EffectElement> effect = m_effect.lock();
             if (effect.get() != 0) {
                 Mtx34f matrix;
@@ -386,7 +389,7 @@ void ArkLaser::OnHit(AttackCallbackParam &param) {
                 &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
                     reinterpret_cast<Vec3f *>(param.field_0x8 + (0x18 - 0x8)), &nearest));
     fn_8040CE74(reinterpret_cast<Vec3f *>(param.field_0x8 + (0x34 - 0x8)));
-    *reinterpret_cast<float *>(param.field_0x8 + (0x4C - 0x8)) = s_pushSpeed;
+    *reinterpret_cast<float *>(param.field_0x8 + (0x4C - 0x8)) = lbl_805F0134;
     param.m_damage = 1.0f;
 }
 

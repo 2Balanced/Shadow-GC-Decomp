@@ -249,7 +249,7 @@ class PlayerTargetBase {
     virtual Vec3f ToAimSpace(const Vec3f &vector);
 
     /* The turn rate (0x80206AD4; name inferred). */
-    float GetTurn();
+    float fn_80206AD4();
 
     /* 0x04 */ boost::shared_ptr<PlayerBase> m_player;
     /* 0x0C */ boost::shared_ptr<Target> m_target; /* the player's own target (inferred) */
@@ -267,7 +267,7 @@ class WeaponBase : public Task {
     virtual ~WeaponBase();
     virtual void Tick(float dt) = 0;
     /* Gives the player a weapon of a type with ammo rounds (-1: the type's default). */
-    virtual void GiveWeaponType(int type, int ammo) = 0;
+    virtual void fn_8023B29C(int type, int ammo) = 0;
     /* Gives the player a weapon (ammo as above). */
 #ifdef PLAYER_WEAPON_BASE_GIVE_WEAPON_INLINE
     /* Defined in the class (empty): the game's copy at 0x800ADDD8 is the one emitted by
@@ -289,19 +289,19 @@ class WeaponBase : public Task {
     virtual boost::shared_ptr<Weapon::WeaponBase> GetWeapon();
 #endif
     virtual int GetWeaponType() = 0;
-    virtual int GetWeaponKind() = 0;
-    virtual float GetWeaponValue() = 0;
-    virtual void BeginUse() = 0;
-    virtual void BeginAltUse() = 0;
-    virtual void EndUse() = 0;
-    virtual void DropWeapon() = 0;
-    virtual void DiscardWeapon() = 0;
-    virtual void HideWeapon() = 0;
-    virtual void ShowWeapon() = 0;
-    virtual bool CanUse() = 0;
-    virtual bool IsFlag2() = 0;
-    virtual bool IsFiring() = 0;
-    virtual bool IsFlag4() = 0;
+    virtual int fn_8023B178() = 0;
+    virtual float fn_8023B138() = 0;
+    virtual void fn_8023B0E8() = 0;
+    virtual void fn_8023B098() = 0;
+    virtual void fn_8023B054() = 0;
+    virtual void fn_8023AFF0() = 0;
+    virtual void fn_8023AFA4() = 0;
+    virtual void fn_8023AF6C() = 0;
+    virtual void fn_8023AF34() = 0;
+    virtual bool fn_8023AF2C() = 0;
+    virtual bool fn_8023AF04() = 0;
+    virtual bool fn_8023AEDC() = 0;
+    virtual bool fn_8023AEB4() = 0;
 
     /* 0x28 */ boost::shared_ptr<PlayerBase> m_player;
 };

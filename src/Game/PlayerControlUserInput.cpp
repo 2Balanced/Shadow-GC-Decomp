@@ -84,7 +84,7 @@ namespace Mission {
 class MissionManager {
   public:
     void SetPlayer(int player);
-    u8 IsFlagSet(int player);
+    u8 fn_8016DDC4(int player);
 
     /* 0x00 */ u8 field_0x0[0x20];
     /* 0x20 */ int m_currentPlayer;
@@ -265,17 +265,19 @@ class UserInput : public ControlBase {
     virtual void Leave(int nextId);
     virtual void vf_0x14(float dt);
 
-    bool CheckIdle();
-    bool IsParallelMove(const UnkPlayerInput_800A85B0 *pad);
-    bool CanHomingAttack(const boost::weak_ptr<Target> &target);
-    bool CanLightDash(const Vec3f &move);
-    Fn8040CopyVector3 GetMove(const UnkPlayerInput_800A85B0 *pad);
-    void CollectCommands(const UnkPlayerInput_800A85B0 *pad, const Vec3f &move,
+    bool fn_800A191C();
+    bool fn_800A18B0(const UnkPlayerInput_800A85B0 *pad);
+    bool fn_800A1664(const boost::weak_ptr<Target> &target);
+    bool fn_800A14E4(const Vec3f &move);
+    Fn8040CopyVector3 fn_800A13C4(const UnkPlayerInput_800A85B0 *pad);
+    // fn_8009FD64: collect commands
+    void fn_8009FD64(const UnkPlayerInput_800A85B0 *pad, const Vec3f &move,
                          boost::shared_ptr<CharInfo> &bReceiver, boost::shared_ptr<CharInfo> &cReceiver,
                          CommandPair *a, CommandPair *b, CommandPair *c, CommandPair *d);
-    void ShowHints(const CommandPair *a, const CommandPair *b, const CommandPair *c,
+    // fn_8009FA8C: show hints
+    void fn_8009FA8C(const CommandPair *a, const CommandPair *b, const CommandPair *c,
                    const CommandPair *d);
-    void ClearHints();
+    void fn_8009FA44();
 
     /* 0x14 */ boost::shared_ptr<VehicleArrow> m_arrow;
 };
@@ -306,7 +308,7 @@ void UserInput::vf_0x14(float dt) {
         if (fn_801F42C8(&m_player->m_self, &m_player->m_position)) {
             return;
         }
-        if (!CheckIdle()) {
+        if (!fn_800A191C()) {
             return;
         }
     }
@@ -321,10 +323,10 @@ void UserInput::vf_0x14(float dt) {
         if (fn_8006CD78(m_player->m_stateBits, 0x10) && fn_80014E34(&m_player->m_flags, 8)) {
             m_player->PushCommand(new ControlVehicleCommand(7, 2));
         }
-        ClearHints();
+        fn_8009FA44();
         return;
     }
-    if (IsParallelMove(pad)) {
+    if (fn_800A18B0(pad)) {
         if (!fn_8006CD78(m_player->m_stateBits, 0x3C)) {
             m_player->PushCommand(new StartParallelMoveCommand(1));
         }
@@ -346,7 +348,7 @@ void UserInput::vf_0x14(float dt) {
             player = 2;
         }
         if (player != current) {
-            if (missions->IsFlagSet(player)) {
+            if (missions->fn_8016DDC4(player)) {
                 missions->SetPlayer(player);
             } else {
                 m_player->m_sound->StopVoice(0);
@@ -363,7 +365,7 @@ void UserInput::vf_0x14(float dt) {
         m_player->PushCommand(new EndActionCommand(2));
     }
     Vec3f move;
-    fn_800091EC(&move, &(const Vec3f &)GetMove(pad));
+    fn_800091EC(&move, &(const Vec3f &)fn_800A13C4(pad));
     if (!fn_8006CD78(m_player->m_stateBits, 0x2E) &&
         !(move.x * move.x + move.y * move.y + move.z * move.z < 0.0001f)) {
         m_player->PushCommand(new AccelerateInputCommand(move, 1));
@@ -374,8 +376,8 @@ void UserInput::vf_0x14(float dt) {
     CommandPair d = {0, 0};
     boost::shared_ptr<CharInfo> bReceiver(m_player);
     boost::shared_ptr<CharInfo> cReceiver(m_player);
-    CollectCommands(pad, move, bReceiver, cReceiver, &a, &b, &c, &d);
-    ShowHints(&a, &b, &c, &d);
+    fn_8009FD64(pad, move, bReceiver, cReceiver, &a, &b, &c, &d);
+    fn_8009FA8C(&a, &b, &c, &d);
     bool taken = false;
     if (c.m_press) {
         if (pad->m_pressed & 0x40) {
@@ -442,7 +444,8 @@ void UserInput::vf_0x14(float dt) {
 }
 
 /* Hands an idle Npc player to control 2 after ten seconds without input (false then). */
-bool UserInput::CheckIdle() {
+// fn_800A191C: check idle
+bool UserInput::fn_800A191C() {
     if (fn_8006F8D0(m_player.get())->GetIdleTime() >= 10.0f) {
         fn_8009EBA4(Fields(m_player.get())->m_controller, &InitializeArgs(2));
         return false;
@@ -458,7 +461,8 @@ bool UserInputMoveLiteralOutOfLine(const Vec3f &move) {
 }
 
 /* Whether the player moves sideways (button 0x100 held). */
-bool UserInput::IsParallelMove(const UnkPlayerInput_800A85B0 *pad) {
+// fn_800A18B0: is parallel move
+bool UserInput::fn_800A18B0(const UnkPlayerInput_800A85B0 *pad) {
     if (m_player->field_0x5C == 2) {
         return false;
     }
@@ -469,7 +473,8 @@ bool UserInput::IsParallelMove(const UnkPlayerInput_800A85B0 *pad) {
 }
 
 /* Whether the player can reach target with a homing attack. */
-bool UserInput::CanHomingAttack(const boost::weak_ptr<Target> &target) {
+// fn_800A1664: can homing attack
+bool UserInput::fn_800A1664(const boost::weak_ptr<Target> &target) {
     if (target.expired()) {
         return false;
     }
@@ -494,7 +499,8 @@ bool UserInput::CanHomingAttack(const boost::weak_ptr<Target> &target) {
 }
 
 /* Whether the player's light dash target is in reach. */
-bool UserInput::CanLightDash(const Vec3f &move) {
+// fn_800A14E4: can light dash
+bool UserInput::fn_800A14E4(const Vec3f &move) {
     if (!fn_80014E34(&m_player->m_flags, 3)) {
         return false;
     }
@@ -516,7 +522,8 @@ bool UserInput::CanLightDash(const Vec3f &move) {
 }
 
 /* The stick as a move in the world. */
-Fn8040CopyVector3 UserInput::GetMove(const UnkPlayerInput_800A85B0 *pad) {
+// fn_800A13C4: get move
+Fn8040CopyVector3 UserInput::fn_800A13C4(const UnkPlayerInput_800A85B0 *pad) {
     Vec3f move;
     fn_8040CE60(&move);
     if (!fn_8000A950(pad->m_stick.x) || !fn_8000A950(pad->m_stick.y)) {
@@ -537,7 +544,7 @@ Fn8040CopyVector3 UserInput::GetMove(const UnkPlayerInput_800A85B0 *pad) {
     return Fn8040CopyVector3(move);
 }
 
-void UserInput::CollectCommands(const UnkPlayerInput_800A85B0 *pad, const Vec3f &move,
+void UserInput::fn_8009FD64(const UnkPlayerInput_800A85B0 *pad, const Vec3f &move,
                                 boost::shared_ptr<CharInfo> &bReceiver,
                                 boost::shared_ptr<CharInfo> &cReceiver, CommandPair *a, CommandPair *b,
                                 CommandPair *c, CommandPair *d) {
@@ -573,7 +580,7 @@ void UserInput::CollectCommands(const UnkPlayerInput_800A85B0 *pad, const Vec3f 
         c->m_press = new ThrowCommand(boost::weak_ptr<PickupCharInfo>(), 2);
     } else if (fn_800ABB48(fn_8009EB50(Fields(m_player.get())->m_controller)) == 4) {
         c->m_press = new DarkSpinCommand(*fn_8009EB50(Fields(m_player.get())->m_controller), 2);
-    } else if (CanLightDash(move)) {
+    } else if (fn_800A14E4(move)) {
         c->m_press = new LightDashCommand(2);
     } else if (fn_80014E34(&m_player->m_flags, 4) && m_player->field_0x5C == 1) {
         c->m_press = new SlidingCommand(2);
@@ -596,7 +603,7 @@ void UserInput::CollectCommands(const UnkPlayerInput_800A85B0 *pad, const Vec3f 
         if (lbl_804F1834[Fields(m_player.get())->m_kind].m_canHomingAttack) {
             target = fn_80206814(m_player->m_target, &move);
         }
-        if (CanHomingAttack(target)) {
+        if (fn_800A1664(target)) {
             b->m_press = new HomingAttackCommand(target, 2);
         } else {
             b->m_press = new JumpDashCommand(2);
@@ -647,7 +654,7 @@ void UserInput::CollectCommands(const UnkPlayerInput_800A85B0 *pad, const Vec3f 
         int kind = 0;
         boost::shared_ptr<CharInfo> chara = fn_80095A10(Fields(m_player.get())->m_colli).lock();
         if (chara) {
-            kind = chara.get()->GetKind();
+            kind = chara.get()->fn_802380AC();
         }
         switch (kind) {
         case 0:
@@ -683,7 +690,7 @@ void UserInput::CollectCommands(const UnkPlayerInput_800A85B0 *pad, const Vec3f 
         case 0x34:
             if (!fn_8006CD78(m_player->m_stateBits, 0x33) && m_player->m_weapon) {
                 if (static_cast<s32>(chara->field_0x34) == m_player->m_weapon->GetWeaponType() &&
-                    m_player->m_weapon->CanUse()) {
+                    m_player->m_weapon->fn_8023AF2C()) {
                     chara->PushCommand(new UseCommand(boost::weak_ptr<CharInfo>(m_player->m_self)));
                 } else if (fn_8006CD78(m_player->m_stateBits, 0x1F)) {
                     if (!fn_8006CD78(m_player->m_stateBits, 0x1E)) {
@@ -704,7 +711,7 @@ void UserInput::CollectCommands(const UnkPlayerInput_800A85B0 *pad, const Vec3f 
                 !fn_8006CD78(m_player->m_stateBits, 0x10)) {
                 boost::shared_ptr<Vehicle::TVehicleBase> vehicle =
                     boost::dynamic_pointer_cast<Vehicle::TVehicleBase>(chara);
-                if (vehicle && vehicle->GetRider().expired()) {
+                if (vehicle && vehicle->fn_801B67C4().expired()) {
                     if (c->m_press) {
                         delete c->m_press;
                     }
@@ -740,7 +747,7 @@ void UserInput::CollectCommands(const UnkPlayerInput_800A85B0 *pad, const Vec3f 
         UnkColliMoveContact_803334A4 *contact = fn_80078DA0(m_player.get());
         if (contact && contact->IsValid()) {
             boost::shared_ptr<CharInfo> chara = contact->m_chara.lock();
-            switch (chara->GetKind()) {
+            switch (chara->fn_802380AC()) {
             case 0xC:
                 if (!fn_8006CD78(m_player->m_stateBits, 0x1E) && fn_8040CF2C(&m_player->field_0x18) < 900.0f) {
                     if (c->m_press) {
@@ -772,7 +779,7 @@ void UserInput::CollectCommands(const UnkPlayerInput_800A85B0 *pad, const Vec3f 
 }
 
 /* Shows the commands of buttons a, c and d on the player's button hints. */
-void UserInput::ShowHints(const CommandPair *a, const CommandPair *b, const CommandPair *c,
+void UserInput::fn_8009FA8C(const CommandPair *a, const CommandPair *b, const CommandPair *c,
                           const CommandPair *d) {
     UnkPlayerInfo_80178B5C *info = fn_80178B5C(fn_80079808(), m_player->field_0x54);
     int hintA = 0;
@@ -879,7 +886,8 @@ void UserInput::ShowHints(const CommandPair *a, const CommandPair *b, const Comm
 }
 
 /* Clears the hint of button d. */
-void UserInput::ClearHints() {
+// fn_8009FA44: clear hints
+void UserInput::fn_8009FA44() {
     UnkPlayerInfo_80178B5C *info = fn_80178B5C(fn_80079808(), m_player->field_0x54);
     if (info) {
         fn_8016EEF0(info, 0);

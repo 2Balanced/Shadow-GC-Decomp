@@ -67,13 +67,13 @@ class AttackImpl {
     void OnAttacked(AttackCallbackParam &param);
     void OnEnd(AttackCallbackParam &param);
     void OnHit(AttackCallbackParam &param);
-    void ClearAttackedCallback();
-    void SetAttackedCallback(const AttackCallback &callback);
+    void fn_801B50C4();
+    void fn_801B5108(const AttackCallback &callback);
     void CreateAttack(const AttackCallback &onHit, const AttackCallback &onEnd);
-    void ResetCollider();
+    void fn_801B5828();
     void SetCollider(const boost::shared_ptr<CharaColliBase> &collider);
 
-    void ClearCallbacks();
+    void fn_801B545C();
     void SetVehicle(TVehicleBase *vehicle) {
         m_vehicle = vehicle;
     }
@@ -109,9 +109,9 @@ namespace Vehicle {
 AttackImpl::AttackImpl() {}
 
 AttackImpl::~AttackImpl() {
-    ClearCallbacks();
-    ClearAttackedCallback();
-    ResetCollider();
+    fn_801B545C();
+    fn_801B50C4();
+    fn_801B5828();
 }
 
 void AttackImpl::SetCollider(const boost::shared_ptr<CharaColliBase> &collider) {
@@ -120,7 +120,8 @@ void AttackImpl::SetCollider(const boost::shared_ptr<CharaColliBase> &collider) 
     m_attack = fn_800C4374(manager, m_collider);
 }
 
-void AttackImpl::ResetCollider() {
+// fn_801B5828: reset collider
+void AttackImpl::fn_801B5828() {
     if (m_collider) {
         m_collider.reset();
     }
@@ -137,12 +138,14 @@ void AttackImpl::CreateAttack(const AttackCallback &onHit, const AttackCallback 
     m_onEnd = onEnd;
 }
 
-void AttackImpl::ClearCallbacks() {
+// fn_801B545C: clear callbacks
+void AttackImpl::fn_801B545C() {
     ClearCallback(&m_onHit);
     ClearCallback(&m_onEnd);
 }
 
-void AttackImpl::SetAttackedCallback(const AttackCallback &callback) {
+// fn_801B5108: set attacked callback
+void AttackImpl::fn_801B5108(const AttackCallback &callback) {
     boost::shared_ptr<CharaColliAttack> attack = m_attack.lock();
     if (attack) {
         fn_80096B64(attack.get(), 0,
@@ -151,7 +154,8 @@ void AttackImpl::SetAttackedCallback(const AttackCallback &callback) {
     m_onAttacked = callback;
 }
 
-void AttackImpl::ClearAttackedCallback() {
+// fn_801B50C4: clear attacked callback
+void AttackImpl::fn_801B50C4() {
     ClearCallback(&m_onAttacked);
 }
 
@@ -213,7 +217,7 @@ boost::shared_ptr<CharaColliBase> fn_801B4D84(UnkBirdCollision_801B4EBC *collisi
 }
 
 void fn_801B4D60(UnkBirdCollision_801B4EBC *collision) {
-    collision->m_impl->ResetCollider();
+    collision->m_impl->fn_801B5828();
 }
 
 void fn_801B4D3C(UnkBirdCollision_801B4EBC *collision, const AttackCallback &onHit,
@@ -222,11 +226,11 @@ void fn_801B4D3C(UnkBirdCollision_801B4EBC *collision, const AttackCallback &onH
 }
 
 void fn_801B4D18(UnkBirdCollision_801B4EBC *collision, const AttackCallback &callback) {
-    collision->m_impl->SetAttackedCallback(callback);
+    collision->m_impl->fn_801B5108(callback);
 }
 
 void fn_801B4CF4(UnkBirdCollision_801B4EBC *collision) {
-    collision->m_impl->ClearAttackedCallback();
+    collision->m_impl->fn_801B50C4();
 }
 
 void fn_801B4CA0(UnkBirdCollision_801B4EBC *collision) {

@@ -135,10 +135,10 @@ class HeavyDogCtrlUnit_Engine : public HeavyDogCtrlUnit {
     virtual ~HeavyDogCtrlUnit_Engine();
     virtual int Tick(float dt);
 
-    void OnBody(_stMtnCallbackParam &param);
-    void OnEngine(_stMtnCallbackParam &param);
-    void OnExhaust(_stMtnCallbackParam &param);
-    void OnNozzle(_stMtnCallbackParam &param);
+    void fn_8024B33C(_stMtnCallbackParam &param);
+    void fn_8024B128(_stMtnCallbackParam &param);
+    void fn_8024AFD4(_stMtnCallbackParam &param);
+    void fn_8024AE34(_stMtnCallbackParam &param);
 
     /* 0x0C */ s32 m_motion; /* the first node of the callbacks */
     /* 0x10 */ u8 m_reverse;

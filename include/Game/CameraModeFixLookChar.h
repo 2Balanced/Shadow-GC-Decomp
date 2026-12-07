@@ -48,7 +48,7 @@ class CameraModeFixLookChar : public PJSCameraMode {
     static SonicteamUSA::System::Camera::CameraMode *Create(UnkCameraOwner_8000E9BC *owner,
                                                             int number);
 
-    void SetChara(const boost::weak_ptr<CharInfo> &chara) {
+    void fn_802914B0(const boost::weak_ptr<CharInfo> &chara) {
         m_chara = chara;
     }
 

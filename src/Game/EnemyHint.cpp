@@ -22,7 +22,7 @@ class UnkHintManager_801FB180 {
 };
 
 /* The out-of-line copy of the inline accessor HintRing.cpp defines (0x80109D64). */
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 extern "C" {
 /* Shows message id (behaviour inferred; arg2 unknown). */
@@ -61,108 +61,141 @@ void KeepSpCountedBaseRtti(boost::detail::sp_counted_base *counter) {
 }
 
 /* The candidate ids of each stage (values from .sdata2). */
-static const s32 s_ids5a[] = {0x7F0, 0x79E};
-static const s32 s_ids5b[] = {0x74F, 0x79F};
-static const s32 s_ids7a[] = {0x76D, 0x7A8};
-static const s32 s_ids7b[] = {0x74E, 0x7A9};
-static const s32 s_ids8a[] = {0x76D, 0x7B2};
-static const s32 s_ids8b[] = {0x74E, 0x7B3};
-static const s32 s_ids12a[] = {0x76C, 0x7BC};
-static const s32 s_ids12b[] = {0x74F, 0x7BD};
-static const s32 s_ids13a[] = {0x76D, 0x7C6};
-static const s32 s_ids13b[] = {0x750, 0x7C7};
-static const s32 s_ids16a[] = {0x76D, 0x7D0};
-static const s32 s_ids16b[] = {0x74E, 0x7D1};
-static const s32 s_ids18a[] = {0x76C, 0x7DA};
-static const s32 s_ids18b[] = {0x74F, 0x7DB};
-static const s32 s_ids21a[] = {0x76C, 0x7E4};
-static const s32 s_ids21b[] = {0x74F, 0x7E5};
-static const s32 s_ids22a[] = {0x76D, 0x7EE};
-static const s32 s_ids22b[] = {0x74E, 0x7EF};
-static const s32 s_ids4[] = {0x762};
-static const s32 s_ids3[] = {0x758};
-static const s32 s_ids2[] = {0x744};
+// lbl_805F9558: ids 5a
+static const s32 lbl_805F9558[] = {0x7F0, 0x79E};
+// lbl_805F9560: ids 5b
+static const s32 lbl_805F9560[] = {0x74F, 0x79F};
+// lbl_805F9568: ids 7a
+static const s32 lbl_805F9568[] = {0x76D, 0x7A8};
+// lbl_805F9570: ids 7b
+static const s32 lbl_805F9570[] = {0x74E, 0x7A9};
+// lbl_805F9578: ids 8a
+static const s32 lbl_805F9578[] = {0x76D, 0x7B2};
+// lbl_805F9580: ids 8b
+static const s32 lbl_805F9580[] = {0x74E, 0x7B3};
+// lbl_805F9588: ids 12a
+static const s32 lbl_805F9588[] = {0x76C, 0x7BC};
+// lbl_805F9590: ids 12b
+static const s32 lbl_805F9590[] = {0x74F, 0x7BD};
+// lbl_805F9598: ids 13a
+static const s32 lbl_805F9598[] = {0x76D, 0x7C6};
+// lbl_805F95A0: ids 13b
+static const s32 lbl_805F95A0[] = {0x750, 0x7C7};
+// lbl_805F95A8: ids 16a
+static const s32 lbl_805F95A8[] = {0x76D, 0x7D0};
+// lbl_805F95B0: ids 16b
+static const s32 lbl_805F95B0[] = {0x74E, 0x7D1};
+// lbl_805F95B8: ids 18a
+static const s32 lbl_805F95B8[] = {0x76C, 0x7DA};
+// lbl_805F95C0: ids 18b
+static const s32 lbl_805F95C0[] = {0x74F, 0x7DB};
+// lbl_805F95C8: ids 21a
+static const s32 lbl_805F95C8[] = {0x76C, 0x7E4};
+// lbl_805F95D0: ids 21b
+static const s32 lbl_805F95D0[] = {0x74F, 0x7E5};
+// lbl_805F95D8: ids 22a
+static const s32 lbl_805F95D8[] = {0x76D, 0x7EE};
+// lbl_805F95E0: ids 22b
+static const s32 lbl_805F95E0[] = {0x74E, 0x7EF};
+// lbl_805F95E8: ids 4
+static const s32 lbl_805F95E8[] = {0x762};
+// lbl_805F95EC: ids 3
+static const s32 lbl_805F95EC[] = {0x758};
+// lbl_805F95F0: ids 2
+static const s32 lbl_805F95F0[] = {0x744};
 
 /* The five hint entries of each stage. */
-static const EnemyHintEntry s_stage5[5] = {
-    {2, s_ids5a}, {2, s_ids5b}, {1, s_ids2}, {1, s_ids3}, {1, s_ids4}};
-static const EnemyHintEntry s_stage7[5] = {
-    {2, s_ids7a}, {2, s_ids7b}, {1, s_ids2}, {1, s_ids3}, {1, s_ids4}};
-static const EnemyHintEntry s_stage8[5] = {
-    {2, s_ids8a}, {2, s_ids8b}, {1, s_ids2}, {1, s_ids3}, {1, s_ids4}};
-static const EnemyHintEntry s_stage12[5] = {
-    {2, s_ids12a}, {2, s_ids12b}, {1, s_ids2}, {1, s_ids3}, {1, s_ids4}};
-static const EnemyHintEntry s_stage13[5] = {
-    {2, s_ids13a}, {2, s_ids13b}, {1, s_ids2}, {1, s_ids3}, {1, s_ids4}};
-static const EnemyHintEntry s_stage16[5] = {
-    {2, s_ids16a}, {2, s_ids16b}, {1, s_ids2}, {1, s_ids3}, {1, s_ids4}};
-static const EnemyHintEntry s_stage18[5] = {
-    {2, s_ids18a}, {2, s_ids18b}, {1, s_ids2}, {1, s_ids3}, {1, s_ids4}};
-static const EnemyHintEntry s_stage21[5] = {
-    {2, s_ids21a}, {2, s_ids21b}, {1, s_ids2}, {1, s_ids3}, {1, s_ids4}};
-static const EnemyHintEntry s_stage22[5] = {
-    {2, s_ids22a}, {2, s_ids22b}, {1, s_ids2}, {1, s_ids3}, {1, s_ids4}};
+// lbl_8050A7E8: stage 5
+static const EnemyHintEntry lbl_8050A7E8[5] = {
+    {2, lbl_805F9558}, {2, lbl_805F9560}, {1, lbl_805F95F0}, {1, lbl_805F95EC}, {1, lbl_805F95E8}};
+// lbl_8050A810: stage 7
+static const EnemyHintEntry lbl_8050A810[5] = {
+    {2, lbl_805F9568}, {2, lbl_805F9570}, {1, lbl_805F95F0}, {1, lbl_805F95EC}, {1, lbl_805F95E8}};
+// lbl_8050A838: stage 8
+static const EnemyHintEntry lbl_8050A838[5] = {
+    {2, lbl_805F9578}, {2, lbl_805F9580}, {1, lbl_805F95F0}, {1, lbl_805F95EC}, {1, lbl_805F95E8}};
+// lbl_8050A860: stage 12
+static const EnemyHintEntry lbl_8050A860[5] = {
+    {2, lbl_805F9588}, {2, lbl_805F9590}, {1, lbl_805F95F0}, {1, lbl_805F95EC}, {1, lbl_805F95E8}};
+// lbl_8050A888: stage 13
+static const EnemyHintEntry lbl_8050A888[5] = {
+    {2, lbl_805F9598}, {2, lbl_805F95A0}, {1, lbl_805F95F0}, {1, lbl_805F95EC}, {1, lbl_805F95E8}};
+// lbl_8050A8B0: stage 16
+static const EnemyHintEntry lbl_8050A8B0[5] = {
+    {2, lbl_805F95A8}, {2, lbl_805F95B0}, {1, lbl_805F95F0}, {1, lbl_805F95EC}, {1, lbl_805F95E8}};
+// lbl_8050A8D8: stage 18
+static const EnemyHintEntry lbl_8050A8D8[5] = {
+    {2, lbl_805F95B8}, {2, lbl_805F95C0}, {1, lbl_805F95F0}, {1, lbl_805F95EC}, {1, lbl_805F95E8}};
+// lbl_8050A900: stage 21
+static const EnemyHintEntry lbl_8050A900[5] = {
+    {2, lbl_805F95C8}, {2, lbl_805F95D0}, {1, lbl_805F95F0}, {1, lbl_805F95EC}, {1, lbl_805F95E8}};
+// lbl_8050A928: stage 22
+static const EnemyHintEntry lbl_8050A928[5] = {
+    {2, lbl_805F95D8}, {2, lbl_805F95E0}, {1, lbl_805F95F0}, {1, lbl_805F95EC}, {1, lbl_805F95E8}};
 
-void EnemyHint::ShowBossHint(int index) {
+// fn_802FAB88: show boss hint
+void EnemyHint::fn_802FAB88(int index) {
     if (index == -2) {
-        fn_801FABE4(GetHintManager());
+        fn_801FABE4(fn_80109D64());
     } else if (index != -1) {
         bool held = false;
-        if (GetHintManager()->field_0x24 != 0) {
+        if (fn_80109D64()->field_0x24 != 0) {
             held = true;
-            fn_801FAAA4(GetHintManager());
+            fn_801FAAA4(fn_80109D64());
         }
         switch (lbl_8057D6A0.m_stage) {
         case 0x25:
-            fn_801FAF00(GetHintManager(), index + 0x11E, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), index + 0x11E, 0, 0, 0);
             break;
         case 0x27:
-            fn_801FAF00(GetHintManager(), index + 0x149, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), index + 0x149, 0, 0, 0);
             break;
         case 0x28:
-            fn_801FAF00(GetHintManager(), index + 0x15D, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), index + 0x15D, 0, 0, 0);
             break;
         }
         if (held) {
-            fn_801FAAB4(GetHintManager());
+            fn_801FAAB4(fn_80109D64());
         }
     }
 }
 
 /* The entry of hint index on the current stage, or 0 (name inferred). */
-static const EnemyHintEntry *GetEntry(int index) {
+// fn_802FAAB8: get entry
+static const EnemyHintEntry *fn_802FAAB8(int index) {
     switch (lbl_8057D6A0.m_stage) {
     case 5:
-        return &s_stage5[index];
+        return &lbl_8050A7E8[index];
     case 7:
-        return &s_stage7[index];
+        return &lbl_8050A810[index];
     case 8:
-        return &s_stage8[index];
+        return &lbl_8050A838[index];
     case 12:
-        return &s_stage12[index];
+        return &lbl_8050A860[index];
     case 13:
-        return &s_stage13[index];
+        return &lbl_8050A888[index];
     case 16:
-        return &s_stage16[index];
+        return &lbl_8050A8B0[index];
     case 18:
-        return &s_stage18[index];
+        return &lbl_8050A8D8[index];
     case 21:
-        return &s_stage21[index];
+        return &lbl_8050A900[index];
     case 22:
-        return &s_stage22[index];
+        return &lbl_8050A928[index];
     }
     return 0;
 }
 
 /* Shows one of the candidate ids of hint index (name inferred). */
-static void ShowEntry(int index) {
-    const EnemyHintEntry *entry = GetEntry(index);
+// fn_802FAA58: show entry
+static void fn_802FAA58(int index) {
+    const EnemyHintEntry *entry = fn_802FAAB8(index);
     if (entry != 0) {
         int pick = 0;
         if (entry->count > 1) {
             pick = fn_8040EA90(entry->count);
         }
-        fn_801FAC44(GetHintManager(), entry->ids[pick], 1);
+        fn_801FAC44(fn_80109D64(), entry->ids[pick], 1);
     }
 }
 
@@ -172,7 +205,7 @@ EnemyHint::~EnemyHint() {}
 
 void EnemyHint::Show(int index) {
     if ((m_shown & (1 << index)) == 0) {
-        ShowEntry(index);
+        fn_802FAA58(index);
         m_shown |= 1 << index;
     }
 }

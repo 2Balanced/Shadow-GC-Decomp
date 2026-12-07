@@ -50,14 +50,14 @@ class UnkCamera_80009370;
 /* The view window's aspect (the camera code reads it too). */
 float lbl_805EA980 = 1.3195877f;
 
-static ScreenPoint s_screenSize0(640, 480);
+static ScreenPoint lbl_805F0150(640, 480);
 /* The view window of the full screen. */
-static Vec2f s_viewWindow(0.5f * lbl_805EA980, 0.5f);
+static Vec2f lbl_805F0158(0.5f * lbl_805EA980, 0.5f);
 /* The screen size (Game/ScreenViewport.cpp reads it). */
 extern "C" {
 ScreenPoint lbl_805F0160(640, 480);
 }
-static ScreenPoint s_screenSize2(s_screenSize0);
+static ScreenPoint lbl_805F0168(lbl_805F0150);
 /* The player of the current viewport, and the current viewport (names inferred). */
 s32 lbl_805F0170;
 s32 lbl_805F0174;
@@ -108,14 +108,15 @@ UnkScreenHolder_8000DCC0::~UnkScreenHolder_8000DCC0() {
     m_screens.clear();
 }
 
-void UnkScreenHolder_8000DCC0::CreateScreens() {
+// fn_80271DB0: create screens
+void UnkScreenHolder_8000DCC0::fn_80271DB0() {
     m_screens.clear();
     for (int i = 0; i < 5; i++) {
         m_screens.push_back(boost::shared_ptr<CameraScreen>(new CameraScreen(i)));
     }
 }
 
-extern "C" int GetViewport__24UnkScreenHolder_8000DCC0Fi(const UnkScreenHolder_8000DCC0 *holder,
+extern "C" int fn_80271D8C__24UnkScreenHolder_8000DCC0Fi(const UnkScreenHolder_8000DCC0 *holder,
                                                          int player) {
     return fn_80272EC0(holder->m_layout, player);
 }
@@ -124,7 +125,8 @@ void UnkScreenHolder_8000DCC0::SetLayout(int layout) {
     m_layout = layout;
 }
 
-void UnkScreenHolder_8000DCC0::SetViewport(int viewport) {
+// fn_80271D28: set viewport
+void UnkScreenHolder_8000DCC0::fn_80271D28(int viewport) {
     if (viewport != -1 && viewport != lbl_805F0174) {
         m_screens.at(viewport)->Apply();
         lbl_805F0174 = viewport;
@@ -132,7 +134,8 @@ void UnkScreenHolder_8000DCC0::SetViewport(int viewport) {
     }
 }
 
-void UnkScreenHolder_8000DCC0::PlaceCameraFor(int player) {
+// fn_80271BA8: place camera for
+void UnkScreenHolder_8000DCC0::fn_80271BA8(int player) {
     UnkCameraManager_80009548 *manager = fn_80009548();
     const Mtx34f *placement = fn_800D4E3C(manager, player);
     UnkRwMatrix_80271BA8 matrix;
@@ -169,14 +172,16 @@ void UnkScreenHolder_8000DCC0::PlaceCameraFor(int player) {
 }
 
 /* Whether two view windows are about equal. */
-static bool SameWindow(const Vec2f *a, const Vec2f *b) {
+// fn_80271B58: same window
+static bool fn_80271B58(const Vec2f *a, const Vec2f *b) {
     Vec2f d;
     fn_801C2800(&d, a, b);
     return d.x * d.x + d.y * d.y < 0.0001f;
 }
 
-void UnkScreenHolder_8000DCC0::ReadCamera() {
-    SetViewport(0);
+// fn_80271A68: read camera
+void UnkScreenHolder_8000DCC0::fn_80271A68() {
+    fn_80271D28(0);
     struct RwFrame *frame = m_camera->m_frame;
     UnkRwMatrix_80271BA8 *ltm = RwFrameGetLTM(frame);
     m_placement.values[0][0] = ltm->right.x;
@@ -193,13 +198,14 @@ void UnkScreenHolder_8000DCC0::ReadCamera() {
     m_placement.values[2][3] = ltm->pos.z;
     fn_80487820(frame);
     m_cameraWindow = m_camera->m_viewWindow;
-    if (!SameWindow(&s_viewWindow, &m_cameraWindow)) {
-        Vec2f window(s_viewWindow);
+    if (!fn_80271B58(&lbl_805F0158, &m_cameraWindow)) {
+        Vec2f window(lbl_805F0158);
         fn_80485950(m_camera, &window);
     }
 }
 
-void UnkScreenHolder_8000DCC0::PlaceCamera() {
+// fn_8027195C: place camera
+void UnkScreenHolder_8000DCC0::fn_8027195C() {
     UnkRwMatrix_80271BA8 matrix;
     matrix.right.x = m_placement.values[0][0];
     matrix.right.y = m_placement.values[1][0];
@@ -237,7 +243,7 @@ void UnkScreenHolder_8000DCC0::Create() {
             m_camera->m_raster = m_raster;
             m_camera->m_zRaster = m_zRaster;
             if (m_camera->m_frame != 0 && m_camera->m_raster != 0 && m_camera->m_zRaster != 0) {
-                Vec2f window(s_viewWindow);
+                Vec2f window(lbl_805F0158);
                 fn_80485950(m_camera, &window);
                 fn_8048560C(m_camera, 30000.0f);
                 fn_80485550(m_camera, 1.0f);

@@ -108,7 +108,7 @@ inline void AddVector(Vec3f &vector, const Vec3f &value) {
 }
 
 /* The recoil a weapon gives at most, also the direction it pushes in (name inferred). */
-static Vec3f s_recoilLimit(0.0f, 0.0f, 3.0f);
+static Vec3f lbl_80583D38(0.0f, 0.0f, 3.0f);
 
 namespace Player {
 namespace Shadow {
@@ -123,7 +123,7 @@ ShadowWeapon::ShadowWeapon(Task *parent, const boost::shared_ptr<PlayerBase> &pl
 }
 
 ShadowWeapon::~ShadowWeapon() {
-    RemoveWeapon();
+    fn_8023A10C();
 }
 
 void ShadowWeapon::Tick(float) {
@@ -137,26 +137,27 @@ void ShadowWeapon::Tick(float) {
             m_control->Update(dt);
         }
     }
-    if (m_weapon && IsFiring()) {
+    if (m_weapon && fn_8023AEDC()) {
         Vec3f direction;
         fn_800091EC(&direction,
-                    &(const Vec3f &)fn_8040D0AC(&s_recoilLimit, m_player->m_target->GetTurn()));
+                    &(const Vec3f &)fn_8040D0AC(&lbl_80583D38, m_player->m_target->fn_80206AD4()));
         AddVector(m_recoil, fn_800091A4(&direction, m_weapon->vf_0x24()));
         AddVector(m_recoil, fn_800091A4(&direction, fn_8005B904(m_weapon->TypeId())));
         int pattern = fn_8005B834(GetWeaponType());
         if (pattern != -1 && m_player->field_0x54 != -1) {
             fn_8034DF48(pattern, m_player->field_0x54);
         }
-        float limit = fn_8040CF2C(&s_recoilLimit);
+        float limit = fn_8040CF2C(&lbl_80583D38);
         if (fn_8040CF2C(&m_recoil) > limit) {
-            float length = fn_8040CF50(&s_recoilLimit);
+            float length = fn_8040CF50(&lbl_80583D38);
             AssignVector(m_recoil, fn_8040CDA8(&(const Vec3f &)fn_8040CEE8(&m_recoil), length));
         }
     }
     fn_8040CE38(&m_recoil, 0.859375f);
 }
 
-void ShadowWeapon::GiveWeaponType(int type, int ammo) {
+// fn_8023B29C: give weapon type
+void ShadowWeapon::fn_8023B29C(int type, int ammo) {
     u16 sound = fn_8005B954(type);
     if (sound != 0xFFFF) {
         fn_801D560C(fn_80053164(), sound, 0, 0);
@@ -166,12 +167,12 @@ void ShadowWeapon::GiveWeaponType(int type, int ammo) {
             if (ammo < 0) {
                 ammo = fn_8005B9AC(type);
             }
-            AddAmmo(ammo);
+            fn_8023AB30(ammo);
             return;
         }
-        RemoveWeapon();
+        fn_8023A10C();
     }
-    SetWeaponType(type, ammo);
+    fn_8023A248(type, ammo);
 }
 
 void ShadowWeapon::GiveWeapon(const boost::shared_ptr<Weapon::WeaponBase> &weapon, int ammo) {
@@ -189,10 +190,10 @@ void ShadowWeapon::GiveWeapon(const boost::shared_ptr<Weapon::WeaponBase> &weapo
             if (ammo < 0) {
                 ammo = fn_8005B9AC(type);
             }
-            AddAmmo(ammo);
+            fn_8023AB30(ammo);
             return;
         }
-        RemoveWeapon();
+        fn_8023A10C();
     }
     SetWeapon(weapon, ammo);
 }
@@ -208,80 +209,94 @@ int ShadowWeapon::GetWeaponType() {
     return 0;
 }
 
-int ShadowWeapon::GetWeaponKind() {
+// fn_8023B178: get weapon kind
+int ShadowWeapon::fn_8023B178() {
     if (m_weapon) {
         return m_weapon->Kind();
     }
     return 0;
 }
 
-float ShadowWeapon::GetWeaponValue() {
+// fn_8023B138: get weapon value
+float ShadowWeapon::fn_8023B138() {
     if (m_weapon) {
         return m_weapon->vf_0x1C();
     }
     return 0.0f;
 }
 
-void ShadowWeapon::BeginUse() {
+// fn_8023B0E8: begin use
+void ShadowWeapon::fn_8023B0E8() {
     m_flags.Set(0);
     m_flags.Clear(1);
     fn_80076CA8(m_player->m_stateBits, 0x19);
 }
 
-void ShadowWeapon::BeginAltUse() {
+// fn_8023B098: begin alt use
+void ShadowWeapon::fn_8023B098() {
     m_flags.Set(1);
     m_flags.Clear(0);
     fn_80076CC8(m_player->m_stateBits, 0x19);
 }
 
-void ShadowWeapon::EndUse() {
+// fn_8023B054: end use
+void ShadowWeapon::fn_8023B054() {
     m_flags.Clear(0);
     fn_80076CC8(m_player->m_stateBits, 0x19);
 }
 
-void ShadowWeapon::DropWeapon() {
+// fn_8023AFF0: drop weapon
+void ShadowWeapon::fn_8023AFF0() {
     if (!fn_8006CD78(m_player->m_stateBits, 0x33)) {
         m_flags.Clear(0);
         fn_80076CC8(m_player->m_stateBits, 0x19);
-        ThrowWeapon();
+        fn_8023AD08();
     }
 }
 
-void ShadowWeapon::DiscardWeapon() {
+// fn_8023AFA4: discard weapon
+void ShadowWeapon::fn_8023AFA4() {
     m_flags.Clear(0);
     fn_80076CC8(m_player->m_stateBits, 0x19);
-    RemoveWeapon();
+    fn_8023A10C();
 }
 
-void ShadowWeapon::HideWeapon() {
+// fn_8023AF6C: hide weapon
+void ShadowWeapon::fn_8023AF6C() {
     if (m_weapon) {
         m_weapon->Hide();
     }
 }
 
-void ShadowWeapon::ShowWeapon() {
+// fn_8023AF34: show weapon
+void ShadowWeapon::fn_8023AF34() {
     if (m_weapon) {
         m_weapon->Show();
     }
 }
 
-bool ShadowWeapon::CanUse() {
+// fn_8023AF2C: can use
+bool ShadowWeapon::fn_8023AF2C() {
     return true;
 }
 
-bool ShadowWeapon::IsFlag2() {
+// fn_8023AF04: is flag 2
+bool ShadowWeapon::fn_8023AF04() {
     return m_flags.Test(2);
 }
 
-bool ShadowWeapon::IsFiring() {
+// fn_8023AEDC: is firing
+bool ShadowWeapon::fn_8023AEDC() {
     return m_flags.Test(3);
 }
 
-bool ShadowWeapon::IsFlag4() {
+// fn_8023AEB4: is flag 4
+bool ShadowWeapon::fn_8023AEB4() {
     return m_flags.Test(4);
 }
 
-void ShadowWeapon::ThrowWeapon() {
+// fn_8023AD08: throw weapon
+void ShadowWeapon::fn_8023AD08() {
     if (m_weapon) {
         Vec3f position;
         Vec3f velocity;
@@ -299,31 +314,34 @@ void ShadowWeapon::ThrowWeapon() {
         fn_800091EC(&from, &m_player->m_position);
         Vec3f offset;
         fn_800091EC(&offset, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&position, &from));
-        DotProduct(offset, forward);
+        fn_80221D94(offset, forward);
         AddVector(from, fn_80093230(&forward));
         int type = m_weapon->m_type;
-        fn_80221B08(&from, &position, &rotation, &velocity, type, GetAmmo());
-        if (GetAmmo() == 0 && fn_8040EE90() <= 0.2f) {
+        fn_80221B08(&from, &position, &rotation, &velocity, type, fn_8023ABF0());
+        if (fn_8023ABF0() == 0 && fn_8040EE90() <= 0.2f) {
             fn_801D560C(fn_80053164(), 0x3025, 0, 0);
         }
         m_player->field_0x98 = 0.5f;
-        RemoveWeapon();
+        fn_8023A10C();
     }
 }
 
-void ShadowWeapon::RaiseArm() {
+// fn_8023ACA4: raise arm
+void ShadowWeapon::fn_8023ACA4() {
     if ((!m_weapon || !m_weapon->vf_0x2C()) && m_player->m_motion) {
         fn_800AA6C0(m_player->m_motion, true);
     }
 }
 
-void ShadowWeapon::LowerArm() {
+// fn_8023AC40: lower arm
+void ShadowWeapon::fn_8023AC40() {
     if ((!m_weapon || !m_weapon->vf_0x2C()) && m_player->m_motion) {
         fn_800AA6C0(m_player->m_motion, false);
     }
 }
 
-int ShadowWeapon::GetAmmo() {
+// fn_8023ABF0: get ammo
+int ShadowWeapon::fn_8023ABF0() {
     UnkRecord_80178B5C *record = fn_80178B5C(fn_80079808(), m_player->field_0x54);
     if (record) {
         return fn_8016EF30(&record->m_ammo);
@@ -331,14 +349,16 @@ int ShadowWeapon::GetAmmo() {
     return 0;
 }
 
-void ShadowWeapon::SetAmmo(int count) {
+// fn_8023ABA0: set ammo
+void ShadowWeapon::fn_8023ABA0(int count) {
     UnkRecord_80178B5C *record = fn_80178B5C(fn_80079808(), m_player->field_0x54);
     if (record) {
         fn_8016EF74(&record->m_ammo, count);
     }
 }
 
-void ShadowWeapon::AddAmmo(int count) {
+// fn_8023AB30: add ammo
+void ShadowWeapon::fn_8023AB30(int count) {
     UnkRecord_80178B5C *record = fn_80178B5C(fn_80079808(), m_player->field_0x54);
     if (record) {
         if (count > 0 || !fn_8006CD78(m_player->m_stateBits, 0x3F)) {
@@ -347,7 +367,8 @@ void ShadowWeapon::AddAmmo(int count) {
     }
 }
 
-bool ShadowWeapon::HasAmmo() {
+// fn_8023AAB4: has ammo
+bool ShadowWeapon::fn_8023AAB4() {
     if (fn_8006CD78(m_player->m_stateBits, 0x3F)) {
         return true;
     }
@@ -372,9 +393,9 @@ void ShadowWeapon::SetWeapon(const boost::shared_ptr<Weapon::WeaponBase> &weapon
         if (ammo < 0) {
             ammo = fn_8005B9AC(m_weapon->m_type);
         }
-        SetAmmo(ammo);
+        fn_8023ABA0(ammo);
     } else {
-        SetAmmo(0);
+        fn_8023ABA0(0);
     }
     m_flags.Clear(0);
     m_flags.Clear(2);
@@ -382,19 +403,19 @@ void ShadowWeapon::SetWeapon(const boost::shared_ptr<Weapon::WeaponBase> &weapon
         switch (m_weapon->Kind()) {
         case 1:
         case 6:
-            m_control = CreateControlGun(this, m_weapon);
+            m_control = fn_8023BEDC(this, m_weapon);
             break;
         case 2:
-            m_control = CreateControlCannon(this, m_weapon);
+            m_control = fn_8023B734(this, m_weapon);
             break;
         case 3:
-            m_control = CreateControlLockon(this, m_weapon);
+            m_control = fn_8023D150(this, m_weapon);
             break;
         case 5:
-            m_control = CreateControlStick(this, m_weapon);
+            m_control = fn_8023D560(this, m_weapon);
             break;
         case 4:
-            m_control = CreateControlVacuum(this, m_weapon);
+            m_control = fn_8023D7D0(this, m_weapon);
             break;
         }
         if (m_weapon->vf_0x2C()) {
@@ -417,16 +438,18 @@ void ShadowWeapon::SetWeapon(const boost::shared_ptr<Weapon::WeaponBase> &weapon
             }
         }
         if (m_player->IsWeaponHidden()) {
-            HideWeapon();
+            fn_8023AF6C();
         }
     }
 }
 
-void ShadowWeapon::SetWeaponType(int type, int ammo) {
+// fn_8023A248: set weapon type
+void ShadowWeapon::fn_8023A248(int type, int ammo) {
     SetWeapon(fn_8005BBF4(fn_800AADA4(m_player->m_charaSlots, 1), type), ammo);
 }
 
-void ShadowWeapon::RemoveWeapon() {
+// fn_8023A10C: remove weapon
+void ShadowWeapon::fn_8023A10C() {
     if (m_weapon) {
         m_weapon.reset();
     }
@@ -453,7 +476,7 @@ void ShadowWeapon::OnIK(IKEventArgs &args) {
     float angle = m_sightAngle * (lbl_805FAD38 / 180.0f);
     Vec3f target;
     fn_800091D0(&target,
-                &(const Vec3f &)fn_8040D0AC(&m_sight, angle + m_player->m_target->GetTurn()));
+                &(const Vec3f &)fn_8040D0AC(&m_sight, angle + m_player->m_target->fn_80206AD4()));
     fn_800091D0(&target, &(const Vec3f &)m_player->m_target->ToAimSpace(target));
     AddVector(target, m_player->m_target->ToAimSpace(m_recoil));
     AddVector(target, fn_8040FB08(&frame));

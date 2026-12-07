@@ -241,7 +241,7 @@ Vec3f fn_80016284(const Vec3f *direction);
 Vec3f fn_80093230(const Vec3f *direction);
 }
 
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 /* The last frame of motion (name inferred). fn_804125F4 fills the range through a pointer: called
  * as returning it by value, the u16 motion is masked again before the call. */
@@ -398,7 +398,7 @@ DevilDoomCtrlUnit_AttackCallback::DevilDoomCtrlUnit_AttackCallback(DevilDoomVarP
         if (i == index) {
             boost::weak_ptr<CharaColliAttack> attack = fn_800C42D0(fn_80021B08(), *it);
             boost::shared_ptr<CharaColliAttack> collision(attack.lock());
-            collision->m_attackCallback = GetDamageCallback();
+            collision->m_attackCallback = fn_80335A80();
         }
     }
 }
@@ -492,19 +492,19 @@ bool DevilDoomCtrlUnit_FixLookCharCamera::IsEnabled() {
 }
 
 /* The frame time the effects follow (name inferred). */
-#define FrameTime() ((u32)&lbl_8057D6A0.m_dt)
+#define fn_80087F84() ((u32)&lbl_8057D6A0.m_dt)
 
 DevilDoomCtrlUnit_AdjustEye::DevilDoomCtrlUnit_AdjustEye(DevilDoomVarParam *param)
     : BossCtrlUnit(param), DevilDoomCtrlUnit(param) {
     m_kind = 2;
-    m_callback = GetCallback();
+    m_callback = fn_8033637C();
     fn_80415808(m_owner->m_motion, 0x403, fn_80335844, &m_callback);
     fn_80415808(m_owner->m_motion, 0x3F9, fn_80335844, &m_callback);
     m_effect = fn_800A31F0()->Launch(m_owner->m_effects, 0x37);
     boost::shared_ptr<EffectElement> effect(m_effect.lock());
     if (effect) {
         effect->SetMatrix(&m_matrix);
-        effect->SetField14(FrameTime());
+        effect->SetField14(fn_80087F84());
     }
     m_blend = 0.0f;
 }
@@ -594,7 +594,7 @@ void DevilDoomCtrlUnit_AdjustEye::OnMotion(_stMtnCallbackParam &param) {
 DevilDoomCtrlUnit_AdjustNeck::DevilDoomCtrlUnit_AdjustNeck(DevilDoomVarParam *param)
     : BossCtrlUnit(param), DevilDoomCtrlUnit(param) {
     m_kind = 2;
-    m_callback = GetCallback();
+    m_callback = fn_8033637C();
     fn_80415808(m_owner->m_motion, 0x3FE, fn_80335844, &m_callback);
     fn_80415808(m_owner->m_motion, 0x3F4, fn_80335844, &m_callback);
     m_blend = 0.0f;
@@ -707,13 +707,13 @@ DevilDoomCtrlUnit_FireBreath::DevilDoomCtrlUnit_FireBreath(DevilDoomVarParam *pa
     boost::shared_ptr<EffectElement> effect(m_effect.lock());
     if (effect) {
         effect->SetMatrix(&m_matrix);
-        effect->SetField14(FrameTime());
+        effect->SetField14(fn_80087F84());
     }
     m_endEffect = fn_800A31F0()->Launch(m_owner->m_effects, 0xF);
     effect = m_endEffect.lock();
     if (effect) {
         effect->SetMatrix(&m_endMatrix);
-        effect->SetField14(FrameTime());
+        effect->SetField14(fn_80087F84());
     }
     void *manager = fn_80021B08();
     m_collider = fn_800C799C(manager, &m_end, &lbl_805E07B8, 0, 0, 4, 0, lbl_805EE698, &lbl_805E07A0,
@@ -727,7 +727,7 @@ DevilDoomCtrlUnit_FireBreath::DevilDoomCtrlUnit_FireBreath(DevilDoomVarParam *pa
             collision->m_kind = 4;
             collision->m_flags = 0x40;
             collision->field_0x54 = 1;
-            collision->m_hitCallback = GetHitCallback();
+            collision->m_hitCallback = fn_80335FFC();
             collision->field_0x55 = 0;
         }
     }
@@ -780,7 +780,7 @@ int DevilDoomCtrlUnit_FireBreath::Tick(float dt) {
         effect = m_flameEffects[m_flameCount].lock();
         if (effect) {
             effect->SetMatrix(&m_flames[m_flameCount]);
-            effect->SetField14(FrameTime());
+            effect->SetField14(fn_80087F84());
         }
         effect = fn_800A31F0()->Launch(m_owner->m_effects, 0x26).lock();
         if (effect) {
@@ -788,7 +788,7 @@ int DevilDoomCtrlUnit_FireBreath::Tick(float dt) {
             fn_8040C148(&matrix, &m_matrix);
             fn_8040FA20(&matrix, &m_start);
             fn_80425E68(effect.get(), &matrix);
-            effect->SetField14(FrameTime());
+            effect->SetField14(fn_80087F84());
         }
         m_flameCount++;
     }
@@ -870,7 +870,7 @@ DevilDoomCtrlUnit_WingControl::DevilDoomCtrlUnit_WingControl(DevilDoomVarParam *
     fn_80416DC8(m_motions[1], 0, 0.0f);
     fn_804165D8(m_motions[1], 2, -1, -1);
     fn_80417568(m_motions[1], m_owner->m_motionBase + 0x14);
-    m_callback = GetCallback();
+    m_callback = fn_8033637C();
     fn_80415808(m_owner->m_motion, 0x406, fn_80335844, &m_callback);
     fn_80415808(m_owner->m_motion, 0x407, fn_80335844, &m_callback);
     fn_80415808(m_owner->m_motion, 0x408, fn_80335844, &m_callback);
@@ -894,7 +894,7 @@ DevilDoomCtrlUnit_WingControl::DevilDoomCtrlUnit_WingControl(DevilDoomVarParam *
             collision->field_0x54 = 0;
             *reinterpret_cast<u32 *>(collision->field_0x3C) = 1;
             collision->field_0x55 = 1;
-            collision->m_attackCallback = GetDamageCallback();
+            collision->m_attackCallback = fn_80335A80();
         }
     }
     for (int i = 0; i < 2; i++) {
@@ -934,7 +934,7 @@ DevilDoomCtrlUnit_WingControl::~DevilDoomCtrlUnit_WingControl() {
 }
 
 int DevilDoomCtrlUnit_WingControl::Tick(float dt) {
-    float angle = GetWingAngle();
+    float angle = fn_80306FEC();
     float frame = 0.1f * (angle - 10.0f);
     if (m_collider) {
         m_collider.px->SetCharInfo((CharInfo *)(&Ref(
@@ -971,7 +971,7 @@ int DevilDoomCtrlUnit_WingControl::Tick(float dt) {
                 effect = m_effects[i].lock();
                 if (effect) {
                     effect->SetMatrix(&m_matrices[i]);
-                    effect->SetField14(FrameTime());
+                    effect->SetField14(fn_80087F84());
                 }
             }
         }
@@ -1089,7 +1089,7 @@ void DevilDoomCtrlUnit_WingControl::OnDamage(AttackCallbackParam &param) {
         boost::shared_ptr<EffectElement> element(effect.lock());
         if (element) {
             fn_80425E68(element.get(), &matrix);
-            element->SetField14(FrameTime());
+            element->SetField14(fn_80087F84());
         }
         m_health[side] -= hit.m_damage;
         if (m_health[side] < 0.0f) {
@@ -1098,10 +1098,10 @@ void DevilDoomCtrlUnit_WingControl::OnDamage(AttackCallbackParam &param) {
             fn_80416148(m_motions[side], 0, 70.0f);
             if (side == 0) {
                 fn_80417568(m_motions[0], m_owner->m_motionBase + 0x16);
-                fn_801FAF00(GetHintManager(), 0x1A6, 0, 0, 0);
+                fn_801FAF00(fn_80109D64(), 0x1A6, 0, 0, 0);
             } else {
                 fn_80417568(m_motions[1], m_owner->m_motionBase + 0x13);
-                fn_801FAF00(GetHintManager(), 0x1A7, 0, 0, 0);
+                fn_801FAF00(fn_80109D64(), 0x1A7, 0, 0, 0);
             }
             UnkMotionInfo_80415D40 info;
             fn_80415D40(m_motions[1 - side], 0, &info);
@@ -1117,7 +1117,8 @@ void DevilDoomCtrlUnit_WingControl::OnDamage(AttackCallbackParam &param) {
     }
 }
 
-float DevilDoomCtrlUnit_WingControl::GetWingAngle() {
+// fn_80306FEC: get wing angle
+float DevilDoomCtrlUnit_WingControl::fn_80306FEC() {
     float angle = m_owner->m_angleDiff;
     if ((m_owner->m_inverted && !m_owner->m_flipped) || (!m_owner->m_inverted && m_owner->m_flipped)) {
         angle -= lbl_805FAD38;
@@ -1171,7 +1172,7 @@ DevilDoomCtrlUnit_BallControl::DevilDoomCtrlUnit_BallControl(DevilDoomVarParam *
     rotation.x = rotation.y = rotation.z = position.x = position.y = position.z = 0.0f;
     fn_804173A8(m_motion, &position, &rotation, 0);
     fn_80417568(m_motion, m_owner->m_motionBase + 0x12);
-    m_callback = GetCallback();
+    m_callback = fn_8033637C();
     fn_80415808(m_owner->m_motion, 0x42E, fn_80335844, &m_callback);
     fn_80415808(m_owner->m_motion, 0x42F, fn_80335844, &m_callback);
     fn_80415808(m_owner->m_motion, 0x430, fn_80335844, &m_callback);

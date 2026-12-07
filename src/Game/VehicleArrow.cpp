@@ -139,7 +139,7 @@ class VehicleArrowImpl {
      * inferred). */
     bool Place(RCPtr<CScene> scene);
     /* Places the scene at the point within viewport (name inferred). */
-    bool PlaceInViewport(RCPtr<CScene> scene, s32 viewport);
+    bool fn_8033AE90(RCPtr<CScene> scene, s32 viewport);
 
     static Chao::CSD::CProject *s_resource;
 
@@ -194,15 +194,18 @@ inline float Value(float value) {
 }
 
 /* The defaults of every arrow: the depth range and the scale (names inferred). */
-static const float s_near = Value(20.0f);
-static const float s_far = Value(200.0f);
-static const float s_scale = Value(60.0f);
+// lbl_805F0CD4: near
+static const float lbl_805F0CD4 = Value(20.0f);
+// lbl_805F0CD8: far
+static const float lbl_805F0CD8 = Value(200.0f);
+// lbl_805F0CDC: scale
+static const float lbl_805F0CDC = Value(60.0f);
 
 
 Chao::CSD::CProject *VehicleArrowImpl::s_resource;
 
 VehicleArrowImpl::VehicleArrowImpl()
-    : m_project(0), m_visible(0), m_scale(s_scale), m_near(s_near), m_far(s_far) {
+    : m_project(0), m_visible(0), m_scale(lbl_805F0CDC), m_near(lbl_805F0CD4), m_far(lbl_805F0CD8) {
     m_render = fn_8004E24C(fn_80046178()->field_0x30);
     fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&VehicleArrowImpl::Draw, this, _1));
     if (s_resource != 0) {
@@ -248,7 +251,8 @@ bool VehicleArrowImpl::Place(RCPtr<CScene> scene) {
     return true;
 }
 
-bool VehicleArrowImpl::PlaceInViewport(RCPtr<CScene> scene, s32 viewport) {
+// fn_8033AE90: place in viewport
+bool VehicleArrowImpl::fn_8033AE90(RCPtr<CScene> scene, s32 viewport) {
     UnkScreenHolder_8000DCC0 *holder = fn_8000DCC0();
     Vec3f screen;
     fn_800091EC(&screen, &(const Vec3f &)fn_8000F654(&m_position, lbl_805F0170));
@@ -287,7 +291,7 @@ void VehicleArrowImpl::Draw(RednerDrawArgs &args) {
                     return;
                 }
             } else {
-                if (!PlaceInViewport(scene, viewport)) {
+                if (!fn_8033AE90(scene, viewport)) {
                     return;
                 }
             }

@@ -168,7 +168,7 @@ void SetKey__Q59Sonicteam6System10Peripheral12Pad2Keyboard3KeyFUs(Pad2Keyboard::
 struct UnkPads_80051734 {
     UnkPads_80051734();
     ~UnkPads_80051734();
-    bool IsRepeated(u32 pad, u32 mask, int delay, int interval);
+    bool fn_80349800(u32 pad, u32 mask, int delay, int interval);
     void Update();
     void Reset();
     void Init();
@@ -210,7 +210,8 @@ SIZE_ASSERT(GamePeripheralTask, 0x28);
 extern "C" UnkPads_80051734 *fn_80051734(void);
 
 /* The buttons with repeat counters. */
-static const u32 s_repeatMasks[8] = {
+// lbl_80511618: repeat masks
+static const u32 lbl_80511618[8] = {
     0x40, 0x80, 0x200, 0x100, 0x40000, 0x80000, 0x200000, 0x100000,
 };
 
@@ -218,21 +219,25 @@ static const char *s_taskName = "GamePeripheralTask";
 
 /* The mouse manager's instance (in another unit) and its function-local static. */
 extern UnkMouse_8040D7C4 *lbl_805EDF88;
-static s8 s_mouseInitialized;
-static u32 s_mouseRecord[3];
-static u32 s_mouseObject[15];
+// lbl_805F0DA8: mouse initialized
+static s8 lbl_805F0DA8;
+// lbl_80585850: mouse record
+static u32 lbl_80585850[3];
+// lbl_8058585C: mouse object
+static u32 lbl_8058585C[15];
 
 inline UnkMouse_8040D7C4 *&MouseRef(UnkMouse_8040D7C4 *&x) {
     return x;
 }
 
-inline UnkMouse_8040D7C4 *GetMouse() {
+// fn_8034A1D4: get mouse
+inline UnkMouse_8040D7C4 *fn_8034A1D4() {
     if (lbl_805EDF88 == 0) {
-        if (!s_mouseInitialized) {
-            __register_global_object(__ct__17UnkMouse_8040D7C4Fv(s_mouseObject), __dt__17UnkMouse_8040D7C4Fv, s_mouseRecord);
-            s_mouseInitialized = 1;
+        if (!lbl_805F0DA8) {
+            __register_global_object(__ct__17UnkMouse_8040D7C4Fv(lbl_8058585C), __dt__17UnkMouse_8040D7C4Fv, lbl_80585850);
+            lbl_805F0DA8 = 1;
         }
-        lbl_805EDF88 = (UnkMouse_8040D7C4 *)s_mouseObject;
+        lbl_805EDF88 = (UnkMouse_8040D7C4 *)lbl_8058585C;
     }
     return MouseRef(lbl_805EDF88);
 }
@@ -264,8 +269,8 @@ void UnkPads_80051734::Init() {
         }
         {
             std::auto_ptr<IMouseManagerImp> mouse(new Pad2MouseImplementor(3));
-            fn_8040D640(GetMouse(), mouse, 0);
-            fn_8040D850(fn_8040D708(GetMouse(), 0), 1.5f);
+            fn_8040D640(fn_8034A1D4(), mouse, 0);
+            fn_8040D850(fn_8040D708(fn_8034A1D4(), 0), 1.5f);
         }
         Pad2Keyboard::Implementor *keyboard = new Pad2Keyboard::Implementor(3);
         SetKey__Q59Sonicteam6System10Peripheral12Pad2Keyboard3KeyFUs(&keyboard->m_keys[4], 0x47);
@@ -344,7 +349,7 @@ void UnkPads_80051734::Update() {
                 m_states[i].m_released |= 0x100000;
             }
             for (int j = 0; j < 8; j++) {
-                m_repeat[i][j] = NextCount(m_repeat[i][j], m_states[i].m_down & s_repeatMasks[j]);
+                m_repeat[i][j] = NextCount(m_repeat[i][j], m_states[i].m_down & lbl_80511618[j]);
             }
         }
     }
@@ -390,7 +395,8 @@ void UnkPads_80051734::Update() {
 
 /* Whether a button of mask was pressed on pad, or has been held for delay frames and then a
  * multiple of interval frames (pad 4 and 5 mean players 1 and 2, other pads from 2 either pad). */
-bool UnkPads_80051734::IsRepeated(u32 pad, u32 mask, int delay, int interval) {
+// fn_80349800: is repeated
+bool UnkPads_80051734::fn_80349800(u32 pad, u32 mask, int delay, int interval) {
     if (mask == 0) {
         return false;
     }
@@ -404,7 +410,7 @@ bool UnkPads_80051734::IsRepeated(u32 pad, u32 mask, int delay, int interval) {
             return true;
         }
         for (int i = 0; i < 8; i++) {
-            if (mask & s_repeatMasks[i]) {
+            if (mask & lbl_80511618[i]) {
                 int held = m_repeat[pad][i] - (delay + 1);
                 if (held >= 0 && held % interval == 0) {
                     return true;
@@ -413,7 +419,7 @@ bool UnkPads_80051734::IsRepeated(u32 pad, u32 mask, int delay, int interval) {
         }
     } else {
         for (int i = 0; i < 2; i++) {
-            if (IsRepeated(i, mask, delay, interval)) {
+            if (fn_80349800(i, mask, delay, interval)) {
                 return true;
             }
         }

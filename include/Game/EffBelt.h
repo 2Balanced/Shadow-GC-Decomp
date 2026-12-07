@@ -32,7 +32,7 @@ class EffBelt : public Task {
     virtual void Tick(float dt);
 
     /* Adds the next position (0x802DDCC8), and fades the ribbon out (0x802DDC94). */
-    void AddPosition(const Vec3f &position);
+    void fn_802DDCC8(const Vec3f &position);
     void Finish();
 
     /* 0x28 */ boost::scoped_ptr<Impl> m_impl;

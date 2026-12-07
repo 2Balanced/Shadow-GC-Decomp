@@ -16,12 +16,12 @@ class IHeap {
      * (Game/SonicteamHeap.cpp; names inferred). */
     virtual void *Allocate(u32 size) = 0;
     virtual void *Allocate(u32 alignment, u32 size) = 0;
-    virtual void *AllocateZeroed(u32 size) = 0;
+    virtual void *fn_8040AE10(u32 size) = 0;
     virtual void Virtual14();
     virtual void Free(void *memory) = 0;
-    virtual u32 GetLargestFreeSize() = 0;
-    virtual void *Reallocate(void *memory, u32 size) = 0;
-    virtual u32 GetFreeSize() = 0;
+    virtual u32 fn_8040AD38() = 0;
+    virtual void *fn_8040AC68(void *memory, u32 size) = 0;
+    virtual u32 fn_8040AC40() = 0;
 };
 
 } // namespace System

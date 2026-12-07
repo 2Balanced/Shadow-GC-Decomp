@@ -60,7 +60,7 @@ Vec3f fn_8040D0AC(const Vec3f *vector, float angle); /* turned about y */
 extern const float lbl_805FAD38; /* pi */
 
 /* Degrees to radians. */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -85,15 +85,15 @@ void CameraModeSetEditor::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
             UnkFrame_8000DCC0 *frame = camera->m_frame;
             fn_800091D0(&move, &(const Vec3f &)fn_8040D0AC(
                                    &move, fn_80016260(frame->m_at.x, frame->m_at.z) -
-                                              DegToRad(180.0f)));
+                                              fn_8000AB90(180.0f)));
         }
         target.z += move.z * m_speed;
         target.x += move.x * m_speed;
     }
     float turnX = fn_80051734()->m_rightX;
     float turnY = fn_80051734()->m_rightY;
-    m_angles.y += DegToRad(turnX);
-    m_angles.x += DegToRad(turnY);
+    m_angles.y += fn_8000AB90(turnX);
+    m_angles.x += fn_8000AB90(turnY);
     if ((fn_80051734()->m_held & 0x10) == 0x10) {
         UnkPads_80051734 *pad = fn_80051734();
         m_distance += 2.0f * pad->m_leftY;

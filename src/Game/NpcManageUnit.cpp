@@ -139,13 +139,14 @@ void fn_80074CA8(UnkCharManager_8006F754 *manager) {
 }
 
 /* Whether the record's NPC is not marked to be kept. */
-static bool IsKept(shared_ptr<NpcManageUnit> unit) {
+// fn_80074C74: is kept
+static bool fn_80074C74(shared_ptr<NpcManageUnit> unit) {
     return !fn_800739B8(unit->m_npc.get());
 }
 
 /* Drops the NPCs that are not marked to be kept. */
 void fn_80074C10(UnkCharManager_8006F754 *manager) {
-    manager->m_units.erase(std::remove_if(manager->m_units.begin(), manager->m_units.end(), IsKept),
+    manager->m_units.erase(std::remove_if(manager->m_units.begin(), manager->m_units.end(), fn_80074C74),
                            manager->m_units.end());
 }
 

@@ -31,7 +31,7 @@ class Move : public DiablonDesireBase {
     /* Whether the boss faces the player, and whether the player is out of the boss's range
      * (names inferred). */
     bool IsFacingTarget();
-    bool IsTargetOutOfRange();
+    bool fn_8031C240();
 
     static boost::shared_ptr<DiablonDesireBase> Instantiate(const boost::shared_ptr<Diablon> &owner);
 };
@@ -42,7 +42,7 @@ Move::~Move() {}
 void Move::Tick(float dt) {
     if (m_owner->m_flags.Test(0)) {
         if (IsFacingTarget()) {
-            if (IsTargetOutOfRange()) {
+            if (fn_8031C240()) {
                 AddDesire(dt / m_owner->m_params->m_moveDesireTime);
             }
         } else if (m_desire >= 1.0f) {
@@ -63,7 +63,8 @@ bool Move::IsFacingTarget() {
     return !(facing < std::cos(params->m_moveFacingAngle * (lbl_805FAD38 / 180.0f)));
 }
 
-bool Move::IsTargetOutOfRange() {
+// fn_8031C240: is target out of range
+bool Move::fn_8031C240() {
     boost::shared_ptr<CharInfo> target = m_owner->m_target.lock();
     DiablonParams *params = m_owner->m_params;
     if (target.get() == 0) {

@@ -111,7 +111,8 @@ inline UnkDeltaMorphAnimManager_801DE414 &DeltaMorphAnimManagerObject() {
     return s_object;
 }
 
-inline UnkDeltaMorphAnimManager_801DE414 *GetDeltaMorphAnimManager() {
+// fn_80130B2C: get delta morph anim manager
+inline UnkDeltaMorphAnimManager_801DE414 *fn_80130B2C() {
     if (UnkDeltaMorphAnimManager_801DE414::s_cached == 0) {
         UnkDeltaMorphAnimManager_801DE414::s_cached = &DeltaMorphAnimManagerObject();
     }
@@ -156,14 +157,14 @@ CircusPole::CircusPole(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(pare
     void *anim = fn_80012700(fn_800122D4(), 1, "PR0302CIRCUSPOLETOP.DMA");
     m_top = (RpClump *)fn_80012700(fn_800122D4(), 1, "PR0302CIRCUSPOLETOP.DFF");
     fn_80037A80(m_top, anim);
-    fn_801DE0EC(GetDeltaMorphAnimManager(), "CircusPole", m_top);
+    fn_801DE0EC(fn_80130B2C(), "CircusPole", m_top);
     m_render = fn_8004DFB0(fn_80046178()->field_0x8, "CircusPole");
     fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&CircusPole::Draw, this, _1));
     RebuildTransform();
 }
 
 CircusPole::~CircusPole() {
-    fn_801DDFDC(GetDeltaMorphAnimManager(), "CircusPole");
+    fn_801DDFDC(fn_80130B2C(), "CircusPole");
 }
 
 void CircusPole::Behave(float dt) {

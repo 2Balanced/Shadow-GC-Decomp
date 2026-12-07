@@ -53,9 +53,9 @@ class IManagerImp {
   public:
     virtual ~IManagerImp() {}
     virtual void Initialize() = 0;
-    virtual u32 GetPadCount() = 0;
+    virtual u32 fn_80358AE8() = 0;
     virtual bool Read(PadState *pads, u32 count) = 0;
-    virtual bool GetStickRange(int pad, StickRange *range) = 0;
+    virtual bool fn_80358908(int pad, StickRange *range) = 0;
 };
 
 } // namespace Peripheral
@@ -72,9 +72,9 @@ class ManagerImpGc : public Sonicteam::System::Peripheral::IManagerImp {
     ManagerImpGc();
     virtual ~ManagerImpGc();
     virtual void Initialize();
-    virtual u32 GetPadCount();
+    virtual u32 fn_80358AE8();
     virtual bool Read(PadState *pads, u32 count);
-    virtual bool GetStickRange(int pad, StickRange *range);
+    virtual bool fn_80358908(int pad, StickRange *range);
 
     /* 0x4 */ u16 field_0x4[4]; /* cleared, otherwise unused */
     /* 0xC */ s8 m_lastError[4];  /* the PADStatus error of the last read */
@@ -87,7 +87,8 @@ struct ButtonMap {
     u16 game;
 };
 
-static const ButtonMap s_buttonMap[12] = {
+// lbl_80512C30: button map
+static const ButtonMap lbl_80512C30[12] = {
     {0x0100, 0x0001}, /* A */
     {0x0200, 0x0002}, /* B */
     {0x0400, 0x0008}, /* X */
@@ -103,7 +104,8 @@ static const ButtonMap s_buttonMap[12] = {
 };
 
 /* The PADReset mask of each channel. */
-static const u32 s_channelMasks[4] = {0x80000000, 0x40000000, 0x20000000, 0x10000000};
+// lbl_80512C60: channel masks
+static const u32 lbl_80512C60[4] = {0x80000000, 0x40000000, 0x20000000, 0x10000000};
 
 /* A stick value made symmetric about 0 (-127 to 127). */
 inline s16 StickValue(s8 value) {
@@ -115,7 +117,8 @@ inline s16 StickValue(s8 value) {
 }
 
 /* The sticks of status, with up positive in the game's sense. */
-static void ConvertSticks(PadState *pad, const UnkPadStatus_803801FC *status) {
+// fn_80358B64: convert sticks
+static void fn_80358B64(PadState *pad, const UnkPadStatus_803801FC *status) {
     pad->m_stick[0] = StickValue(status->stickX);
     pad->m_stick[1] = -StickValue(status->stickY);
     pad->m_substick[0] = StickValue(status->substickX);
@@ -133,7 +136,8 @@ void ManagerImpGc::Initialize() {
     fn_8037FF98(0xFFFFFFFF);
 }
 
-u32 ManagerImpGc::GetPadCount() {
+// fn_80358AE8: get pad count
+u32 ManagerImpGc::fn_80358AE8() {
     return 4;
 }
 
@@ -157,19 +161,19 @@ bool ManagerImpGc::Read(PadState *pads, u32 count) {
             pad->m_state = 0;
             u32 buttons = 0;
             for (int j = 0; j < 12; j++) {
-                if (padStatus->button & s_buttonMap[j].pad) {
-                    buttons |= s_buttonMap[j].game;
+                if (padStatus->button & lbl_80512C30[j].pad) {
+                    buttons |= lbl_80512C30[j].game;
                 }
             }
             pad->m_buttons = buttons;
-            ConvertSticks(pad, padStatus);
+            fn_80358B64(pad, padStatus);
             m_lastError[i] = padStatus->err;
             break;
         }
         case -1:
             pad->m_state = 1;
             if (i == s_cursor && m_lastError[i] != -1) {
-                fn_8037FE88(s_channelMasks[i]);
+                fn_8037FE88(lbl_80512C60[i]);
             }
             break;
         case -2:
@@ -193,7 +197,8 @@ bool ManagerImpGc::Read(PadState *pads, u32 count) {
     return true;
 }
 
-bool ManagerImpGc::GetStickRange(int pad, StickRange *range) {
+// fn_80358908: get stick range
+bool ManagerImpGc::fn_80358908(int pad, StickRange *range) {
     range->m_deadZone[0] = 15;
     range->m_deadZone[1] = 25;
     range->m_range[0] = 57 - range->m_deadZone[0];

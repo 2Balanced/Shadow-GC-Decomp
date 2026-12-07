@@ -59,13 +59,14 @@ typedef boost::shared_ptr<CameraManagerUnit> UnitPtr;
 
 /* The shake's reset (boost/shared_ptr.hpp only declares shared_ptr::reset, which the game has out
  * of line; boost 1.32's body here goes through a helper the game also has out of line). */
-inline void ResetShake(boost::shared_ptr<CameraShake> &shake) {
+// fn_8000D598: reset shake
+inline void fn_8000D598(boost::shared_ptr<CameraShake> &shake) {
     boost::shared_ptr<CameraShake>().swap(shake);
 }
 
 namespace boost {
 template <> inline void shared_ptr<CameraShake>::reset() {
-    ResetShake(*this);
+    fn_8000D598(*this);
 }
 } // namespace boost
 
@@ -98,12 +99,15 @@ void fn_8000AF60(CameraState *state, const Vec2f *window);
 /* The screen accessor's statics: the pointer ends the unit's .sbss, behind the instance pointers of
  * three other units' accessors (defined at the end of the file). */
 extern UnkScreenHolder_8000DCC0 *lbl_805EDFC8;
-static s8 s_screenGuard;
-static u32 s_screenRecord[3];
+// lbl_805EDFB0: screen guard
+static s8 lbl_805EDFB0;
+// lbl_8056EE50: screen record
+static u32 lbl_8056EE50[3];
 static u32 s_screen[0x6C / 4];
 
 /* The placement of a mode. */
-inline CameraState *ModeState(const boost::shared_ptr<CameraMode> &mode) {
+// fn_8000DA1C: mode state
+inline CameraState *fn_8000DA1C(const boost::shared_ptr<CameraMode> &mode) {
     return reinterpret_cast<CameraState *>(mode.get());
 }
 
@@ -111,7 +115,8 @@ inline CameraState *Placement(CameraMode *mode) {
     return reinterpret_cast<CameraState *>(mode);
 }
 
-inline void SetFov(CameraMode *mode, float fov) {
+// fn_8000DAB0: set fov
+inline void fn_8000DAB0(CameraMode *mode, float fov) {
     Placement(mode)->m_fov = fov;
 }
 
@@ -123,26 +128,26 @@ extern "C" inline UnitPtr fn_8000D0F0(CameraManager *manager, int index) {
 
 /* An empty inline function: calling it keeps the caller out of line (deferred inlining is one
  * level deep). */
-inline void Nothing() {}
+inline void fn_800A82E8() {}
 
 /* The game's screen (a function-local static). */
 extern "C" inline UnkScreenHolder_8000DCC0 *fn_8000DCC0(void) {
     if (lbl_805EDFC8 == 0) {
-        if (!s_screenGuard) {
+        if (!lbl_805EDFB0) {
             __register_global_object(__ct__24UnkScreenHolder_8000DCC0Fv(s_screen),
-                                     (void *)__dt__24UnkScreenHolder_8000DCC0Fv, s_screenRecord);
-            s_screenGuard = 1;
+                                     (void *)__dt__24UnkScreenHolder_8000DCC0Fv, lbl_8056EE50);
+            lbl_805EDFB0 = 1;
         }
         lbl_805EDFC8 = reinterpret_cast<UnkScreenHolder_8000DCC0 *>(s_screen);
     }
-    Nothing();
+    fn_800A82E8();
     return lbl_805EDFC8;
 }
 
 UnkCameraManager_80009548::UnkCameraManager_80009548() : m_factory(0) {
     m_units.clear();
     m_units.reserve(2);
-    fn_8000DCC0()->CreateScreens();
+    fn_8000DCC0()->fn_80271DB0();
 }
 
 UnkCameraManager_80009548::~UnkCameraManager_80009548() {
@@ -163,25 +168,25 @@ extern "C" void fn_8000DB50(CameraState *state, const Vec3f *target) {
 
 /* Sets the eye and the point looked at of a screen's current mode. */
 extern "C" void fn_8000DAB8(CameraManager *manager, const Vec3f *eye, const Vec3f *target, int index) {
-    boost::shared_ptr<CameraMode> mode(fn_8000D0F0(manager, index)->GetCurrentMode());
+    boost::shared_ptr<CameraMode> mode(fn_8000D0F0(manager, index)->fn_802709D8());
     if (mode) {
-        fn_8000A5D4(reinterpret_cast<CameraMode *>(ModeState(mode)), eye, target);
+        fn_8000A5D4(reinterpret_cast<CameraMode *>(fn_8000DA1C(mode)), eye, target);
     }
 }
 
 /* Sets the field of view of a screen's current mode. */
 extern "C" void fn_8000DA24(CameraManager *manager, int index, float fov) {
-    boost::shared_ptr<CameraMode> mode(fn_8000D0F0(manager, index)->GetCurrentMode());
+    boost::shared_ptr<CameraMode> mode(fn_8000D0F0(manager, index)->fn_802709D8());
     if (mode.get() != 0) {
-        SetFov(mode.get(), fov);
+        fn_8000DAB0(mode.get(), fov);
     }
 }
 
 /* Resets the view window of a screen's current mode. */
 extern "C" void fn_8000D988(CameraManager *manager, int index, float value) {
-    boost::shared_ptr<CameraMode> mode(fn_8000D0F0(manager, index)->GetCurrentMode());
+    boost::shared_ptr<CameraMode> mode(fn_8000D0F0(manager, index)->fn_802709D8());
     if (mode) {
-        fn_8000A3F0(ModeState(mode), value);
+        fn_8000A3F0(fn_8000DA1C(mode), value);
     }
 }
 
@@ -199,14 +204,15 @@ extern "C" void fn_8000D8EC(CameraManager *manager, int kind, int index, float s
  * fn_8000D1E0's use of the CameraManagerUnit one, which numbers CameraShake's checked_deleter
  * temporary and control block first, as retail's .sbss, dispose order and .sdata records show
  * (wave 43, probes/Game_CameraManager_W43.py). It is still emitted behind fn_8000D664. */
-boost::shared_ptr<CameraShake> MakeShake(float duration, float amplitude, float frequency) {
+// fn_8000D728: make shake
+boost::shared_ptr<CameraShake> fn_8000D728(float duration, float amplitude, float frequency) {
     return boost::shared_ptr<CameraShake>(new CameraShake(duration, amplitude, frequency));
 }
 
 /* Starts a shake on a screen's camera. */
 extern "C" void fn_8000D664(CameraManager *manager, int index, float duration, float amplitude,
                             float frequency) {
-    fn_8000D0F0(manager, index)->m_shake = MakeShake(duration, amplitude, frequency);
+    fn_8000D0F0(manager, index)->m_shake = fn_8000D728(duration, amplitude, frequency);
 }
 
 /* Stops a screen's shake. */

@@ -111,8 +111,8 @@ class Sliding : public Behavior {
     bool ChangeHeight(bool lower);
     void StopEffect();
     void StartEffect();
-    void UpdateStand();
-    void UpdateSlide(float dt);
+    void fn_8008DA10();
+    void fn_8008DA84(float dt);
 
     static const char *s_name;
 
@@ -189,10 +189,10 @@ void Sliding::vf_0x18(CharCommand *command) {
 void Sliding::Update(float dt) {
     switch (m_mode) {
     case 0:
-        UpdateSlide(dt);
+        fn_8008DA84(dt);
         break;
     case 1:
-        UpdateStand();
+        fn_8008DA10();
         break;
     }
     if (fn_8006CD78(m_player.get()->m_stateBits, 2)) {
@@ -215,7 +215,8 @@ void Sliding::Update(float dt) {
     }
 }
 
-void Sliding::UpdateSlide(float dt) {
+// fn_8008DA84: update slide
+void Sliding::fn_8008DA84(float dt) {
     ChangeHeight(true);
     if (fn_8006CD78(m_player.get()->m_stateBits, 0x1B)) {
         /* On a slope the velocity turns with the player: into the old rotation's frame, then out
@@ -264,7 +265,8 @@ void Sliding::UpdateSlide(float dt) {
     }
 }
 
-void Sliding::UpdateStand() {
+// fn_8008DA10: update stand
+void Sliding::fn_8008DA10() {
     if (ChangeHeight(false)) {
         fn_800A7F14(m_player.get()->m_behaviors,
                     &(const InitializeArgs &)InitializeArgsGround(false));

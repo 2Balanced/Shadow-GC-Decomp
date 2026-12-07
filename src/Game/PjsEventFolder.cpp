@@ -78,6 +78,6 @@ extern "C" void fn_8017430C(UnkEventHolder_801723E0 *holder, int event) {
 /* Lets the player skip the event playing (name inferred). */
 extern "C" void fn_801742E0(UnkEventHolder_801723E0 *holder) {
     if (holder->m_task != 0) {
-        static_cast<TPjsEventActionManager *>(holder->m_task)->RequestSkip();
+        static_cast<TPjsEventActionManager *>(holder->m_task)->fn_801738C4();
     }
 }

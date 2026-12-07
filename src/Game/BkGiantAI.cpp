@@ -29,7 +29,7 @@ void fn_8019F9F0(UnkAIStateMachine_8019F944 *machine);
 }
 
 /* Degrees to radians (name inferred; as in BalloonGenerator.cpp). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -91,7 +91,8 @@ static inline TEnemyAIState *GetChaseTargetState() {
     return &s_state;
 }
 
-static inline TEnemyAIState *GetStickAttackState() {
+// fn_8028E7A8: get stick attack state
+static inline TEnemyAIState *fn_8028E7A8() {
     static EnemyAIState_BkGiantAI_StickAttack s_state;
     return &s_state;
 }
@@ -101,7 +102,8 @@ static inline TEnemyAIState *GetGunAttackState() {
     return &s_state;
 }
 
-static inline TEnemyAIState *GetRejectAttackState() {
+// fn_8028EB84: get reject attack state
+static inline TEnemyAIState *fn_8028EB84() {
     static EnemyAIState_BkGiantAI_RejectAttack s_state;
     return &s_state;
 }
@@ -152,7 +154,7 @@ void BkGiantAI::vfAI_0x2C() {
     EnemyBaseAI::vfAI_0x2C();
     if (m_body->m_hits >= 3) {
         m_body->m_hits = 0;
-        ChangeState(GetRejectAttackState());
+        ChangeState(fn_8028EB84());
     }
 }
 
@@ -192,7 +194,7 @@ void EnemyAIState_BkGiantAI_ChaseTarget::Update() {
     if (!m_ai->m_enemy->field_0xA8.Contains(key)) {
         fn_8019F944(&m_ai->m_stateMachine, EnemyBaseAI::GetGoHomeState());
     } else if (fn_8019F710(&m_ai->m_target) < 30.0f) {
-        m_ai->ChangeState(GetStickAttackState());
+        m_ai->ChangeState(fn_8028E7A8());
     } else if (m_ai->IsTimeUp()) {
         m_ai->vfAI_0x3C();
     }
@@ -246,7 +248,7 @@ void EnemyAIState_BkGiantAI_GunAttack::Update() {
         break;
     case 1:
         if (m_ai->IsTimeUp() || (m_ai->m_enemy->m_status->vfStat_0x28() &&
-                                 std::fabs(fn_8019F698(&m_ai->m_target)) > DegToRad(30.0f))) {
+                                 std::fabs(fn_8019F698(&m_ai->m_target)) > fn_8000AB90(30.0f))) {
             m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x4C(), true);
             m_ai->m_enemy->m_disp->vfDisp_0x3C(false);
             m_ai->SetTimer(1.0f);

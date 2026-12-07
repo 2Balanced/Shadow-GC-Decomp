@@ -206,7 +206,8 @@ EffectManager::EffectManager() : m_drawHidden(false), m_paused(false), m_error(0
 EffectManager::~EffectManager() {}
 
 #pragma opt_propagation off
-bool EffectManager::Relocate(UnkEffectData_80425860 *data) {
+// fn_80425860: relocate
+bool EffectManager::fn_80425860(UnkEffectData_80425860 *data) {
     if (data == 0) {
         return false;
     }
@@ -298,7 +299,7 @@ boost::weak_ptr<EffectElement> EffectManager::Launch(EffectLaunchInfo *info, int
         m_error = 1;
         return none;
     }
-    if (!Relocate(static_cast<UnkEffectData_80425860 *>(info->m_data))) {
+    if (!fn_80425860(static_cast<UnkEffectData_80425860 *>(info->m_data))) {
         return none;
     }
     UnkEffectDesc_801D0AFC *desc;

@@ -151,9 +151,9 @@ class EnergyCore {
     /* Lets the effect finish and forgets it (name inferred). */
     void StopEffect();
     /* Draws the collision handle for debugging (name inferred). */
-    void DrawCollision();
+    void fn_801018C8();
     /* Sets the type and launches its effect (name inferred). */
-    void SetType(int type);
+    void fn_801018EC(int type);
     /* Places the character info and the effect (name inferred). */
     void SetTransform(const Vec3f *position, Vec3f *rotation);
     /* Advances the collision handle (name inferred). */
@@ -240,12 +240,14 @@ void EnergyCore::SetTransform(const Vec3f *position, Vec3f *rotation) {
     }
 }
 
-void EnergyCore::SetType(int type) {
+// fn_801018EC: set type
+void EnergyCore::fn_801018EC(int type) {
     m_type = type;
     m_effect = fn_8015D794(&m_chara->m_position, s_effects[m_type]);
 }
 
-void EnergyCore::DrawCollision() {
+// fn_801018C8: draw collision
+void EnergyCore::fn_801018C8() {
     fn_8015BE64(m_handle.get());
 }
 
@@ -272,7 +274,7 @@ SetEnergyCoreTask::SetEnergyCoreTask(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_core(new EnergyCore()), m_rotation(0.0f, 0.0f, 0.0f), m_type(0) {
     m_name = s_taskName;
     LoadFromOwner(owner);
-    m_core->SetType(m_type);
+    m_core->fn_801018EC(m_type);
     UpdateTransform();
 }
 
@@ -299,10 +301,10 @@ void SetEnergyCoreTask::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     LoadFromOwner(owner);
     if (m_type != type) {
         m_core->StopEffect();
-        m_core->SetType(m_type);
+        m_core->fn_801018EC(m_type);
     }
     UpdateTransform();
-    m_core->DrawCollision();
+    m_core->fn_801018C8();
 }
 
 void SetEnergyCoreTask::UpdateTransform() {
@@ -316,7 +318,7 @@ EnergyCoreTask::EnergyCoreTask(int type, Task *parent, const Vec3f &position,
     fn_800091D0(&m_position, &position);
     CopyRotation(m_rotation, rotation);
     m_radiusSquared = radius * radius;
-    m_core->SetType(type);
+    m_core->fn_801018EC(type);
     m_core->SetTransform(&m_position, &m_rotation);
 }
 

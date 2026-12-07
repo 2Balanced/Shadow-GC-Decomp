@@ -51,7 +51,8 @@ struct UnkHdGageFile_804B5174 {
     const char *m_scene;
 };
 
-static const UnkHdGageFile_804B5174 s_files[2] = {
+// lbl_804B5174: files
+static const UnkHdGageFile_804B5174 lbl_804B5174[2] = {
     {"CsdFiles/HeroGauge", "Scene_0000"},
     {"CsdFiles/DarkGauge", "Scene_0000"},
 };
@@ -107,7 +108,7 @@ void TGiHdGage::Tick(float dt) {
     int i;
     UnkHdGauge_80079808 *saved = (UnkHdGauge_80079808 *)((u8 *)fn_80079808() + 0x70C);
     for (i = 0; i < 2; i++) {
-        RCPtr<CScene> scene = fn_8036D660(m_gauges[i].m_project, s_files[i].m_scene);
+        RCPtr<CScene> scene = fn_8036D660(m_gauges[i].m_project, lbl_804B5174[i].m_scene);
         CScene *current = scene.Get();
         if (current != lbl_805EE118.Get()) {
             int frames = fn_80366728(scene.Get());
@@ -129,8 +130,8 @@ void TGiHdGage::Tick(float dt) {
 void TGiHdGage::Load() {
     for (int i = 0; i < 2; i++) {
         m_gauges[i].m_project = new Chao::CSD::CProject();
-        fn_8036E114(m_gauges[i].m_project, fn_800423B8(fn_8003F8D4(), s_files[i].m_file, 0));
-        fn_8036D890(m_gauges[i].m_project, s_files[i].m_scene, 0, 0);
+        fn_8036E114(m_gauges[i].m_project, fn_800423B8(fn_8003F8D4(), lbl_804B5174[i].m_file, 0));
+        fn_8036D890(m_gauges[i].m_project, lbl_804B5174[i].m_scene, 0, 0);
     }
 }
 

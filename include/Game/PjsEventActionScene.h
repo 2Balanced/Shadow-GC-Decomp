@@ -94,7 +94,7 @@ extern UnkCharaName_8051D208 lbl_8051D208[];
 
 class UnkStage_8003A840 {
   public:
-    void *GetWorld(int layer);
+    void *fn_800593D0(int layer);
     /* The model name of character index (name inferred). */
     const char *GetCharaName(int index) {
         return lbl_8051D208[index].m_name;
@@ -303,7 +303,7 @@ boost::weak_ptr<Effect::System::EffectElement> fn_801D2B74(int arg0, const Mtx34
 }
 
 /* Degrees to radians (0x8000AB90). */
-float DegToRad(float degrees);
+float fn_8000AB90(float degrees);
 
 /* Passes a returned matrix on by address (as in ClumpFrameEffects.cpp). */
 inline const Mtx34f &RefM(const Mtx34f &matrix) {
@@ -327,8 +327,8 @@ extern const char lbl_805F4C60[];
 
 /* Whether name is an event character's model, and its index in the character table or -1
  * (Game/UnkEventCharaList_80172D4C.cpp; names inferred). */
-bool IsEventChara(const char *name);
-int GetEventChara(const char *name);
+bool fn_80172EB8(const char *name);
+int fn_80172E24(const char *name);
 
 /* The event state the scene and the event manager share (Game/UnkEventState_80172EE8.cpp; names
  * inferred). */
@@ -394,7 +394,7 @@ class UnkEventModel_80170A9C;
  * Part 0's owner and index serve the main model's motion callbacks. */
 struct UnkEventModelPart {
     /* The clump (name inferred; Show's registers need an inline getter, wave 51). */
-    RpClump *GetClump() const { return m_clump; }
+    RpClump *fn_8027E4D8() const { return m_clump; }
     /* 0x00 */ UnkEventModel_80170A9C *m_owner;
     /* 0x04 */ s32 m_index;
     /* 0x08 */ RpClump *m_clump;
@@ -430,33 +430,33 @@ class UnkEventModel_80170A9C {
     UnkEventModel_80170A9C(const char *name, TPjsEventActionScene *scene);
     ~UnkEventModel_80170A9C();
 
-    void ReleaseParts();
+    void fn_8017079C();
     bool LoadClump(UnkOneFile_8004CFB0 *archive, int index);
-    bool LoadMorph(UnkOneFile_8004CFB0 *archive, int index);
+    bool fn_8017061C(UnkOneFile_8004CFB0 *archive, int index);
     bool LoadMotion(UnkOneFile_8004CFB0 *archive, int index, int part, int motion);
-    bool LoadBones(UnkOneFile_8004CFB0 *archive, int index);
-    void SetupUpdaters();
-    void SetupMotions();
+    bool fn_801703EC(UnkOneFile_8004CFB0 *archive, int index);
+    void fn_8017000C();
+    void fn_8017014C();
     bool IsLoading();
     void Update(float previous, float time);
     void RemovePartsFromWorld();
     void ReleaseMotions();
     /* The clump (name inferred; Show's registers need an inline getter, wave 51). */
-    RpClump *GetClump() const { return m_clump; }
+    RpClump *fn_8027E4D8() const { return m_clump; }
     void UpdatePartMotions();
-    void SetLayer(const char *name);
+    void fn_8016F9E0(const char *name);
     bool Show();
     bool Hide();
     void Follow(UnkEventModel_80170A9C *target, int node);
-    bool GetFollowMatrix(RwMatrix *out);
+    bool fn_8016F73C(RwMatrix *out);
     RwFrame *FindFrame(const char *name);
 
-    static void OnClumpLoaded(RpClump *clump, UnkEventModel_80170A9C *model);
-    static void OnMorphLoaded(void *data, void *user);
-    static void OnMotionLoaded(void *data, void *user);
-    static void OnBonesLoaded(void *data, void *user);
-    static RpAtomic *SetAtomicAlpha(RpAtomic *atomic, void *data);
-    static RpAtomic *ResetAtomic(RpAtomic *atomic, void *data);
+    static void fn_8017066C(RpClump *clump, UnkEventModel_80170A9C *model);
+    static void fn_801705EC(void *data, void *user);
+    static void fn_80170440(void *data, void *user);
+    static void fn_80170298(void *data, void *user);
+    static RpAtomic *fn_8016F6D8(RpAtomic *atomic, void *data);
+    static RpAtomic *fn_8016F70C(RpAtomic *atomic, void *data);
 
     /* The node the model follows, if any (name inferred). */
     void *GetFollowNode() {
@@ -554,8 +554,8 @@ class UnkEventCharaList_80172D4C {
     void Clear();
     bool IsLoading();
     bool Load(UnkOneFile_8004CFB0 *archive, int index);
-    void LinkParts();
-    int GetCloneNumber(const char *name);
+    void fn_80172930();
+    int fn_80172868(const char *name);
     UnkEventCharaModel *Find(const char *name);
     void SetVisible(bool visible);
     void Update(float time);
@@ -578,7 +578,7 @@ class UnkEventCamera_80171F80 {
     bool IsLoading();
     void SetTime(float time);
     void Update();
-    float GetEndTime();
+    float fn_80171B38();
 
     static void OnLoaded(void *data, void *user);
 
@@ -599,20 +599,20 @@ class TPjsEventActionScene : public TPjsEventActionData, public Task {
     virtual ~TPjsEventActionScene();
     virtual void Tick(float dt);
 
-    bool StartLoad();
+    bool fn_801717BC();
     void Release();
-    bool SortFiles();
+    bool fn_801715C8();
     bool LoadFiles();
-    void UpdateLoading();
-    bool IsTxdFile(const char *name);
-    bool IsSnbFile(const char *name);
-    bool IsSnnFile(const char *name);
-    bool IsCenFile(const char *name);
-    bool IsAdbFile(const char *name);
+    void fn_80170FF8();
+    bool fn_80170F94(const char *name);
+    bool fn_80170F2C(const char *name);
+    bool fn_80170EC4(const char *name);
+    bool fn_80170E5C(const char *name);
+    bool fn_80170DF8(const char *name);
 
-    static void OnArchiveOpened(void *user);
+    static void fn_801716E0(void *user);
     static void OnTexturesLoaded(void *data, void *user);
-    static void OnAdbLoaded(void *data, void *user);
+    static void fn_80171544(void *data, void *user);
 
     /* 0x0028 */ s32 m_scene;
     /* 0x002C */ float m_startTime;

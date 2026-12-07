@@ -35,19 +35,23 @@ inline void AttackCallbackContainer::OnEnd(AttackCallbackParam &param) {}
 
 inline void AttackCallbackContainer::OnDamage(AttackCallbackParam &param) {}
 
-MotionCallbackFunction MotionCallbackContainer::GetCallback() {
+// fn_8033637C: get callback
+MotionCallbackFunction MotionCallbackContainer::fn_8033637C() {
     return boost::bind(&MotionCallbackContainer::OnMotion, this, _1);
 }
 
-AttackCallback AttackCallbackContainer::GetHitCallback() {
+// fn_80335FFC: get hit callback
+AttackCallback AttackCallbackContainer::fn_80335FFC() {
     return boost::bind(&AttackCallbackContainer::OnHit, this, _1);
 }
 
-AttackCallback AttackCallbackContainer::GetEndCallback() {
+// fn_80335D6C: get end callback
+AttackCallback AttackCallbackContainer::fn_80335D6C() {
     return boost::bind(&AttackCallbackContainer::OnEnd, this, _1);
 }
 
-AttackCallback AttackCallbackContainer::GetDamageCallback() {
+// fn_80335A80: get damage callback
+AttackCallback AttackCallbackContainer::fn_80335A80() {
     return boost::bind(&AttackCallbackContainer::OnDamage, this, _1);
 }
 

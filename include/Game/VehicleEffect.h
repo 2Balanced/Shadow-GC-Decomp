@@ -22,7 +22,7 @@ class Effect : public Task {
     /* Sets the model frame the damage effect follows (0x8034F250). */
     void SetNode(void *frame);
     /* Starts the vehicle kind's burst effect at a model frame (0x8034F1D0). */
-    void StartBurst(void *frame);
+    void fn_8034F1D0(void *frame);
 
     /* 0x28 */ boost::scoped_ptr<EffectImpl> m_impl;
     /* 0x2C */ u32 pad_0x2C; /* the class size is a multiple of 8 */

@@ -179,7 +179,7 @@ void fn_802E0600(void *dict);
 void fn_802E05CC(RwTexture *texture);
 RpClump *fn_80456C54(RpClump *clump, RpAtomic *(*callback)(RpAtomic *, void *), void *data);
 void *fn_800144C8(void);
-void SetSettings__24UnkClumpManager_800144C8FP7RpClumpi(void *world, void *clump, int arg2);
+void fn_802E2A60__24UnkClumpManager_800144C8FP7RpClumpi(void *world, void *clump, int arg2);
 void fn_8003815C(void *clump);
 void *fn_8046256C(void *clump);
 void fn_804623EC(void *world, void *clump);
@@ -383,7 +383,7 @@ void ResourceOneFileReq::Load() {
                 break;
             }
             m_entries = new ResourceOneFileReqEntry[m_entryCount];
-            LoadBinFiles(file);
+            fn_8006A114(file);
             LoadFiles(file);
             fn_8004CF68(file, 1);
         }
@@ -542,7 +542,7 @@ bool ResourceOneFileReq::LoadFiles(UnkOneFile_8004CFB0 *file) {
             if (textures != 0) {
                 fn_80456C54(static_cast<RpClump *>(m_entries[slot].m_data), fn_8006B638, textures);
             }
-            SetSettings__24UnkClumpManager_800144C8FP7RpClumpi(fn_800144C8(), m_entries[slot].m_data, 0);
+            fn_802E2A60__24UnkClumpManager_800144C8FP7RpClumpi(fn_800144C8(), m_entries[slot].m_data, 0);
             fn_8003815C(m_entries[slot].m_data);
         } else if (HasExtension(info->m_name, ".RP2")) {
             m_entries[slot].m_data = fn_8004BB24(file, index, 0, 0);
@@ -615,7 +615,8 @@ bool ResourceOneFileReq::LoadFiles(UnkOneFile_8004CFB0 *file) {
 }
 
 /* Loads the requested .BIN entries, and requests the files their model data names. */
-bool ResourceOneFileReq::LoadBinFiles(UnkOneFile_8004CFB0 *file) {
+// fn_8006A114: load bin files
+bool ResourceOneFileReq::fn_8006A114(UnkOneFile_8004CFB0 *file) {
     UnkOneFileEntry_8004CA28 *info;
     for (ResourceRequest *request = m_requests.begin(); request != m_requests.end(); ++request) {
         if (request->m_type != 1) {
@@ -638,7 +639,7 @@ bool ResourceOneFileReq::LoadBinFiles(UnkOneFile_8004CFB0 *file) {
                 path = __ct__16UnkPath_8040E61CFPv(path, data);
             }
             m_entries[slot].m_file = path;
-            RequestReferences(path->m_data, file);
+            fn_80069C7C(path->m_data, file);
             m_entries[slot].m_size = info->m_size;
         }
     }
@@ -721,7 +722,8 @@ bool ResourceOneFileReq::Unload() {
 }
 
 /* Requests the files that a .BIN entry's model data names, and resolves its links to the nodes. */
-void ResourceOneFileReq::RequestReferences(UnkBinData_8040E61C *data, UnkOneFile_8004CFB0 *file) {
+// fn_80069C7C: request references
+void ResourceOneFileReq::fn_80069C7C(UnkBinData_8040E61C *data, UnkOneFile_8004CFB0 *file) {
     if (data == 0 || file == 0) {
         return;
     }

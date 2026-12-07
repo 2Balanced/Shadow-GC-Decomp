@@ -54,7 +54,7 @@ class Target {
     /* 0x30 */ u32 m_flags;
 };
 
-float DegToRad(float degrees);
+float fn_8000AB90(float degrees);
 
 /* The empty character info (an .sbss shared_ptr; see BlockChange.cpp). */
 extern boost::shared_ptr<CharInfo> lbl_805EE698;
@@ -133,10 +133,12 @@ SIZE_ASSERT(EggLastMech::SlotSwitch, 0x44);
 /* The reels' model (values from .sdata2). */
 static const EnemyMotionEntry s_motions[1] = {{0xD, -1}};
 /* Each reel's animation (values from .rodata). */
-static const s32 s_animations[3] = {6, 4, 8};
+// lbl_8050F038: animations
+static const s32 lbl_8050F038[3] = {6, 4, 8};
 
 /* The speed of a settling reel's swing (name inferred). */
-static const float s_swingSpeed = 200.0f * lbl_805FAD38;
+// lbl_805F0C04: swing speed
+static const float lbl_805F0C04 = 200.0f * lbl_805FAD38;
 
 namespace EggLastMech {
 
@@ -149,9 +151,9 @@ SlotSwitch::SlotSwitch(EggLastMech *mech, int index) : m_mech(mech), m_index(ind
     void *motion = fn_80012608(loader, 0x16, 0x19);
     m_render = fn_802CDB08(0x16, MotionTable(s_motions, 1), model, motion);
     fn_802CD638(m_render.get(), 1.0f);
-    m_motion = fn_8001277C(loader, 0x16, s_animations[m_index]);
+    m_motion = fn_8001277C(loader, 0x16, lbl_8050F038[m_index]);
     m_target = fn_801E72DC(0x400);
-    m_target->SetField24(std::cos(DegToRad(80.0f)));
+    m_target->SetField24(std::cos(fn_8000AB90(80.0f)));
     m_target->TurnOn();
     m_collider = fn_800C7EA8(fn_80021B08(), &lbl_805E07A0, 0, 4, 0, lbl_805EE698,
                              &Vec3f(0.0f, 0.0f, 0.0f), 6.0f);
@@ -196,7 +198,7 @@ void SlotSwitch::Tick() {
             m_state = 4;
         }
         m_angle = 0.16666667f * m_symbol;
-        m_angle += m_timer / 0.2f * (0.008333334f * std::sin(s_swingSpeed * m_timer));
+        m_angle += m_timer / 0.2f * (0.008333334f * std::sin(lbl_805F0C04 * m_timer));
         if (m_angle > 0.8333333f) {
             m_angle -= 0.8333333f;
         }
@@ -265,14 +267,14 @@ void SlotSwitch::OnAttack(AttackCallbackParam &param) {
     fn_80336B58(m_mech->m_sound, 0x7F33);
     fn_80313C98(m_mech->m_slot, m_index);
     m_mech->OnDamage(param);
-    if (m_mech->GetSlot()->GetSpinMask()) {
+    if (m_mech->fn_80311710()->GetSpinMask()) {
         static s32 s_hint = 0;
         /* Alternates between two hints (meaning inferred). */
         int hint = 0xC;
         if (s_hint ^= 1) {
             hint = 0xB;
         }
-        EnemyHint::ShowBossHint(hint);
+        EnemyHint::fn_802FAB88(hint);
     }
 }
 

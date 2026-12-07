@@ -62,7 +62,7 @@ typedef Vec3f (*VectorSubtractFn)(const Vec3f *lhs, const Vec3f *rhs);
 struct UnkCharEntry_801DD004 {
     UnkCharEntry_801DD004() : m_next(0), m_prev(0) {}
 
-    bool IsFree() const;
+    bool fn_801DCAF4() const;
     void Clear() {
         m_info.reset();
     }
@@ -84,7 +84,7 @@ class UnkCharManager_800DDF20 {
     UnkCharManager_800DDF20();
     ~UnkCharManager_800DDF20();
 
-    UnkCharSlot_801DCC28 FindFree(UnkCharEntry_801DD004 *entries, int count);
+    UnkCharSlot_801DCC28 fn_801DCC28(UnkCharEntry_801DD004 *entries, int count);
 
     /* 0x0000 */ UnkCharEntry_801DD004 m_entries[256];
     /* 0x1000 */ UnkCharEntry_801DD004 m_lists[8];
@@ -258,7 +258,7 @@ UnkCharManager_800DDF20::~UnkCharManager_800DDF20() {}
 /* Adds a character to the list of its kind (name inferred); false when the pool is full. The
  * pointer is taken by value (other units declare a const reference, which passes the same way). */
 extern "C" bool fn_801DCD8C(UnkCharManager_800DDF20 *manager, boost::shared_ptr<CharInfo> info) {
-    UnkCharSlot_801DCC28 slot = manager->FindFree(manager->m_entries, 256);
+    UnkCharSlot_801DCC28 slot = manager->fn_801DCC28(manager->m_entries, 256);
     if (slot.entry != 0) {
         slot.entry->m_info = info;
         *reinterpret_cast<s32 *>(info->field_0x58) = slot.index; /* the character's entry */
@@ -294,10 +294,11 @@ extern "C" void fn_801DCCA8(UnkCharManager_800DDF20 *manager) {
     }
 }
 
-UnkCharSlot_801DCC28 UnkCharManager_800DDF20::FindFree(UnkCharEntry_801DD004 *entries, int count) {
+// fn_801DCC28: find free
+UnkCharSlot_801DCC28 UnkCharManager_800DDF20::fn_801DCC28(UnkCharEntry_801DD004 *entries, int count) {
     UnkCharSlot_801DCC28 slot = {0, 0};
     for (int i = 0; i < count; i++, entries++) {
-        if (entries->IsFree()) {
+        if (entries->fn_801DCAF4()) {
             slot.entry = entries;
             slot.index = i;
             return slot;
@@ -312,9 +313,9 @@ extern "C" UnkCharEntry_801DD004 *fn_801DCB14(UnkCharManager_800DDF20 *manager, 
     UnkCharEntry_801DD004 *entry = manager->m_entries;
     int count = 0;
     for (int i = 0; i < 256; i++, entry++) {
-        if (!entry->IsFree()) {
+        if (!entry->fn_801DCAF4()) {
             boost::shared_ptr<CharInfo> info = entry->m_info.lock();
-            if (kind == info->GetKind()) {
+            if (kind == info->fn_802380AC()) {
                 if (count > 0) {
                     manager->m_found[count].m_info = entry->m_info;
                     manager->m_found[count].m_prev = &manager->m_found[count - 1];
@@ -333,6 +334,7 @@ extern "C" UnkCharEntry_801DD004 *fn_801DCB14(UnkCharManager_800DDF20 *manager, 
 }
 
 /* Whether the entry holds no character (name inferred). */
-bool UnkCharEntry_801DD004::IsFree() const {
+// fn_801DCAF4: is free
+bool UnkCharEntry_801DD004::fn_801DCAF4() const {
     return m_info.expired();
 }

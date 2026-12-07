@@ -21,7 +21,7 @@ class UnkCarResource_801B9950 {
     bool Load();
     void Reset();
     /* Three of the files of a handling type (0 to 3), with the loader's offsets added. */
-    const UnkCarFiles *GetFiles(int type, int index);
+    const UnkCarFiles *fn_801B982C(int type, int index);
 
     /* The one instance (0x801B8828; Game/TVehicleCar.cpp). */
     static UnkCarResource_801B9950 *GetInstance();

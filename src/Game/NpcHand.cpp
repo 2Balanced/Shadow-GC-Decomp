@@ -73,7 +73,7 @@ inline const Mtx34f &RefM(const Mtx34f &matrix) {
 }
 
 /* Degrees to radians. */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -244,7 +244,7 @@ void UnkNpcHandImpl_80071508::Hide() {
 void UnkNpcHandImpl_80071508::Update() {
     PlayerMotion *motion = reinterpret_cast<UnkNpcFields_80070F28 *>(m_npc.get())->m_motion;
     if (motion) {
-        static float s_angles[2] = {DegToRad(180.0f), DegToRad(90.0f)};
+        static float s_angles[2] = {fn_8000AB90(180.0f), fn_8000AB90(90.0f)};
         UnkMotionNode_800AA760 *nodes[2];
         nodes[0] = fn_800AA760(motion, 5);
         nodes[1] = fn_800AA760(motion, 3);

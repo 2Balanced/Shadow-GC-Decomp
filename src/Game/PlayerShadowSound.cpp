@@ -65,13 +65,15 @@ boost::weak_ptr<Vibration::RequestHandle> fn_8034DF48(int pattern, int player);
 }
 
 /* The characters' sound tables (names inferred). */
-static const UnkSoundEntry_80305C50 s_vectorSounds[11] = {
+// lbl_805020F8: vector sounds
+static const UnkSoundEntry_80305C50 lbl_805020F8[11] = {
     {1, 1, 0, 0, 0x402C, -1},
     {0},
     {1, 1, 0, 2, 0x402E, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_vectorVoices[32] = {
+// lbl_80502200: vector voices
+static const UnkSoundEntry_80305C50 lbl_80502200[32] = {
     {0},
     {1, 1, 0, 0, 0x402A, -1},
     {0}, {0},
@@ -83,13 +85,15 @@ static const UnkSoundEntry_80305C50 s_vectorVoices[32] = {
     {1, 1, 0, 0, 0x4030, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_amySounds[11] = {
+// lbl_80502500: amy sounds
+static const UnkSoundEntry_80305C50 lbl_80502500[11] = {
     {1, 1, 0, 0, 0x4017, -1},
     {0},
     {1, 1, 0, 2, 0x4019, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_amyVoices[32] = {
+// lbl_80502608: amy voices
+static const UnkSoundEntry_80305C50 lbl_80502608[32] = {
     {0},
     {1, 1, 0, 0, 0x4015, -1},
     {0}, {0},
@@ -101,13 +105,15 @@ static const UnkSoundEntry_80305C50 s_amyVoices[32] = {
     {1, 1, 0, 0, 0x401B, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_beeSounds[11] = {
+// lbl_80502908: bee sounds
+static const UnkSoundEntry_80305C50 lbl_80502908[11] = {
     {1, 1, 0, 0, 0x4033, -1},
     {0},
     {1, 1, 0, 2, 0x4035, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_beeVoices[32] = {
+// lbl_80502A10: bee voices
+static const UnkSoundEntry_80305C50 lbl_80502A10[32] = {
     {0},
     {1, 1, 0, 0, 0x4031, -1},
     {0}, {0},
@@ -119,13 +125,15 @@ static const UnkSoundEntry_80305C50 s_beeVoices[32] = {
     {1, 1, 0, 0, 0x4037, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_doomsEyeSounds[11] = {
+// lbl_80502D10: dooms eye sounds
+static const UnkSoundEntry_80305C50 lbl_80502D10[11] = {
     {1, 1, 0, 0, 0x5002, -1},
     {0},
     {1, 1, 0, 0, 0x5004, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_doomsEyeVoices[32] = {
+// lbl_80502E18: dooms eye voices
+static const UnkSoundEntry_80305C50 lbl_80502E18[32] = {
     {0},
     {1, 1, 0, 0, 0x5000, -1},
     {0}, {0},
@@ -137,13 +145,15 @@ static const UnkSoundEntry_80305C50 s_doomsEyeVoices[32] = {
     {1, 1, 0, 0, 0x5006, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_eggMonitorSounds[11] = {
+// lbl_80503118: egg monitor sounds
+static const UnkSoundEntry_80305C50 lbl_80503118[11] = {
     {1, 1, 0, 0, 0x5009, -1},
     {0},
     {1, 1, 0, 2, 0x500B, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_eggMonitorVoices[32] = {
+// lbl_80503220: egg monitor voices
+static const UnkSoundEntry_80305C50 lbl_80503220[32] = {
     {0},
     {1, 1, 0, 0, 0x5007, -1},
     {0}, {0},
@@ -155,13 +165,15 @@ static const UnkSoundEntry_80305C50 s_eggMonitorVoices[32] = {
     {1, 1, 0, 0, 0x500D, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_espioSounds[11] = {
+// lbl_80503520: espio sounds
+static const UnkSoundEntry_80305C50 lbl_80503520[11] = {
     {1, 1, 0, 0, 0x403A, -1},
     {0},
     {1, 1, 0, 2, 0x403C, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_espioVoices[32] = {
+// lbl_80503628: espio voices
+static const UnkSoundEntry_80305C50 lbl_80503628[32] = {
     {0},
     {1, 1, 0, 0, 0x4038, -1},
     {0}, {0},
@@ -173,13 +185,15 @@ static const UnkSoundEntry_80305C50 s_espioVoices[32] = {
     {1, 1, 0, 0, 0x403E, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_knucklesSounds[11] = {
+// lbl_80503928: knuckles sounds
+static const UnkSoundEntry_80305C50 lbl_80503928[11] = {
     {1, 1, 0, 0, 0x4010, -1},
     {0},
     {1, 1, 0, 2, 0x4012, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_knucklesVoices[32] = {
+// lbl_80503A30: knuckles voices
+static const UnkSoundEntry_80305C50 lbl_80503A30[32] = {
     {0},
     {1, 1, 0, 0, 0x400E, -1},
     {0}, {0},
@@ -191,13 +205,15 @@ static const UnkSoundEntry_80305C50 s_knucklesVoices[32] = {
     {1, 1, 0, 0, 0x4014, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_mariaSounds[11] = {
+// lbl_80503D30: maria sounds
+static const UnkSoundEntry_80305C50 lbl_80503D30[11] = {
     {1, 1, 0, 0, 0x4041, -1},
     {0},
     {1, 1, 0, 2, 0x4043, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_mariaVoices[32] = {
+// lbl_80503E38: maria voices
+static const UnkSoundEntry_80305C50 lbl_80503E38[32] = {
     {0},
     {1, 1, 0, 0, 0x403F, -1},
     {0}, {0},
@@ -209,13 +225,15 @@ static const UnkSoundEntry_80305C50 s_mariaVoices[32] = {
     {1, 1, 0, 0, 0x4045, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_omegaSounds[11] = {
+// lbl_80504138: omega sounds
+static const UnkSoundEntry_80305C50 lbl_80504138[11] = {
     {1, 1, 0, 0, 0x4025, -1},
     {0},
     {1, 1, 0, 2, 0x4027, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_omegaVoices[32] = {
+// lbl_80504240: omega voices
+static const UnkSoundEntry_80305C50 lbl_80504240[32] = {
     {0},
     {1, 1, 0, 0, 0x4023, -1},
     {0}, {0},
@@ -227,13 +245,15 @@ static const UnkSoundEntry_80305C50 s_omegaVoices[32] = {
     {1, 1, 0, 0, 0x4029, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_rougeSounds[11] = {
+// lbl_80504540: rouge sounds
+static const UnkSoundEntry_80305C50 lbl_80504540[11] = {
     {1, 1, 0, 0, 0x401E, -1},
     {0},
     {1, 1, 0, 2, 0x4020, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_rougeVoices[32] = {
+// lbl_80504648: rouge voices
+static const UnkSoundEntry_80305C50 lbl_80504648[32] = {
     {0},
     {1, 1, 0, 0, 0x401C, -1},
     {0}, {0},
@@ -245,13 +265,15 @@ static const UnkSoundEntry_80305C50 s_rougeVoices[32] = {
     {1, 1, 0, 0, 0x4022, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_sonicSounds[11] = {
+// lbl_80504948: sonic sounds
+static const UnkSoundEntry_80305C50 lbl_80504948[11] = {
     {1, 1, 0, 0, 0x4002, -1},
     {0},
     {1, 1, 0, 2, 0x4004, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_sonicVoices[32] = {
+// lbl_80504A50: sonic voices
+static const UnkSoundEntry_80305C50 lbl_80504A50[32] = {
     {0},
     {1, 1, 0, 0, 0x4000, -1},
     {0}, {0},
@@ -265,13 +287,15 @@ static const UnkSoundEntry_80305C50 s_sonicVoices[32] = {
     {1, 1, 0, 0, 0x4006, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_tailsSounds[11] = {
+// lbl_80504D50: tails sounds
+static const UnkSoundEntry_80305C50 lbl_80504D50[11] = {
     {1, 1, 0, 0, 0x4009, -1},
     {0},
     {1, 1, 0, 2, 0x400B, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_tailsVoices[32] = {
+// lbl_80504E58: tails voices
+static const UnkSoundEntry_80305C50 lbl_80504E58[32] = {
     {0},
     {1, 1, 0, 0, 0x4007, -1},
     {0}, {0},
@@ -283,7 +307,8 @@ static const UnkSoundEntry_80305C50 s_tailsVoices[32] = {
     {1, 1, 0, 0, 0x400D, -1},
     {0}, {0}, {0}, {0}, {0}, {0}, {0},
 };
-static const UnkSoundEntry_80305C50 s_shadowSounds[11] = {
+// lbl_80505158: shadow sounds
+static const UnkSoundEntry_80305C50 lbl_80505158[11] = {
     {1, 1, 0, 0, 0x300A, -1},
     {1, 1, 0, 0, 0x2005, -1},
     {1, 1, 0, 2, 0x301F, -1},
@@ -296,7 +321,8 @@ static const UnkSoundEntry_80305C50 s_shadowSounds[11] = {
     {1, 1, 0, 0, 0x3022, -1},
     {1, 1, 0, 0, 0x3026, -1},
 };
-static const UnkSoundEntry_80305C50 s_shadowVoices[32] = {
+// lbl_80505260: shadow voices
+static const UnkSoundEntry_80305C50 lbl_80505260[32] = {
     {1, 1, 1, 0, 0xE005, -1},
     {1, 1, 0, 0, 0x3003, -1},
     {1, 1, 0, 0, 0x3004, -1},
@@ -330,19 +356,32 @@ static const UnkSoundEntry_80305C50 s_shadowVoices[32] = {
     {1, 0, 0, 0, 0x1011, -1},
     {1, 1, 0, 0, 0x1012, -1},
 };
-static const UnkSoundTable_80305BF0 s_vectorTable = {s_vectorSounds, s_vectorVoices};
-static const UnkSoundTable_80305BF0 s_amyTable = {s_amySounds, s_amyVoices};
-static const UnkSoundTable_80305BF0 s_beeTable = {s_beeSounds, s_beeVoices};
-static const UnkSoundTable_80305BF0 s_doomsEyeTable = {s_doomsEyeSounds, s_doomsEyeVoices};
-static const UnkSoundTable_80305BF0 s_eggMonitorTable = {s_eggMonitorSounds, s_eggMonitorVoices};
-static const UnkSoundTable_80305BF0 s_espioTable = {s_espioSounds, s_espioVoices};
-static const UnkSoundTable_80305BF0 s_knucklesTable = {s_knucklesSounds, s_knucklesVoices};
-static const UnkSoundTable_80305BF0 s_mariaTable = {s_mariaSounds, s_mariaVoices};
-static const UnkSoundTable_80305BF0 s_omegaTable = {s_omegaSounds, s_omegaVoices};
-static const UnkSoundTable_80305BF0 s_rougeTable = {s_rougeSounds, s_rougeVoices};
-static const UnkSoundTable_80305BF0 s_sonicTable = {s_sonicSounds, s_sonicVoices};
-static const UnkSoundTable_80305BF0 s_tailsTable = {s_tailsSounds, s_tailsVoices};
-static const UnkSoundTable_80305BF0 s_shadowTable = {s_shadowSounds, s_shadowVoices};
+// lbl_805F8F90: vector table
+static const UnkSoundTable_80305BF0 lbl_805F8F90 = {lbl_805020F8, lbl_80502200};
+// lbl_805F8F98: amy table
+static const UnkSoundTable_80305BF0 lbl_805F8F98 = {lbl_80502500, lbl_80502608};
+// lbl_805F8FA0: bee table
+static const UnkSoundTable_80305BF0 lbl_805F8FA0 = {lbl_80502908, lbl_80502A10};
+// lbl_805F8FA8: dooms eye table
+static const UnkSoundTable_80305BF0 lbl_805F8FA8 = {lbl_80502D10, lbl_80502E18};
+// lbl_805F8FB0: egg monitor table
+static const UnkSoundTable_80305BF0 lbl_805F8FB0 = {lbl_80503118, lbl_80503220};
+// lbl_805F8FB8: espio table
+static const UnkSoundTable_80305BF0 lbl_805F8FB8 = {lbl_80503520, lbl_80503628};
+// lbl_805F8FC0: knuckles table
+static const UnkSoundTable_80305BF0 lbl_805F8FC0 = {lbl_80503928, lbl_80503A30};
+// lbl_805F8FC8: maria table
+static const UnkSoundTable_80305BF0 lbl_805F8FC8 = {lbl_80503D30, lbl_80503E38};
+// lbl_805F8FD0: omega table
+static const UnkSoundTable_80305BF0 lbl_805F8FD0 = {lbl_80504138, lbl_80504240};
+// lbl_805F8FD8: rouge table
+static const UnkSoundTable_80305BF0 lbl_805F8FD8 = {lbl_80504540, lbl_80504648};
+// lbl_805F8FE0: sonic table
+static const UnkSoundTable_80305BF0 lbl_805F8FE0 = {lbl_80504948, lbl_80504A50};
+// lbl_805F8FE8: tails table
+static const UnkSoundTable_80305BF0 lbl_805F8FE8 = {lbl_80504D50, lbl_80504E58};
+// lbl_805F8FF0: shadow table
+static const UnkSoundTable_80305BF0 lbl_805F8FF0 = {lbl_80505158, lbl_80505260};
 
 namespace Player {
 namespace Shadow {
@@ -382,7 +421,7 @@ void Sound::PlaySound(s32 index, s32 arg) {
             }
         }
     } else {
-        fn_802DBD4C(this, &s_shadowTable, index, arg);
+        fn_802DBD4C(this, &lbl_805F8FF0, index, arg);
     }
 }
 
@@ -395,7 +434,7 @@ void Sound::StopVoice(s32 index) {
                 fn_801D51A0(fn_80053164(), 0x1150, -1, -1);
             }
         } else if ((++m_count15 & 1) == 0) {
-            fn_802DBD1C(this, &s_shadowTable, index);
+            fn_802DBD1C(this, &lbl_805F8FF0, index);
         } else {
             fn_801D51A0(fn_80053164(), 0x1150, -1, -1);
         }
@@ -415,13 +454,13 @@ void Sound::StopVoice(s32 index) {
         }
         break;
     default:
-        fn_802DBD1C(this, &s_shadowTable, index);
+        fn_802DBD1C(this, &lbl_805F8FF0, index);
         break;
     }
 }
 
 UnkSoundHandle_801D3DC8 Sound::PlayVoice(s32 index, s32 arg) {
-    return fn_802DBC8C(this, &s_shadowTable, index, arg);
+    return fn_802DBC8C(this, &lbl_805F8FF0, index, arg);
 }
 
 } // namespace Shadow
@@ -436,60 +475,60 @@ extern "C" Task *fn_802DB814(Task *parent,
 /* Create the sound tasks of the other characters (names of the functions unknown). */
 extern "C" Task *fn_802DB7F0(Task *parent,
                               const boost::shared_ptr<Player::PlayerBase> &player) {
-    return fn_80305BF0(parent, player, &s_tailsTable);
+    return fn_80305BF0(parent, player, &lbl_805F8FE8);
 }
 
 extern "C" Task *fn_802DB7CC(Task *parent,
                               const boost::shared_ptr<Player::PlayerBase> &player) {
-    return fn_80305BF0(parent, player, &s_sonicTable);
+    return fn_80305BF0(parent, player, &lbl_805F8FE0);
 }
 
 extern "C" Task *fn_802DB7A8(Task *parent,
                               const boost::shared_ptr<Player::PlayerBase> &player) {
-    return fn_80305BF0(parent, player, &s_rougeTable);
+    return fn_80305BF0(parent, player, &lbl_805F8FD8);
 }
 
 extern "C" Task *fn_802DB784(Task *parent,
                               const boost::shared_ptr<Player::PlayerBase> &player) {
-    return fn_80305BF0(parent, player, &s_omegaTable);
+    return fn_80305BF0(parent, player, &lbl_805F8FD0);
 }
 
 extern "C" Task *fn_802DB760(Task *parent,
                               const boost::shared_ptr<Player::PlayerBase> &player) {
-    return fn_80305BF0(parent, player, &s_mariaTable);
+    return fn_80305BF0(parent, player, &lbl_805F8FC8);
 }
 
 extern "C" Task *fn_802DB73C(Task *parent,
                               const boost::shared_ptr<Player::PlayerBase> &player) {
-    return fn_80305BF0(parent, player, &s_knucklesTable);
+    return fn_80305BF0(parent, player, &lbl_805F8FC0);
 }
 
 extern "C" Task *fn_802DB718(Task *parent,
                               const boost::shared_ptr<Player::PlayerBase> &player) {
-    return fn_80305BF0(parent, player, &s_espioTable);
+    return fn_80305BF0(parent, player, &lbl_805F8FB8);
 }
 
 extern "C" Task *fn_802DB6F4(Task *parent,
                               const boost::shared_ptr<Player::PlayerBase> &player) {
-    return fn_80305BF0(parent, player, &s_eggMonitorTable);
+    return fn_80305BF0(parent, player, &lbl_805F8FB0);
 }
 
 extern "C" Task *fn_802DB6D0(Task *parent,
                               const boost::shared_ptr<Player::PlayerBase> &player) {
-    return fn_80305BF0(parent, player, &s_doomsEyeTable);
+    return fn_80305BF0(parent, player, &lbl_805F8FA8);
 }
 
 extern "C" Task *fn_802DB6AC(Task *parent,
                               const boost::shared_ptr<Player::PlayerBase> &player) {
-    return fn_80305BF0(parent, player, &s_beeTable);
+    return fn_80305BF0(parent, player, &lbl_805F8FA0);
 }
 
 extern "C" Task *fn_802DB688(Task *parent,
                               const boost::shared_ptr<Player::PlayerBase> &player) {
-    return fn_80305BF0(parent, player, &s_amyTable);
+    return fn_80305BF0(parent, player, &lbl_805F8F98);
 }
 
 extern "C" Task *fn_802DB664(Task *parent,
                               const boost::shared_ptr<Player::PlayerBase> &player) {
-    return fn_80305BF0(parent, player, &s_vectorTable);
+    return fn_80305BF0(parent, player, &lbl_805F8F90);
 }

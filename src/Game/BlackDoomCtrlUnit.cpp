@@ -144,7 +144,7 @@ struct UnkGameState_8057D6A0 {
 extern UnkGameState_8057D6A0 lbl_8057D6A0;
 
 /* The frame time the effects follow. */
-#define FrameTime() ((u32)&lbl_8057D6A0.m_dt)
+#define fn_80087F84() ((u32)&lbl_8057D6A0.m_dt)
 
 /* The world of each stage area (as in DevilDoomCtrlUnit.cpp). */
 struct UnkWorldEntry_8051D208 {
@@ -341,10 +341,11 @@ struct BlackDoomCorners {
     float m_corners[4][3];
 };
 
-static BlackDoomCorners s_corners;
+// lbl_80584288: corners
+static BlackDoomCorners lbl_80584288;
 
 /* The corner at index. */
-#define Corner(index) (*reinterpret_cast<const Vec3f *>(s_corners.m_corners[index]))
+#define Corner(index) (*reinterpret_cast<const Vec3f *>(lbl_80584288.m_corners[index]))
 
 BlackDoomCtrlUnit_GetStatus::BlackDoomCtrlUnit_GetStatus(BlackDoomVarParam *param)
     : BossCtrlUnit(param), BlackDoomCtrlUnit(param) {
@@ -418,8 +419,8 @@ BlackDoomCtrlUnit_AttackCallback::BlackDoomCtrlUnit_AttackCallback(BlackDoomVarP
         if (i == 0) {
             boost::weak_ptr<CharaColliAttack> attack = fn_800C42D0(fn_80021B08(), *it);
             boost::shared_ptr<CharaColliAttack> collision(attack.lock());
-            collision->m_hitCallback = GetHitCallback();
-            collision->m_attackCallback = GetDamageCallback();
+            collision->m_hitCallback = fn_80335FFC();
+            collision->m_attackCallback = fn_80335A80();
         }
     }
 }
@@ -663,14 +664,14 @@ BlackDoomCtrlUnit_Disk::BlackDoomCtrlUnit_Disk(BlackDoomVarParam *param, const V
     m_offset.y = -25.0f;
     m_velocity.y = -speed;
     fn_801D54F4(fn_80053164(), 0x8032, &m_position, 0, 1);
-    UpdateMatrices();
+    fn_80280B68();
     m_radius = 25.0f;
     m_landed = 0;
     m_effect = fn_800A31F0()->Launch(m_owner->m_effects, 0xF);
     boost::shared_ptr<EffectElement> effect(m_effect.lock());
     if (effect) {
         effect->SetMatrix(&m_effectMatrix);
-        effect->SetField14(FrameTime());
+        effect->SetField14(fn_80087F84());
     }
 }
 
@@ -705,7 +706,7 @@ int BlackDoomCtrlUnit_Disk::Tick(float dt) {
         m_velocity.y = 0.0f;
     }
     fn_800091D0(&m_prevPosition, &m_position);
-    UpdateMatrices();
+    fn_80280B68();
     UnkLine_80020A20 line;
     fn_80020A20(&line, &previous, &m_position);
     UnkLineHits_80021FE4 *hits = fn_80021FE4(fn_80020D40(), &line, 1, 6, 0, 0);
@@ -715,7 +716,7 @@ int BlackDoomCtrlUnit_Disk::Tick(float dt) {
             fn_800A31F0()->Launch(m_owner->m_effects, 0x1A).lock());
         if (effect) {
             fn_80425E4C(effect.get(), fn_8001E9BC(object));
-            effect->SetField14(FrameTime());
+            effect->SetField14(fn_80087F84());
         }
         fn_801D54F4(fn_80053164(), 0x8034, &m_position, 0, 1);
         fn_80026FB4(hits, 1);
@@ -742,14 +743,15 @@ int BlackDoomCtrlUnit_Disk::Tick(float dt) {
                 collision->m_kind = 4;
                 collision->m_flags = 0x40;
                 collision->field_0x54 = 1;
-                collision->m_hitCallback = GetHitCallback();
+                collision->m_hitCallback = fn_80335FFC();
             }
         }
     }
     return false;
 }
 
-void BlackDoomCtrlUnit_Disk::UpdateMatrices() {
+// fn_80280B68: update matrices
+void BlackDoomCtrlUnit_Disk::fn_80280B68() {
     float angle = fn_80016260(-m_velocity.x, -m_velocity.z);
     fn_8040C148(&m_matrix, &lbl_805E0720);
     fn_8040B59C(&m_matrix, &m_position);
@@ -770,7 +772,7 @@ void BlackDoomCtrlUnit_Disk::OnHit(AttackCallbackParam &param) {
     boost::shared_ptr<EffectElement> effect(fn_800A31F0()->Launch(m_owner->m_effects, 0x1A).lock());
     if (effect) {
         fn_80425E4C(effect.get(), &Param(param).m_position);
-        effect->SetField14(FrameTime());
+        effect->SetField14(fn_80087F84());
     }
 }
 #pragma opt_common_subs reset
@@ -785,7 +787,7 @@ BlackDoomCtrlUnit_Meteor::BlackDoomCtrlUnit_Meteor(BlackDoomVarParam *param,
     boost::shared_ptr<EffectElement> effect(m_effect.lock());
     if (effect) {
         effect->SetField4C((u32)&m_position);
-        effect->SetField14(FrameTime());
+        effect->SetField14(fn_80087F84());
     }
     void *manager = fn_80021B08();
     m_collider = fn_800C7EA8(manager, &m_position, 0, 4, 0, lbl_805EE698, &lbl_805E07A0, 8.0f);
@@ -799,10 +801,10 @@ BlackDoomCtrlUnit_Meteor::BlackDoomCtrlUnit_Meteor(BlackDoomVarParam *param,
             collision->m_kind = 4;
             collision->m_flags = 0x40;
             collision->field_0x54 = 1;
-            collision->m_hitCallback = GetHitCallback();
+            collision->m_hitCallback = fn_80335FFC();
             *reinterpret_cast<u32 *>(collision->field_0x3C) = 4;
             collision->field_0x55 = 1;
-            collision->m_attackCallback = GetDamageCallback();
+            collision->m_attackCallback = fn_80335A80();
         }
     }
     m_hit = 0;
@@ -823,7 +825,7 @@ BlackDoomCtrlUnit_Meteor::~BlackDoomCtrlUnit_Meteor() {
     effect = fn_800A31F0()->Launch(m_owner->m_effects, 0x12).lock();
     if (effect) {
         fn_80425E4C(effect.get(), &m_position);
-        effect->SetField14(FrameTime());
+        effect->SetField14(fn_80087F84());
     }
     fn_801D54F4(fn_80053164(), 0x8036, &m_position, 0, 1);
     if (m_collider) {
@@ -887,7 +889,7 @@ BlackDoomCtrlUnit_Boomerang::BlackDoomCtrlUnit_Boomerang(BlackDoomVarParam *para
     boost::shared_ptr<EffectElement> effect(m_effect.lock());
     if (effect) {
         effect->SetField4C((u32)&m_position);
-        effect->SetField14(FrameTime());
+        effect->SetField14(fn_80087F84());
     }
 }
 
@@ -901,7 +903,7 @@ BlackDoomCtrlUnit_Boomerang::~BlackDoomCtrlUnit_Boomerang() {
     effect = fn_800A31F0()->Launch(m_owner->m_effects, 0x16).lock();
     if (effect) {
         fn_80425E4C(effect.get(), &m_prevPosition);
-        effect->SetField14(FrameTime());
+        effect->SetField14(fn_80087F84());
     }
     if (m_collider) {
         m_collider.reset();
@@ -932,7 +934,7 @@ int BlackDoomCtrlUnit_Boomerang::Tick(float dt) {
             fn_800A31F0()->Launch(m_owner->m_effects, 0x16).lock());
         if (effect) {
             fn_80425E4C(effect.get(), &m_position);
-            effect->SetField14(FrameTime());
+            effect->SetField14(fn_80087F84());
         }
         fn_801D54F4(fn_80053164(), 0x8039, &m_position, 0, 1);
         const Vec3f *normal = HitNormal(object);
@@ -961,7 +963,7 @@ int BlackDoomCtrlUnit_Boomerang::Tick(float dt) {
                 collision->m_kind = 4;
                 collision->m_flags = 0x40;
                 collision->field_0x54 = 1;
-                collision->m_hitCallback = GetHitCallback();
+                collision->m_hitCallback = fn_80335FFC();
             }
         }
     }

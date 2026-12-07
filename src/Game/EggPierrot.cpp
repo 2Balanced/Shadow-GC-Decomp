@@ -21,7 +21,8 @@
 
 /* This unit's .rodata is kept whole, with unreferenced constant blocks of the original headers in
  * it (as in BkSoldier.cpp): seven zero words before the CharaColliBase names. */
-static const float s_zeros[7] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+// lbl_804F8DB0: zeros
+static const float lbl_804F8DB0[7] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
 /* CharaColliBaseCharInfo.h before TNumEdit.h: the order of the casts sets the order of the RTTI
  * base lists in .data (as in BkLarva.cpp). */
 #include "Game/CharaColliBaseCharInfo.h"
@@ -287,7 +288,7 @@ class PierrotBall {
 
     void OnHitEnd(AttackCallbackParam &param);
     void Tick();
-    void Burst();
+    void fn_8028B268();
     void Hide();
     void Show();
     void UpdateSpeed();
@@ -300,7 +301,7 @@ class PierrotBall {
     float GetSpeed();
     /* The size of the ball: its speed (name inferred). Inline: the collider's creation reads it
      * as an inline call, in its place among the other calls of the arguments. */
-    float GetRadius() {
+    float fn_8002A6FC() {
         return m_speed;
     }
 
@@ -328,7 +329,7 @@ class BakudanManager {
 
     void Tick();
     void Reset();
-    void RemoveAll();
+    void fn_8028C42C();
     void FadeIn();
     void FadeOut();
     void Attach();
@@ -395,10 +396,12 @@ template <> inline void weak_ptr<ThrowBomb>::reset() {
 } // namespace boost
 
 /* The model frames the bombs follow (.data). */
-static int s_bombParts[3] = {3000, 4000, 5000};
+// lbl_805505B0: bomb parts
+static int lbl_805505B0[3] = {3000, 4000, 5000};
 
 /* Which data file the stage loaded: 0 pierro, 1 horror, 2 busou (-1 none). */
-static int s_type = -1;
+// lbl_805EAFE8: type
+static int lbl_805EAFE8 = -1;
 
 /* The motion table (steps in .sdata2 and .rodata). */
 static const MotionSequenceStep lbl_805F83E8[] = {{1, -1, -1, 10, 1}};
@@ -415,12 +418,14 @@ static const MotionSequence lbl_804F8E80[] = {
 static const MotionSequenceTable lbl_805F8418 = {lbl_804F8E80, 7};
 
 /* The ball's rolling sounds and the clown's voices, by data file. */
-static const u16 s_rollSounds[3] = {0x6048, 0x6049, 0x604A};
+// lbl_805F8420: roll sounds
+static const u16 lbl_805F8420[3] = {0x6048, 0x6049, 0x604A};
 
 /* The model's motion table. */
 static const EnemyMotionEntry lbl_805F8428[] = {{4, -1}};
 
-static const u16 s_voices[3] = {0x6056, 0x6057, 0x6058};
+// lbl_805F842C: voices
+static const u16 lbl_805F842C[3] = {0x6056, 0x6057, 0x6058};
 
 namespace EggPierrot {
 
@@ -431,7 +436,7 @@ BakudanManager::BakudanManager(EggPierrot *owner) : m_owner(owner) {
 BakudanManager::~BakudanManager() {
     m_sound.fn_801D455C();
     m_owner = 0;
-    RemoveAll();
+    fn_8028C42C();
 }
 
 void BakudanManager::Tick() {
@@ -447,10 +452,10 @@ void BakudanManager::Tick() {
     case 2:
         if (boost::shared_ptr<ThrowBomb> bomb = m_bombs[2].lock()) {
             void *model = m_owner->vfDisp_0x1C();
-            if (model != 0 && fn_801A46E4(model, s_bombParts[2]) != 0) {
+            if (model != 0 && fn_801A46E4(model, lbl_805505B0[2]) != 0) {
                 Vec3f position;
                 fn_800091EC(&position, &(const Vec3f &)fn_800496F8(
-                                           static_cast<Mtx34f *>(fn_801A46E4(model, s_bombParts[2]))));
+                                           static_cast<Mtx34f *>(fn_801A46E4(model, lbl_805505B0[2]))));
                 Vec3f toTarget;
                 fn_800091EC(&toTarget, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
                                            static_cast<Vec3f *>(m_owner->m_ctrl->vfCtrl_0x10()),
@@ -501,7 +506,8 @@ void BakudanManager::Reset() {
     Attach();
 }
 
-void BakudanManager::RemoveAll() {
+// fn_8028C42C: remove all
+void BakudanManager::fn_8028C42C() {
     for (int i = 0; i < 3; i++) {
         if (boost::shared_ptr<ThrowBomb> bomb = m_bombs[i].lock()) {
             bomb->Remove();
@@ -516,7 +522,7 @@ void BakudanManager::RemoveAll() {
 void BakudanManager::FadeIn() {
     for (int i = 0; i < 3; i++) {
         if (boost::shared_ptr<ThrowBomb> bomb = m_bombs[i].lock()) {
-            float alpha = bomb->GetAlpha() + m_owner->GetFrameTime();
+            float alpha = bomb->GetAlpha() + m_owner->fn_8017C3B0();
             if (alpha > 1.0f) {
                 alpha = 1.0f;
             }
@@ -536,7 +542,7 @@ void BakudanManager::FadeIn() {
 void BakudanManager::FadeOut() {
     for (int i = 0; i < 3; i++) {
         if (boost::shared_ptr<ThrowBomb> bomb = m_bombs[i].lock()) {
-            float alpha = bomb->GetAlpha() - m_owner->GetFrameTime();
+            float alpha = bomb->GetAlpha() - m_owner->fn_8017C3B0();
             if (alpha < 0.0f) {
                 bomb->Remove();
                 m_bombs[i].reset();
@@ -554,8 +560,8 @@ void BakudanManager::Attach() {
     for (int i = 0; i < 3; i++) {
         if (boost::shared_ptr<ThrowBomb> bomb = m_bombs[i].lock()) {
             void *model = m_owner->vfDisp_0x1C();
-            if (model != 0 && fn_801A46E4(model, s_bombParts[i]) != 0) {
-                bomb->SetMatrix(*static_cast<Mtx34f *>(fn_801A46E4(model, s_bombParts[i])));
+            if (model != 0 && fn_801A46E4(model, lbl_805505B0[i]) != 0) {
+                bomb->SetMatrix(*static_cast<Mtx34f *>(fn_801A46E4(model, lbl_805505B0[i])));
             }
         }
     }
@@ -569,7 +575,7 @@ PierrotBall::PierrotBall(EggPierrot *owner)
     m_hp = 6.0f;
     fn_80014E10(&m_flags.m_bits);
     fn_8040E970(&m_rotation);
-    m_collider = fn_800C7EA8(fn_80021B08(), m_owner->GetPosition(), lbl_805F56D0, 4, 0, GetRadius(),
+    m_collider = fn_800C7EA8(fn_80021B08(), m_owner->GetPosition(), lbl_805F56D0, 4, 0, fn_8002A6FC(),
                              fn_8017D014(m_owner), &lbl_805E07A0);
     if (m_collider.get() != 0) {
         boost::weak_ptr<CharaColliAttack> attack = fn_800C4374(fn_80021B08(), m_collider);
@@ -604,8 +610,8 @@ void PierrotBall::Tick() {
     case 1: {
         Vec3f velocity;
         fn_800091EC(&velocity, fn_80181F0C(m_owner));
-        if (!fn_8000A950(m_owner->GetFrameTime())) {
-            fn_8040CE38(&velocity, 1.0f / m_owner->GetFrameTime());
+        if (!fn_8000A950(m_owner->fn_8017C3B0())) {
+            fn_8040CE38(&velocity, 1.0f / m_owner->fn_8017C3B0());
             if (fn_8040CF2C(&velocity) > 1.0f) {
                 if (m_hp <= 2.0f) {
                     if (m_sound.m_id == 0 || m_sound.field_0x4 != 0x604B) {
@@ -613,7 +619,7 @@ void PierrotBall::Tick() {
                         m_sound = fn_8019A908(m_owner, 0x604B, 1);
                     }
                 } else if (m_sound.m_id == 0) {
-                    m_sound = fn_8019A908(m_owner, s_rollSounds[s_type], 1);
+                    m_sound = fn_8019A908(m_owner, lbl_805F8420[lbl_805EAFE8], 1);
                 }
             } else if (m_sound.m_id != 0) {
                 m_sound.fn_801D455C();
@@ -632,7 +638,7 @@ void PierrotBall::Tick() {
         }
         Quatf rotation(fn_804102F4(&m_rotation, 2));
         Quatf spinQ(spin.x, spin.y, spin.z, 0.0f);
-        float dt = m_owner->GetFrameTime();
+        float dt = m_owner->fn_8017C3B0();
         fn_8040CAB4(&rotation, &(const Quatf &)(spinQ * rotation * 0.5f * dt));
         fn_8040C958(&rotation);
         CopyRotation(m_rotation, fn_80410204(&rotation, 2));
@@ -655,7 +661,8 @@ void PierrotBall::Tick() {
 
 /* The ternary makes the compiler compute the shake's flag before it calls fn_80009548, as retail
  * does; pattern is declared first for retail's register choice. */
-void PierrotBall::Burst() {
+// fn_8028B268: burst
+void PierrotBall::fn_8028B268() {
     int pattern;
     int kind = 2;
     if (m_hp < 2.0f) {
@@ -701,7 +708,7 @@ void PierrotBall::UpdateSpeed() {
         target = 12.0f * (m_hp / 6.0f);
     }
     if (m_speed != target) {
-        float step = 8.0f * m_slowdown * m_owner->GetFrameTime();
+        float step = 8.0f * m_slowdown * m_owner->fn_8017C3B0();
         float speed;
         if (target > m_speed) {
             speed = m_speed + step;
@@ -831,7 +838,7 @@ void EggPierrot::vfStat_0x3C(bool value) {
             m_ball->Hide();
         }
         if (m_bakudan.get() != 0) {
-            m_bakudan->RemoveAll();
+            m_bakudan->fn_8028C42C();
         }
     } else {
         if (m_ball.get() != 0) {
@@ -944,8 +951,8 @@ bool EggPierrot::vfDisp_0x44(int *command) {
     switch (*command) {
     case 12:
         fn_8034DE08(10, GetPosition(), -2);
-        if (s_type != -1) {
-            fn_8019AA40(this, s_voices[s_type], 1);
+        if (lbl_805EAFE8 != -1) {
+            fn_8019AA40(this, lbl_805F842C[lbl_805EAFE8], 1);
         }
         return true;
     case 11:
@@ -975,7 +982,7 @@ int EggPierrot::vfPara_0x50() {
 }
 
 int EggPierrot::vfPara_0x54() {
-    return IsBallWeak() ? 4 : 0;
+    return fn_80289CA4() ? 4 : 0;
 }
 
 int EggPierrot::vfPara_0x58() {
@@ -1000,22 +1007,25 @@ int EggPierrot::vfStat_0xB8() {
 
 void EggPierrot::vfStat_0xA0() {
     EnemyStatusCommon::vfStat_0xA0();
-    StopBakudan();
+    fn_80289D08();
     if (m_ball.get() != 0) {
-        m_ball->Burst();
+        m_ball->fn_8028B268();
         m_ball.reset();
     }
 }
 
-void EggPierrot::StopBakudan() {
+// fn_80289D08: stop bakudan
+void EggPierrot::fn_80289D08() {
     m_bakudan->SetState(3);
 }
 
-void EggPierrot::StartBakudan() {
+// fn_80289CD4: start bakudan
+void EggPierrot::fn_80289CD4() {
     m_bakudan->SetState(0);
 }
 
-bool EggPierrot::IsBallWeak() {
+// fn_80289CA4: is ball weak
+bool EggPierrot::fn_80289CA4() {
     if (m_ball.get() != 0 && m_ball->m_hp <= 2.0f) {
         return true;
     }
@@ -1058,23 +1068,23 @@ void EggPierrotTask::LoadFiles() {
     switch (GAME_STATE->m_stageId) {
     case 300:
     case 301:
-        s_type = 1;
+        lbl_805EAFE8 = 1;
         fn_8001299C(loader, 0x14, new ResourceOneFile("enemy/EggPierrotData_horror.one", false));
         break;
     case 501:
     case 602:
-        s_type = 2;
+        lbl_805EAFE8 = 2;
         fn_8001299C(loader, 0x14, new ResourceOneFile("enemy/EggPierrotData_busou.one", false));
         break;
     default:
-        s_type = 0;
+        lbl_805EAFE8 = 0;
         fn_8001299C(loader, 0x14, new ResourceOneFile("enemy/EggPierrotData_pierro.one", false));
         break;
     }
 }
 
 void EggPierrotTask::DropFiles() {
-    s_type = -1;
+    lbl_805EAFE8 = -1;
     fn_800127F8(fn_800122D4(), 0x14);
 }
 

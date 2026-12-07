@@ -40,7 +40,7 @@ inline void AssignVector(Vec3f &vector, const Vec3f &value) {
 }
 
 /* Converts degrees to radians (name inferred; as in Game/DefenseSystem.cpp). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -215,7 +215,7 @@ void ElecFootingRotate::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_angle = rotation.y;
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_params.m_radius = 10.0f * m_params.m_radius;
-    m_params.m_circleSpeed = DegToRad(m_params.m_circleSpeed);
+    m_params.m_circleSpeed = fn_8000AB90(m_params.m_circleSpeed);
 }
 
 void ElecFootingRotate::CreateObjs() {

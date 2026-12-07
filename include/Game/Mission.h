@@ -71,7 +71,7 @@ class Mission {
     void GetState(s32 *state) {
         *state = m_state;
     }
-    void SetFlag() {
+    void fn_80337300() {
         m_flag = 1;
     }
     int GetId() const {
@@ -87,8 +87,8 @@ class Mission {
     void Save();
     void Restore();
     void Reset();
-    void OnCleared();
-    void OnFailed();
+    void fn_8016B058();
+    void fn_8016AF4C();
 
     /* 0x04 */ int m_id;
     /* 0x08 */ int m_player;

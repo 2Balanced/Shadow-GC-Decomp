@@ -180,14 +180,14 @@ void EffectLocusRW3::Update(float dt) {
     EffectLocus::Update(dt);
     if ((m_flags & 1) && !(m_flags & 4) && m_pointCount != 0 && m_last != 0 &&
         !(m_config & 0x4000)) {
-        BuildVertices();
+        fn_80439B18();
     }
 }
 
 void EffectLocusRW3::Draw() {
     if ((m_flags & 1) && !(m_flags & 8) && m_pointCount != 0 && m_last != 0) {
         if (m_config & 0x4000) {
-            BuildVertices();
+            fn_80439B18();
         }
         s32 cullMode;
         s32 vertexAlpha;
@@ -231,14 +231,15 @@ void EffectLocusRW3::Draw() {
     }
 }
 
-void EffectLocusRW3::BuildVertices() {
+// fn_80439B18: build vertices
+void EffectLocusRW3::fn_80439B18() {
     const UnkLocusDesc_80439B18 *desc = reinterpret_cast<const UnkLocusDesc_80439B18 *>(m_desc);
     Mtx34f matrix;
     Vec3f cameraPos;
     Vec3f position;
     if (m_config & 0x4000) {
         RwCamera *camera = static_cast<RwCamera *>(
-            dynamic_cast<EffectSystemRW3 *>(::Effect::System::fn_8042A5D0())->GetCamera());
+            dynamic_cast<EffectSystemRW3 *>(::Effect::System::fn_8042A5D0())->fn_80028730());
         RwFrame *frame = reinterpret_cast<RpClump *>(camera)->frame;
         cameraPos.x = frame->modelling.pos.x;
         cameraPos.y = frame->modelling.pos.y;

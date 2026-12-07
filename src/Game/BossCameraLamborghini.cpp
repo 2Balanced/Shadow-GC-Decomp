@@ -59,7 +59,7 @@ inline void SetView(CameraModeUser *mode, const Vec3f *eye, const Vec3f *target)
 }
 
 /* Degrees to radians (name inferred). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -84,12 +84,13 @@ class LamborghiniImpl {
     }
 
     /* The offsets and ranges the points follow their characters within (names inferred). */
-    void SetPlayerOffset(const Vec3f *offset);
-    void SetBossOffset(const Vec3f *offset);
-    void SetPlayerRange(const Vec2f *range);
-    void SetBossRange(const Vec2f *range);
+    void fn_8031AAB4(const Vec3f *offset);
+    void fn_8031AA60(const Vec3f *offset);
+    void fn_8031AAA0(const Vec2f *range);
+    void fn_8031AA4C(const Vec2f *range);
     /* The pitch limits of the boss seen from the player (names inferred). */
-    void SetPitchLimits(float min, float max) {
+    // fn_8031A058: set pitch limits
+    void fn_8031A058(float min, float max) {
         m_minPitch = min;
         m_maxPitch = max;
     }
@@ -97,7 +98,8 @@ class LamborghiniImpl {
     /* Where a point following chara goes from current (names inferred). */
     Fn8040CopyVector3 Follow(const Vec3f &current, const boost::weak_ptr<CharInfo> &chara,
                              const Vec3f &offset, const Vec2f &range);
-    Fn8040CopyVector3 Limit(const Vec3f &current, const Vec3f &target,
+    // fn_8031A95C: limit
+    Fn8040CopyVector3 fn_8031A95C(const Vec3f &current, const Vec3f &target,
                             const Vec2f &range);
 
     /* The camera mode's events (names inferred). */
@@ -151,7 +153,7 @@ class UnkCameraCtrl_8031A268 {
     UnkCameraCtrl_8031A268(const boost::weak_ptr<CharInfo> &player, const boost::weak_ptr<CharInfo> &owner);
 
     /* The pitch limits (name inferred). */
-    void SetPitchLimits(float min, float max);
+    void fn_8031A058(float min, float max);
 
     /* 0x0 */ boost::scoped_ptr<Boss::Camera::LamborghiniImpl> m_impl;
 };
@@ -194,8 +196,8 @@ LamborghiniImpl::LamborghiniImpl(const boost::weak_ptr<CharInfo> &player,
     m_playerRange.y = 20.0f;
     m_bossRange.x = 80.0f;
     m_bossRange.y = 20.0f;
-    m_minPitch = DegToRad(-45.0f);
-    m_maxPitch = DegToRad(15.0f);
+    m_minPitch = fn_8000AB90(-45.0f);
+    m_maxPitch = fn_8000AB90(15.0f);
     m_distance = 70.0f;
     fn_800091D0(&m_eyeOffset, &Vec3f(0.0f, 15.0f, 0.0f));
     fn_800091D0(&m_playerPoint, &player.lock()->m_position);
@@ -215,25 +217,29 @@ void LamborghiniImpl::Start(const UnkCameraBlend_8000B2C0 *blend) {
     }
 }
 
-void LamborghiniImpl::SetPlayerOffset(const Vec3f *offset) {
+// fn_8031AAB4: set player offset
+void LamborghiniImpl::fn_8031AAB4(const Vec3f *offset) {
     fn_800091D0(&m_playerOffset2, offset);
     fn_800091D0(&m_playerOffset, offset);
 }
 
-void LamborghiniImpl::SetPlayerRange(const Vec2f *range) {
+// fn_8031AAA0: set player range
+void LamborghiniImpl::fn_8031AAA0(const Vec2f *range) {
     m_playerRange = *range;
 }
 
-void LamborghiniImpl::SetBossOffset(const Vec3f *offset) {
+// fn_8031AA60: set boss offset
+void LamborghiniImpl::fn_8031AA60(const Vec3f *offset) {
     fn_800091D0(&m_bossOffset2, offset);
     fn_800091D0(&m_bossOffset, offset);
 }
 
-void LamborghiniImpl::SetBossRange(const Vec2f *range) {
+// fn_8031AA4C: set boss range
+void LamborghiniImpl::fn_8031AA4C(const Vec2f *range) {
     m_bossRange = *range;
 }
 
-Fn8040CopyVector3 LamborghiniImpl::Limit(const Vec3f &current, const Vec3f &target,
+Fn8040CopyVector3 LamborghiniImpl::fn_8031A95C(const Vec3f &current, const Vec3f &target,
                                          const Vec2f &range) {
     Vec3f result;
     fn_800091EC(&result, &current);
@@ -257,7 +263,7 @@ Fn8040CopyVector3 LamborghiniImpl::Follow(const Vec3f &current,
     boost::shared_ptr<CharInfo> info = chara.lock();
     Vec3f target;
     fn_800091EC(&target, &(const Vec3f &)fn_8040CDD0(&info->m_position, &offset));
-    return Limit(current, target, range);
+    return fn_8031A95C(current, target, range);
 }
 
 void LamborghiniImpl::Tick(float dt) {
@@ -302,11 +308,11 @@ void LamborghiniImpl::Tick(float dt) {
     fn_8040CE74(&oldFlat);
     fn_8040CE74(&newFlat);
     float angle = fn_8040F8FC(&oldFlat, &newFlat);
-    float step = dt * DegToRad(300.0f);
+    float step = dt * fn_8000AB90(300.0f);
     if (angle > step) {
         if (!m_turning) {
             m_turning = 1;
-            if (angle > DegToRad(90.0f)) {
+            if (angle > fn_8000AB90(90.0f)) {
                 boost::shared_ptr<CharInfo> info = m_player.lock();
                 Vec3f forward(0.0f, 0.0f, -1.0f);
                 CharInfo *p = info.operator->();
@@ -327,7 +333,7 @@ void LamborghiniImpl::Tick(float dt) {
                 }
             }
         }
-        if (angle > DegToRad(45.0f)) {
+        if (angle > fn_8000AB90(45.0f)) {
             Vec3f offset;
             fn_800091EC(&offset, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
                                      &m_bossPoint, &m_playerPoint));
@@ -413,23 +419,23 @@ extern "C" void fn_8031A130(UnkCameraCtrl_8031A268 *ctrl, float dt) {
 }
 
 extern "C" void fn_8031A10C(UnkCameraCtrl_8031A268 *ctrl, const Vec3f *value) {
-    ctrl->m_impl.get()->SetPlayerOffset(value);
+    ctrl->m_impl.get()->fn_8031AAB4(value);
 }
 
 extern "C" void fn_8031A0E8(UnkCameraCtrl_8031A268 *ctrl, const Vec2f *value) {
-    ctrl->m_impl.get()->SetPlayerRange(value);
+    ctrl->m_impl.get()->fn_8031AAA0(value);
 }
 
 extern "C" void fn_8031A0C4(UnkCameraCtrl_8031A268 *ctrl, const Vec3f *value) {
-    ctrl->m_impl.get()->SetBossOffset(value);
+    ctrl->m_impl.get()->fn_8031AA60(value);
 }
 
 extern "C" void fn_8031A0A0(UnkCameraCtrl_8031A268 *ctrl, const Vec2f *value) {
-    ctrl->m_impl.get()->SetBossRange(value);
+    ctrl->m_impl.get()->fn_8031AA4C(value);
 }
 
-void UnkCameraCtrl_8031A268::SetPitchLimits(float min, float max) {
-    m_impl->SetPitchLimits(min, max);
+void UnkCameraCtrl_8031A268::fn_8031A058(float min, float max) {
+    m_impl->fn_8031A058(min, max);
 }
 
 } // namespace EggLastMech

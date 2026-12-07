@@ -89,8 +89,8 @@ class TFogSet : public Task {
     virtual ~TFogSet();
     virtual void Tick(float dt);
 
-    void GetActiveAreas(u8 *active);
-    void TurnFogOff();
+    void fn_8016A3A4(u8 *active);
+    void fn_8016A35C();
 
     static const char *s_taskName;
 
@@ -113,13 +113,13 @@ TFogSet::TFogSet(Task *parent, int player) : Task(parent), m_first(true) {
 
 TFogSet::~TFogSet() {
     FogTable::Get()->Release();
-    TurnFogOff();
+    fn_8016A35C();
 }
 
 void TFogSet::Tick(float dt) {
     if (FogTable::Get()->m_state == FogTable::STATE_LOADED && FogTable::Get()->m_disabled == 0) {
         u8 active[kFogAreaCount];
-        GetActiveAreas(active);
+        fn_8016A3A4(active);
         int colored = 0;
         int count = 0;
         float start = fn_8000DCC0()->m_camera->m_fogStart;
@@ -207,7 +207,8 @@ FogTable *FogTable::Get() {
     return s_instance;
 }
 
-void TFogSet::GetActiveAreas(u8 *active) {
+// fn_8016A3A4: get active areas
+void TFogSet::fn_8016A3A4(u8 *active) {
     UnkBlockSet_8003AAB0 *blocks = lbl_8051CE88[m_player];
     if (blocks != 0) {
         u32 on[4];
@@ -230,7 +231,8 @@ void TFogSet::GetActiveAreas(u8 *active) {
     }
 }
 
-void TFogSet::TurnFogOff() {
+// fn_8016A35C: turn fog off
+void TFogSet::fn_8016A35C() {
     UnkStage_8003A840 *stage = fn_8003A840();
     stage->m_fogOn = 0;
     UnkFogColor_8057D6A0 state;

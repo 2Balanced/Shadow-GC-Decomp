@@ -35,12 +35,17 @@ void fn_803D27FC(void);             /* sfxsud.c: init */
 void fn_8040AB94(void);             /* cft.c: finish */
 void fn_8040AB98(void);             /* cft.c: init */
 
-static const char sfx_build[] = "\nCRI SFX/GC Ver.2.29 Build:Feb 28 2005 19:36:34\n";
+// lbl_80517FB8: sfx build
+static const char lbl_80517FB8[] = "\nCRI SFX/GC Ver.2.29 Build:Feb 28 2005 19:36:34\n";
 
-static int sfx_init_count = 0;
-static int sfx_state;
-static SfxPool sfx_pool;
-static const char *sfx_version;
+// lbl_805C3DF0: sfx init count
+static int lbl_805C3DF0 = 0;
+// lbl_805C3DF4: sfx state
+static int lbl_805C3DF4;
+// lbl_805C3DF8: sfx pool
+static SfxPool lbl_805C3DF8;
+// lbl_805C42E0: sfx version
+static const char *lbl_805C42E0;
 
 void fn_803D0FE8(SfxHn *hn, SfxTblFunc func) {
     hn->tbl_func = func;
@@ -71,18 +76,18 @@ int fn_803D1024(SfxFrm *frm, const char *tag) {
 }
 
 int fn_803D102C(void) {
-    return sfx_state;
+    return lbl_805C3DF4;
 }
 
 int fn_803D103C(void) {
-    return sfx_pool.flag;
+    return lbl_805C3DF8.flag;
 }
 
 /* Error. */
 void fn_803D104C(SfxHn *hn, void *frm, const char *msg) {
-    SfxErrFunc func = sfx_pool.err_func;
-    void *obj = sfx_pool.err_obj;
-    sfx_pool.err_count++;
+    SfxErrFunc func = lbl_805C3DF8.err_func;
+    void *obj = lbl_805C3DF8.err_obj;
+    lbl_805C3DF8.err_count++;
     if (func != 0) {
         func(obj, msg);
     }
@@ -100,13 +105,13 @@ void fn_803D1098(SfxHn *hn) {
     hn->used = 0;
     fn_803D26EC(zhn);
     fn_803D1544(ahn);
-    sfx_pool.count--;
+    lbl_805C3DF8.count--;
 }
 
 static inline SfxHn *sfx_search_free(void) {
-    SfxHn *hn = sfx_pool.hn;
+    SfxHn *hn = lbl_805C3DF8.hn;
     int i;
-    for (i = 0; i < sfx_pool.max; i++, hn++) {
+    for (i = 0; i < lbl_805C3DF8.max; i++, hn++) {
         if (hn->used == 0) {
             return hn;
         }
@@ -167,40 +172,40 @@ SfxHn *fn_803D10F8(void *work, int wsize) {
         return 0;
     }
     hn->ahn = ahn;
-    sfx_pool.count++;
+    lbl_805C3DF8.count++;
     return hn;
 }
 
 void fn_803D1370(SfxErrFunc func, void *obj) {
-    sfx_pool.err_func = func;
-    sfx_pool.err_obj = obj;
+    lbl_805C3DF8.err_func = func;
+    lbl_805C3DF8.err_obj = obj;
 }
 
 /* Finish. */
 void fn_803D1384(void) {
-    if (sfx_init_count <= 0) {
+    if (lbl_805C3DF0 <= 0) {
         return;
     }
     fn_803D2790();
     fn_803D15F8();
     fn_803D27DC();
     fn_8040AB94();
-    sfx_init_count--;
+    lbl_805C3DF0--;
 }
 
 /* Init. */
 void fn_803D13D4(void) {
-    if (sfx_init_count >= 1) {
+    if (lbl_805C3DF0 >= 1) {
         return;
     }
-    sfx_version = sfx_build;
-    memset(&sfx_pool, 0, sizeof(sfx_pool));
-    sfx_pool.max = 8;
-    sfx_pool.flag = 1;
+    lbl_805C42E0 = lbl_80517FB8;
+    memset(&lbl_805C3DF8, 0, sizeof(lbl_805C3DF8));
+    lbl_805C3DF8.max = 8;
+    lbl_805C3DF8.flag = 1;
     fn_8040AB98();
     fn_803D27FC();
     fn_803D2794();
     fn_803D15FC();
-    sfx_state = 0;
-    sfx_init_count++;
+    lbl_805C3DF4 = 0;
+    lbl_805C3DF0++;
 }

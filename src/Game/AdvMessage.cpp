@@ -69,7 +69,7 @@ extern Chao::CSD::RCPtr<Chao::CSD::CNode> lbl_805EE11C;
 
 class UnkObject_802E5B2C;
 
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 extern "C" {
 TMessageDisp *fn_8004ABD0(TMessageDisp *message, const char *name, int arg2);
@@ -124,7 +124,8 @@ template <class T> inline int operator==(const RCPtr<T> &a, const RCPtr<T> &b) {
 } // namespace Chao
 
 /* The font colours: white, black, yellow, red, green and blue. */
-static RwRGBA s_colors[6] = {
+// lbl_805579E0: colors
+static RwRGBA lbl_805579E0[6] = {
     {0xFF, 0xFF, 0xFF, 0xFF}, {0x00, 0x00, 0x00, 0xFF}, {0xFF, 0xFF, 0x00, 0xFF},
     {0xFF, 0x00, 0x00, 0xFF}, {0x00, 0xFF, 0x00, 0xFF}, {0x00, 0x00, 0xFF, 0xFF},
 };
@@ -134,7 +135,7 @@ UnkManager_801E5D48::UnkManager_801E5D48() {}
 /* Opens the messages for the menus (name inferred). */
 extern "C" void fn_802BF1BC(UnkManager_801E5D48 *self) {
     fn_802BEFB4(self);
-    fn_801FB0BC(GetHintManager(), boost::weak_ptr<UnkHintTarget_801FB180>(self->m_message));
+    fn_801FB0BC(fn_80109D64(), boost::weak_ptr<UnkHintTarget_801FB180>(self->m_message));
     self->m_scale = 0.04f;
 }
 
@@ -158,7 +159,7 @@ extern "C" bool fn_802BEFB4(UnkManager_801E5D48 *self) {
 
 /* Releases the messages; always returns true. */
 extern "C" bool fn_802BEF78(UnkManager_801E5D48 *self) {
-    fn_801FAFFC(GetHintManager());
+    fn_801FAFFC(fn_80109D64());
     self->m_message.reset();
     return true;
 }
@@ -206,13 +207,13 @@ extern "C" bool fn_802BEC5C(UnkManager_801E5D48 *self, int color, float alpha) {
     if (self->m_message.get() != 0 && self->m_message->m_font != 0) {
         void *font = self->m_message->m_font;
         if (alpha >= 1.0f) {
-            RwRGBA *c = &s_colors[color];
+            RwRGBA *c = &lbl_805579E0[color];
             fn_80470694(font, c, c, c, c);
         } else {
             RwRGBA c;
-            c.red = alpha * s_colors[color].red;
-            c.green = alpha * s_colors[color].green;
-            c.blue = alpha * s_colors[color].blue;
+            c.red = alpha * lbl_805579E0[color].red;
+            c.green = alpha * lbl_805579E0[color].green;
+            c.blue = alpha * lbl_805579E0[color].blue;
             c.alpha = 0xFF;
             fn_80470694(font, &c, &c, &c, &c);
         }

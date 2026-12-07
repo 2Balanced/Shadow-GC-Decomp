@@ -131,18 +131,23 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
     {0x251C, -1, 0x55, -1, 0, 0},
 };
 
-static const u32 s_sounds[] = {0x2329, 0x251C};
+// lbl_805F7FD0: sounds
+static const u32 lbl_805F7FD0[] = {0x2329, 0x251C};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 2, s_sounds, 2};
+// lbl_804F7708: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F7708 = {s_effects, 2, lbl_805F7FD0, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_804F7718: item effects
+static const UnkWeaponEffect_80063428 lbl_804F7718[] = {
     {-1, 0x801, 0x54, -1, 0, 0},
     {0x251C, -1, 0x55, -1, 0, 0},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F7FD8: item sounds
+static const u32 lbl_805F7FD8[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 2, s_itemSounds, 2};
+// lbl_804F7748: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F7748 = {lbl_804F7718, 2, lbl_805F7FD8, 2};
 
 /* A distance (name inferred). As a call it is not a constant expression, so the values are stored
  * by the static initializer, as in retail. */
@@ -160,7 +165,8 @@ static float s_range = Span(200.0f);
 
 /* The objects still missing from the batch begun with ammo objects (zero when ammo fills whole
  * batches). */
-static int Shortfall(int type, int ammo) {
+// fn_80277FF4: shortfall
+static int fn_80277FF4(int type, int ammo) {
     int size;
     switch (type) {
     case 0x3D:
@@ -221,7 +227,7 @@ void VacuumEgg::Tick(float dt) {
     if (m_timer > 0.0f) {
         m_timer = fn_80070494(m_timer - dt, 0.0f);
     }
-    if (fn_80014E34(&m_flags.m_bits, 0) && !HasObject() && m_timer <= 0.0f) {
+    if (fn_80014E34(&m_flags.m_bits, 0) && !fn_80239E5C() && m_timer <= 0.0f) {
         boost::weak_ptr<Target> target = FindTarget(s_range);
         if (m_timer > 0.0f) {
             m_timer = fn_80070494(m_timer - dt, 0.0f);
@@ -331,7 +337,7 @@ const Mtx34f *VacuumEgg::GetMuzzle() {
 }
 
 void VacuumEgg::vf_0x48(int ammo) {
-    m_count = Shortfall(m_type, ammo);
+    m_count = fn_80277FF4(m_type, ammo);
     UpdateScale();
 }
 
@@ -359,7 +365,7 @@ VacuumEggItem::~VacuumEggItem() {}
 
 void VacuumEggItem::vf_0x0C(int ammo) {
     m_ammo = ammo;
-    int shortfall = Shortfall(m_type, ammo);
+    int shortfall = fn_80277FF4(m_type, ammo);
     float scale = 1.0f + 0.08f * shortfall;
     Vec3f scales(scale, scale, scale);
     fn_800631FC((UnkWeaponModel_80063428 *)field_0x4, 1, &scales);
@@ -376,32 +382,34 @@ void WeaponSpecialVacuumEgg::Finalize() {}
 
 /* The records' callbacks (names inferred). */
 static Weapon::WeaponBase *Instantiate01(const boost::weak_ptr<CharInfo> &owner) {
-    return new VacuumEgg(owner, 0x3D, &s_effectSet);
+    return new VacuumEgg(owner, 0x3D, &lbl_804F7708);
 }
 
 static Weapon::Item *CreateItem01() {
-    return new VacuumEggItem(&s_itemEffectSet);
+    return new VacuumEggItem(&lbl_804F7748);
 }
 
 static Weapon::WeaponBase *Instantiate02(const boost::weak_ptr<CharInfo> &owner) {
-    return new VacuumEgg(owner, 0x3E, &s_effectSet);
+    return new VacuumEgg(owner, 0x3E, &lbl_804F7708);
 }
 
 static Weapon::Item *CreateItem02() {
-    return new VacuumEggItem(&s_itemEffectSet);
+    return new VacuumEggItem(&lbl_804F7748);
 }
 
 /* The names are read by the static initializer. */
-static const char *s_name01 = "VacuumEgg01";
-static const char *s_name02 = "VacuumEgg02";
+// lbl_805EAB28: name 01
+static const char *lbl_805EAB28 = "VacuumEgg01";
+// lbl_805EAB2C: name 02
+static const char *lbl_805EAB2C = "VacuumEgg02";
 
 /* The last field holds 1.0f (0x3F800000). */
 UnkWeaponTypeInfo lbl_8054D5B0 = {
-    s_name01, Instantiate01, CreateItem01, 0, Span(1.0f), Span(5.0f), 0x14, 3, 0x2002, 0.5f, 1.0f,
+    lbl_805EAB28, Instantiate01, CreateItem01, 0, Span(1.0f), Span(5.0f), 0x14, 3, 0x2002, 0.5f, 1.0f,
     0x3F800000,
 };
 
 UnkWeaponTypeInfo lbl_8054D5E0 = {
-    s_name02, Instantiate02, CreateItem02, 0, Span(1.0f), Span(5.0f), 0x1E, 3, 0x2002, 0.5f, 1.0f,
+    lbl_805EAB2C, Instantiate02, CreateItem02, 0, Span(1.0f), Span(5.0f), 0x1E, 3, 0x2002, 0.5f, 1.0f,
     0x3F800000,
 };

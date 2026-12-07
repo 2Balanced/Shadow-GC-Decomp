@@ -116,7 +116,7 @@ class Torch : public Weapon::WeaponStickBase {
     void UpdateAttack();
     /* Creates the attack collision, and drops it. */
     void CreateCollider();
-    void DropCollider();
+    void fn_8023E13C();
     /* The callbacks of the collision's attack: hitting something and the end of a hit. */
     void OnHit(AttackCallbackParam &param);
     void OnHitEnd(AttackCallbackParam &param);
@@ -150,7 +150,8 @@ inline float Span(float length) {
 }
 
 /* The radius of the attack collision. */
-static const float s_attackRadius = Span(10.0f);
+// lbl_805EFF4C: attack radius
+static const float lbl_805EFF4C = Span(10.0f);
 
 Torch::Torch(const boost::weak_ptr<CharInfo> &owner, int type, float reach, int model,
              const UnkWeaponEffectSet_80063428 *effects)
@@ -164,7 +165,7 @@ Torch::Torch(const boost::weak_ptr<CharInfo> &owner, int type, float reach, int 
 
 Torch::~Torch() {
     EndTrail();
-    DropCollider();
+    fn_8023E13C();
     StopFlame();
     delete m_model;
 }
@@ -282,18 +283,18 @@ void Torch::UpdateAttack() {
             fn_8040CDA8(&(const Vec3f &)fn_8040CDD0(&m_attackPosition, &m_lastAttackPosition), 0.5f);
         m_collider->SetCharInfo((CharInfo *)&center);
         m_collider->SetRotation(&rotation);
-        m_collider->SetSize(s_attackRadius, halfLength, halfLength, -2);
+        m_collider->SetSize(lbl_805EFF4C, halfLength, halfLength, -2);
         fn_800091D0(&m_lastAttackPosition, &m_attackPosition);
     }
 }
 
 void Torch::CreateCollider() {
     if (m_collider) {
-        DropCollider();
+        fn_8023E13C();
     }
     UnkColliderManager_80021B08 *manager = fn_80021B08();
     m_collider = fn_800C799C(manager, &lbl_805E07A0, &lbl_805E07B8, 0, 0x40000, 3, 0, lbl_805EE698,
-                             &lbl_805E07A0, &lbl_805E07B8, 0, 0.0f, s_attackRadius);
+                             &lbl_805E07A0, &lbl_805E07B8, 0, 0.0f, lbl_805EFF4C);
     boost::weak_ptr<CharaColliAttack> attack = fn_800C4374(manager, m_collider);
     boost::shared_ptr<CharaColliAttack> collision = attack.lock();
     if (collision) {
@@ -304,7 +305,8 @@ void Torch::CreateCollider() {
     m_collider->TurnOff(-1);
 }
 
-void Torch::DropCollider() {
+// fn_8023E13C: drop collider
+void Torch::fn_8023E13C() {
     if (m_collider) {
         m_collider.reset();
     }
@@ -372,17 +374,22 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
     {-1, 0x2328, 0x26, -1, 0, 0},
 };
 
-static const u32 s_sounds[] = {0x233C, 0x233D};
+// lbl_805F7368: sounds
+static const u32 lbl_805F7368[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 1, s_sounds, 2};
+// lbl_804F34CC: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F34CC = {s_effects, 1, lbl_805F7368, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_804F34DC: item effects
+static const UnkWeaponEffect_80063428 lbl_804F34DC[] = {
     {-1, 0x801, 0x26, -1, 0, 0},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801, 0x233D};
+// lbl_804F34F4: item sounds
+static const u32 lbl_804F34F4[] = {0x2328, 0x801, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 1, s_itemSounds, 3};
+// lbl_804F3500: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F3500 = {lbl_804F34DC, 1, lbl_804F34F4, 3};
 
 extern "C" void fn_8023DDB4(void) {
     fn_803A953C("%s::Initialize\n", s_taskName);
@@ -395,11 +402,11 @@ extern "C" void fn_8023DD84(void) {
 }
 
 Weapon::WeaponBase *Torch::Instantiate(const boost::weak_ptr<CharInfo> &owner) {
-    return new Torch(owner, 0x26, 1.0f, 1, &s_effectSet);
+    return new Torch(owner, 0x26, 1.0f, 1, &lbl_804F34CC);
 }
 
 Weapon::Item *TorchItem::CreateItem() {
-    return new TorchItem((void *)1, &s_itemEffectSet);
+    return new TorchItem((void *)1, &lbl_804F3500);
 }
 
 UnkWeaponTaskInfo lbl_80547D18 = {

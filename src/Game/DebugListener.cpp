@@ -40,8 +40,8 @@ namespace Diagnostics {
 class DebugListener {
   public:
     virtual ~DebugListener() {}
-    virtual void Virtual0C() = 0;
-    virtual void Virtual10() = 0;
+    virtual void fn_8040D230() = 0;
+    virtual void fn_8040D20C() = 0;
     virtual void Virtual14() = 0;
 };
 
@@ -52,8 +52,8 @@ class DefaultDebugListener
   public:
     DefaultDebugListener() {}
     virtual ~DefaultDebugListener() {}
-    virtual void Virtual0C();
-    virtual void Virtual10();
+    virtual void fn_8040D230();
+    virtual void fn_8040D20C();
     virtual void Virtual14();
 
     /* 0x4 */ u8 field_0x4[4]; /* never set here */
@@ -139,8 +139,10 @@ int fn_80049088(void);
 /* The debug text's character set (Game/StageSequenceMovieTest.cpp draws with it). */
 RwRaster *lbl_805EE170;
 
-static const RwRGBA s_foreground = {200, 200, 200, 255};
-static const RwRGBA s_background = {64, 64, 64, 0};
+// lbl_805F1C70: foreground
+static const RwRGBA lbl_805F1C70 = {200, 200, 200, 255};
+// lbl_805F1C74: background
+static const RwRGBA lbl_805F1C74 = {64, 64, 64, 0};
 
 static inline int AttachPlugins() {
     if (fn_8046080C() == 0) {
@@ -181,7 +183,7 @@ static inline int Initialize3D(void *param) {
         fn_80051A10("Error initializing RenderWare.");
         return 0;
     }
-    lbl_805EE170 = fn_80478DE0(&s_foreground, &s_background);
+    lbl_805EE170 = fn_80478DE0(&lbl_805F1C70, &lbl_805F1C74);
     if (lbl_805EE170 == 0) {
         fn_80051A10("Cannot create raster charset.");
         return 0;

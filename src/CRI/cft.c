@@ -110,55 +110,63 @@ void fn_8040A630(Uint8 *r0, Uint8 *r1, Uint8 *r2);
 void fn_8040A4A8(Float32 *m, Float32 *o);
 
 /* RGB to YCbCr, row by row (the tenth word is zero). */
-static Float32 cft_mtx[10] = {
+// lbl_80569E38: cft mtx
+static Float32 lbl_80569E38[10] = {
     0.30078125f, 0.5859375f, 0.11328125f, -0.171875f, -0.33984375f, 0.51171875f, 0.51171875f, -0.4296875f,
     -0.08203125f, 0.0f,
 };
-static Float32 cft_x[9];  /* used by no linked function */
-static Float32 cft_inv[9];
-static Float32 (*cft_tbl2)[4];
-static Float32 (*cft_tbl1)[4];
-static Float32 (*cft_tbl0)[4];
-static Uint8 cft_ramp2[256];
-static Uint8 cft_ramp1[256];
-static Uint8 cft_ramp0[256];
-static Sint32 cft_y;      /* used by no linked function */
+// lbl_805E03C0: cft x
+static Float32 lbl_805E03C0[9];  /* used by no linked function */
+// lbl_805E03E4: cft inv
+static Float32 lbl_805E03E4[9];
+static Float32 (*lbl_805E0408)[4];
+static Float32 (*lbl_805E040C)[4];
+static Float32 (*lbl_805E0410)[4];
+// lbl_805E0414: cft ramp 2
+static Uint8 lbl_805E0414[256];
+// lbl_805E0514: cft ramp 1
+static Uint8 lbl_805E0514[256];
+// lbl_805E0614: cft ramp 0
+static Uint8 lbl_805E0614[256];
+// lbl_805E0714: cft y
+static Sint32 lbl_805E0714;      /* used by no linked function */
 
-static const char *cft_build_ptr;
+// lbl_805E0718: cft build ptr
+static const char *lbl_805E0718;
 
 /* Stand-in (dropped by the link): puts the table state in retail's .bss order (GC/2.7 lays it out
  * in the order of first use). */
 void cft_bss_order(void) {
-    cft_x[0] = cft_inv[0];
-    cft_tbl2 = 0;
-    cft_tbl1 = 0;
-    cft_tbl0 = 0;
-    cft_ramp2[0] = 0;
-    cft_ramp1[0] = 0;
-    cft_ramp0[0] = 0;
-    cft_y = 0;
+    lbl_805E03C0[0] = lbl_805E03E4[0];
+    lbl_805E0408 = 0;
+    lbl_805E040C = 0;
+    lbl_805E0410 = 0;
+    lbl_805E0414[0] = 0;
+    lbl_805E0514[0] = 0;
+    lbl_805E0614[0] = 0;
+    lbl_805E0714 = 0;
 }
 
 /* SFX's table builder for the luminance-key modes: byte ramps through the inverse coefficient
  * matrix into the three {alpha, r, g, b} tables. */
 void fn_80409E1C(Float32 (*tbl)[4]) {
     Sint32 i;
-    cft_tbl0 = tbl;
-    cft_tbl1 = tbl + 0x100;
-    cft_tbl2 = tbl + 0x200;
-    fn_8040A630(cft_ramp0, cft_ramp1, cft_ramp2);
-    fn_8040A4A8(cft_mtx, cft_inv);
+    lbl_805E0410 = tbl;
+    lbl_805E040C = tbl + 0x100;
+    lbl_805E0408 = tbl + 0x200;
+    fn_8040A630(lbl_805E0614, lbl_805E0514, lbl_805E0414);
+    fn_8040A4A8(lbl_80569E38, lbl_805E03E4);
     for (i = 0; i < 256; i++) {
-        cft_tbl0[i][1] = cft_inv[0] * (Float32)cft_ramp0[i];
-        cft_tbl0[i][2] = cft_inv[3] * (Float32)cft_ramp0[i];
-        cft_tbl0[i][3] = cft_inv[6] * (Float32)cft_ramp0[i];
-        cft_tbl0[i][0] = 255.0f;
-        cft_tbl1[i][1] = cft_inv[1] * ((Float32)cft_ramp1[i] - 128.0f);
-        cft_tbl1[i][2] = cft_inv[4] * ((Float32)cft_ramp1[i] - 128.0f);
-        cft_tbl1[i][3] = cft_inv[7] * ((Float32)cft_ramp1[i] - 128.0f);
-        cft_tbl2[i][1] = cft_inv[2] * ((Float32)cft_ramp2[i] - 128.0f);
-        cft_tbl2[i][2] = cft_inv[5] * ((Float32)cft_ramp2[i] - 128.0f);
-        cft_tbl2[i][3] = cft_inv[8] * ((Float32)cft_ramp2[i] - 128.0f);
+        lbl_805E0410[i][1] = lbl_805E03E4[0] * (Float32)lbl_805E0614[i];
+        lbl_805E0410[i][2] = lbl_805E03E4[3] * (Float32)lbl_805E0614[i];
+        lbl_805E0410[i][3] = lbl_805E03E4[6] * (Float32)lbl_805E0614[i];
+        lbl_805E0410[i][0] = 255.0f;
+        lbl_805E040C[i][1] = lbl_805E03E4[1] * ((Float32)lbl_805E0514[i] - 128.0f);
+        lbl_805E040C[i][2] = lbl_805E03E4[4] * ((Float32)lbl_805E0514[i] - 128.0f);
+        lbl_805E040C[i][3] = lbl_805E03E4[7] * ((Float32)lbl_805E0514[i] - 128.0f);
+        lbl_805E0408[i][1] = lbl_805E03E4[2] * ((Float32)lbl_805E0414[i] - 128.0f);
+        lbl_805E0408[i][2] = lbl_805E03E4[5] * ((Float32)lbl_805E0414[i] - 128.0f);
+        lbl_805E0408[i][3] = lbl_805E03E4[8] * ((Float32)lbl_805E0414[i] - 128.0f);
     }
 }
 
@@ -406,13 +414,14 @@ void fn_8040AB94(void) {
 /* Stand-in (dropped by the link): retail's .rodata has a 0.0f after the matrix inversion's 1.0f,
  * the constant of a function the game does not link. */
 void cft_ClearInv(void) {
-    cft_x[0] = 0.0f;
+    lbl_805E03C0[0] = 0.0f;
 }
 
-static const char cft_build[] =
+// lbl_8051A258: cft build
+static const char lbl_8051A258[] =
     "\nCRI CFT/GC Ver.1.72 Build:Feb 28 2005 19:35:58\n\0Append: MW2407 GC20Apr2004Patch2\n";
 /* Init: publishes the banner and builds the coefficient tables. */
 void fn_8040AB98(void) {
-    cft_build_ptr = cft_build;
+    lbl_805E0718 = lbl_8051A258;
     fn_80409D20();
 }

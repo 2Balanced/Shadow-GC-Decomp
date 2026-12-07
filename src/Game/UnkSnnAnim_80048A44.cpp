@@ -146,7 +146,7 @@ UnkSnnAnim_80048A44::UnkSnnAnim_80048A44(void *motion, int type, int slot, int l
                 return;
             }
         } else {
-            if (fn_800289B0()->GetLight(m_slot) == 0) {
+            if (fn_800289B0()->fn_801ED890(m_slot) == 0) {
                 return;
             }
             UnkLightDesc_80047848 *desc = fn_800289B0()->GetDesc(m_slot);

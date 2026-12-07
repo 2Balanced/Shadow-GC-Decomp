@@ -71,11 +71,11 @@ class PickupBaseTask : public Task {
     virtual void Tick(float dt);
 
     /* Sets the range (stored squared; 0x80168798). */
-    void SetRange(float range);
+    void fn_80168798(float range);
     /* Whether the object is done whatever the range (0x801687A4; name inferred). */
-    bool IsPickupDone();
+    bool fn_801687A4();
     /* Passes the owner's placement on to the object (0x80168804; name inferred). */
-    void ResetPickup(UnkPlacement_800C9CD0 *owner);
+    void fn_80168804(UnkPlacement_800C9CD0 *owner);
 
     /* 0x28 */ boost::shared_ptr<PickupBase> m_pickup;
     /* 0x30 */ float m_rangeSq;

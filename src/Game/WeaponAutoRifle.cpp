@@ -47,24 +47,29 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
     {-1, 0x2328, 0x3B, -1, 0, 0},
 };
 
-static const u32 s_sounds[] = {0x2329, 0x2332};
+// lbl_805F1E78: sounds
+static const u32 lbl_805F1E78[] = {0x2329, 0x2332};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 1, s_sounds, 2};
+// lbl_804ACC1C: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804ACC1C = {s_effects, 1, lbl_805F1E78, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_804ACC2C: item effects
+static const UnkWeaponEffect_80063428 lbl_804ACC2C[] = {
     {-1, 0x801, 0x3B, -1, 0, 0},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F1E80: item sounds
+static const u32 lbl_805F1E80[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 1, s_itemSounds, 2};
+// lbl_804ACC44: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804ACC44 = {lbl_804ACC2C, 1, lbl_805F1E80, 2};
 
 namespace Weapon {
 
 class AutoRifle : public WeaponGunBase {
   public:
     AutoRifle(const boost::weak_ptr<CharInfo> &owner) : WeaponGunBase(owner, 3) {
-        m_model = new UnkWeaponModel_80063428(owner, &s_effectSet);
+        m_model = new UnkWeaponModel_80063428(owner, &lbl_804ACC1C);
     }
     virtual ~AutoRifle();
     virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
@@ -147,7 +152,7 @@ Weapon::WeaponBase *Weapon::AutoRifle::Instantiate(const boost::weak_ptr<CharInf
 }
 
 Weapon::Item *Weapon::AutoRifle::CreateItem() {
-    return new Item(&s_itemEffectSet);
+    return new Item(&lbl_804ACC44);
 }
 
 UnkWeaponTaskInfo lbl_8051E578 = {

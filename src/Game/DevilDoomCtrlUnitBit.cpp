@@ -56,7 +56,7 @@ struct UnkGameState_8057D6A0 {
 extern UnkGameState_8057D6A0 lbl_8057D6A0;
 
 /* The frame time the effects follow (as in DevilDoomCtrlUnit.cpp). */
-#define FrameTime() ((u32)&lbl_8057D6A0.m_dt)
+#define fn_80087F84() ((u32)&lbl_8057D6A0.m_dt)
 
 /* The save data (see EggLastMech.cpp): the record at 0x70C keeps the score. */
 struct UnkObject_80079808 {
@@ -176,9 +176,12 @@ struct UnkMatrix_80325384 : public Mtx34f {
 #define V3(array) (reinterpret_cast<Vec3f *>(array))
 
 /* The rings' heights and radii (names inferred). */
-static const float s_heights[3] = {-40.0f, 20.0f, 80.0f};
-static const float s_radii[3] = {180.0f, 200.0f, 180.0f};
-static const float s_closedHeights[3] = {120.0f, 100.0f, 80.0f};
+// lbl_8050D7A8: heights
+static const float lbl_8050D7A8[3] = {-40.0f, 20.0f, 80.0f};
+// lbl_8050D7B4: radii
+static const float lbl_8050D7B4[3] = {180.0f, 200.0f, 180.0f};
+// lbl_8050D7C0: closed heights
+static const float lbl_8050D7C0[3] = {120.0f, 100.0f, 80.0f};
 
 /* A laser a bit fires (behaviour inferred): it grows from its start along its direction, follows
  * the bit while it lives, and fades out at the end. */
@@ -224,9 +227,9 @@ class DevilDoomCtrlUnit_Bit : public DevilDoomCtrlUnit, public AttackCallbackCon
     /* Names inferred. */
     bool Appear();
     void StartCharge();
-    void EndCharge();
+    void fn_80325A3C();
     void Disappear();
-    void Vanish();
+    void fn_80325734();
 
     /* The bit's place in its ring (name inferred). */
     UnkDevilDoomPartElement *Place() {
@@ -278,7 +281,7 @@ DevilDoomCtrlUnit_BitAttackControl::DevilDoomCtrlUnit_BitAttackControl(DevilDoom
         for (g = 0; g < 3; g++) {
             group = &m_owner->m_parts[g];
             fn_800091D0(V3(group->m_position), &lbl_805E07A0);
-            group->m_position[1] = s_closedHeights[g];
+            group->m_position[1] = lbl_8050D7C0[g];
             group->m_rotation[2] = 0.0f;
             group->m_rotation[0] = 0.0f;
             fn_800091D0(V3(group->m_scale), &Vec3f(1.0f, 1.0f, 1.0f));
@@ -287,7 +290,7 @@ DevilDoomCtrlUnit_BitAttackControl::DevilDoomCtrlUnit_BitAttackControl(DevilDoom
             fn_8040C148(&rotation, &lbl_805E0720);
             for (i = 0; i < 8; i++) {
                 fn_800091D0(V3(places[i].m_position),
-                            &Ref(fn_8040B67C(&rotation, &Vec3f(0.0f, 0.0f, s_radii[2]))));
+                            &Ref(fn_8040B67C(&rotation, &Vec3f(0.0f, 0.0f, lbl_8050D7B4[2]))));
                 places[i].m_blend = 0.0f;
                 fn_8040B848(&rotation, 2.0f * lbl_805FAD38 / 8.0f);
             }
@@ -309,7 +312,7 @@ DevilDoomCtrlUnit_BitAttackControl::DevilDoomCtrlUnit_BitAttackControl(DevilDoom
             fn_8040C148(&rotation, &lbl_805E0720);
             for (i = 0; i < 8; i++) {
                 fn_800091D0(V3(places[i].m_position),
-                            &Ref(fn_8040B67C(&rotation, &Vec3f(0.0f, 0.0f, s_radii[1]))));
+                            &Ref(fn_8040B67C(&rotation, &Vec3f(0.0f, 0.0f, lbl_8050D7B4[1]))));
                 places[i].m_blend = 0.0f;
                 fn_8040B848(&rotation, 2.0f * lbl_805FAD38 / 8.0f);
             }
@@ -339,11 +342,11 @@ DevilDoomCtrlUnit_BitAttackControl::~DevilDoomCtrlUnit_BitAttackControl() {
 int DevilDoomCtrlUnit_BitAttackControl::Tick(float dt) {
     int g;
     if (m_owner->field_0x19C != 2) {
-        ResetGroups();
+        fn_80327680();
         return false;
     }
     if (!m_owner->m_active) {
-        ResetGroups();
+        fn_80327680();
         return false;
     }
     m_time += dt;
@@ -355,7 +358,7 @@ int DevilDoomCtrlUnit_BitAttackControl::Tick(float dt) {
             }
         }
         if (m_time > m_owner->m_settings.field_0xB8) {
-            ResetGroups();
+            fn_80327680();
         }
         break;
     case 2:
@@ -386,7 +389,7 @@ int DevilDoomCtrlUnit_BitAttackControl::Tick(float dt) {
                     }
                 }
                 if (done) {
-                    ResetGroups();
+                    fn_80327680();
                 }
             }
         }
@@ -400,7 +403,7 @@ int DevilDoomCtrlUnit_BitAttackControl::Tick(float dt) {
             }
         }
         if (m_time > m_owner->m_settings.field_0xD4) {
-            ResetGroups();
+            fn_80327680();
         }
         break;
     case 4:
@@ -412,12 +415,13 @@ int DevilDoomCtrlUnit_BitAttackControl::Tick(float dt) {
     return false;
 }
 
-void DevilDoomCtrlUnit_BitAttackControl::ResetGroups() {
+// fn_80327680: reset groups
+void DevilDoomCtrlUnit_BitAttackControl::fn_80327680() {
     for (int g = 0; g < 3; g++) {
         int i;
         UnkDevilDoomPart *group = &m_owner->m_parts[g];
         fn_800091D0(V3(group->m_position), &lbl_805E07A0);
-        group->m_position[1] = s_heights[g];
+        group->m_position[1] = lbl_8050D7A8[g];
         group->m_rotation[2] = 0.0f;
         group->m_rotation[0] = 0.0f;
         fn_800091D0(V3(group->m_scale), &Vec3f(1.0f, 1.0f, 1.0f));
@@ -427,7 +431,7 @@ void DevilDoomCtrlUnit_BitAttackControl::ResetGroups() {
         Mtx34f rotation;
         fn_8040C148(&rotation, &lbl_805E0720);
         for (i = 0; i < 8; i++) {
-            fn_800091D0(V3(places[i].m_position), &Ref(fn_8040B67C(&rotation, &Vec3f(0.0f, 0.0f, s_radii[g]))));
+            fn_800091D0(V3(places[i].m_position), &Ref(fn_8040B67C(&rotation, &Vec3f(0.0f, 0.0f, lbl_8050D7B4[g]))));
             places[i].m_blend = 0.0f;
             places[i].m_free = 1;
             fn_8040B848(&rotation, 2.0f * lbl_805FAD38 / 8.0f);
@@ -446,14 +450,14 @@ DevilDoomCtrlUnit_BitGroupControl::DevilDoomCtrlUnit_BitGroupControl(DevilDoomVa
     group->m_blend = 1.0f;
     fn_800091D0(V3(group->m_position), fn_800091D0(V3(group->m_rotation), &lbl_805E07A0));
     fn_800091D0(V3(group->m_scale), &Vec3f(1.0f, 1.0f, 1.0f));
-    group->m_position[1] = s_heights[m_group];
+    group->m_position[1] = lbl_8050D7A8[m_group];
     group->m_closed = 0;
     UnkDevilDoomPartElement *places = group->m_places;
     Mtx34f rotation;
     fn_8040C148(&rotation, &lbl_805E0720);
     for (int i = 0; i < 8; i++) {
         UnkDevilDoomPartElement *place = &places[i];
-        fn_800091D0(V3(place->m_position), &Ref(fn_8040B67C(&rotation, &Vec3f(0.0f, 0.0f, s_radii[m_group]))));
+        fn_800091D0(V3(place->m_position), &Ref(fn_8040B67C(&rotation, &Vec3f(0.0f, 0.0f, lbl_8050D7B4[m_group]))));
         places[i].m_blend = 0.0f;
         fn_8040B848(&rotation, 2.0f * lbl_805FAD38 / 8.0f);
     }
@@ -769,7 +773,7 @@ int DevilDoomCtrlUnit_Bit::Tick(float dt) {
         }
         break;
     case 5:
-        EndCharge();
+        fn_80325A3C();
         m_state = 2;
         m_time = 0.0f;
         break;
@@ -779,12 +783,12 @@ int DevilDoomCtrlUnit_Bit::Tick(float dt) {
         m_time = 0.0f;
         break;
     case 7:
-        Vanish();
+        fn_80325734();
         m_state = 10;
         m_time = m_owner->m_settings.field_0x90;
         break;
     case 8:
-        Vanish();
+        fn_80325734();
         m_state = 9;
         m_time = m_owner->m_settings.field_0x90;
         place->m_done = 1;
@@ -864,7 +868,7 @@ bool DevilDoomCtrlUnit_Bit::Appear() {
     boost::shared_ptr<EffectElement> effect(m_effect.lock());
     if (effect) {
         effect->SetMatrix(&m_matrix);
-        effect->SetField14(FrameTime());
+        effect->SetField14(fn_80087F84());
     }
     void *manager = fn_80021B08();
     m_collider = fn_800C7EA8(manager, &Ref(fn_8040FB08(&m_matrix)), 0x80, 4, 0, lbl_805EE698, &lbl_805E07A0,
@@ -877,7 +881,7 @@ bool DevilDoomCtrlUnit_Bit::Appear() {
             collision->field_0x54 = 0;
             *reinterpret_cast<u32 *>(collision->field_0x3C) = 1;
             collision->field_0x55 = 1;
-            collision->m_attackCallback = GetDamageCallback();
+            collision->m_attackCallback = fn_80335A80();
         }
     }
     m_target = fn_801E72DC(0x800);
@@ -903,7 +907,7 @@ bool DevilDoomCtrlUnit_Bit::Appear() {
             Mtx34f matrix;
             fn_80016370(&matrix, frame);
             fn_80425E68(effect.get(), &matrix);
-            effect->SetField14(FrameTime());
+            effect->SetField14(fn_80087F84());
         }
     }
     fn_800091D0(&m_position, &Ref(fn_8040B67C(&RefM(fn_8040BEF8(&m_owner->m_parts[m_group].m_matrix)),
@@ -927,11 +931,12 @@ void DevilDoomCtrlUnit_Bit::StartCharge() {
     boost::shared_ptr<EffectElement> effect(m_chargeEffect.lock());
     if (effect) {
         effect->SetMatrix(&m_matrix);
-        effect->SetField14(FrameTime());
+        effect->SetField14(fn_80087F84());
     }
 }
 
-void DevilDoomCtrlUnit_Bit::EndCharge() {
+// fn_80325A3C: end charge
+void DevilDoomCtrlUnit_Bit::fn_80325A3C() {
     boost::shared_ptr<EffectElement> effect(m_chargeEffect.lock());
     if (effect) {
         effect->Kill();
@@ -959,12 +964,13 @@ void DevilDoomCtrlUnit_Bit::Disappear() {
     effect = fn_800A31F0()->Launch(m_owner->m_effects, 0).lock();
     if (EffectElement *element = effect.get()) {
         fn_80425E4C(element, &Ref(fn_8040FB08(&m_matrix)));
-        effect->SetField14(FrameTime());
+        effect->SetField14(fn_80087F84());
     }
     fn_801D54F4(fn_80053164(), 0x8132, &m_laserStart, 0, 1);
 }
 
-void DevilDoomCtrlUnit_Bit::Vanish() {
+// fn_80325734: vanish
+void DevilDoomCtrlUnit_Bit::fn_80325734() {
     boost::shared_ptr<EffectElement> effect(m_effect.lock());
     if (effect) {
         effect->Stop();
@@ -1035,13 +1041,13 @@ void DevilDoomCtrlUnit_BitLaser::Init() {
     boost::shared_ptr<EffectElement> effect(m_effect.lock());
     if (effect) {
         effect->SetMatrix(&m_matrix);
-        effect->SetField14(FrameTime());
+        effect->SetField14(fn_80087F84());
     }
     m_startEffect = fn_800A31F0()->Launch(m_owner->m_effects, 0x1D);
     effect = m_startEffect.lock();
     if (effect) {
         effect->SetMatrix(&m_startMatrix);
-        effect->SetField14(FrameTime());
+        effect->SetField14(fn_80087F84());
     }
     void *manager = fn_80021B08();
     m_collider = fn_800C799C(manager, &m_start, &lbl_805E07B8, 0, 0, 4, 0, lbl_805EE698, &lbl_805E07A0,
@@ -1055,7 +1061,7 @@ void DevilDoomCtrlUnit_BitLaser::Init() {
             collision->m_kind = 4;
             collision->m_flags = 0x40;
             collision->field_0x54 = 1;
-            collision->m_hitCallback = GetHitCallback();
+            collision->m_hitCallback = fn_80335FFC();
             collision->field_0x55 = 0;
         }
     }

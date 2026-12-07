@@ -174,7 +174,8 @@ inline s32 GetCharKind(const CharInfo *info) {
 
 /* Stores sin(angle) and cos(angle) scaled by radius through x and z (name inferred). Several units
  * call the copy emitted here. */
-inline void GetCirclePoint(float *x, float *z, float angle, float radius) {
+// fn_801F8040: get circle point
+inline void fn_801F8040(float *x, float *z, float angle, float radius) {
     *x = radius * std::sin(angle);
     *z = radius * std::cos(angle);
 }
@@ -201,7 +202,7 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
         int arg;
 
         fn_800091EC(&direction, &lbl_805E07A0);
-        GetCirclePoint(&direction.x, &direction.z,
+        fn_801F8040(&direction.x, &direction.z,
                        context->m_entrance->m_chara->m_rotation.y, -1.0f);
         if (fn_8001CDA0(fn_8001B494(), &path, context->m_entrance->m_chara.get(), &direction, &arg,
                         0, 0, 0.0f)) {
@@ -250,7 +251,7 @@ void ElecCircuitEntrance::DrawDebugShape() {
 
         Vec3f center;
         fn_800091EC(&center, &lbl_805E07A0);
-        GetCirclePoint(&center.x, &center.z, m_chara->m_rotation.y, -10.0f);
+        fn_801F8040(&center.x, &center.z, m_chara->m_rotation.y, -10.0f);
         center += m_chara->m_position;
         float angle = m_chara->m_rotation.y;
         Vec3f rotation(0.0f, angle, 0.0f);

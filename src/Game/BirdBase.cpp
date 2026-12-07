@@ -163,7 +163,7 @@ Mtx34f fn_8001E044(const Mtx34f *a, const Mtx34f *b); /* product */
 }
 
 /* Degrees to radians (out of line in the game). */
-float DegToRad(float degrees);
+float fn_8000AB90(float degrees);
 
 /* fn_8040CD74 called as returning a - b by value (it stores the result through its first
  * argument). */
@@ -240,7 +240,7 @@ void BirdBase::OnCommand(CharCommand *command) {
         break;
     case 5:
         AssignVector(m_offsetVelocity,
-                     fn_8040B67C(&(const Mtx34f &)GetPathMatrix(),
+                     fn_8040B67C(&(const Mtx34f &)fn_802CA4C0(),
                                  &static_cast<SetVelocityCommand *>(command)->m_velocity));
         command->Flags() |= 2;
         break;
@@ -299,7 +299,7 @@ void BirdBase::SetPlacement(const Vec3f *position, const Vec3f *rotation) {
 
 void BirdBase::Tick(float dt) {
     if (m_flinchTimer > 0.0f) {
-        m_model->RequestPause();
+        m_model->fn_802C8F60();
         m_flinchTimer -= dt;
         if (m_flinchTimer <= 0.0f) {
             m_flinchTimer = 0.0f;
@@ -311,7 +311,7 @@ void BirdBase::Tick(float dt) {
         fn_8006127C(&m_flags.m_bits, 7);
         break;
     case 1:
-        UpdateLaunch(dt);
+        fn_802CB3F4(dt);
         break;
     case 2:
         UpdateFlight(dt);
@@ -323,7 +323,7 @@ void BirdBase::Tick(float dt) {
         switch (m_step) {
         case 0:
             if (field_0x74 != 0) {
-                reinterpret_cast<Vehicle::Effect *>(field_0x74)->StartBurst(m_model->GetFrame(0));
+                reinterpret_cast<Vehicle::Effect *>(field_0x74)->fn_8034F1D0(m_model->GetFrame(0));
             }
             fn_8006127C(&m_flags.m_bits, 0);
             fn_8006127C(&m_flags.m_bits, 5);
@@ -337,13 +337,13 @@ void BirdBase::Tick(float dt) {
     }
     CheckContacts();
     if (fn_80014E34(&m_flags.m_bits, 5)) {
-        UpdateDrift(dt);
+        fn_802CA11C(dt);
     }
     UpdateRotation(dt);
     if (fn_80014E34(&m_flags.m_bits, 10)) {
-        UpdatePathMove(dt);
+        fn_802CA594(dt);
     } else {
-        UpdateMove(dt);
+        fn_802CA898(dt);
     }
     if (fn_80014E34(&m_flags.m_bits, 0)) {
         Vec3f position;
@@ -357,7 +357,7 @@ void BirdBase::Tick(float dt) {
                 AssignVector(field_0x18, fn_8040CDA8(&delta, 1.0f / dt));
             }
             if (fn_80014E34(&m_flags.m_bits, 10)) {
-                AlignToPath();
+                fn_802CA378();
             }
             if (fn_80014E34(&m_flags.m_bits, 8)) {
                 m_state = 4;
@@ -386,7 +386,7 @@ void BirdBase::OnGetOn() {
     fn_80014E1C(&m_flags.m_bits, 0);
     void *manager = fn_80021B08();
     boost::shared_ptr<CharaColliBase> collider;
-    collider = fn_800C7DEC(manager, boost::weak_ptr<CharInfo>(GetSelf()), 0, 1, 0,
+    collider = fn_800C7DEC(manager, boost::weak_ptr<CharInfo>(fn_800E8CD4()), 0, 1, 0,
                            m_param->m_bodyRadius, &lbl_805E07A0);
     fn_801B4DAC(&m_collision, &collider);
     fn_801B4D18(&m_collision, AttackCallback(boost::bind(&BirdBase::OnHit, this, _1)));
@@ -423,10 +423,11 @@ float BirdBase::vf_0x64() {
 }
 
 void BirdBase::vf_0x7C(void *arg) {
-    m_model->SetMotionArg(arg);
+    m_model->fn_802C8F14(arg);
 }
 
-void BirdBase::UpdateLaunch(float dt) {
+// fn_802CB3F4: update launch
+void BirdBase::fn_802CB3F4(float dt) {
     fn_80014E1C(&m_flags.m_bits, 7);
     if (fn_801B42E0(&m_path) && m_trail == 0) {
         m_trail = new UnkBirdTrail_801B3148(this, &m_path);
@@ -451,7 +452,7 @@ void BirdBase::UpdateLaunch(float dt) {
         break;
     }
     case 2:
-        AlignToPath();
+        fn_802CA378();
         fn_80014E1C(&m_flags.m_bits, 3);
         fn_80014E1C(&m_flags.m_bits, 4);
         fn_8006127C(&m_flags.m_bits, 5);
@@ -508,7 +509,7 @@ void BirdBase::UpdateLanding(float dt) {
 }
 
 void BirdBase::CreateAttack() {
-    m_attack = fn_801C08F0(boost::weak_ptr<CharInfo>(GetSelf()),
+    m_attack = fn_801C08F0(boost::weak_ptr<CharInfo>(fn_800E8CD4()),
                            AttackCallback(boost::bind(&BirdBase::OnAttackHit, this, _1)),
                            AttackCallback(boost::bind(&BirdBase::OnAttackEnd, this, _1)));
 }
@@ -529,8 +530,8 @@ void BirdBase::Damage(float power, const Vec3f *position, const Vec3f *direction
     } else if (power >= 0.3f) {
         pattern = 1;
     }
-    if (pattern != -1 && !GetRider().expired()) {
-        fn_8034DF48(pattern, GetRider().lock()->field_0x54);
+    if (pattern != -1 && !fn_801B67C4().expired()) {
+        fn_8034DF48(pattern, fn_801B67C4().lock()->field_0x54);
     }
 }
 
@@ -599,7 +600,8 @@ void BirdBase::OnHit(AttackCallbackParam &param) {
     }
 }
 
-void BirdBase::UpdateMove(float dt) {
+// fn_802CA898: update move
+void BirdBase::fn_802CA898(float dt) {
     Vec3f forward(0.0f, 0.0f, -1.0f);
     AssignVector(forward, fn_8040D044(&forward, m_rotation.z));
     AssignVector(forward, fn_8040D118(&forward, m_rotation.x));
@@ -607,11 +609,12 @@ void BirdBase::UpdateMove(float dt) {
     fn_8040CFF8(&field_0x24, &(const Vec3f &)fn_800091A4(&forward, m_speed));
     fn_804103E8(&m_position, &field_0x18, &field_0x24, m_param->m_drag, dt);
     if (fn_80014E34(&m_flags.m_bits, 4)) {
-        ClampToPath();
+        fn_802CA2C0();
     }
 }
 
-void BirdBase::UpdatePathMove(float dt) {
+// fn_802CA594: update path move
+void BirdBase::fn_802CA594(float dt) {
     Vec3f forward(0.0f, 0.0f, -1.0f);
     AssignVector(forward, fn_8040D044(&forward, m_angles.z));
     AssignVector(forward, fn_8040D118(&forward, m_angles.x));
@@ -663,7 +666,8 @@ void BirdBase::UpdatePathMove(float dt) {
     }
 }
 
-Mtx34f BirdBase::GetPathMatrix() {
+// fn_802CA4C0: get path matrix
+Mtx34f BirdBase::fn_802CA4C0() {
     Mtx34f matrix;
     fn_801B434C(&m_path, this);
     Vec3f position;
@@ -675,10 +679,11 @@ Mtx34f BirdBase::GetPathMatrix() {
     return fn_8040BEF8(&matrix);
 }
 
-void BirdBase::AlignToPath() {
+// fn_802CA378: align to path
+void BirdBase::fn_802CA378() {
     fn_80014E1C(&m_flags.m_bits, 10);
     Mtx34f matrix;
-    fn_8040C148(&matrix, &(const Mtx34f &)GetPathMatrix());
+    fn_8040C148(&matrix, &(const Mtx34f &)fn_802CA4C0());
     Vec3f position;
     fn_801B4304(&m_path, &position, 0, 0);
     AssignVector(m_offset, ((VectorSubtractFn)fn_8040CD74)(&m_position, &position));
@@ -691,7 +696,8 @@ void BirdBase::AlignToPath() {
                            &(const Vec3f &)fn_8007E4E8(&matrix, NewVector(0.0f, 1.0f, 0.0f)));
 }
 
-void BirdBase::ClampToPath() {
+// fn_802CA2C0: clamp to path
+void BirdBase::fn_802CA2C0() {
     Vec3f position;
     fn_801B4304(&m_path, &position, 0, 0);
     Vec3f offset;
@@ -711,7 +717,8 @@ void BirdBase::ClampToPath() {
  * docs/research-notes.md for the other differences between the game's compiler and GC/2.7. The
  * volatile read stops the move. It reproduces retail's output; it says nothing about how the
  * original was written. */
-void BirdBase::UpdateDrift(float dt) {
+// fn_802CA11C: update drift
+void BirdBase::fn_802CA11C(float dt) {
     if (fn_80014E34(&m_flags.m_bits, 10)) {
         Vec3f force(-m_offset.x, -m_offset.y, 0.0f);
         float power = *(const volatile float *)&m_returnPower;
@@ -772,8 +779,8 @@ void BirdBase::UpdateRotation(float dt) {
             m_angles = fn_8040F16C(&m_angles, &level, 2, t);
         }
         if (fn_80014E34(&m_flags.m_bits, 6)) {
-            float maxYaw = DegToRad(m_param->m_maxYaw);
-            float maxPitch = DegToRad(m_param->m_maxPitch);
+            float maxYaw = fn_8000AB90(m_param->m_maxYaw);
+            float maxPitch = fn_8000AB90(m_param->m_maxPitch);
             Vec2f over(0.0f, 0.0f);
             fn_8040E988(&over);
             if (m_angles.x > maxPitch) {
@@ -845,8 +852,8 @@ void BirdBase::UpdateRotation(float dt) {
             fn_8040B80C(&matrix, angles.z);
         }
         if (fn_80014E34(&m_flags.m_bits, 6)) {
-            float maxYaw = DegToRad(m_param->m_maxYaw);
-            float maxPitch = DegToRad(m_param->m_maxPitch);
+            float maxYaw = fn_8000AB90(m_param->m_maxYaw);
+            float maxPitch = fn_8000AB90(m_param->m_maxPitch);
             Vec2f over(0.0f, 0.0f);
             fn_8040E988(&over);
             if (angles.x > maxPitch) {
@@ -886,7 +893,7 @@ void BirdBase::CheckContacts() {
                 boost::weak_ptr<CharaColliBase> hit = fn_800587A0(it.m_node);
                 boost::shared_ptr<CharInfo> owner = fn_800C4568(manager, hit).lock();
                 if (owner.get() != 0) {
-                    switch (owner->GetKind()) {
+                    switch (owner->fn_802380AC()) {
                     case 0x74:
                         fn_80014E1C(&m_flags.m_bits, 9);
                         break;

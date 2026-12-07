@@ -58,12 +58,12 @@ typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
 extern const float lbl_805FAD38; /* pi */
 
 /* A camera mode starts with its placement. */
-inline UnkCameraState_8000AA70 *ModeState(CameraMode *mode) {
+inline UnkCameraState_8000AA70 *fn_8000DA1C(CameraMode *mode) {
     return reinterpret_cast<UnkCameraState_8000AA70 *>(mode);
 }
 
 /* Degrees to radians. */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -79,9 +79,9 @@ CameraModeSetCamEdit::~CameraModeSetCamEdit() {}
 
 void CameraModeSetCamEdit::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     if (m_editMode != 0) {
-        MoveEdit();
+        fn_801C593C();
     } else {
-        MoveFree();
+        fn_801C562C();
     }
 }
 
@@ -89,7 +89,8 @@ void CameraModeSetCamEdit::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {}
 
 void CameraModeSetCamEdit::vf_0x14(UnkCameraArg_800098E4 *arg) {}
 
-void CameraModeSetCamEdit::MoveEdit() {
+// fn_801C593C: move edit
+void CameraModeSetCamEdit::fn_801C593C() {
     Vec3f target;
     fn_800091EC(&target, &m_target);
     if (m_moveTarget != 0 && (fn_80051734()->m_buttons & 0x10) == 0x10 && (fn_80051734()->m_buttons & 0x8) == 0x8 &&
@@ -97,9 +98,9 @@ void CameraModeSetCamEdit::MoveEdit() {
         float moveX = fn_80051734()->m_leftX;
         Vec3f move(moveX, 0.0f, fn_80051734()->m_leftY);
         Vec3f look;
-        fn_800091EC(&look, &(const Vec3f &)fn_8000A3BC(ModeState(this)));
+        fn_800091EC(&look, &(const Vec3f &)fn_8000A3BC(fn_8000DA1C(this)));
         fn_800091D0(&move, &(const Vec3f &)fn_8040D0AC(
-                               &move, fn_80016260(look.x, look.z) - DegToRad(180.0f)));
+                               &move, fn_80016260(look.x, look.z) - fn_8000AB90(180.0f)));
         target.z += move.z * m_speed;
         target.x += move.x * m_speed;
     }
@@ -107,8 +108,8 @@ void CameraModeSetCamEdit::MoveEdit() {
         (fn_80051734()->m_buttons & 0x8000) == 0x8000) {
         float turnX = fn_80051734()->m_rightX;
         float turnY = fn_80051734()->m_rightY;
-        m_angles.y += DegToRad(turnX);
-        m_angles.x += DegToRad(turnY);
+        m_angles.y += fn_8000AB90(turnX);
+        m_angles.x += fn_8000AB90(turnY);
     }
     if (m_orbit != 0 && m_zoom != 0 && (fn_80051734()->m_held & 0x10) == 0x10) {
         UnkPads_80051734 *pad = fn_80051734();
@@ -134,7 +135,8 @@ void CameraModeSetCamEdit::MoveEdit() {
     }
 }
 
-void CameraModeSetCamEdit::MoveFree() {
+// fn_801C562C: move free
+void CameraModeSetCamEdit::fn_801C562C() {
     Vec3f target;
     fn_800091EC(&target, &m_target);
     int orbit = 0;
@@ -149,8 +151,8 @@ void CameraModeSetCamEdit::MoveFree() {
     if (orbit != 0) {
         if ((fn_80051734()->m_buttons & 0x10) == 0x10 && (fn_80051734()->m_buttons & 0x8) == 0x8 &&
             (fn_80051734()->m_buttons & 0x8000) == 0x8000) {
-            m_angles.y += DegToRad(rightX);
-            m_angles.x += DegToRad(rightY);
+            m_angles.y += fn_8000AB90(rightX);
+            m_angles.x += fn_8000AB90(rightY);
         }
         if ((fn_80051734()->m_held & 0x10) == 0x10) {
             m_distance += 0.4f * (leftY * m_speed);
@@ -164,7 +166,7 @@ void CameraModeSetCamEdit::MoveFree() {
             (fn_80051734()->m_buttons & 0x8000) == 0x8000) {
             Vec3f move(leftX, 0.0f, leftY);
             Vec3f look;
-            fn_800091EC(&look, &(const Vec3f &)fn_8000A3BC(ModeState(this)));
+            fn_800091EC(&look, &(const Vec3f &)fn_8000A3BC(fn_8000DA1C(this)));
             float degrees = 180.0f;
             float scale = lbl_805FAD38 / 180.0f;
             float turn = degrees * scale;

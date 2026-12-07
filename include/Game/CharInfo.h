@@ -95,7 +95,7 @@ class CharInfo {
     /* The word at 0x50: the character's kind (meaning inferred; see Game/ElecCircuitEntrance.cpp).
      * An inline function in the original: Game/BirdBase.cpp calls the shared_ptr's operator-> out
      * of line before it. */
-    s32 GetKind() const {
+    s32 fn_802380AC() const {
         return *reinterpret_cast<const s32 *>(&field_0x3C[0x50 - 0x3C]);
     }
 

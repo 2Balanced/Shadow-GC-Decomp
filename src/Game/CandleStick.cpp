@@ -190,7 +190,7 @@ static struct CandleStickFlameOffset {
     }
 
     float m_value[3];
-} s_flameOffset;
+} lbl_805800A0;
 
 static struct CandleStickFlameDirection {
     CandleStickFlameDirection() {
@@ -207,7 +207,7 @@ static struct CandleStickFlameDirection {
     }
 
     float m_value[3];
-} s_flameDirection;
+} lbl_805800AC;
 
 /* The switch manager (name inferred), a function-local static object whose address the accessor
  * below caches (the cache is defined at the end of the file: retail places it after the unit's
@@ -217,7 +217,8 @@ inline UnkCandleSwitchManager_801660A0 &CandleSwitchManagerObject() {
     return s_object;
 }
 
-inline UnkCandleSwitchManager_801660A0 *GetCandleSwitchManager() {
+// fn_8012D064: get candle switch manager
+inline UnkCandleSwitchManager_801660A0 *fn_8012D064() {
     if (UnkCandleSwitchManager_801660A0::s_cached == 0) {
         UnkCandleSwitchManager_801660A0::s_cached = &CandleSwitchManagerObject();
     }
@@ -251,11 +252,11 @@ CandleStick::~CandleStick() {
 
 extern "C" void fn_8012D678(void) {
     fn_8006B474("CANDLESTICK.BIN", 1);
-    GetCandleSwitchManager()->Enable();
+    fn_8012D064()->fn_80165F3C();
 }
 
 extern "C" void fn_8012D654(void) {
-    GetCandleSwitchManager()->Disable();
+    fn_8012D064()->fn_80165EFC();
 }
 
 void CandleStick::Instantiate(UnkPlacement_800C9CD0 *owner) {
@@ -280,11 +281,11 @@ void CandleStick::Behave(float dt) {
     if (m_flags.Test(1)) {
         fn_80161FC8(m_model.get(), 1, m_chara);
         m_flame = fn_80168C48(
-            &(const Vec3f &)fn_8040CDD0(&m_chara->m_position, s_flameOffset.Get()),
-            s_flameDirection.Get(), 0x19);
+            &(const Vec3f &)fn_8040CDD0(&m_chara->m_position, lbl_805800A0.Get()),
+            lbl_805800AC.Get(), 0x19);
         fn_801D54F4(fn_80053164(), 0x7431, m_chara.get(), 0, 1);
         m_sound = fn_801D3E58(0x7430, m_chara.get(), this);
-        GetCandleSwitchManager()->Add(m_switchId, 1);
+        fn_8012D064()->Add(m_switchId, 1);
         m_state->m_flags.Set(1);
         m_flags.Reset(1);
     }
@@ -333,8 +334,8 @@ void CandleStick::SetupModel() {
     if (m_state->m_flags.Test(1)) {
         fn_80161FC8(m_model.get(), 1, m_chara);
         m_flame = fn_80168C48(
-            &(const Vec3f &)fn_8040CDD0(&m_chara->m_position, s_flameOffset.Get()),
-            s_flameDirection.Get(), 0x19);
+            &(const Vec3f &)fn_8040CDD0(&m_chara->m_position, lbl_805800A0.Get()),
+            lbl_805800AC.Get(), 0x19);
         m_sound = fn_801D3DC8(0x7430, m_chara.get(), this);
     }
     fn_80161FC8(m_model.get(), 0, m_chara);
@@ -344,8 +345,8 @@ void CandleStick::SetupModel() {
             fn_80096B64(collision.get(), 1, boost::bind(&CandleStick::OnAttack, this, _1));
         }
     }
-    if (!GetCandleSwitchManager()->IsRegistered(m_switchId)) {
-        GetCandleSwitchManager()->Register(m_switchId, m_params.count, 0);
+    if (!fn_8012D064()->fn_80165944(m_switchId)) {
+        fn_8012D064()->Register(m_switchId, m_params.count, 0);
     }
 }
 
@@ -359,7 +360,7 @@ void CandleStick::RebuildTransform() {
     if (!m_flame.expired()) {
         boost::shared_ptr<Effect::System::EffectElement> flame = m_flame.lock();
         if (flame.get() != 0) {
-            const Vec3f &position = fn_8040CDD0(&m_chara->m_position, s_flameOffset.Get());
+            const Vec3f &position = fn_8040CDD0(&m_chara->m_position, lbl_805800A0.Get());
             fn_80425E4C(flame.get(), &position);
         }
     }

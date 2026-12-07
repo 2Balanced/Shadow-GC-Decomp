@@ -33,7 +33,7 @@ void fn_80020A20(UnkSegment_80020A20 *segment, const Vec3f *start, const Vec3f *
 }
 
 /* Whether a collider's shape takes part in contacts (meaning inferred). */
-inline bool IsSolid(CharaColliBase *collider, s32 priority) {
+inline bool fn_8026A388(CharaColliBase *collider, s32 priority) {
     return collider->field_0x2C && priority == 0;
 }
 
@@ -381,13 +381,13 @@ bool CharaColliGeneral::vf_0x80(CharaColliBase *other, SonicteamUSA::System::Ran
             if (priority >= otherPriority) {
                 first = shape;
                 second = otherShape;
-                firstSolid = IsSolid(this, priority);
-                secondSolid = IsSolid(other, otherPriority);
+                firstSolid = fn_8026A388(this, priority);
+                secondSolid = fn_8026A388(other, otherPriority);
             } else {
                 first = otherShape;
                 second = shape;
-                firstSolid = IsSolid(other, otherPriority);
-                secondSolid = IsSolid(this, priority);
+                firstSolid = fn_8026A388(other, otherPriority);
+                secondSolid = fn_8026A388(this, priority);
             }
             if (firstSolid || secondSolid) {
                 UnkColliContact_8001FF00 firstContact;

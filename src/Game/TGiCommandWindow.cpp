@@ -104,19 +104,20 @@ class TGiCommandWindowImpl {
     ~TGiCommandWindowImpl();
 
     /* Puts project's scenes at their first frames (name inferred). */
-    void InitProject(Chao::CSD::CProject *project);
+    void fn_801FECE8(Chao::CSD::CProject *project);
     /* Advances the windows (name inferred). */
     void Tick(float dt);
     /* The Render's draw callback (name inferred). */
     void Draw(RednerDrawArgs &args);
     /* Opens and closes player's window on project (name inferred). */
-    void UpdateWindow(Chao::CSD::CProject *project, UnkPlayerInfo_80178B5C *player,
+    // fn_801FE09C: update window
+    void fn_801FE09C(Chao::CSD::CProject *project, UnkPlayerInfo_80178B5C *player,
                       TGiCommandState *state);
 
     /* The weapon command player shows (name inferred). */
-    TGiCommand GetWeaponCommand(UnkPlayerInfo_80178B5C *player);
+    TGiCommand fn_801FE84C(UnkPlayerInfo_80178B5C *player);
     /* The vehicle command player shows (name inferred). */
-    TGiCommand GetCarCommand(UnkPlayerInfo_80178B5C *player);
+    TGiCommand fn_801FE72C(UnkPlayerInfo_80178B5C *player);
 
     /* 0x00 */ boost::shared_ptr<Render> m_render;
     /* 0x08 */ Chao::CSD::CProject *m_projects[2];
@@ -158,7 +159,7 @@ TGiCommandWindowImpl::TGiCommandWindowImpl() {
     m_projects[0] = new Chao::CSD::CProject();
     fn_8036E114(m_projects[0], fn_800423B8(fn_8003F8D4(), "CsdFiles/CommandWindow", 0));
     fn_8036D598(m_projects[0], 0);
-    InitProject(m_projects[0]);
+    fn_801FECE8(m_projects[0]);
     for (int i = 0; i < 2; i++) {
         for (int j = 0; j < 2; j++) {
             (&m_states[i].m_weapon)[j].m_icon = 16;
@@ -174,7 +175,7 @@ TGiCommandWindowImpl::TGiCommandWindowImpl() {
         fn_800422A8(m_projects[0], fn_800C02CC("CsdFiles/2P_CommnandWindow"));
         fn_8036E114(m_projects[1], fn_800423B8(fn_8003F8D4(), "CsdFiles/2P_CommandWindow", 0));
         fn_8036D598(m_projects[1], 0);
-        InitProject(m_projects[1]);
+        fn_801FECE8(m_projects[1]);
     }
 
     TGiColorSet colors = s_numberColors;
@@ -205,7 +206,8 @@ TGiCommandWindowImpl::~TGiCommandWindowImpl() {
  * a top-level const parameter (9 rows; probes/Game_TGiCommandWindow_W43.py, where get_out_inner
  * is the kept shape). An extra use of project at the end of the function, or one string fewer
  * through the base, also gives retail's pair. */
-void TGiCommandWindowImpl::InitProject(Chao::CSD::CProject *project) {
+// fn_801FECE8: init project
+void TGiCommandWindowImpl::fn_801FECE8(Chao::CSD::CProject *project) {
     RCPtr<CScene> scene;
 
     scene = fn_8036D660(project, "Window");
@@ -250,10 +252,10 @@ void TGiCommandWindowImpl::Tick(float dt) {
     m_states[0].m_time += dt;
     m_states[1].m_time += dt;
     if (lbl_8057D6A0.m_twoPlayer) {
-        UpdateWindow(m_projects[1], fn_80178B5C(fn_80079808(), 0), &m_states[0]);
-        UpdateWindow(m_projects[0], fn_80178B5C(fn_80079808(), 1), &m_states[1]);
+        fn_801FE09C(m_projects[1], fn_80178B5C(fn_80079808(), 0), &m_states[0]);
+        fn_801FE09C(m_projects[0], fn_80178B5C(fn_80079808(), 1), &m_states[1]);
     } else {
-        UpdateWindow(m_projects[0], fn_80178B5C(fn_80079808(), 0), &m_states[0]);
+        fn_801FE09C(m_projects[0], fn_80178B5C(fn_80079808(), 0), &m_states[0]);
     }
     for (int i = 0; i < 2; i++) {
         if (m_projects[i] != 0) {
@@ -292,7 +294,8 @@ void TGiCommandWindowImpl::Draw(RednerDrawArgs &args) {
     }
 }
 
-TGiCommand TGiCommandWindowImpl::GetWeaponCommand(UnkPlayerInfo_80178B5C *player) {
+// fn_801FE84C: get weapon command
+TGiCommand TGiCommandWindowImpl::fn_801FE84C(UnkPlayerInfo_80178B5C *player) {
     TGiCommand command = {16, 0};
     if (player == 0) {
         return command;
@@ -326,7 +329,8 @@ TGiCommand TGiCommandWindowImpl::GetWeaponCommand(UnkPlayerInfo_80178B5C *player
     return command;
 }
 
-TGiCommand TGiCommandWindowImpl::GetCarCommand(UnkPlayerInfo_80178B5C *player) {
+// fn_801FE72C: get car command
+TGiCommand TGiCommandWindowImpl::fn_801FE72C(UnkPlayerInfo_80178B5C *player) {
     TGiCommand command = {16, 1};
     if (player == 0) {
         return command;
@@ -396,7 +400,7 @@ TGiCommand TGiCommandWindowImpl::GetCarCommand(UnkPlayerInfo_80178B5C *player) {
  * (probes/Game_TGiCommandWindow_W41b.py); the inner test as a negated or, through a conditional,
  * the outer test split by a goto, the RCPtr getters written out, the car command through a named
  * temporary and the scoped optimizer pragmas (probes/Game_TGiCommandWindow_W43b.py, _W43c.py). */
-void TGiCommandWindowImpl::UpdateWindow(Chao::CSD::CProject *project, UnkPlayerInfo_80178B5C *player,
+void TGiCommandWindowImpl::fn_801FE09C(Chao::CSD::CProject *project, UnkPlayerInfo_80178B5C *player,
                                         TGiCommandState *state) {
     RCPtr<CScene> scene;
     RCPtr<CNode> node;
@@ -408,7 +412,7 @@ void TGiCommandWindowImpl::UpdateWindow(Chao::CSD::CProject *project, UnkPlayerI
         return;
     }
 
-    next.m_weapon = GetWeaponCommand(player);
+    next.m_weapon = fn_801FE84C(player);
     scene = fn_8036D660(project, "Weapon");
     if (scene.Get() != 0 && scene->IsEnd()) {
         s32 icon;
@@ -429,7 +433,7 @@ void TGiCommandWindowImpl::UpdateWindow(Chao::CSD::CProject *project, UnkPlayerI
         }
     }
 
-    next.m_car = GetCarCommand(player);
+    next.m_car = fn_801FE72C(player);
     scene = fn_8036D660(project, "Car_BCom");
     bool meter = false;
     if (scene.Get() != 0 && scene->IsEnd()) {

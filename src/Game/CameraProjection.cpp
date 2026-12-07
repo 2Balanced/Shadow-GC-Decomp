@@ -46,13 +46,13 @@ double cos(double x);
 /* The screen's aspect ratio (Game/CameraScreenSet.cpp). */
 extern float lbl_805EA980;
 
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
 /* An empty inline function: calling it keeps the caller out of line (deferred inlining is one
  * level deep). */
-inline void Nothing() {}
+inline void fn_800A82E8() {}
 
 namespace std {
 inline float cosf_(float x) {
@@ -65,12 +65,12 @@ inline float cos(float x) {
 } // namespace std
 
 extern "C" inline float fn_8000F3D4(float x) {
-    Nothing();
+    fn_800A82E8();
     return (float)fn_803B1B84(x);
 }
 
 extern "C" inline float fn_8000F3F8(float x) {
-    Nothing();
+    fn_800A82E8();
     return (float)fn_803B11C0(x);
 }
 
@@ -84,12 +84,14 @@ extern "C" s32 fn_8000F850(const UnkScreenRect_8000F4A0 *rect) {
 }
 
 /* A screen's camera placement and view matrix. */
-inline const Mtx34f *ViewMatrix(UnkCameraManager_80009548 *manager, int index) {
+// fn_8000F808: view matrix
+inline const Mtx34f *fn_8000F808(UnkCameraManager_80009548 *manager, int index) {
     CameraManagerUnit *unit = fn_8000D0F0(manager, index).get();
     return &unit->m_viewMtx.value;
 }
 
-inline const Vec2f *ViewWindow(UnkCameraManager_80009548 *manager, int index) {
+// fn_8000F7BC: view window
+inline const Vec2f *fn_8000F7BC(UnkCameraManager_80009548 *manager, int index) {
     return reinterpret_cast<const Vec2f *>(fn_8000D0F0(manager, index)->m_state.field_0x1C);
 }
 
@@ -100,9 +102,9 @@ extern "C" void fn_8000F4A0(s32 *out, const Vec2f *point, s32 viewport);
 extern "C" void fn_8000F654(Vec3f *out, const Vec3f *point, int index) {
     UnkCameraManager_80009548 *manager = fn_80009548();
     UnkScreenHolder_8000DCC0 *screen = fn_8000DCC0();
-    const Mtx34f *view = ViewMatrix(manager, index);
-    const Vec2f *window = ViewWindow(manager, index);
-    s32 viewport = GetViewport__24UnkScreenHolder_8000DCC0Fi(screen, index);
+    const Mtx34f *view = fn_8000F808(manager, index);
+    const Vec2f *window = fn_8000F7BC(manager, index);
+    s32 viewport = fn_80271D8C__24UnkScreenHolder_8000DCC0Fi(screen, index);
     Vec2f scale;
     fn_80272DB0(&scale, viewport);
     Vec3f local;
@@ -143,8 +145,8 @@ extern "C" void fn_8000F4A0(s32 *out, const Vec2f *point, s32 viewport) {
 
 /* The view window of a field of view (limited below 180 degrees) on the screen. */
 extern "C" void fn_8000F41C(Vec2f *out, float fov) {
-    if (fov > DegToRad(180.0f)) {
-        fov = DegToRad(179.0f);
+    if (fov > fn_8000AB90(180.0f)) {
+        fov = fn_8000AB90(179.0f);
     }
     float y = 2.0f * fn_8000F3F8(fn_8000F3D4(0.5f * fov) / lbl_805EA980);
     out->x = fov;
@@ -154,8 +156,8 @@ extern "C" void fn_8000F41C(Vec2f *out, float fov) {
 /* The same for a field of view across the screen's diagonal (behaviour inferred). */
 extern "C" void fn_8000F2E8(Vec2f *out, float fov) {
     float diagonal = fn_8000F3F8(1.0f / lbl_805EA980);
-    if (fov > DegToRad(180.0f)) {
-        fov = DegToRad(179.0f);
+    if (fov > fn_8000AB90(180.0f)) {
+        fov = fn_8000AB90(179.0f);
     }
     float half = fn_8000F3D4(0.5f * fov);
     float across = half * std::cos(diagonal);

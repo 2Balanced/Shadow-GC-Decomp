@@ -83,7 +83,7 @@ extern "C" void fn_800276BC(EffectManagerUSA *manager) {
 extern "C" void fn_80027640(EffectManagerUSA *manager) {
     EffectSystemUSA *system = dynamic_cast<EffectSystemUSA *>(::Effect::System::fn_8042A5D0());
     if (system != 0) {
-        void *camera = system->GetCamera();
+        void *camera = system->fn_80028730();
         if (fn_804854DC(camera)) {
             fn_80425170(manager, 5);
             fn_804854B4(camera);

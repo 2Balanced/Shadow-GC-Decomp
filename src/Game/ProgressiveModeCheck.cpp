@@ -112,7 +112,8 @@ void fn_80485FE0(void);
 }
 
 /* Whether the game runs in progressive mode (name inferred). */
-static s32 s_progressive;
+// lbl_805F0C50: progressive
+static s32 lbl_805F0C50;
 
 /* The prompt (class name unknown; 0x24 bytes, names inferred). */
 class UnkProgressiveDialog_80332BEC {
@@ -200,7 +201,8 @@ class UnkProgressiveDialog_80332BEC {
 SIZE_ASSERT(UnkProgressiveDialog_80332BEC, 0x24);
 
 /* The state of the first connected pad; false if there is none (name inferred). */
-static BOOL GetPadState(UnkPadState_8040DD24 *state) {
+// fn_80332FC4: get pad state
+static BOOL fn_80332FC4(UnkPadState_8040DD24 *state) {
     BOOL found = FALSE;
     fn_8040D9EC(fn_80009208());
     for (u32 i = 0; i < fn_8040DB78(fn_80009208()); i++) {
@@ -258,10 +260,10 @@ extern "C" void fn_80332E7C(UnkVideoSetup_80332E7C *setup) {
         }
     }
     if (progressive) {
-        s_progressive = 1;
+        lbl_805F0C50 = 1;
         return;
     }
-    s_progressive = 0;
+    lbl_805F0C50 = 0;
 }
 
 BOOL UnkProgressiveDialog_80332BEC::Run() {
@@ -312,7 +314,7 @@ BOOL UnkProgressiveDialog_80332BEC::Tick() {
     } else if (m_state == 0) {
         UnkPadState_8040DD24 pad;
         BOOL timeout = FALSE;
-        BOOL found = GetPadState(&pad);
+        BOOL found = fn_80332FC4(&pad);
         if (++m_timer >= 600) {
             timeout = TRUE;
         }

@@ -95,7 +95,7 @@ RwTexDictionary *fn_8048D0C4(RwTexDictionary *dict);
 void fn_80039618(UnkTexDictManager_80014534 *manager, RwTexDictionary *dict, int arg2);
 void fn_802E0600(void *dict);
 /* The clump manager's members (Game/UnkClumpManager_800144C8.cpp), by their mangled names. */
-void SetSettings__24UnkClumpManager_800144C8FP7RpClumpi(UnkClumpManager_800144C8 *manager,
+void fn_802E2A60__24UnkClumpManager_800144C8FP7RpClumpi(UnkClumpManager_800144C8 *manager,
                                                         void *clump, int arg2);
 void fn_8003815C(void *clump);
 void *fn_8046256C(void *clump);
@@ -138,19 +138,32 @@ void __dt__22UnkAdbManager_80013BC4Fv(UnkAdbManager_80013BC4 *manager, int flags
 /* The singletons are function-local statics in effect (guard, destructor record, object and the
  * pointer the accessor returns); they are written out so that .bss and .sbss keep retail's order,
  * which GC/2.7 does not give local statics. */
-static u32 s_clumpManagerRecord[3];
-static u32 s_adbManagerRecord[3];
-static UnkTaskRegistry_80014B90 s_taskRegistry;
-static UnkClumpManager_800144C8 s_clumpManager;
-static UnkAdbManager_80013BC4 s_adbManager;
-static s8 s_taskRegistryInitialized;
-static UnkTexDictManager_80014534 s_texDictManager;
-static s8 s_clumpManagerInitialized;
-static s8 s_adbManagerInitialized;
-static UnkClumpManager_800144C8 *s_clumpManagerInstance;
-static UnkAdbManager_80013BC4 *s_adbManagerInstance;
-static UnkTaskRegistry_80014B90 *s_taskRegistryInstance;
-static UnkTexDictManager_80014534 *s_texDictManagerInstance;
+// lbl_8056EEF0: clump manager record
+static u32 lbl_8056EEF0[3];
+// lbl_8056EEFC: adb manager record
+static u32 lbl_8056EEFC[3];
+// lbl_8056EF08: task registry
+static UnkTaskRegistry_80014B90 lbl_8056EF08;
+// lbl_80570B10: clump manager
+static UnkClumpManager_800144C8 lbl_80570B10;
+// lbl_80570B40: adb manager
+static UnkAdbManager_80013BC4 lbl_80570B40;
+// lbl_805EDFE0: task registry initialized
+static s8 lbl_805EDFE0;
+// lbl_805EDFE4: tex dict manager
+static UnkTexDictManager_80014534 lbl_805EDFE4;
+// lbl_805EDFE5: clump manager initialized
+static s8 lbl_805EDFE5;
+// lbl_805EDFE6: adb manager initialized
+static s8 lbl_805EDFE6;
+// lbl_805EDFE8: clump manager instance
+static UnkClumpManager_800144C8 *lbl_805EDFE8;
+// lbl_805EDFEC: adb manager instance
+static UnkAdbManager_80013BC4 *lbl_805EDFEC;
+// lbl_805EDFF0: task registry instance
+static UnkTaskRegistry_80014B90 *lbl_805EDFF0;
+// lbl_805EDFF4: tex dict manager instance
+static UnkTexDictManager_80014534 *lbl_805EDFF4;
 
 /* The UV animation list (meaning inferred). */
 extern u8 lbl_8056D748[];
@@ -218,14 +231,14 @@ ResourceOneFile::~ResourceOneFile() {}
 
 /* The registry of background loads. */
 extern "C" UnkTaskRegistry_80014B90 *fn_80014B90(void) {
-    if (s_taskRegistryInstance == 0) {
-        if (!s_taskRegistryInitialized) {
-            fn_8025D240(&s_taskRegistry);
-            s_taskRegistryInitialized = 1;
+    if (lbl_805EDFF0 == 0) {
+        if (!lbl_805EDFE0) {
+            fn_8025D240(&lbl_8056EF08);
+            lbl_805EDFE0 = 1;
         }
-        s_taskRegistryInstance = &s_taskRegistry;
+        lbl_805EDFF0 = &lbl_8056EF08;
     }
-    return s_taskRegistryInstance;
+    return lbl_805EDFF0;
 }
 
 void ResourceOneFile::Load() {
@@ -406,23 +419,23 @@ ResourceOneFileEntry::ResourceOneFileEntry() {
 
 /* The manager of the texture dictionaries. */
 extern "C" UnkTexDictManager_80014534 *fn_80014534(void) {
-    if (s_texDictManagerInstance == 0) {
-        s_texDictManagerInstance = &s_texDictManager;
+    if (lbl_805EDFF4 == 0) {
+        lbl_805EDFF4 = &lbl_805EDFE4;
     }
-    return s_texDictManagerInstance;
+    return lbl_805EDFF4;
 }
 
 /* The manager of the clumps. */
 extern "C" UnkClumpManager_800144C8 *fn_800144C8(void) {
-    if (s_clumpManagerInstance == 0) {
-        if (!s_clumpManagerInitialized) {
-            __register_global_object(__ct__24UnkClumpManager_800144C8Fv(&s_clumpManager),
-                                     __dt__24UnkClumpManager_800144C8Fv, s_clumpManagerRecord);
-            s_clumpManagerInitialized = 1;
+    if (lbl_805EDFE8 == 0) {
+        if (!lbl_805EDFE5) {
+            __register_global_object(__ct__24UnkClumpManager_800144C8Fv(&lbl_80570B10),
+                                     __dt__24UnkClumpManager_800144C8Fv, lbl_8056EEF0);
+            lbl_805EDFE5 = 1;
         }
-        s_clumpManagerInstance = &s_clumpManager;
+        lbl_805EDFE8 = &lbl_80570B10;
     }
-    return s_clumpManagerInstance;
+    return lbl_805EDFE8;
 }
 
 /* Loads every entry by its extension; the texture dictionary first. */
@@ -471,7 +484,7 @@ bool ResourceOneFile::LoadFiles(UnkOneFile_8004CFB0 *file) {
             m_entries[j].m_data = fn_8004BB24(file, index, 0, 0);
             m_entries[j].m_type = 3;
             m_entries[j].m_size = info->m_size;
-            SetSettings__24UnkClumpManager_800144C8FP7RpClumpi(fn_800144C8(), m_entries[j].m_data, 0);
+            fn_802E2A60__24UnkClumpManager_800144C8FP7RpClumpi(fn_800144C8(), m_entries[j].m_data, 0);
             fn_8003815C(m_entries[j].m_data);
         } else if (HasExtension(info->m_name, ".BON")) {
             m_entries[j].m_data = fn_8004C358(file, index, 0, 0);
@@ -532,15 +545,15 @@ bool ResourceOneFile::LoadFiles(UnkOneFile_8004CFB0 *file) {
 
 /* The manager of the .ADB files. */
 extern "C" UnkAdbManager_80013BC4 *fn_80013BC4(void) {
-    if (s_adbManagerInstance == 0) {
-        if (!s_adbManagerInitialized) {
-            __register_global_object(__ct__22UnkAdbManager_80013BC4Fv(&s_adbManager),
-                                     __dt__22UnkAdbManager_80013BC4Fv, s_adbManagerRecord);
-            s_adbManagerInitialized = 1;
+    if (lbl_805EDFEC == 0) {
+        if (!lbl_805EDFE6) {
+            __register_global_object(__ct__22UnkAdbManager_80013BC4Fv(&lbl_80570B40),
+                                     __dt__22UnkAdbManager_80013BC4Fv, lbl_8056EEFC);
+            lbl_805EDFE6 = 1;
         }
-        s_adbManagerInstance = &s_adbManager;
+        lbl_805EDFEC = &lbl_80570B40;
     }
-    return s_adbManagerInstance;
+    return lbl_805EDFEC;
 }
 
 /* Frees the loaded entries; the texture dictionary last. */

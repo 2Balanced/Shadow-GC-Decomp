@@ -114,18 +114,21 @@ static inline void SetDistance(const boost::shared_ptr<Target> &t, const Vec3f &
 /* Stores the distance squared from position in the target. The position is read through px: in an
  * argument of an inline call the inline operator-> would be called out of line (wave 43,
  * probes/Game_TargetManageTask_W43s6.py to _W43s9.py). */
-static void StoreDistance(TargetEntry target, const Vector3 &position) {
+// fn_801E91D8: store distance
+static void fn_801E91D8(TargetEntry target, const Vector3 &position) {
     SetDistance(target->lock(), ((VectorSubtractFn)fn_8040CD74)(
         &(const Vec3f &)target->lock().px->GetPosition(VEC(position)), VEC(position)));
 }
 
 /* Whether the target is not active. */
-static bool IsInactive(TargetEntry target) {
+// fn_801E9188: is inactive
+static bool fn_801E9188(TargetEntry target) {
     return !target->lock()->IsActive();
 }
 
 /* Whether the stored distance squared is beyond rangeSq. */
-static bool IsBeyond(TargetEntry target, float rangeSq) {
+// fn_801E9120: is beyond
+static bool fn_801E9120(TargetEntry target, float rangeSq) {
     return TARGET_DISTANCE(target->lock()) > rangeSq;
 }
 
@@ -158,12 +161,14 @@ static inline bool AnyFlag(const Target *target, u32 flags) {
 }
 
 /* Whether the target has any of flags. */
-static bool HasFlags(TargetEntry target, u32 flags) {
+// fn_801E8FBC: has flags
+static bool fn_801E8FBC(TargetEntry target, u32 flags) {
     return AnyFlag(target->lock().get(), flags);
 }
 
 /* Whether the target has none of flags. */
-static bool LacksFlags(TargetEntry target, u32 flags) {
+// fn_801E8F5C: lacks flags
+static bool fn_801E8F5C(TargetEntry target, u32 flags) {
     bool has = AnyFlag(target->lock().get(), flags);
     return !has;
 }
@@ -172,7 +177,8 @@ static bool LacksFlags(TargetEntry target, u32 flags) {
  * for it: then GC/2.7 loads the owner's kind, runs the two destructors and compares afterwards, as
  * retail does (wave 43, probes/Game_TargetManageTask_W43p.py and _W43s.py). */
 #pragma opt_dead_assignments off
-static bool IsNotOfKind(TargetEntry target, int kind) {
+// fn_801E8E94: is not of kind
+static bool fn_801E8E94(TargetEntry target, int kind) {
     boost::shared_ptr<Target> locked(target->lock());
     boost::shared_ptr<CharInfo> owner(locked->m_owner.lock());
     if (owner.get() != 0) {
@@ -184,7 +190,8 @@ static bool IsNotOfKind(TargetEntry target, int kind) {
 #pragma opt_dead_assignments reset
 
 /* Whether the target lies outside the cone of cosine cosAngle about direction from position. */
-static bool IsOutsideCone(TargetEntry target, const Vector3 &position, const Vector3 &direction,
+// fn_801E8DE0: is outside cone
+static bool fn_801E8DE0(TargetEntry target, const Vector3 &position, const Vector3 &direction,
                           float cosAngle) {
     Vec3f offset;
     fn_800091EC(&offset, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
@@ -193,12 +200,14 @@ static bool IsOutsideCone(TargetEntry target, const Vector3 &position, const Vec
 }
 
 /* Whether the target is other. */
-static bool IsTarget(TargetEntry target, const boost::weak_ptr<Target> &other) {
+// fn_801E8D5C: is target
+static bool fn_801E8D5C(TargetEntry target, const boost::weak_ptr<Target> &other) {
     return target->lock() == other.lock();
 }
 
 /* Whether the target belongs to owner. */
-static bool IsOwnedBy(TargetEntry target, const boost::shared_ptr<CharInfo> &owner) {
+// fn_801E8C74: is owned by
+static bool fn_801E8C74(TargetEntry target, const boost::shared_ptr<CharInfo> &owner) {
     boost::shared_ptr<Target> locked(target->lock());
     boost::shared_ptr<CharInfo> targetOwner(locked->m_owner.lock());
     if (targetOwner.get() != 0 && targetOwner == owner) {
@@ -272,8 +281,8 @@ boost::weak_ptr<Target> fn_801E848C(TargetSearchList *list, const Vec3f *positio
 
 /* Keeps the targets within range of position (name inferred). */
 void fn_801E8218(TargetSearchList *list, const Vec3f *position, float range) {
-    std::for_each(list->m_targets.begin(), list->m_end, boost::bind(StoreDistance, _1, *reinterpret_cast<const Vector3 *>(position)));
-    list->m_end = std::remove_if(list->m_targets.begin(), list->m_end, boost::bind(IsBeyond, _1, range * range));
+    std::for_each(list->m_targets.begin(), list->m_end, boost::bind(fn_801E91D8, _1, *reinterpret_cast<const Vector3 *>(position)));
+    list->m_end = std::remove_if(list->m_targets.begin(), list->m_end, boost::bind(fn_801E9120, _1, range * range));
 }
 
 /* Keeps the targets that face position (name inferred). */
@@ -284,30 +293,30 @@ void fn_801E81B0(TargetSearchList *list, const Vec3f *position) {
 
 /* Drops the targets with any of flags (name inferred). */
 void fn_801E8138(TargetSearchList *list, int flags) {
-    list->m_end = std::remove_if(list->m_targets.begin(), list->m_end, boost::bind(HasFlags, _1, (u32)flags));
+    list->m_end = std::remove_if(list->m_targets.begin(), list->m_end, boost::bind(fn_801E8FBC, _1, (u32)flags));
 }
 
 /* Keeps the targets with any of flags (name inferred). */
 void fn_801E80C0(TargetSearchList *list, int flags) {
-    list->m_end = std::remove_if(list->m_targets.begin(), list->m_end, boost::bind(LacksFlags, _1, (u32)flags));
+    list->m_end = std::remove_if(list->m_targets.begin(), list->m_end, boost::bind(fn_801E8F5C, _1, (u32)flags));
 }
 
 /* Keeps the targets whose owner is of kind (name inferred). */
 void fn_801E8048(TargetSearchList *list, int kind) {
-    list->m_end = std::remove_if(list->m_targets.begin(), list->m_end, boost::bind(IsNotOfKind, _1, kind));
+    list->m_end = std::remove_if(list->m_targets.begin(), list->m_end, boost::bind(fn_801E8E94, _1, kind));
 }
 
 /* Keeps the targets inside the cone of cosine cosAngle about direction from position (name
  * inferred). */
 void fn_801E7FB4(TargetSearchList *list, const Vec3f *position, float cosAngle, const Vec3f *direction) {
     list->m_end = std::remove_if(list->m_targets.begin(), list->m_end,
-                                 boost::bind(IsOutsideCone, _1, *reinterpret_cast<const Vector3 *>(position),
+                                 boost::bind(fn_801E8DE0, _1, *reinterpret_cast<const Vector3 *>(position),
                                              *reinterpret_cast<const Vector3 *>(direction), cosAngle));
 }
 
 /* Drops target from the list (name inferred). */
 void fn_801E7E48(TargetSearchList *list, const boost::weak_ptr<Target> &target) {
-    list->m_end = std::remove_if(list->m_targets.begin(), list->m_end, boost::bind(IsTarget, _1, target));
+    list->m_end = std::remove_if(list->m_targets.begin(), list->m_end, boost::bind(fn_801E8D5C, _1, target));
 }
 
 /* Drops the targets of owner (name inferred). */
@@ -316,7 +325,7 @@ void fn_801E7C94(TargetSearchList *list, const boost::weak_ptr<CharInfo> &owner)
         return;
     }
     boost::shared_ptr<CharInfo> locked(owner.lock());
-    list->m_end = std::remove_if(list->m_targets.begin(), list->m_end, boost::bind(IsOwnedBy, _1, locked));
+    list->m_end = std::remove_if(list->m_targets.begin(), list->m_end, boost::bind(fn_801E8C74, _1, locked));
 }
 
 }
@@ -358,7 +367,7 @@ void fn_801E7A20(UnkTargetManager_80060058 *manager) {
 /* A new list of the manager's active targets (name inferred). */
 TargetSearchList *fn_801E7930(UnkTargetManager_80060058 *manager) {
     TargetSearchList *list = new TargetSearchList(manager->m_list);
-    list->m_end = std::remove_if(list->m_targets.begin(), list->m_targets.end(), IsInactive);
+    list->m_end = std::remove_if(list->m_targets.begin(), list->m_targets.end(), fn_801E9188);
     return list;
 }
 
@@ -367,10 +376,11 @@ TargetSearchList *fn_801E7930(UnkTargetManager_80060058 *manager) {
 TargetManageTask::~TargetManageTask() {}
 
 /* Draws a target as a sphere (name inferred). */
-static void DrawTarget(boost::weak_ptr<Target> target) {
+// fn_801E784C: draw target
+static void fn_801E784C(boost::weak_ptr<Target> target) {
     UnkSphere_8004E6CC sphere;
     UnkColor_8040D2D8 color(0x80, 0xFF, 0xFF, 0xFF);
-    fn_800091D0(&sphere.m_center, &(const Vec3f &)target.lock()->Position());
+    fn_800091D0(&sphere.m_center, &(const Vec3f &)target.lock()->fn_801E7410());
     sphere.m_radius = 11.0f;
     fn_802E0F3C(&sphere, (const UnkDrawColor_802E0E84 *)&color);
 }
@@ -378,7 +388,7 @@ static void DrawTarget(boost::weak_ptr<Target> target) {
 void TargetManageTask::Tick(float dt) {
     UnkTargetManager_80060058 *manager = fn_80060058();
     if (manager->m_debugDraw) {
-        std::for_each(manager->m_list.m_targets.begin(), manager->m_list.m_targets.end(), DrawTarget);
+        std::for_each(manager->m_list.m_targets.begin(), manager->m_list.m_targets.end(), fn_801E784C);
     }
 }
 

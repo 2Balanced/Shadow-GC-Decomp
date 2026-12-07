@@ -38,7 +38,7 @@ class Target {
     void TurnOff() {
         m_flags &= ~1;
     }
-    void SetRadius(float radius) {
+    void fn_80034B30(float radius) {
         m_radius = radius;
     }
     /* Moves the target to position (name inferred). */
@@ -70,7 +70,7 @@ class UnkPlayerManager_8006D6A8 {
 class UnkHintManager_801FB180;
 
 /* The out-of-line copy of the inline accessor HintRing.cpp defines (0x80109D64). */
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 extern "C" {
 /* A 32-bit flag word: fn_80014E04 constructs it cleared, fn_80014E10 clears it, fn_80014E1C sets
@@ -352,7 +352,7 @@ void SetHintCollision::SetupTarget() {
         break;
     }
     if (m_target) {
-        m_target->SetRadius(fn_8005AE20(m_params.range));
+        m_target->fn_80034B30(fn_8005AE20(m_params.range));
     }
 }
 
@@ -366,17 +366,17 @@ void SetHintCollision::OnColliDetect(ColliDetectArgs &args) {
         }
         if (hit) {
             if (m_params.brunch >= 0) {
-                fn_801FAF00(GetHintManager(), m_params.messageId, m_params.brunch, 0, 0);
+                fn_801FAF00(fn_80109D64(), m_params.messageId, m_params.brunch, 0, 0);
             } else {
                 switch (fn_8006D6A8()->field_0x20) {
                 case 1:
-                    fn_801FAF00(GetHintManager(), m_params.messageId, 1, 0, 0);
+                    fn_801FAF00(fn_80109D64(), m_params.messageId, 1, 0, 0);
                     break;
                 case 2:
-                    fn_801FAF00(GetHintManager(), m_params.messageId, 2, 0, 0);
+                    fn_801FAF00(fn_80109D64(), m_params.messageId, 2, 0, 0);
                     break;
                 case 0:
-                    fn_801FAF00(GetHintManager(), m_params.messageId, 0, 0, 0);
+                    fn_801FAF00(fn_80109D64(), m_params.messageId, 0, 0, 0);
                     break;
                 }
             }

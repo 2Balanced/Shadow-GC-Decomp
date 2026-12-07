@@ -42,7 +42,7 @@ static inline GcaxHeapNode *FindPrevious(GcaxHeapNode *node) {
     return NULL;
 }
 
-static inline int GetFreeSize(void) {
+static inline int fn_8040AC40(void) {
     int remaining = 0;
     u32 interrupt = OSDisableInterrupts();
     if (lbl_805F1404 != NULL && lbl_805F1404->m_heap != NULL) {
@@ -168,7 +168,7 @@ void *fn_8043AD94(u32 size) {
         current = next;
     }
     OSReport("AX SDLIB: gacxSndMalloc(%d) failed (should not happen, rest=%d\n", size,
-             GetFreeSize());
+             fn_8040AC40());
     OSRestoreInterrupts(interrupt);
     return NULL;
 found:

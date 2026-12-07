@@ -154,40 +154,40 @@ class TGameDefaultParam {
     void Register(int index, const char *name, const TGameDefaultParamFunction &handler);
     void Initialize();
     bool Load(const char *path);
-    char *ParseLine();
-    char *ParseInt(int *out, char *p);
-    bool GetInts(int *out, int count);
+    char *fn_801DFFB4();
+    char *fn_801DFE78(int *out, char *p);
+    bool fn_801DFDEC(int *out, int count);
 
-    void OptRom(TGameDefaultParam *param);
-    void OptDebugWho(TGameDefaultParam *param);
-    void OptPlayer(TGameDefaultParam *param);
-    void OptPreDvdList(TGameDefaultParam *param);
-    void OptHeapInfo(TGameDefaultParam *param);
-    void OptLogFile(TGameDefaultParam *param);
-    void OptLogReport(TGameDefaultParam *param);
-    void OptStartSpd(TGameDefaultParam *param);
-    void OptStartDemo(TGameDefaultParam *param);
-    void OptLanguage(TGameDefaultParam *param);
-    void OptSpeech(TGameDefaultParam *param);
-    void SetRank(int difficulty, int option);
-    void OptRankH(TGameDefaultParam *param);
-    void OptRankN(TGameDefaultParam *param);
-    void OptRankD(TGameDefaultParam *param);
-    void SetGoalEventPos(int difficulty, int option);
-    void OptGoalEventPosH(TGameDefaultParam *param);
-    void OptGoalEventPosN(TGameDefaultParam *param);
-    void OptGoalEventPosD(TGameDefaultParam *param);
-    void OptGoalEventPosX(TGameDefaultParam *param);
-    void OptStart2P(TGameDefaultParam *param);
-    void SetMissionCount(int player, int option);
-    void OptMissionCountH(TGameDefaultParam *param);
-    void OptMissionCountN(TGameDefaultParam *param);
-    void OptMissionCountD(TGameDefaultParam *param);
-    void OptMissionCountHard(TGameDefaultParam *param);
-    void OptCheckSize(TGameDefaultParam *param);
-    void OptMipmapK(TGameDefaultParam *param);
-    void OptRegion(TGameDefaultParam *param);
-    void OptArea(TGameDefaultParam *param);
+    void fn_801DFC2C(TGameDefaultParam *param);
+    void fn_801DFC28(TGameDefaultParam *param);
+    void fn_801DFB0C(TGameDefaultParam *param);
+    void fn_801DFAA8(TGameDefaultParam *param);
+    void fn_801DFA44(TGameDefaultParam *param);
+    void fn_801DF9E0(TGameDefaultParam *param);
+    void fn_801DF9DC(TGameDefaultParam *param);
+    void fn_801DF914(TGameDefaultParam *param);
+    void fn_801DF898(TGameDefaultParam *param);
+    void fn_801DF6F8(TGameDefaultParam *param);
+    void fn_801DF5A8(TGameDefaultParam *param);
+    void fn_801DF518(int difficulty, int option);
+    void fn_801DF4F0(TGameDefaultParam *param);
+    void fn_801DF4C8(TGameDefaultParam *param);
+    void fn_801DF4A0(TGameDefaultParam *param);
+    void fn_801DF3D8(int difficulty, int option);
+    void fn_801DF3B0(TGameDefaultParam *param);
+    void fn_801DF388(TGameDefaultParam *param);
+    void fn_801DF360(TGameDefaultParam *param);
+    void fn_801DF2A4(TGameDefaultParam *param);
+    void fn_801DF1E8(TGameDefaultParam *param);
+    void fn_801DF0D0(int player, int option);
+    void fn_801DF0A8(TGameDefaultParam *param);
+    void fn_801DF080(TGameDefaultParam *param);
+    void fn_801DF058(TGameDefaultParam *param);
+    void fn_801DF030(TGameDefaultParam *param);
+    void fn_801DEFC0(TGameDefaultParam *param);
+    void fn_801DEF34(TGameDefaultParam *param);
+    void fn_801DEE34(TGameDefaultParam *param);
+    void fn_801DED34(TGameDefaultParam *param);
 
     /* The record of the stage being set, or none (name inferred). */
     Stage *GetStage() {
@@ -234,7 +234,8 @@ class TGameDefaultParam {
 SIZE_ASSERT(TGameDefaultParam, 0x2E08);
 
 /* Calls a handler that is set (name inferred). */
-inline void CallHandler(TGameDefaultParamHandler &handler, TGameDefaultParam *&param) {
+// fn_801E0168: call handler
+inline void fn_801E0168(TGameDefaultParamHandler &handler, TGameDefaultParam *&param) {
     if (!handler.m_function.empty()) {
         handler.m_function(param);
     }
@@ -245,41 +246,41 @@ inline void CallHandler(TGameDefaultParamHandler &handler, TGameDefaultParam *&p
 extern "C" void fn_801DF6A0(UnkLanguage_8057D6F8 *language, int voice, bool quiet);
 
 TGameDefaultParam::TGameDefaultParam() {
-    Register(0, "ROM ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptRom, this, _1)));
-    Register(1, "DEBUGWHO ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptDebugWho, this, _1)));
-    Register(2, "PLAYER ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptPlayer, this, _1)));
-    Register(3, "PREDVDLIST ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptPreDvdList, this, _1)));
-    Register(4, "HEAPINFO ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptHeapInfo, this, _1)));
-    Register(5, "LOGFILE ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptLogFile, this, _1)));
-    Register(6, "LOGREPORT ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptLogReport, this, _1)));
-    Register(7, "STARTSPD ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptStartSpd, this, _1)));
-    Register(8, "STARTDEMO ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptStartDemo, this, _1)));
-    Register(9, "LANGUAGE ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptLanguage, this, _1)));
-    Register(10, "SPEECH ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptSpeech, this, _1)));
-    Register(11, "RANK_H ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptRankH, this, _1)));
-    Register(12, "RANK_N ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptRankN, this, _1)));
-    Register(13, "RANK_D ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptRankD, this, _1)));
+    Register(0, "ROM ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DFC2C, this, _1)));
+    Register(1, "DEBUGWHO ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DFC28, this, _1)));
+    Register(2, "PLAYER ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DFB0C, this, _1)));
+    Register(3, "PREDVDLIST ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DFAA8, this, _1)));
+    Register(4, "HEAPINFO ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DFA44, this, _1)));
+    Register(5, "LOGFILE ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DF9E0, this, _1)));
+    Register(6, "LOGREPORT ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DF9DC, this, _1)));
+    Register(7, "STARTSPD ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DF914, this, _1)));
+    Register(8, "STARTDEMO ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DF898, this, _1)));
+    Register(9, "LANGUAGE ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DF6F8, this, _1)));
+    Register(10, "SPEECH ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DF5A8, this, _1)));
+    Register(11, "RANK_H ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DF4F0, this, _1)));
+    Register(12, "RANK_N ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DF4C8, this, _1)));
+    Register(13, "RANK_D ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DF4A0, this, _1)));
     Register(14, "GOALEVENTPOS_H ",
-             TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptGoalEventPosH, this, _1)));
+             TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DF3B0, this, _1)));
     Register(15, "GOALEVENTPOS_N ",
-             TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptGoalEventPosN, this, _1)));
+             TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DF388, this, _1)));
     Register(16, "GOALEVENTPOS_D ",
-             TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptGoalEventPosD, this, _1)));
+             TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DF360, this, _1)));
     Register(17, "GOALEVENTPOS_X ",
-             TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptGoalEventPosX, this, _1)));
-    Register(18, "START2P ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptStart2P, this, _1)));
+             TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DF2A4, this, _1)));
+    Register(18, "START2P ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DF1E8, this, _1)));
     Register(19, "MISSIONCOUNT_H ",
-             TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptMissionCountH, this, _1)));
+             TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DF0A8, this, _1)));
     Register(20, "MISSIONCOUNT_N ",
-             TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptMissionCountN, this, _1)));
+             TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DF080, this, _1)));
     Register(21, "MISSIONCOUNT_D ",
-             TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptMissionCountD, this, _1)));
-    Register(22, "CHECKSIZE ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptCheckSize, this, _1)));
-    Register(23, "MIPMAPK ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptMipmapK, this, _1)));
-    Register(24, "REGION ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptRegion, this, _1)));
-    Register(25, "AREA ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptArea, this, _1)));
+             TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DF058, this, _1)));
+    Register(22, "CHECKSIZE ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DEFC0, this, _1)));
+    Register(23, "MIPMAPK ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DEF34, this, _1)));
+    Register(24, "REGION ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DEE34, this, _1)));
+    Register(25, "AREA ", TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DED34, this, _1)));
     Register(26, "MISSIONCOUNT_HARD ",
-             TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::OptMissionCountHard, this, _1)));
+             TGameDefaultParamFunction(boost::bind(&TGameDefaultParam::fn_801DF030, this, _1)));
 }
 
 TGameDefaultParam::~TGameDefaultParam() {}
@@ -304,7 +305,7 @@ bool TGameDefaultParam::Load(const char *path) {
         return false;
     }
     for (m_cursor = data; m_cursor != 0;) {
-        m_cursor = ParseLine();
+        m_cursor = fn_801DFFB4();
         if (m_cursor >= data + size) {
             break;
         }
@@ -329,7 +330,8 @@ bool TGameDefaultParam::Load(const char *path) {
     return true;
 }
 
-char *TGameDefaultParam::ParseLine() {
+// fn_801DFFB4: parse line
+char *TGameDefaultParam::fn_801DFFB4() {
     TGameDefaultParam *self = this;
     int length = 0;
     char *line = m_cursor;
@@ -364,7 +366,7 @@ char *TGameDefaultParam::ParseLine() {
     } else {
         for (int i = 0; i < 27; i++) {
             if (self->m_cursor[0] != '#' && fn_803AC6C0(self->m_cursor, self->m_options[i].m_name) != 0) {
-                CallHandler(self->m_options[i].m_handler, self);
+                fn_801E0168(self->m_options[i].m_handler, self);
                 return next;
             }
         }
@@ -375,7 +377,8 @@ char *TGameDefaultParam::ParseLine() {
     return next;
 }
 
-char *TGameDefaultParam::ParseInt(int *out, char *p) {
+// fn_801DFE78: parse int
+char *TGameDefaultParam::fn_801DFE78(int *out, char *p) {
     while (!((*p >= '0' && *p <= '9') || *p == '-')) {
         if (*p == '\n') {
             return 0;
@@ -413,13 +416,14 @@ char *TGameDefaultParam::ParseInt(int *out, char *p) {
     return p;
 }
 
-bool TGameDefaultParam::GetInts(int *out, int count) {
+// fn_801DFDEC: get ints
+bool TGameDefaultParam::fn_801DFDEC(int *out, int count) {
     char *p = FindValue();
     if (p == 0) {
         return false;
     }
     for (int i = 0; i < count; i++) {
-        p = ParseInt(&out[i], p);
+        p = fn_801DFE78(&out[i], p);
         if (p == 0) {
             return false;
         }
@@ -427,7 +431,8 @@ bool TGameDefaultParam::GetInts(int *out, int count) {
     return true;
 }
 
-void TGameDefaultParam::OptRom(TGameDefaultParam *param) {
+// fn_801DFC2C: opt rom
+void TGameDefaultParam::fn_801DFC2C(TGameDefaultParam *param) {
     char value[0x20];
     if (GetString(value)) {
         if (fn_803AC6C0(value, "DEVELOP")) {
@@ -452,13 +457,15 @@ void TGameDefaultParam::OptRom(TGameDefaultParam *param) {
     }
 }
 
-void TGameDefaultParam::OptDebugWho(TGameDefaultParam *param) {}
+// fn_801DFC28: opt debug who
+void TGameDefaultParam::fn_801DFC28(TGameDefaultParam *param) {}
 
-void TGameDefaultParam::OptPlayer(TGameDefaultParam *param) {
+// fn_801DFB0C: opt player
+void TGameDefaultParam::fn_801DFB0C(TGameDefaultParam *param) {
     Stage *stage = GetStage();
     if (stage != 0) {
         int values[7];
-        if (GetInts(values, 7)) {
+        if (fn_801DFDEC(values, 7)) {
             int index = values[0];
             stage->m_starts[index].m_position[0] = values[1];
             stage->m_starts[index].m_position[1] = values[2];
@@ -470,9 +477,10 @@ void TGameDefaultParam::OptPlayer(TGameDefaultParam *param) {
     }
 }
 
-void TGameDefaultParam::OptPreDvdList(TGameDefaultParam *param) {
+// fn_801DFAA8: opt pre dvd list
+void TGameDefaultParam::fn_801DFAA8(TGameDefaultParam *param) {
     int value;
-    if (GetInts(&value, 1)) {
+    if (fn_801DFDEC(&value, 1)) {
         if (value == 0) {
             m_preDvdList = false;
         } else if (value == 1) {
@@ -481,9 +489,10 @@ void TGameDefaultParam::OptPreDvdList(TGameDefaultParam *param) {
     }
 }
 
-void TGameDefaultParam::OptHeapInfo(TGameDefaultParam *param) {
+// fn_801DFA44: opt heap info
+void TGameDefaultParam::fn_801DFA44(TGameDefaultParam *param) {
     int value;
-    if (GetInts(&value, 1)) {
+    if (fn_801DFDEC(&value, 1)) {
         if (value == 0) {
             m_heapInfo = false;
         } else if (value == 1) {
@@ -492,9 +501,10 @@ void TGameDefaultParam::OptHeapInfo(TGameDefaultParam *param) {
     }
 }
 
-void TGameDefaultParam::OptLogFile(TGameDefaultParam *param) {
+// fn_801DF9E0: opt log file
+void TGameDefaultParam::fn_801DF9E0(TGameDefaultParam *param) {
     int value;
-    if (GetInts(&value, 1)) {
+    if (fn_801DFDEC(&value, 1)) {
         if (value == 0) {
             m_logFile = false;
         } else if (value == 1) {
@@ -503,13 +513,15 @@ void TGameDefaultParam::OptLogFile(TGameDefaultParam *param) {
     }
 }
 
-void TGameDefaultParam::OptLogReport(TGameDefaultParam *param) {}
+// fn_801DF9DC: opt log report
+void TGameDefaultParam::fn_801DF9DC(TGameDefaultParam *param) {}
 
-void TGameDefaultParam::OptStartSpd(TGameDefaultParam *param) {
+// fn_801DF914: opt start spd
+void TGameDefaultParam::fn_801DF914(TGameDefaultParam *param) {
     Stage *stage = GetStage();
     if (stage != 0) {
         int values[4];
-        if (GetInts(values, 4)) {
+        if (fn_801DFDEC(values, 4)) {
             int index = values[0];
             stage->m_starts[index].m_speed[0] = values[1];
             stage->m_starts[index].m_speed[1] = values[2];
@@ -518,17 +530,19 @@ void TGameDefaultParam::OptStartSpd(TGameDefaultParam *param) {
     }
 }
 
-void TGameDefaultParam::OptStartDemo(TGameDefaultParam *param) {
+// fn_801DF898: opt start demo
+void TGameDefaultParam::fn_801DF898(TGameDefaultParam *param) {
     Stage *stage = GetStage();
     if (stage != 0) {
         int values[2];
-        if (GetInts(values, 2)) {
+        if (fn_801DFDEC(values, 2)) {
             stage->m_starts[values[0]].m_demo = values[1] != 0;
         }
     }
 }
 
-void TGameDefaultParam::OptLanguage(TGameDefaultParam *param) {
+// fn_801DF6F8: opt language
+void TGameDefaultParam::fn_801DF6F8(TGameDefaultParam *param) {
     char value[0x20];
     if (GetString(value)) {
         if (fn_803AC6C0(value, "JAPANESE")) {
@@ -558,7 +572,8 @@ extern "C" void fn_801DF6A0(UnkLanguage_8057D6F8 *language, int voice, bool quie
     }
 }
 
-void TGameDefaultParam::OptSpeech(TGameDefaultParam *param) {
+// fn_801DF5A8: opt speech
+void TGameDefaultParam::fn_801DF5A8(TGameDefaultParam *param) {
     char value[0x20];
     if (GetString(value)) {
         if (fn_803AC6C0(value, "JAPANESE")) {
@@ -569,11 +584,12 @@ void TGameDefaultParam::OptSpeech(TGameDefaultParam *param) {
     }
 }
 
-void TGameDefaultParam::SetRank(int difficulty, int option) {
+// fn_801DF518: set rank
+void TGameDefaultParam::fn_801DF518(int difficulty, int option) {
     Stage *stage = GetStage();
     if (stage != 0) {
         int values[4];
-        if (GetInts(values, 4)) {
+        if (fn_801DFDEC(values, 4)) {
             for (int i = 0; i < 4; i++) {
                 stage->m_goals[difficulty].m_ranks[i] = values[i];
             }
@@ -581,23 +597,27 @@ void TGameDefaultParam::SetRank(int difficulty, int option) {
     }
 }
 
-void TGameDefaultParam::OptRankH(TGameDefaultParam *param) {
-    SetRank(2, 15);
+// fn_801DF4F0: opt rank h
+void TGameDefaultParam::fn_801DF4F0(TGameDefaultParam *param) {
+    fn_801DF518(2, 15);
 }
 
-void TGameDefaultParam::OptRankN(TGameDefaultParam *param) {
-    SetRank(1, 15);
+// fn_801DF4C8: opt rank n
+void TGameDefaultParam::fn_801DF4C8(TGameDefaultParam *param) {
+    fn_801DF518(1, 15);
 }
 
-void TGameDefaultParam::OptRankD(TGameDefaultParam *param) {
-    SetRank(0, 16);
+// fn_801DF4A0: opt rank d
+void TGameDefaultParam::fn_801DF4A0(TGameDefaultParam *param) {
+    fn_801DF518(0, 16);
 }
 
-void TGameDefaultParam::SetGoalEventPos(int difficulty, int option) {
+// fn_801DF3D8: set goal event pos
+void TGameDefaultParam::fn_801DF3D8(int difficulty, int option) {
     Stage *stage = GetStage();
     if (stage != 0) {
         int values[3];
-        if (GetInts(values, 3)) {
+        if (fn_801DFDEC(values, 3)) {
             stage->m_goals[difficulty].m_position[0] = values[0];
             stage->m_goals[difficulty].m_position[1] = values[1];
             stage->m_goals[difficulty].m_position[2] = values[2];
@@ -605,23 +625,27 @@ void TGameDefaultParam::SetGoalEventPos(int difficulty, int option) {
     }
 }
 
-void TGameDefaultParam::OptGoalEventPosH(TGameDefaultParam *param) {
-    SetGoalEventPos(2, 15);
+// fn_801DF3B0: opt goal event pos h
+void TGameDefaultParam::fn_801DF3B0(TGameDefaultParam *param) {
+    fn_801DF3D8(2, 15);
 }
 
-void TGameDefaultParam::OptGoalEventPosN(TGameDefaultParam *param) {
-    SetGoalEventPos(1, 15);
+// fn_801DF388: opt goal event pos n
+void TGameDefaultParam::fn_801DF388(TGameDefaultParam *param) {
+    fn_801DF3D8(1, 15);
 }
 
-void TGameDefaultParam::OptGoalEventPosD(TGameDefaultParam *param) {
-    SetGoalEventPos(0, 16);
+// fn_801DF360: opt goal event pos d
+void TGameDefaultParam::fn_801DF360(TGameDefaultParam *param) {
+    fn_801DF3D8(0, 16);
 }
 
-void TGameDefaultParam::OptGoalEventPosX(TGameDefaultParam *param) {
+// fn_801DF2A4: opt goal event pos x
+void TGameDefaultParam::fn_801DF2A4(TGameDefaultParam *param) {
     Stage *stage = GetStage();
     if (stage != 0) {
         int values[3];
-        if (GetInts(values, 3)) {
+        if (fn_801DFDEC(values, 3)) {
             stage->m_goalEventPosX[0] = values[0];
             stage->m_goalEventPosX[1] = values[1];
             stage->m_goalEventPosX[2] = values[2];
@@ -629,11 +653,12 @@ void TGameDefaultParam::OptGoalEventPosX(TGameDefaultParam *param) {
     }
 }
 
-void TGameDefaultParam::OptStart2P(TGameDefaultParam *param) {
+// fn_801DF1E8: opt start 2 p
+void TGameDefaultParam::fn_801DF1E8(TGameDefaultParam *param) {
     Stage *stage = GetStage();
     if (stage != 0) {
         int values[3];
-        if (GetInts(values, 3)) {
+        if (fn_801DFDEC(values, 3)) {
             stage->m_start2P[0] = values[0];
             stage->m_start2P[1] = values[1];
             stage->m_start2P[2] = values[2];
@@ -641,10 +666,11 @@ void TGameDefaultParam::OptStart2P(TGameDefaultParam *param) {
     }
 }
 
-void TGameDefaultParam::SetMissionCount(int player, int option) {
+// fn_801DF0D0: set mission count
+void TGameDefaultParam::fn_801DF0D0(int player, int option) {
     if (GetStage() != 0) {
         int values[2];
-        if (GetInts(values, 2)) {
+        if (fn_801DFDEC(values, 2)) {
             int id;
             const Mission::MissionInfo *info;
             if (option != 26) {
@@ -665,26 +691,31 @@ void TGameDefaultParam::SetMissionCount(int player, int option) {
     }
 }
 
-void TGameDefaultParam::OptMissionCountH(TGameDefaultParam *param) {
-    SetMissionCount(2, 19);
+// fn_801DF0A8: opt mission count h
+void TGameDefaultParam::fn_801DF0A8(TGameDefaultParam *param) {
+    fn_801DF0D0(2, 19);
 }
 
-void TGameDefaultParam::OptMissionCountN(TGameDefaultParam *param) {
-    SetMissionCount(1, 20);
+// fn_801DF080: opt mission count n
+void TGameDefaultParam::fn_801DF080(TGameDefaultParam *param) {
+    fn_801DF0D0(1, 20);
 }
 
-void TGameDefaultParam::OptMissionCountD(TGameDefaultParam *param) {
-    SetMissionCount(0, 21);
+// fn_801DF058: opt mission count d
+void TGameDefaultParam::fn_801DF058(TGameDefaultParam *param) {
+    fn_801DF0D0(0, 21);
 }
 
-void TGameDefaultParam::OptMissionCountHard(TGameDefaultParam *param) {
-    SetMissionCount(1, 26);
+// fn_801DF030: opt mission count hard
+void TGameDefaultParam::fn_801DF030(TGameDefaultParam *param) {
+    fn_801DF0D0(1, 26);
 }
 
-void TGameDefaultParam::OptCheckSize(TGameDefaultParam *param) {
+// fn_801DEFC0: opt check size
+void TGameDefaultParam::fn_801DEFC0(TGameDefaultParam *param) {
     if (m_stage == -1) {
         int value;
-        if (GetInts(&value, 1)) {
+        if (fn_801DFDEC(&value, 1)) {
             if (value == 0) {
                 m_checkSize = false;
             } else if (value == 1) {
@@ -694,17 +725,19 @@ void TGameDefaultParam::OptCheckSize(TGameDefaultParam *param) {
     }
 }
 
-void TGameDefaultParam::OptMipmapK(TGameDefaultParam *param) {
+// fn_801DEF34: opt mipmap k
+void TGameDefaultParam::fn_801DEF34(TGameDefaultParam *param) {
     Stage *stage = GetStage();
     if (stage != 0) {
         int value;
-        if (GetInts(&value, 1)) {
+        if (fn_801DFDEC(&value, 1)) {
             stage->m_mipmapK = 0.1f * value;
         }
     }
 }
 
-void TGameDefaultParam::OptRegion(TGameDefaultParam *param) {
+// fn_801DEE34: opt region
+void TGameDefaultParam::fn_801DEE34(TGameDefaultParam *param) {
     char value[0x20];
     if (GetString(value)) {
         if (fn_803AC6C0(value, "NTSC")) {
@@ -717,7 +750,8 @@ void TGameDefaultParam::OptRegion(TGameDefaultParam *param) {
     }
 }
 
-void TGameDefaultParam::OptArea(TGameDefaultParam *param) {
+// fn_801DED34: opt area
+void TGameDefaultParam::fn_801DED34(TGameDefaultParam *param) {
     char value[0x20];
     if (GetString(value)) {
         if (fn_803AC6C0(value, "JP")) {

@@ -27,7 +27,7 @@ bool fn_800B7AD0(const boost::shared_ptr<CharInfo> &chara);
 }
 
 /* Degrees to radians (name inferred). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -48,7 +48,7 @@ class Attack : public BossSonicDesireBase {
     virtual void Tick(float dt);
     virtual void Begin();
 
-    bool CanAttack();
+    bool fn_8033A1CC();
 
     static shared_ptr<BossSonicDesireBase> Instantiate(const shared_ptr<BossSonicWork> &work);
 };
@@ -57,7 +57,7 @@ SIZE_ASSERT(Attack, 0x1C);
 Attack::~Attack() {}
 
 void Attack::Tick(float dt) {
-    if (CanAttack()) {
+    if (fn_8033A1CC()) {
         float time = m_work->m_params->m_attackTime;
         m_desire += time <= 0.0f ? 1.0f : dt / time;
     }
@@ -69,7 +69,8 @@ void Attack::Begin() {
     m_desire = 0.0f;
 }
 
-bool Attack::CanAttack() {
+// fn_8033A1CC: can attack
+bool Attack::fn_8033A1CC() {
     if (m_work->m_target.expired()) {
         return false;
     }
@@ -84,7 +85,7 @@ bool Attack::CanAttack() {
     fn_800091EC(&front, &(const Vec3f &)fn_800796DC(npc.get()));
     fn_800091EC(&offset, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&target->m_position, &npc->m_position));
     float dot = fn_8040CF90(&front, &(const Vec3f &)fn_8040CEE8(&offset));
-    if (dot < std::cos(DegToRad(m_work->m_params->m_attackAngle))) {
+    if (dot < std::cos(fn_8000AB90(m_work->m_params->m_attackAngle))) {
         return false;
     }
     if (fn_8040CF50(&offset) > m_work->m_params->m_attackRange) {

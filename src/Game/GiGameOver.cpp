@@ -82,7 +82,7 @@ class GiGameOver : public Task {
     virtual void Tick(float dt);
 
     /* The Render's draw callback (name inferred). */
-    void RednerDraw(RednerDrawArgs &args);
+    void fn_802E2B98(RednerDrawArgs &args);
 
     /* The screen being shown, if any (name inferred). */
     static GiGameOver *s_instance;
@@ -191,7 +191,7 @@ GiGameOver::GiGameOver(Task *parent) : Task(parent) {
         }
     }
     m_render = fn_8004E24C(fn_80046178()->field_0x3C);
-    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&GiGameOver::RednerDraw, this, _1));
+    fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&GiGameOver::fn_802E2B98, this, _1));
 }
 
 GiGameOver::~GiGameOver() {
@@ -205,13 +205,19 @@ GiGameOver::~GiGameOver() {
  * callback's RTTI record between the file name and them, and that record is made when the
  * constructor is read (objects made while the file is read are written in reading order). */
 /* The corner colours of the answers: the chosen one and the other (names inferred). */
-static u32 s_yesChosen = 0xFFFFFFFF;
-static u32 s_noOther = 0x660000FF;
-static u32 s_yesOther = 0x660000FF;
-static u32 s_noChosen = 0xFFFFFFFF;
+// lbl_805EC644: yes chosen
+static u32 lbl_805EC644 = 0xFFFFFFFF;
+// lbl_805EC648: no other
+static u32 lbl_805EC648 = 0x660000FF;
+// lbl_805EC64C: yes other
+static u32 lbl_805EC64C = 0x660000FF;
+// lbl_805EC650: no chosen
+static u32 lbl_805EC650 = 0xFFFFFFFF;
 /* The colours of the unchosen answer once the choice is shown (names inferred). */
-static u32 s_noShown = 0xFFFFFFFF;
-static u32 s_yesShown = 0xFFFFFFFF;
+// lbl_805EC654: no shown
+static u32 lbl_805EC654 = 0xFFFFFFFF;
+// lbl_805EC658: yes shown
+static u32 lbl_805EC658 = 0xFFFFFFFF;
 
 void GiGameOver::Tick(float dt) {
     if (m_project == 0) {
@@ -283,26 +289,27 @@ void GiGameOver::Tick(float dt) {
     }
     for (int i = 0; i < 4; i++) {
         if (m_yes) {
-            fn_8036AC60(fn_803666B4(scene.Get(), "yes").Get(), i, &s_yesChosen);
-            fn_8036AC60(fn_803666B4(scene.Get(), "no").Get(), i, &s_noOther);
+            fn_8036AC60(fn_803666B4(scene.Get(), "yes").Get(), i, &lbl_805EC644);
+            fn_8036AC60(fn_803666B4(scene.Get(), "no").Get(), i, &lbl_805EC648);
         } else {
-            fn_8036AC60(fn_803666B4(scene.Get(), "yes").Get(), i, &s_yesOther);
-            fn_8036AC60(fn_803666B4(scene.Get(), "no").Get(), i, &s_noChosen);
+            fn_8036AC60(fn_803666B4(scene.Get(), "yes").Get(), i, &lbl_805EC64C);
+            fn_8036AC60(fn_803666B4(scene.Get(), "no").Get(), i, &lbl_805EC650);
         }
     }
     if (m_state == 2) {
         if (m_yes) {
             fn_8036ACA8(fn_803666B4(scene.Get(), "yes").Get());
-            fn_8036ACCC(fn_803666B4(scene.Get(), "no").Get(), &s_noShown);
+            fn_8036ACCC(fn_803666B4(scene.Get(), "no").Get(), &lbl_805EC654);
         } else {
-            fn_8036ACCC(fn_803666B4(scene.Get(), "yes").Get(), &s_yesShown);
+            fn_8036ACCC(fn_803666B4(scene.Get(), "yes").Get(), &lbl_805EC658);
             fn_8036ACA8(fn_803666B4(scene.Get(), "no").Get());
         }
     }
     fn_8036DAD4(m_project);
 }
 
-void GiGameOver::RednerDraw(RednerDrawArgs &args) {
+// fn_802E2B98: redner draw
+void GiGameOver::fn_802E2B98(RednerDrawArgs &args) {
     if (m_project != 0) {
         fn_8036D94C(m_project);
     }

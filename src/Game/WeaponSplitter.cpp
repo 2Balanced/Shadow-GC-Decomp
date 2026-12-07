@@ -66,29 +66,35 @@ SIZE_ASSERT(Splitter, 0x48);
 static const char *s_taskName = "Splitter";
 
 /* The effects of the weapon model and of the item's model (meanings inferred). */
-static const UnkWeaponEffectSub_80063428 s_effectSubs[] = {
+// lbl_804F1334: effect subs
+static const UnkWeaponEffectSub_80063428 lbl_804F1334[] = {
     {0x6C, 0, 0},
 };
 
 static const UnkWeaponEffect_80063428 s_effects[] = {
     {-1, 0x2328, 0x17, -1, 0, 0},
     {0x251C, -1, 0x18, -1, 0, 0},
-    {0x251C, -1, 0x19, 0x5D, s_effectSubs, 1},
+    {0x251C, -1, 0x19, 0x5D, lbl_804F1334, 1},
 };
 
-static const u32 s_sounds[] = {0x2329};
+// lbl_805F6E80: sounds
+static const u32 lbl_805F6E80[] = {0x2329};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 3, s_sounds, 1};
+// lbl_804F1388: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F1388 = {s_effects, 3, lbl_805F6E80, 1};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_804F1398: item effects
+static const UnkWeaponEffect_80063428 lbl_804F1398[] = {
     {-1, 0x801, 0x17, -1, 0, 0},
     {0x251C, -1, 0x18, -1, 0, 0},
-    {0x251C, -1, 0x19, 0x5D, s_effectSubs, 1},
+    {0x251C, -1, 0x19, 0x5D, lbl_804F1334, 1},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F6E84: item sounds
+static const u32 lbl_805F6E84[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 3, s_itemSounds, 2};
+// lbl_804F13E0: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F13E0 = {lbl_804F1398, 3, lbl_805F6E84, 2};
 
 /* A distance (name inferred). As a call it is not a constant expression, so the records' values are
  * stored by the static initializer, as in retail. */
@@ -161,11 +167,11 @@ extern "C" void fn_80225844(void) {
 }
 
 Weapon::WeaponBase *Splitter::Instantiate(const boost::weak_ptr<CharInfo> &owner) {
-    return new Splitter(owner, &s_effectSet);
+    return new Splitter(owner, &lbl_804F1388);
 }
 
 Weapon::Item *Splitter::CreateItem() {
-    return new Weapon::Item(&s_itemEffectSet);
+    return new Weapon::Item(&lbl_804F13E0);
 }
 
 UnkWeaponTaskInfo lbl_80546480 = {

@@ -67,7 +67,8 @@ inline float Span(float length) {
 
 /* The barrier's full radius, and its height above the node (names inferred). */
 static float s_radius = Span(40.0f);
-static float s_height = Span(15.0f);
+// lbl_805F0760: height
+static float lbl_805F0760 = Span(15.0f);
 
 namespace Boss {
 namespace Diablon {
@@ -123,7 +124,7 @@ Barrier::~Barrier() {
 
 void Barrier::Tick(float dt) {
     AssignVector(m_position, fn_8040FB08(m_node));
-    m_position.y += s_height;
+    m_position.y += lbl_805F0760;
     switch (m_state) {
     case 0:
         m_owner->m_flags.Reset(2);

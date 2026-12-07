@@ -92,7 +92,7 @@ class BkWingLargeAI : public FlyerCommonAI {
 
     /* Spawns object kind 8 or 9 (by bits 4-7 of Type) where the wing is, as the DeadToAirWing state
      * ends (0x801811C4; name and behaviour inferred). */
-    void SpawnAirWing();
+    void fn_801811C4();
 
     /* 0x8C */ BkWingLargeBase *m_body;
 };

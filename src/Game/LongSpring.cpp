@@ -70,7 +70,7 @@ class LongSpring : public Gadget {
     /* The model's collision callback (name inferred). */
     void OnColliDetect(ColliDetectArgs &args);
     /* Places the model and moves the three contact points and their targets (name inferred). */
-    void UpdatePoints();
+    void fn_8010F708();
     /* Copies the owner's position, rotation and parameters (name inferred). */
     void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
 
@@ -179,7 +179,7 @@ LongSpring::LongSpring(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(pare
         m_targets[i] = fn_801E72DC(0x400);
     }
     LoadFromOwner(m_owner);
-    UpdatePoints();
+    fn_8010F708();
     m_hitList = fn_801695B8();
 }
 
@@ -197,12 +197,12 @@ void LongSpring::Behave(float dt) {
     if (m_model.get() != 0) {
         m_model->fn_80162FB0(dt);
     }
-    UpdatePoints();
+    fn_8010F708();
 }
 
 void LongSpring::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     LoadFromOwner(owner);
-    UpdatePoints();
+    fn_8010F708();
     if (m_model.get() != 0) {
         m_model->fn_80162EF4();
         m_model->fn_8016108C();
@@ -256,7 +256,8 @@ void LongSpring::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
 }
 
-void LongSpring::UpdatePoints() {
+// fn_8010F708: update points
+void LongSpring::fn_8010F708() {
     if (m_model.get() != 0) {
         Mtx34f matrix;
 

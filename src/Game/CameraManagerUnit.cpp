@@ -65,7 +65,8 @@ bool fn_8000A950(float dt);
 void fn_8040CDA8(Vec3f *out, const Vec3f *vector, float scale); /* vector * scale */
 }
 
-boost::shared_ptr<CameraMode> CameraManagerUnit::GetCurrentMode() {
+// fn_802709D8: get current mode
+boost::shared_ptr<CameraMode> CameraManagerUnit::fn_802709D8() {
     boost::shared_ptr<CameraMode> mode;
     if (HasRequest()) {
         mode = m_requests.front().lock()->m_mode;
@@ -145,7 +146,8 @@ void CameraManagerUnit::AddMode(boost::shared_ptr<CameraMode> mode) {
     m_modes.push_back(boost::weak_ptr<CameraMode>(mode));
 }
 
-void CameraManagerUnit::PruneModes() {
+// fn_8027041C: prune modes
+void CameraManagerUnit::fn_8027041C() {
     std::list<boost::weak_ptr<CameraMode> >::iterator it = m_modes.begin();
     for (; it != m_modes.end(); it++) {
         if (it->expired()) {
@@ -210,7 +212,7 @@ CameraManagerUnit::CameraManagerUnit(int index)
       m_target(0) {
     m_modes.clear();
     m_requests.clear();
-    m_target = fn_80009548()->m_factory->CreateTarget();
+    m_target = fn_80009548()->m_factory->fn_801D03FC();
 }
 
 CameraManagerUnit::~CameraManagerUnit() {
@@ -221,13 +223,15 @@ CameraManagerUnit::~CameraManagerUnit() {
 }
 
 /* The deleter of a camera mode: takes it off its unit's modes and deletes it. */
-static void DeleteMode(CameraMode *mode) {
-    fn_8000D0F0(fn_80009548(), mode->field_0xA0)->PruneModes();
+// fn_8026F8DC: delete mode
+static void fn_8026F8DC(CameraMode *mode) {
+    fn_8000D0F0(fn_80009548(), mode->field_0xA0)->fn_8027041C();
     delete mode;
 }
 
 /* The deleter of a request: takes it off its unit's requests and deletes it. */
-static void DeleteRequest(CameraRequest *request) {
+// fn_8026F878: delete request
+static void fn_8026F878(CameraRequest *request) {
     fn_8000D0F0(fn_80009548(), request->m_mode->field_0xA0)->RemoveRequest(request);
     delete request;
 }
@@ -236,7 +240,7 @@ static void DeleteRequest(CameraRequest *request) {
  * unknown). */
 extern "C" boost::shared_ptr<CameraMode> fn_8026F6A4(int arg0, int arg1, int index) {
     boost::shared_ptr<CameraMode> mode(fn_8000BB00(fn_80009548()->m_factory, arg0, arg1, index),
-                                       DeleteMode);
+                                       fn_8026F8DC);
     fn_8000D0F0(fn_80009548(), index)->AddMode(mode);
     return mode;
 }
@@ -249,7 +253,7 @@ extern "C" void fn_8026F684(boost::shared_ptr<CameraMode> *mode) {
 /* Requests mode for its unit (the other arguments' meanings are unknown). */
 extern "C" boost::shared_ptr<CameraRequest> fn_8026F464(const boost::shared_ptr<CameraMode> &mode, int arg1,
                                                         int arg2, int arg3, int arg4) {
-    boost::shared_ptr<CameraRequest> request(new CameraRequest(mode, arg1, arg2, arg3, arg4), DeleteRequest);
+    boost::shared_ptr<CameraRequest> request(new CameraRequest(mode, arg1, arg2, arg3, arg4), fn_8026F878);
     fn_8000D0F0(fn_80009548(), mode->field_0xA0)->AddRequest(request);
     return request;
 }

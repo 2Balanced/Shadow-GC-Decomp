@@ -46,7 +46,7 @@ class TBGReadManager : public Task {
     virtual void Tick(float dt);
 
     /* Registers or unregisters the task as loading. */
-    void SetLoading(bool loading);
+    void fn_80045348(bool loading);
 
     static const char *s_taskName;
 

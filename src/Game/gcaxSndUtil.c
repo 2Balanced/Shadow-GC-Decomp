@@ -17,7 +17,8 @@ void *fn_8043AD94(u32 size);
 GcaxListNode *fn_8043B3DC(GcaxListNode **list, GcaxListNode *node);
 
 /* 0x8056B090: 1025 pairs of a linear level (n / 1024) and its attenuation in decibels. */
-static float s_levelDecibels[2050] = {
+// lbl_8056B090: level decibels
+static float lbl_8056B090[2050] = {
     0.0f, -96.0f, 0.000977f, -60.205997f, 0.001953f, -54.1854f, 0.00293f, -50.663574f,
     0.003906f, -48.1648f, 0.004883f, -46.2266f, 0.005859f, -44.642975f, 0.006836f, -43.30404f,
     0.007813f, -42.1442f, 0.008789f, -41.121147f, 0.009766f, -40.205997f, 0.010742f, -39.378143f,
@@ -437,8 +438,8 @@ GcaxListNode *fn_8043B3DC(GcaxListNode **list, GcaxListNode *node) {
 float fn_8043B3A0(float value) {
     int i;
     for (i = 0; i < 1025; i++) {
-        if (s_levelDecibels[i * 2 + 1] > value) {
-            return s_levelDecibels[i * 2];
+        if (lbl_8056B090[i * 2 + 1] > value) {
+            return lbl_8056B090[i * 2];
         }
     }
     return 1.0f;

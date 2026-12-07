@@ -102,7 +102,7 @@ class UnkScreenShimmer_80436D48 {
     void SetParams(const UnkScreenShimmerParams_804370D4 &params);
     void SetParams(const UnkScreenShimmerParams_804370D4 *params);
     void Rebuild();
-    void BuildGrid();
+    void fn_804364A0();
     void Update(float dt);
     void Draw();
 
@@ -192,7 +192,7 @@ UnkScreenShimmer_80436D48::UnkScreenShimmer_80436D48(EffectManager *manager,
     if (system == 0) {
         return;
     }
-    RwCamera *camera = static_cast<RwCamera *>(system->GetCamera());
+    RwCamera *camera = static_cast<RwCamera *>(system->fn_80028730());
     if (camera == 0) {
         return;
     }
@@ -326,7 +326,7 @@ void UnkScreenShimmer_80436D48::Rebuild() {
         }
     }
     UnkIm2DVertex_804342CC *vertex = m_vertices;
-    dynamic_cast<EffectSystemRW3 *>(::Effect::System::fn_8042A5D0())->GetCamera();
+    dynamic_cast<EffectSystemRW3 *>(::Effect::System::fn_8042A5D0())->fn_80028730();
     float z = lbl_805F15B4->dOpenDevice.zBufferNear;
     for (int y = 0; y < m_params.m_y.m_count; y++) {
         for (int x = 0; x < m_params.m_x.m_count + 1; x++) {
@@ -346,7 +346,8 @@ void UnkScreenShimmer_80436D48::Rebuild() {
     m_phaseY = 0.0f;
 }
 
-void UnkScreenShimmer_80436D48::BuildGrid() {
+// fn_804364A0: build grid
+void UnkScreenShimmer_80436D48::fn_804364A0() {
     float ratioX = (float)m_fullWidth / (float)m_width;
     float rangeX[2] = {(m_params.m_x.m_start - 0.5f) * ratioX + 0.5f,
                        (m_params.m_x.m_end - 0.5f) * ratioX + 0.5f};
@@ -457,7 +458,7 @@ void UnkScreenShimmer_80436D48::Draw() {
     if (system == 0) {
         return;
     }
-    RwCamera *camera = static_cast<RwCamera *>(system->GetCamera());
+    RwCamera *camera = static_cast<RwCamera *>(system->fn_80028730());
     if (camera == 0) {
         return;
     }
@@ -498,7 +499,7 @@ void UnkScreenShimmer_80436D48::Draw() {
     if (rect.w != m_width || rect.h != m_height) {
         m_width = size->w;
         m_height = size->h;
-        BuildGrid();
+        fn_804364A0();
         Update(0.0f);
     }
     float uRange = u0[1] - u0[0];
@@ -599,7 +600,7 @@ EffectShimmerRW3::EffectShimmerRW3(const UnkEffectDesc_801D0AFC *desc, EffectLau
     if (system == 0) {
         return;
     }
-    if (system->GetCamera() == 0) {
+    if (system->fn_80028730() == 0) {
         return;
     }
     float z = lbl_805F15B4->dOpenDevice.zBufferNear;
@@ -742,7 +743,7 @@ void EffectShimmerRW3::Draw() {
     if (system == 0) {
         return;
     }
-    RwCamera *camera = static_cast<RwCamera *>(system->GetCamera());
+    RwCamera *camera = static_cast<RwCamera *>(system->fn_80028730());
     if (camera == 0) {
         return;
     }

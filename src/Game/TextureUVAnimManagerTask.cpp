@@ -61,7 +61,7 @@ class UnkUVAnimManager_801EB994 {
 SIZE_ASSERT(UnkUVAnimManager_801EB994, 0x10);
 
 /* The manager (defined in another unit; see Game/HintRing.cpp). */
-UnkUVAnimManager_801EB994 *GetUVAnimManager();
+UnkUVAnimManager_801EB994 *fn_8010A458();
 
 extern "C" {
 /* Adds clump under name, or counts name once more if it is there; true if the clump was added
@@ -161,7 +161,7 @@ TextureUVAnimManagerTask::TextureUVAnimManagerTask(Task *parent) : Task(parent) 
 TextureUVAnimManagerTask::~TextureUVAnimManagerTask() {}
 
 void TextureUVAnimManagerTask::Tick(float dt) {
-    fn_801EB764(GetUVAnimManager(), dt);
+    fn_801EB764(fn_8010A458(), dt);
 }
 
 #include <map_impl>

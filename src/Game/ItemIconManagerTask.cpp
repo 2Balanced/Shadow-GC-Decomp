@@ -124,7 +124,7 @@ boost::shared_ptr<Render> fn_8004E24C(void *arg0);
 UnkObject_80074470 *fn_80074470(void);
 UnkScreenHolder_8000DCC0 *fn_8000DCC0(void);
 /* The viewport index for a player under the current layout (0x80271D8C; see Game/ScreenHolder.h). */
-s32 GetViewport__24UnkScreenHolder_8000DCC0Fi(const UnkScreenHolder_8000DCC0 *holder, int player);
+s32 fn_80271D8C__24UnkScreenHolder_8000DCC0Fi(const UnkScreenHolder_8000DCC0 *holder, int player);
 /* A viewport's rectangle, and a rectangle's left and top edges (behaviour inferred). */
 const ScreenRect *fn_80272E7C(int viewport);
 s32 fn_8000F850(const ScreenRect *rect);
@@ -144,9 +144,9 @@ class Manager {
     void Update(float dt);
     void Clear();
     void Show(int player, int icon);
-    void ShowItem(int player, int kind, int count);
+    void fn_80344E78(int player, int kind, int count);
     void Release();
-    void CreateTask();
+    void fn_80344F70();
 
     /* 0x00 */ ManagerTask *m_task;
     /* 0x04 */ std::vector<boost::shared_ptr<ManagerUnit> > m_units;
@@ -219,21 +219,27 @@ using namespace ItemIcon;
 extern "C" Manager *fn_8009B6A0(void);
 
 /* The icon textures (names inferred). */
-static const char *s_txdName = "STG_GDT.TXD";
-static const char *s_textureNames[10] = {
+// lbl_805ED840: txd name
+static const char *lbl_805ED840 = "STG_GDT.TXD";
+// lbl_8055F020: texture names
+static const char *lbl_8055F020[10] = {
     "ob_hni00", "ob_hni01", "ob_hni02", "ob_hni03", "ob_hni04",
     "ob_hni05", "ob_hni06", "ob_hni07", "ob_hni09", "ob_hni08",
 };
 /* The corners of an icon (name inferred). */
-static const float s_corners[4][2] = {
+// lbl_8051124C: corners
+static const float lbl_8051124C[4][2] = {
     {-1.0f, -1.0f},
     {1.0f, -1.0f},
     {-1.0f, 1.0f},
     {1.0f, 1.0f},
 };
-static RwTexDictionary *s_txd;
-static RwRaster *s_textures[10];
-static UnkIm2DVertex s_vertices[4];
+// lbl_805F0D74: txd
+static RwTexDictionary *lbl_805F0D74;
+// lbl_805857C8: textures
+static RwRaster *lbl_805857C8[10];
+// lbl_805857F0: vertices
+static UnkIm2DVertex lbl_805857F0[4];
 
 Icon::Icon(ManagerUnit *unit, int kind, int index) : m_unit(unit), m_kind(kind), m_index(index) {
     m_render = fn_8004E24C(fn_80046178()->field_0x4C);
@@ -246,7 +252,7 @@ void Icon::Draw(RednerDrawArgs &args) {
     if (fn_80074470()->m_mode == 5) {
         return;
     }
-    int viewport = GetViewport__24UnkScreenHolder_8000DCC0Fi(fn_8000DCC0(), m_unit->m_player);
+    int viewport = fn_80271D8C__24UnkScreenHolder_8000DCC0Fi(fn_8000DCC0(), m_unit->m_player);
     if (viewport == -1) {
         return;
     }
@@ -262,20 +268,20 @@ void Icon::Draw(RednerDrawArgs &args) {
     RwRenderStateSet(rwRENDERSTATESRCBLEND, rwBLENDSRCALPHA);
     RwRenderStateSet(rwRENDERSTATEDESTBLEND, rwBLENDINVSRCALPHA);
     RwRenderStateSet(rwRENDERSTATEVERTEXALPHAENABLE, 1);
-    if (s_txd != 0) {
-        fn_8048D0C4(s_txd);
-        RwRenderStateSet(rwRENDERSTATETEXTURERASTER, s_textures[m_kind]);
+    if (lbl_805F0D74 != 0) {
+        fn_8048D0C4(lbl_805F0D74);
+        RwRenderStateSet(rwRENDERSTATETEXTURERASTER, lbl_805857C8[m_kind]);
         RwRenderStateSet(rwRENDERSTATETEXTUREFILTER, rwFILTERLINEAR);
     }
     for (int i = 0; i < 4; i++) {
-        s_vertices[i].red = color.g;
-        s_vertices[i].green = color.b;
-        s_vertices[i].blue = color.a;
-        s_vertices[i].alpha = color.r;
-        s_vertices[i].x = 24.0f * s_corners[i][0] + x;
-        s_vertices[i].y = 24.0f * s_corners[i][1] + y;
+        lbl_805857F0[i].red = color.g;
+        lbl_805857F0[i].green = color.b;
+        lbl_805857F0[i].blue = color.a;
+        lbl_805857F0[i].alpha = color.r;
+        lbl_805857F0[i].x = 24.0f * lbl_8051124C[i][0] + x;
+        lbl_805857F0[i].y = 24.0f * lbl_8051124C[i][1] + y;
     }
-    lbl_805F15B4->fpIm2DRenderPrimitive(rwPRIMTYPETRISTRIP, s_vertices, 4);
+    lbl_805F15B4->fpIm2DRenderPrimitive(rwPRIMTYPETRISTRIP, lbl_805857F0, 4);
 }
 
 ManagerUnit::ManagerUnit(int player) : m_player(player) {
@@ -322,11 +328,11 @@ void ManagerTask::Tick(float dt) {
 }
 
 Manager::Manager() : m_task(0) {
-    s_txd = 0;
-    memset(s_textures, 0, sizeof(s_textures));
+    lbl_805F0D74 = 0;
+    memset(lbl_805857C8, 0, sizeof(lbl_805857C8));
     for (int i = 0; i < 4; i++) {
-        s_vertices[i].u = 0.5f * (1.0f + s_corners[i][0]);
-        s_vertices[i].v = 0.5f * (1.0f + s_corners[i][1]);
+        lbl_805857F0[i].u = 0.5f * (1.0f + lbl_8051124C[i][0]);
+        lbl_805857F0[i].v = 0.5f * (1.0f + lbl_8051124C[i][1]);
     }
     m_units.reserve(2);
     for (int i = 0; i < 2; i++) {
@@ -336,23 +342,25 @@ Manager::Manager() : m_task(0) {
 
 Manager::~Manager() {
     m_units.clear();
-    memset(s_textures, 0, sizeof(s_textures));
-    s_txd = 0;
+    memset(lbl_805857C8, 0, sizeof(lbl_805857C8));
+    lbl_805F0D74 = 0;
 }
 
-void Manager::CreateTask() {
+// fn_80344F70: create task
+void Manager::fn_80344F70() {
     m_task = new ManagerTask(fn_801EB304(fn_8001C4F8(), 15));
 }
 
 void Manager::Release() {
     Clear();
-    memset(s_textures, 0, sizeof(s_textures));
-    s_txd = 0;
+    memset(lbl_805857C8, 0, sizeof(lbl_805857C8));
+    lbl_805F0D74 = 0;
     m_task = 0;
 }
 
 /* Shows the icon of an item kind picked up (kind 0, rings, by count) (name inferred). */
-void Manager::ShowItem(int player, int kind, int count) {
+// fn_80344E78: show item
+void Manager::fn_80344E78(int player, int kind, int count) {
     int icon = -1;
     switch (kind) {
     case 0:
@@ -391,13 +399,13 @@ void Manager::ShowItem(int player, int kind, int count) {
 
 void Manager::Show(int player, int icon) {
     if (player >= 0 && player < 2 && icon > -1 && icon < 10) {
-        if (s_txd == 0) {
-            s_txd = fn_80012700(fn_800122D4(), 0, s_txdName);
-            if (s_txd != 0) {
+        if (lbl_805F0D74 == 0) {
+            lbl_805F0D74 = fn_80012700(fn_800122D4(), 0, lbl_805ED840);
+            if (lbl_805F0D74 != 0) {
                 for (int i = 0; i < 10; i++) {
-                    RwTexture *texture = fn_8048CFFC(s_txd, s_textureNames[i]);
+                    RwTexture *texture = fn_8048CFFC(lbl_805F0D74, lbl_8055F020[i]);
                     if (texture != 0) {
-                        s_textures[i] = texture->raster;
+                        lbl_805857C8[i] = texture->raster;
                     }
                 }
             } else {

@@ -83,7 +83,7 @@ float fn_80016260(float x, float z);
 }
 
 /* The hint manager (see BDHologram.cpp). */
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 /* The game state record (class unknown). */
 extern u8 lbl_8057D6A0[];
@@ -213,7 +213,7 @@ class DevilDoomModeCtrlUnit_CHAOS_CONTROL : public DevilDoomCtrlUnit {
         } else {
             m_fromPsycho = 0;
         }
-        fn_801FAF00(GetHintManager(), 0x1AD, 0, 0, 0);
+        fn_801FAF00(fn_80109D64(), 0x1AD, 0, 0, 0);
         fn_801D560C(fn_80053164(), 0x8134, 0, 0);
         fn_8034DF48(8, -2);
     }
@@ -237,7 +237,7 @@ class DevilDoomModeCtrlUnit_ATK_FIRE : public DevilDoomCtrlUnit {
         m_owner->m_stopped = 1;
         m_owner->m_fixed = 0;
         m_owner->m_neckUp = 0;
-        fn_801FAF00(GetHintManager(), 0x1AC, 0, 0, 0);
+        fn_801FAF00(fn_80109D64(), 0x1AC, 0, 0, 0);
     }
     virtual ~DevilDoomModeCtrlUnit_ATK_FIRE();
     virtual int Tick(float dt);
@@ -320,7 +320,7 @@ class DevilDoomModeCtrlUnit_ATK_BIT2 : public DevilDoomCtrlUnit {
         m_owner->field_0x628 = 2;
         fn_803358D0(m_owner, new DevilDoomCtrlUnit_BitAttackControl(m_owner));
         m_owner->m_attribute = 0;
-        fn_801FAF00(GetHintManager(), 0x1AB, 0, 0, 0);
+        fn_801FAF00(fn_80109D64(), 0x1AB, 0, 0, 0);
     }
     virtual ~DevilDoomModeCtrlUnit_ATK_BIT2();
     virtual int Tick(float dt);
@@ -352,7 +352,7 @@ class DevilDoomModeCtrlUnit_START : public DevilDoomCtrlUnit {
         m_owner->m_active = 0;
         m_owner->field_0x19C = 0;
         m_owner->m_wingsActive = 0;
-        fn_801FAF00(GetHintManager(), 0x1A4, 0, 0, 0);
+        fn_801FAF00(fn_80109D64(), 0x1A4, 0, 0, 0);
         fn_801D560C(fn_80053164(), 0x8144, 0, 0);
         fn_8035367C("CsdFiles/BChara_DevDoom", "bchara", "open");
     }
@@ -407,7 +407,7 @@ class DevilDoomModeCtrlUnit_BELOW_HALF : public DevilDoomCtrlUnit {
         m_owner->m_attribute = 0;
         fn_803358D0(m_owner, new DevilDoomCtrlUnit_DoomsEye(m_owner, m_owner->m_motionBase + 0x19));
         m_owner->field_0x19C = 0;
-        fn_801FAF00(GetHintManager(), 0x1A8, 0, 0, 0);
+        fn_801FAF00(fn_80109D64(), 0x1A8, 0, 0, 0);
         fn_801D560C(fn_80053164(), 0x8144, 0, 0);
         fn_8034DF48(0xC, -2);
     }
@@ -443,7 +443,7 @@ class DevilDoomModeCtrlUnit_DEATH : public DevilDoomCtrlUnit {
         m_owner->m_active = 0;
         m_owner->field_0x19C = 0;
         m_owner->m_wingsActive = 0;
-        fn_801FAF00(GetHintManager(), 0x1A9, 0, 0, 0);
+        fn_801FAF00(fn_80109D64(), 0x1A9, 0, 0, 0);
         fn_801D560C(fn_80053164(), 0x8145, 0, 0);
         fn_8034DF48(7, -2);
     }
@@ -591,7 +591,7 @@ int DevilDoomModeCtrlUnit_ATK_PSYCHO_PREPARE::Tick(float dt) {
         if (m_owner->m_attribute) {
             fn_803358D0(m_owner, new DevilDoomCtrlUnit_PsychoObjectControl(m_owner));
             m_owner->m_attribute = 0;
-            fn_801FAF00(GetHintManager(), 0x1AA, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0x1AA, 0, 0, 0);
             fn_8034DE74(8, -2, 3.0f);
         }
         if (fn_80416F28(m_owner->m_motion, 0, 3, 1) != 0) {
@@ -670,7 +670,7 @@ DevilDoomModeCtrlUnit_CHAOS_CONTROL::~DevilDoomModeCtrlUnit_CHAOS_CONTROL() {
     m_owner->m_stopped = 0;
     m_owner->m_hidden = 0;
     m_owner->m_wingsActive = 1;
-    fn_801FAF00(GetHintManager(), 0x1AE, 0, 0, 0);
+    fn_801FAF00(fn_80109D64(), 0x1AE, 0, 0, 0);
 }
 
 int DevilDoomModeCtrlUnit_CHAOS_CONTROL::Tick(float dt) {

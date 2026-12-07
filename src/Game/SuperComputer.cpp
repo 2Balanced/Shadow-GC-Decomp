@@ -122,8 +122,10 @@ boost::weak_ptr<Mission::Mission> fn_800740E4(UnkPlayerManager_8006D6A8 *manager
 inline float DynamicFloat(float value) {
     return value;
 }
-static const float s_soundHeight = DynamicFloat(100.0f);
-static const float s_targetHeight = DynamicFloat(50.0f);
+// lbl_805EFE94: sound height
+static const float lbl_805EFE94 = DynamicFloat(100.0f);
+// lbl_805EFE98: target height
+static const float lbl_805EFE98 = DynamicFloat(50.0f);
 
 namespace SuperComputer {
 
@@ -164,7 +166,7 @@ class SetSuperComputer : public Gadget {
     /* The attack collider's callback: takes the damage. */
     void OnAttack(AttackCallbackParam &param);
     /* Shows damage stage 0 to 2 with more sparks, or breaks the computer at stage 3. */
-    void SetDamageStage(int stage);
+    void fn_8022DB34(int stage);
     /* Throws the debris of the model's crash table entry. */
     void Break();
 
@@ -246,25 +248,25 @@ void SetSuperComputer::Behave(float dt) {
         break;
     case 1:
         if (m_hitPoints < 37.5f) {
-            SetDamageStage(0);
+            fn_8022DB34(0);
             m_state = 2;
         }
         break;
     case 2:
         if (m_hitPoints < 25.0f) {
-            SetDamageStage(1);
+            fn_8022DB34(1);
             m_state = 3;
         }
         break;
     case 3:
         if (m_hitPoints < 12.5f) {
-            SetDamageStage(2);
+            fn_8022DB34(2);
             m_state = 4;
         }
         break;
     case 4:
         if (m_hitPoints <= 0.0f) {
-            SetDamageStage(3);
+            fn_8022DB34(3);
             m_state = 5;
         }
         break;
@@ -315,13 +317,13 @@ void SetSuperComputer::RebuildTransform() {
     if (m_sound.px != 0) {
         Vec3f position;
         fn_800091EC(&position, &m_chara->m_position);
-        position.y += s_soundHeight;
+        position.y += lbl_805EFE94;
         fn_802B44C8(m_sound.px, &position);
     }
     if (m_target.px != 0) {
         Vec3f position;
         fn_800091EC(&position, &m_chara->m_position);
-        position.y += s_targetHeight;
+        position.y += lbl_805EFE98;
         m_target->fn_800CCE38(&position);
     }
 }
@@ -352,7 +354,8 @@ void SetSuperComputer::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-void SetSuperComputer::SetDamageStage(int stage) {
+// fn_8022DB34: set damage stage
+void SetSuperComputer::fn_8022DB34(int stage) {
     switch (stage) {
     case 0:
         if (m_model.px != 0) {

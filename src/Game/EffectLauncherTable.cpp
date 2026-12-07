@@ -33,7 +33,8 @@ struct UnkEffectFile_804D0294 {
 };
 
 /* The boss effects of stages 0x1C to 0x2C. */
-static const char *s_bossEffectFiles[17] = {
+// lbl_8053CCB8: boss effect files
+static const char *lbl_8053CCB8[17] = {
     "enemy/boss/Boss0210.one",
     "enemy/boss/Boss0310.one",
     "enemy/boss/Boss0510.one",
@@ -53,15 +54,17 @@ static const char *s_bossEffectFiles[17] = {
     "enemy/boss/BossDevilDoom.one",
 };
 
-static const UnkEffectFile_804D0294 s_effectFiles[4] = {
+// lbl_804D0294: effect files
+static const UnkEffectFile_804D0294 lbl_804D0294[4] = {
     {"common/CommonEffect.one", 0, -1, -1},
     {"enemy/boss/diabloneffect.one", 0, -1, -1},
     {"common/SShadowEffect.one", 0, -1, -1},
-    {0, s_bossEffectFiles, 0x1C, 0x2C},
+    {0, lbl_8053CCB8, 0x1C, 0x2C},
 };
 
 /* The launcher of each kind's file while it is loaded. */
-static boost::shared_ptr<Launcher> s_launchers[4];
+// lbl_80581394: launchers
+static boost::shared_ptr<Launcher> lbl_80581394[4];
 
 /* boost/shared_ptr.hpp only declares shared_ptr::reset, which the game has out of line; this unit
  * emits the copy for Launcher (0x801D2D6C; boost 1.32's definition). */
@@ -89,23 +92,23 @@ boost::weak_ptr<EffectElement> fn_80305900(Launcher *launcher, const Mtx34f *mat
 
 /* Loads the file of effect kind kind, if this stage has one (fn_801D2DE8). */
 void fn_801D2DE8(int kind) {
-    if (s_effectFiles[kind].m_stageFiles != 0) {
+    if (lbl_804D0294[kind].m_stageFiles != 0) {
         s32 stage = lbl_8057D6A0.m_stage;
-        if (s_effectFiles[kind].m_firstStage > stage || s_effectFiles[kind].m_lastStage < stage) {
+        if (lbl_804D0294[kind].m_firstStage > stage || lbl_804D0294[kind].m_lastStage < stage) {
             return;
         }
-        boost::shared_ptr<Launcher> &launcher = s_launchers[kind];
+        boost::shared_ptr<Launcher> &launcher = lbl_80581394[kind];
         if (launcher.px == 0) {
             launcher = fn_80304F40(
-                s_effectFiles[kind].m_stageFiles[stage - s_effectFiles[kind].m_firstStage]);
+                lbl_804D0294[kind].m_stageFiles[stage - lbl_804D0294[kind].m_firstStage]);
         }
     } else {
-        boost::shared_ptr<Launcher> &launcher = s_launchers[kind];
+        boost::shared_ptr<Launcher> &launcher = lbl_80581394[kind];
         if (launcher.px == 0) {
-            launcher = fn_80304F40(s_effectFiles[kind].m_file);
+            launcher = fn_80304F40(lbl_804D0294[kind].m_file);
         }
     }
-    Launcher *launcher = s_launchers[kind].px;
+    Launcher *launcher = lbl_80581394[kind].px;
     if (launcher != 0) {
         launcher->field_0x10++;
     }
@@ -113,7 +116,7 @@ void fn_801D2DE8(int kind) {
 
 /* Releases a user of effect kind kind's file, and the file with its last user (fn_801D2D14). */
 void fn_801D2D14(int kind) {
-    boost::shared_ptr<Launcher> &launcher = s_launchers[kind];
+    boost::shared_ptr<Launcher> &launcher = lbl_80581394[kind];
     if (launcher.px != 0) {
         launcher.px->field_0x10--;
         if (launcher.px->field_0x10 == 0) {
@@ -124,42 +127,42 @@ void fn_801D2D14(int kind) {
 
 /* The launcher of effect kind kind (fn_801D2CA4). */
 boost::shared_ptr<Launcher> fn_801D2CA4(int kind) {
-    return s_launchers[kind];
+    return lbl_80581394[kind];
 }
 
 /* Whether effect kind kind's file is loaded (fn_801D2C64). */
 bool fn_801D2C64(int kind) {
-    if (s_launchers[kind].px == 0) {
+    if (lbl_80581394[kind].px == 0) {
         return false;
     }
-    return s_launchers[kind].px->IsLoaded();
+    return lbl_80581394[kind].px->IsLoaded();
 }
 
 /* Launch an effect of kind kind (fn_801D2C28..fn_801D2AFC; see the launch functions). */
 boost::weak_ptr<EffectElement> fn_801D2C28(int kind, const Mtx34f *matrix, s32 id, u32 owner) {
-    return fn_80305900(s_launchers[kind].px, matrix, id, owner);
+    return fn_80305900(lbl_80581394[kind].px, matrix, id, owner);
 }
 
 boost::weak_ptr<EffectElement> fn_801D2BEC(int kind, u32 value4C, u32 value50, s32 id,
                                            u32 owner) {
-    return fn_803057EC(s_launchers[kind].px, value4C, value50, id, owner);
+    return fn_803057EC(lbl_80581394[kind].px, value4C, value50, id, owner);
 }
 
 boost::weak_ptr<EffectElement> fn_801D2BB0(int kind, s32 id, u32 owner) {
-    return fn_803056F8(s_launchers[kind].px, id, owner);
+    return fn_803056F8(lbl_80581394[kind].px, id, owner);
 }
 
 boost::weak_ptr<EffectElement> fn_801D2B74(int kind, const Mtx34f *matrix, s32 id, u32 owner) {
-    return fn_803055F8(s_launchers[kind].px, matrix, id, owner);
+    return fn_803055F8(lbl_80581394[kind].px, matrix, id, owner);
 }
 
 boost::weak_ptr<EffectElement> fn_801D2B38(int kind, const Vec3f *position, const Vec2f &angles,
                                            s32 id, u32 owner) {
-    return fn_803054D0(s_launchers[kind].px, position, angles, id, owner);
+    return fn_803054D0(lbl_80581394[kind].px, position, angles, id, owner);
 }
 
 boost::weak_ptr<EffectElement> fn_801D2AFC(int kind, const Vec3f *position,
                                            const Vec3f &direction, s32 id, u32 owner) {
-    return fn_8030536C(s_launchers[kind].px, position, direction, id, owner);
+    return fn_8030536C(lbl_80581394[kind].px, position, direction, id, owner);
 }
 }

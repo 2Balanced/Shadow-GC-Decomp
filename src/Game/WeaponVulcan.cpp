@@ -47,33 +47,39 @@ static const char *s_taskName = "Vulcan";
 
 /* The extra resources of the model's part, and the parts of the weapon model and of the item's
  * model (meanings inferred). */
-static const UnkWeaponEffectSub_80063428 s_subs[] = {
+// lbl_804AE860: subs
+static const UnkWeaponEffectSub_80063428 lbl_804AE860[] = {
     {-1, 0, 0},
     {0x75, 0, 0},
 };
 
 static const UnkWeaponEffect_80063428 s_effects[] = {
-    {-1, 0x2328, 0x3D, 0x64, s_subs, 2},
+    {-1, 0x2328, 0x3D, 0x64, lbl_804AE860, 2},
 };
 
-static const u32 s_sounds[] = {0x2329, 0x2332};
+// lbl_805F2278: sounds
+static const u32 lbl_805F2278[] = {0x2329, 0x2332};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 1, s_sounds, 2};
+// lbl_804AE890: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804AE890 = {s_effects, 1, lbl_805F2278, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_804AE8A0: item effects
+static const UnkWeaponEffect_80063428 lbl_804AE8A0[] = {
     {-1, 0x801, 0x3D, -1, 0, 0},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F2280: item sounds
+static const u32 lbl_805F2280[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 1, s_itemSounds, 2};
+// lbl_804AE8B8: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804AE8B8 = {lbl_804AE8A0, 1, lbl_805F2280, 2};
 
 namespace Weapon {
 
 class Vulcan : public WeaponGunBase {
   public:
     Vulcan(const boost::weak_ptr<CharInfo> &owner) : WeaponGunBase(owner, 5) {
-        m_model = new UnkWeaponModel_80063428(owner, &s_effectSet);
+        m_model = new UnkWeaponModel_80063428(owner, &lbl_804AE890);
     }
     virtual ~Vulcan();
     virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
@@ -159,7 +165,7 @@ Weapon::WeaponBase *Weapon::Vulcan::Instantiate(const boost::weak_ptr<CharInfo> 
 }
 
 Weapon::Item *Weapon::Vulcan::CreateItem() {
-    return new Item(&s_itemEffectSet);
+    return new Item(&lbl_804AE8B8);
 }
 
 UnkWeaponTaskInfo lbl_8051F978 = {

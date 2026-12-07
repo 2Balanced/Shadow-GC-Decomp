@@ -306,7 +306,7 @@ class UnkMotionCallback_802414D4 {
 class MotionCallbackContainer {
   public:
     virtual BOSS_CALLBACK_INLINE void OnMotion(_stMtnCallbackParam &param);
-    virtual MotionCallbackFunction GetCallback();
+    virtual MotionCallbackFunction fn_8033637C();
 };
 
 /* AttackCallbackContainer (class name from RTTI; vtable at 0x8055D348): receives an attack
@@ -316,9 +316,9 @@ class AttackCallbackContainer {
     virtual BOSS_CALLBACK_INLINE void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
     virtual BOSS_CALLBACK_INLINE void OnEnd(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
     virtual BOSS_CALLBACK_INLINE void OnDamage(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    virtual SonicteamUSA::System::CharaColli::AttackCallback GetHitCallback();
-    virtual SonicteamUSA::System::CharaColli::AttackCallback GetEndCallback();
-    virtual SonicteamUSA::System::CharaColli::AttackCallback GetDamageCallback();
+    virtual SonicteamUSA::System::CharaColli::AttackCallback fn_80335FFC();
+    virtual SonicteamUSA::System::CharaColli::AttackCallback fn_80335D6C();
+    virtual SonicteamUSA::System::CharaColli::AttackCallback fn_80335A80();
 };
 
 /* BossCtrlUnit_CheckMotionAttribute (class name from RTTI; vtable at 0x805524AC): passes each

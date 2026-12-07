@@ -100,7 +100,7 @@ void PickupWeapon::Enter(int prevId, const InitializeArgs &args) {
         if (fn_8006CD78(m_player.get()->m_stateBits, 0x1F)) {
             m_player.get()->m_motion->vf_0x10(0x1A, 0.0f);
             fn_800AA6C0(m_player.get()->m_motion, false);
-            m_player.get()->m_weapon->DropWeapon();
+            m_player.get()->m_weapon->fn_8023AFF0();
             m_step = 0;
         } else {
             m_player.get()->m_motion->vf_0x10(0x1A, 0.0f);
@@ -132,11 +132,11 @@ void PickupWeapon::Update(float dt) {
             break;
         }
         case 1:
-            m_player.get()->m_weapon->DropWeapon();
+            m_player.get()->m_weapon->fn_8023AFF0();
             m_step = 4;
             break;
         case 2:
-            m_player.get()->m_weapon->DropWeapon();
+            m_player.get()->m_weapon->fn_8023AFF0();
             m_step = 3;
             break;
         }

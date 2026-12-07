@@ -57,25 +57,30 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
     {0x233C, -1, 0x42, -1, 0, 0},
 };
 
-static const u32 s_sounds[] = {0x2332, 0x2346, 0x2329};
+// lbl_804ACB30: sounds
+static const u32 lbl_804ACB30[] = {0x2332, 0x2346, 0x2329};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 2, s_sounds, 3};
+// lbl_804ACB3C: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804ACB3C = {s_effects, 2, lbl_804ACB30, 3};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_804ACB4C: item effects
+static const UnkWeaponEffect_80063428 lbl_804ACB4C[] = {
     {-1, 0x801, 0x41, -1, 0, 0},
     {0x233C, -1, 0x42, -1, 0, 0},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F1E60: item sounds
+static const u32 lbl_805F1E60[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 2, s_itemSounds, 2};
+// lbl_804ACB7C: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804ACB7C = {lbl_804ACB4C, 2, lbl_805F1E60, 2};
 
 namespace Weapon {
 
 class AntiTankMissile : public WeaponLockonBase {
   public:
     AntiTankMissile(const boost::weak_ptr<CharInfo> &owner) : WeaponLockonBase(owner, 1, 0x12) {
-        m_model = new UnkWeaponModel_80063428(owner, &s_effectSet);
+        m_model = new UnkWeaponModel_80063428(owner, &lbl_804ACB3C);
     }
     virtual ~AntiTankMissile();
     virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
@@ -160,7 +165,7 @@ WeaponBase *AntiTankMissile::Instantiate(const boost::weak_ptr<CharInfo> &owner)
 }
 
 Item *AntiTankMissile::CreateItem() {
-    return new Item(&s_itemEffectSet);
+    return new Item(&lbl_804ACB7C);
 }
 
 } // namespace Weapon

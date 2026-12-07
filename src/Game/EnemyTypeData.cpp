@@ -24,9 +24,10 @@ extern const char *const lbl_804CBF2C[15][4] = {
 };
 
 /* A count by enemy type (meaning unknown; name inferred). */
-static const s32 s_typeCounts[15] = {6, 11, 9, 11, 5, 7, 6, 5, 9, -1, 12, 5, 6, 6, 6};
+// lbl_804CC01C: type counts
+static const s32 lbl_804CC01C[15] = {6, 11, 9, 11, 5, 7, 6, 5, 9, -1, 12, 5, 6, 6, 6};
 
 /* The count of enemy type type (name inferred). */
 extern "C" s32 fn_801A04C0(int type) {
-    return s_typeCounts[type];
+    return lbl_804CC01C[type];
 }

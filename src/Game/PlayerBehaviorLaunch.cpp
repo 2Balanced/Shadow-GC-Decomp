@@ -81,7 +81,7 @@ Vec3f fn_8040F16C(const Vec3f *a, const Vec3f *b, int order, float t);
 #define FieldsOf(player) reinterpret_cast<UnkPlayerFields_80089100 *>(player)
 
 /* Degrees to radians (name inferred; as in Game/PlayerBehaviorGrind.cpp). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -197,7 +197,7 @@ void Launch::Update(float dt) {
     } else {
         float course =
             fn_8040CF90(&(const Vec3f &)fn_8040CEE8(&m_player.get()->field_0x18), &m_direction);
-        if (course <= std::cos(DegToRad(45.0f))) {
+        if (course <= std::cos(fn_8000AB90(45.0f))) {
             fn_800A7F14(m_player.get()->m_behaviors, &(const InitializeArgs &)InitializeArgs(2));
             return;
         }

@@ -36,7 +36,7 @@ using SonicteamUSA::System::CharaColli::CharaColliBase;
 class Target {
   public:
     /* Sets the radius around the point (name inferred). */
-    void SetRadius(const float &radius) {
+    void fn_80034B30(const float &radius) {
         m_radius = radius;
     }
 
@@ -82,7 +82,8 @@ inline float Plain(float x) {
 }
 
 /* The radius of the gadget's target (name inferred). */
-static float s_targetRadius = Plain(40.0f);
+// lbl_805EEB0C: target radius
+static float lbl_805EEB0C = Plain(40.0f);
 
 namespace Fire {
 
@@ -162,7 +163,7 @@ Fire::Fire(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
         }
     }
     m_target = fn_801E7128(m_chara, 0x80);
-    m_target->SetRadius(s_targetRadius);
+    m_target->fn_80034B30(lbl_805EEB0C);
     UpdateEffect();
 }
 

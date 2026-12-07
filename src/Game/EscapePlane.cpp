@@ -36,7 +36,7 @@ class Target {
 
     /* 0x00 */ u8 field_0x0[0x20];
     /* Sets the range (name inferred). */
-    void SetRange(float range) {
+    void fn_80168798(float range) {
         m_range = range;
     }
 
@@ -98,7 +98,7 @@ class UnkPlayerManager_8006D6A8 {
 
 /* The hint manager (see BDHologram.cpp). */
 class UnkHintManager_801FB180;
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 namespace EscapePlaneController {
 
@@ -172,12 +172,15 @@ inline float Value(float value) {
 
 /* The point of the second model the plane turns about, the targets' range and the height of the
  * sound source (names inferred). */
-static Vec3f s_pivot(0.186f, -59.141f, 6.969f);
-static const float s_targetRange = Value(1000.0f);
-static float s_soundHeight = Value(-50.0f);
+static Vec3f lbl_80584058(0.186f, -59.141f, 6.969f);
+// lbl_805EFFC4: target range
+static const float lbl_805EFFC4 = Value(1000.0f);
+// lbl_805EFFC8: sound height
+static float lbl_805EFFC8 = Value(-50.0f);
 
 /* The ids of the frames the targets sit on (name inferred). */
-static u32 s_frameIds[3] = {0x6F, 0xDE, 0x14D};
+// lbl_80549B10: frame ids
+static u32 lbl_80549B10[3] = {0x6F, 0xDE, 0x14D};
 
 namespace EscapePlane {
 
@@ -214,7 +217,7 @@ class SetEscapePlane : public PathObject {
     virtual void vf_0x28();
 
     /* Forgets the frames and removes the targets. */
-    void ClearFrames();
+    void fn_802552A4();
     /* Finds the target frames and creates the targets. */
     void FindFrames();
     /* Moves to stage stage (0-3) as the health drops. */
@@ -245,7 +248,7 @@ const char *SetEscapePlane::s_fileName = "ESCAPEPLANE.BIN";
 SetEscapePlane::SetEscapePlane() : m_health(800.0f) {}
 
 SetEscapePlane::~SetEscapePlane() {
-    ClearFrames();
+    fn_802552A4();
 }
 
 void SetEscapePlane::Init() {
@@ -309,7 +312,7 @@ void SetEscapePlane::Tick(float dt) {
             m_state = 3;
             s32 branch = fn_801FAAC4(fn_8006D6A8()->field_0x20);
             if (branch != -1) {
-                fn_801FAF00(GetHintManager(), 0x4F2, branch, 0, 0);
+                fn_801FAF00(fn_80109D64(), 0x4F2, branch, 0, 0);
             }
         }
         break;
@@ -319,7 +322,7 @@ void SetEscapePlane::Tick(float dt) {
             m_state = 4;
             s32 branch = fn_801FAAC4(fn_8006D6A8()->field_0x20);
             if (branch != -1) {
-                fn_801FAF00(GetHintManager(), 0x4F3, branch, 0, 0);
+                fn_801FAF00(fn_80109D64(), 0x4F3, branch, 0, 0);
             }
         }
         break;
@@ -329,7 +332,7 @@ void SetEscapePlane::Tick(float dt) {
             m_state = 5;
             s32 branch = fn_801FAAC4(fn_8006D6A8()->field_0x20);
             if (branch != -1) {
-                fn_801FAF00(GetHintManager(), 0x4F4, branch, 0, 0);
+                fn_801FAF00(fn_80109D64(), 0x4F4, branch, 0, 0);
             }
         }
         break;
@@ -365,7 +368,7 @@ void SetEscapePlane::UpdateMatrix() {
         Mtx34f matrix;
         fn_8040B6F8(&matrix);
         fn_8040B59C(&matrix, &m_chara->m_position);
-        fn_8040B59C(&matrix, &(const Vec3f &)fn_80016284(s_pivot));
+        fn_8040B59C(&matrix, &(const Vec3f &)fn_80016284(lbl_80584058));
         fn_8040B848(&matrix, m_chara->m_rotation.y);
         m_model2->fn_801633DC(&matrix);
     }
@@ -385,7 +388,7 @@ void SetEscapePlane::UpdateMatrix() {
     if (m_sound.get() != 0) {
         Vec3f position;
         fn_800091EC(&position, &m_chara->m_position);
-        position.y += s_soundHeight;
+        position.y += lbl_805EFFC8;
         fn_802B44C8(m_sound.get(), &position);
     }
 }
@@ -441,7 +444,7 @@ void SetEscapePlane::ChangeStage(int stage) {
     switch (stage) {
     case 0:
         m_smoke.reset();
-        ClearFrames();
+        fn_802552A4();
         m_model->fn_80162804();
         m_model->fn_80162A68(1, 0);
         FindFrames();
@@ -505,16 +508,17 @@ void SetEscapePlane::ChangeStage(int stage) {
 void SetEscapePlane::FindFrames() {
     UnkFrameSearch_80169E8C search;
     for (int i = 0; i < 3; i++) {
-        search.id = s_frameIds[i];
+        search.id = lbl_80549B10[i];
         search.frame = 0;
         fn_8015FA78(m_model.get(), fn_80169E8C, &search);
         m_frames[i] = search.frame;
         m_targets[i] = fn_801E72DC(0x800);
-        m_targets[i]->SetRange(s_targetRange);
+        m_targets[i]->fn_80168798(lbl_805EFFC4);
     }
 }
 
-void SetEscapePlane::ClearFrames() {
+// fn_802552A4: clear frames
+void SetEscapePlane::fn_802552A4() {
     for (int i = 0; i < 3; i++) {
         m_frames[i] = 0;
         if (m_targets[i].get() != 0) {
@@ -526,36 +530,37 @@ void SetEscapePlane::ClearFrames() {
 } // namespace EscapePlane
 
 /* The plane's controller task. */
-static EscapePlaneController::Controller *s_controller;
+// lbl_805EFFD8: controller
+static EscapePlaneController::Controller *lbl_805EFFD8;
 
 /* Creates the plane and its controller under task layer 6 (name inferred). */
 extern "C" void fn_80255074(void) {
     boost::shared_ptr<PathObject> object =
         boost::shared_ptr<PathObject>(new EscapePlane::SetEscapePlane);
     Task *parent = fn_801EB304(fn_8001C4F8(), 6);
-    s_controller = new EscapePlaneController::Controller(parent, object);
+    lbl_805EFFD8 = new EscapePlaneController::Controller(parent, object);
 }
 
 /* Deletes the controller (name inferred). */
 extern "C" void fn_8025502C(void) {
-    if (s_controller != 0) {
-        delete s_controller;
-        s_controller = 0;
+    if (lbl_805EFFD8 != 0) {
+        delete lbl_805EFFD8;
+        lbl_805EFFD8 = 0;
     }
 }
 
 /* Calls the plane's vf_0x28 through the controller (name inferred). */
 extern "C" void fn_80255000(void) {
-    if (s_controller != 0) {
-        fn_8025F054(s_controller);
+    if (lbl_805EFFD8 != 0) {
+        fn_8025F054(lbl_805EFFD8);
     }
 }
 
 /* Deletes the controller and creates a new plane (name inferred). */
 extern "C" void fn_80254FB4(void) {
-    if (s_controller != 0) {
-        delete s_controller;
-        s_controller = 0;
+    if (lbl_805EFFD8 != 0) {
+        delete lbl_805EFFD8;
+        lbl_805EFFD8 = 0;
     }
     fn_80255074();
 }

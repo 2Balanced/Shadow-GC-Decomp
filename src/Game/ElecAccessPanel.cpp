@@ -153,7 +153,7 @@ inline void TurnSwitchOn(u8 id) {
 
 /* The material's colours while the panel lights up (names inferred). */
 static UnkColor_8040D2D8 s_black(0, 0, 0, 0);
-static UnkColor_8040D2D8 s_white(0xFF, 0xFF, 0xFF, 0xFF);
+static UnkColor_8040D2D8 lbl_805EFF88(0xFF, 0xFF, 0xFF, 0xFF);
 
 const char *ElecAccessPanel::s_taskName = "ElecAccessPanel";
 
@@ -251,7 +251,7 @@ void ElecAccessPanel::Behave(float dt) {
             fn_800CC978(&m_sound);
             m_state = 3;
         }
-        fn_80154C6C(fn_801621F0(m_model, "mat"), &s_black, &s_white, m_timer, 0.0f, 0.5f);
+        fn_80154C6C(fn_801621F0(m_model, "mat"), &s_black, &lbl_805EFF88, m_timer, 0.0f, 0.5f);
         break;
     case 3:
         fn_801D53C4(fn_80053164(), 0x7249, m_chara.px, this, 3, 0, 5);

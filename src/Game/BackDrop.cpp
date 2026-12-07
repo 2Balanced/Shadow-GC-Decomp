@@ -25,8 +25,10 @@ inline float Units(float units) {
 }
 
 /* How fast the backdrop rises, and how far above its place it may rise (names inferred). */
-static float s_riseSpeed = Units(100.0f);
-static float s_riseLimit = Units(400.0f);
+// lbl_805F0118: rise speed
+static float lbl_805F0118 = Units(100.0f);
+// lbl_805F011C: rise limit
+static float lbl_805F011C = Units(400.0f);
 
 class BackDrop : public Gadget {
   public:
@@ -74,11 +76,11 @@ void BackDrop::Instantiate(UnkPlacement_800C9CD0 *owner) {
 }
 
 void BackDrop::Behave(float dt) {
-    m_chara->m_position.y += s_riseSpeed * dt;
+    m_chara->m_position.y += lbl_805F0118 * dt;
 
     Vec3f position;
     fn_800C9F14(m_owner, &position);
-    if (m_chara->m_position.y - position.y > s_riseLimit) {
+    if (m_chara->m_position.y - position.y > lbl_805F011C) {
         m_chara->m_position.y = position.y;
     }
     RebuildTransform();

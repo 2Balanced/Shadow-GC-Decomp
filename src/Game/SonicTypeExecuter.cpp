@@ -70,7 +70,7 @@ using boost::shared_ptr;
 inline CharCommandUnit *GetCommandUnit(PlayerBase *player) {
     return *reinterpret_cast<CharCommandUnit **>(reinterpret_cast<u8 *>(player) + 0x21C);
 }
-inline const boost::weak_ptr<PlayerBase> &GetSelf(PlayerBase *player) {
+inline const boost::weak_ptr<PlayerBase> &fn_800E8CD4(PlayerBase *player) {
     return *reinterpret_cast<boost::weak_ptr<PlayerBase> *>(reinterpret_cast<u8 *>(player) + 0x260);
 }
 
@@ -151,7 +151,7 @@ void SonicTypeExecuter::OnCommand(CharCommand &command) {
     if (command.Flags() & 2) {
         return;
     }
-    command.Reject(boost::weak_ptr<CharInfo>(GetSelf(m_player.get())));
+    command.Reject(boost::weak_ptr<CharInfo>(fn_800E8CD4(m_player.get())));
     if (command.Flags() & 2) {
         return;
     }

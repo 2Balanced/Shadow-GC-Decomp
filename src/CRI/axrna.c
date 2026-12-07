@@ -155,21 +155,34 @@ void fn_8038A338(void *vc);                                            /* MIXRel
 void fn_8038A358(void *vc, int vol);                                   /* MIXSetInput */
 void fn_8038A380(void *vc, int pan);                                   /* MIXSetPan */
 
-static const char axrna_build[] = "\nAXRNA Ver.1.06 Build:Feb 28 2005 15:48:38\n";
-const char *const volatile axrna_build_ptr = axrna_build;
-const char *const axrna_onoff[] = {"OFF", "ON "};
+// lbl_80517B60: axrna build
+static const char lbl_80517B60[] = "\nAXRNA Ver.1.06 Build:Feb 28 2005 15:48:38\n";
+// lbl_80517B8C: axrna build ptr
+const char *const volatile lbl_80517B8C = lbl_80517B60;
+// lbl_80517B98: axrna onoff
+const char *const lbl_80517B98[] = {"OFF", "ON "};
 
-static unsigned long axrna_init_cnt = 0;
-static char *axrna_zero = 0;
-static int axrna_out_mode = 0;
-static int axrna_unused = 0; /* used by no linked function */
-static int axrna_log_idx = 0;
-static int axrna_log[32];
-static char axrna_zero_area[0x1040];
-static AxrnaHn axrna_hn[AXRNA_MAX_HN];
+// lbl_805C1CB8: axrna init cnt
+static unsigned long lbl_805C1CB8 = 0;
+// lbl_805C1CBC: axrna zero
+static char *lbl_805C1CBC = 0;
+// lbl_805C1CC0: axrna out mode
+static int lbl_805C1CC0 = 0;
+// lbl_805C1CC4: axrna unused
+static int lbl_805C1CC4 = 0; /* used by no linked function */
+// lbl_805C1CC8: axrna log idx
+static int lbl_805C1CC8 = 0;
+// lbl_805C1CCC: axrna log
+static int lbl_805C1CCC[32];
+// lbl_805C1D4C: axrna zero area
+static char lbl_805C1D4C[0x1040];
+// lbl_805C2D8C: axrna hn
+static AxrnaHn lbl_805C2D8C[AXRNA_MAX_HN];
 
-static int axrna_src_type = 1;
-static int axrna_pan_tbl[31] = {
+// lbl_80568F78: axrna src type
+static int lbl_80568F78 = 1;
+// lbl_80568F7C: axrna pan tbl
+static int lbl_80568F7C[31] = {
     0x00, 0x04, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x1C, 0x21, 0x25, 0x29, 0x2D, 0x31, 0x35, 0x39, 0x40,
     0x44, 0x48, 0x4C, 0x51, 0x55, 0x59, 0x5D, 0x62, 0x66, 0x6A, 0x6E, 0x73, 0x77, 0x7B, 0x7F,
 };
@@ -184,9 +197,9 @@ void fn_803CF14C(void *vc);
  * the zero-initialised variables first and the others in the order they are first used; retail
  * has the three arrays in the order below, which the functions after it do not use them in. */
 void axrna_bss_order(void) {
-    axrna_log[0] = 0;
-    axrna_zero_area[0] = 0;
-    axrna_hn[0].used = 0;
+    lbl_805C1CCC[0] = 0;
+    lbl_805C1D4C[0] = 0;
+    lbl_805C2D8C[0].used = 0;
 }
 
 void fn_803CDB70(AxrnaHn *hn, short mode) {
@@ -227,7 +240,7 @@ void fn_803CDBA0(AxrnaHn *hn, int ch, int pan) {
     hn->pan[ch] = pan;
     fn_803CDB50();
     if (hn->vc[ch] != 0) {
-        fn_8038A380(hn->vc[ch], axrna_pan_tbl[pan + 15]);
+        fn_8038A380(hn->vc[ch], lbl_80568F7C[pan + 15]);
     }
     fn_803CDB30();
 }
@@ -312,8 +325,8 @@ void fn_803CDE54(AxrnaHn *hn, signed char nch) {
 void fn_803CDE64(void) {
     unsigned long i;
     for (i = 0; i < AXRNA_MAX_HN; i++) {
-        if (axrna_hn[i].used == 1) {
-            fn_803CDEC0(&axrna_hn[i]);
+        if (lbl_805C2D8C[i].used == 1) {
+            fn_803CDEC0(&lbl_805C2D8C[i]);
         }
     }
 }
@@ -385,9 +398,9 @@ static void axrna_trans_flash(AxrnaHn *hn) {
         }
         hn->ck_out[i] = ck;
         hn->tr_flash = (unsigned long)n >> 1;
-        DCFlushRange(axrna_zero, 0x1000);
+        DCFlushRange(lbl_805C1CBC, 0x1000);
         hn->dma_flash[i] = 1;
-        fn_803836F4(&hn->arq[i], hn->owner[i], 0, 1, (unsigned long)axrna_zero,
+        fn_803836F4(&hn->arq[i], hn->owner[i], 0, 1, (unsigned long)lbl_805C1CBC,
                     (unsigned long)ck.data, n, fn_803CE210);
         while (*(volatile int *)&hn->dma_flash[i] != 0) {
         }
@@ -413,7 +426,7 @@ void fn_803CDEC0(AxrnaHn *hn) {
 /* DMA callback of the silence fill. */
 void fn_803CE210(AxrnaArq *req) {
     int own = req->owner & 0x7FFFFFFF;
-    AxrnaHn *hn = &axrna_hn[own / 2];
+    AxrnaHn *hn = &lbl_805C2D8C[own / 2];
     int ch = own % 2;
     if (hn->dma_flash[ch] == 1) {
         hn->sjo[ch]->vtbl->putChunk(hn->sjo[ch], 1, &hn->ck_out[ch]);
@@ -427,7 +440,7 @@ void fn_803CE210(AxrnaArq *req) {
 /* DMA callback of the data transfer. */
 void fn_803CE2DC(AxrnaArq *req) {
     int own = req->owner & 0x7FFFFFFF;
-    AxrnaHn *hn = &axrna_hn[own / 2];
+    AxrnaHn *hn = &lbl_805C2D8C[own / 2];
     int ch = own % 2;
     if (hn->dma_data[ch] == 1) {
         hn->sji[ch]->vtbl->putChunk(hn->sji[ch], 0, &hn->ck_in[ch]);
@@ -453,9 +466,9 @@ void fn_803CE3B8(AxrnaHn *hn) {
     }
     pos = AXRNA_VC_POS(vc) - hn->adr[hn->nch_tr - 1];
     hn->lastpos = pos;
-    axrna_log[axrna_log_idx++] = pos;
-    if (axrna_log_idx == 32) {
-        axrna_log_idx = 0;
+    lbl_805C1CCC[lbl_805C1CC8++] = pos;
+    if (lbl_805C1CC8 == 32) {
+        lbl_805C1CC8 = 0;
     }
     if (pos < 0 || pos > hn->size) {
         for (;;) {
@@ -673,7 +686,7 @@ AxrnaHn *fn_803CEA60(AxrnaSj *sj, int maxnch) {
         }
     }
     for (i = 0; i < AXRNA_MAX_HN; i++) {
-        if (axrna_hn[i].used == 0) {
+        if (lbl_805C2D8C[i].used == 0) {
             break;
         }
     }
@@ -681,7 +694,7 @@ AxrnaHn *fn_803CEA60(AxrnaSj *sj, int maxnch) {
         fn_803CDAC4("E1070304:Not enough RNA handle.\n");
         return 0;
     }
-    hn = &axrna_hn[i];
+    hn = &lbl_805C2D8C[i];
     hn->nch_tr = maxnch;
     hn->nch = maxnch;
     for (j = 0; j < hn->nch; j++) {
@@ -718,8 +731,8 @@ AxrnaHn *fn_803CEA60(AxrnaSj *sj, int maxnch) {
         }
         fn_803CDB30();
     }
-    fn_803CDB70(hn, axrna_out_mode);
-    axrna_set_src_type(hn, axrna_src_type);
+    fn_803CDB70(hn, lbl_805C1CC0);
+    axrna_set_src_type(hn, lbl_80568F78);
     hn->src_set = 0;
     fn_803CDD00(hn, 48000);
     fn_803CDB90(hn, 16);
@@ -740,9 +753,9 @@ void fn_803CF14C(void *vc) {
     int j;
     for (i = 0; i < AXRNA_MAX_HN; i++) {
         for (j = 0; j < 2; j++) {
-            if (vc == axrna_hn[i].vc[j]) {
-                fn_8038A338(axrna_hn[i].vc[j]);
-                axrna_hn[i].vc[j] = 0;
+            if (vc == lbl_805C2D8C[i].vc[j]) {
+                fn_8038A338(lbl_805C2D8C[i].vc[j]);
+                lbl_805C2D8C[i].vc[j] = 0;
                 return;
             }
         }
@@ -752,27 +765,27 @@ void fn_803CF14C(void *vc) {
 /* Finish. */
 void fn_803CF1E0(void) {
     int i;
-    if (--axrna_init_cnt != 0) {
+    if (--lbl_805C1CB8 != 0) {
         return;
     }
     for (i = 0; i < AXRNA_MAX_HN; i++) {
-        if (axrna_hn[i].used == 1) {
-            fn_803CE990(&axrna_hn[i]);
+        if (lbl_805C2D8C[i].used == 1) {
+            fn_803CE990(&lbl_805C2D8C[i]);
         }
     }
-    memset(axrna_hn, 0, sizeof(axrna_hn));
+    memset(lbl_805C2D8C, 0, sizeof(lbl_805C2D8C));
     fn_803CF4E0();
 }
 
 /* Init. */
 void fn_803CF300(void) {
-    axrna_build_ptr;
-    if (axrna_init_cnt == 0) {
+    lbl_80517B8C;
+    if (lbl_805C1CB8 == 0) {
         fn_803CF64C();
-        memset(axrna_hn, 0, sizeof(axrna_hn));
-        axrna_zero = (char *)(((unsigned long)axrna_zero_area + 0x1F) & ~0x1F);
+        memset(lbl_805C2D8C, 0, sizeof(lbl_805C2D8C));
+        lbl_805C1CBC = (char *)(((unsigned long)lbl_805C1D4C + 0x1F) & ~0x1F);
     }
-    axrna_init_cnt++;
+    lbl_805C1CB8++;
 }
 
 void fn_803CF374(AxrnaErrFunc func, void *obj) {

@@ -153,7 +153,7 @@ void EffectRayRW3::Draw() {
     }
     UnkRwCamera_8042C820 *camera = (UnkRwCamera_8042C820 *)dynamic_cast<EffectSystemRW3 *>(
                                        ::Effect::System::fn_8042A5D0())
-                                       ->GetCamera();
+                                       ->fn_80028730();
     Vec3f cameraPos(camera->parent->pos.x, camera->parent->pos.y, camera->parent->pos.z);
     EffectRayExecUnit *unit = m_head;
     int i = 0;

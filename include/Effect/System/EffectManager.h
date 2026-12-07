@@ -43,7 +43,7 @@ class EffectManager {
     void Remove(boost::shared_ptr<EffectElement> element);
     /* Checks an effect file ("EFFD") and turns its offsets into pointers once (name
      * inferred). */
-    bool Relocate(UnkEffectData_80425860 *data);
+    bool fn_80425860(UnkEffectData_80425860 *data);
 
     /* 0x04 */ boost::shared_ptr<EffectElement> m_head; /* all elements, linked through m_next */
     /* 0x0C */ boost::shared_ptr<EffectElement> m_tail;

@@ -38,16 +38,20 @@ using namespace AdvReal::StaffRoll;
 
 /* The events whose movies the staff roll shows once they have been seen, and the movies with their
  * lengths. */
-static const s32 s_movieEvents[8] = {0x3E9, 0x1005, 0x1069, 0x1006, 0x13A0, 0x1F43, 0x2009, 0x3E9};
+// lbl_80510F80: movie events
+static const s32 lbl_80510F80[8] = {0x3E9, 0x1005, 0x1069, 0x1006, 0x13A0, 0x1F43, 0x2009, 0x3E9};
 
-static const char *s_movieFiles[8] = {
+// lbl_8055EDD8: movie files
+static const char *lbl_8055EDD8[8] = {
     "E1001.sfd", "E4101.sfd", "E4201.sfd", "E4102.sfd", "E5024.sfd", "E8003.sfd", "E8201.sfd", "OP.sfd",
 };
 
-static const float s_movieLengths[8] = {105.6f, 63.9f, 24.19f, 63.9f, 36.0f, 20.19f, 42.24f, 76.9f};
+// lbl_80510FF4: movie lengths
+static const float lbl_80510FF4[8] = {105.6f, 63.9f, 24.19f, 63.9f, 36.0f, 20.19f, 42.24f, 76.9f};
 
 /* Where the movie goes for each layout. */
-static Position s_moviePositions[5] = {{32, 128}, {32, 128}, {336, 128}, {336, 128}, {32, 128}};
+// lbl_8055EDF8: movie positions
+static fn_801E7410 lbl_8055EDF8[5] = {{32, 128}, {32, 128}, {336, 128}, {336, 128}, {32, 128}};
 
 /* The context is const in Movie's constructor, Draw and BuildList: retail reads it above stores
  * that GC/2.7 only lets a load through a pointer to const pass (docs/research-notes.md, wave 39).
@@ -98,11 +102,11 @@ Movie::Movie(const Context *context) {
     m_current = 0;
     m_brightness = 1.0f;
     if (context->m_type != 4) {
-        BuildList(context);
+        fn_80342E90(context);
     } else {
         BuildFromPages(this, context);
     }
-    fn_80036E78(s_movieFiles[m_current->m_movie], 0, 0, 0);
+    fn_80036E78(lbl_8055EDD8[m_current->m_movie], 0, 0, 0);
     m_time = fn_80036464(0.0f);
 }
 
@@ -123,22 +127,23 @@ Movie::~Movie() {
 }
 
 void Movie::Update(Context *context) {
-    UpdateMovie(context);
+    fn_80343568(context);
 }
 
 void Movie::Draw(const Context *context) {
     s32 layout = context->m_layout;
-    Position *position = &s_moviePositions[layout];
+    fn_801E7410 *position = &lbl_8055EDF8[layout];
     if (lbl_805EE0B0 != 0) {
         fn_80036570(position->x, position->y, 0.425f, 0.425f);
     }
-    DrawFrame(position->x, position->y, 0.425f);
+    fn_80343228(position->x, position->y, 0.425f);
     if (m_brightness < 1.0f) {
-        DrawFade(position->x, position->y, 0.425f);
+        fn_8034306C(position->x, position->y, 0.425f);
     }
 }
 
-void Movie::UpdateMovie(Context *context) {
+// fn_80343568: update movie
+void Movie::fn_80343568(Context *context) {
     MovieEntry *current = m_current;
     if (current != 0) {
         if (context->m_page > current->m_lastPage) {
@@ -149,7 +154,7 @@ void Movie::UpdateMovie(Context *context) {
                 if (next == 0) {
                     next = m_entries;
                 }
-                if (fn_80036E78(s_movieFiles[next->m_movie], 0, 0, 0)) {
+                if (fn_80036E78(lbl_8055EDD8[next->m_movie], 0, 0, 0)) {
                     m_current = next;
                     m_time = -1.0f;
                 }
@@ -172,7 +177,8 @@ void Movie::UpdateMovie(Context *context) {
 /* The edges are declared left, top, right, bottom: retail keeps scale in f26 and the outer
  * bottom edge in f27, which six of the 24 orders of the last four declarations give (wave 40,
  * probes/Game_AdvStaffRollMovie_R3.py). */
-void Movie::DrawFrame(s32 x, s32 y, float scale) {
+// fn_80343228: draw frame
+void Movie::fn_80343228(s32 x, s32 y, float scale) {
     /* The frame around the movie, outer and inner edges, at scale 1. */
     float frameX[4] = {-1.0f, 641.0f, 8.0f, 632.0f};
     float frameY[4] = {-1.0f, 481.0f, 8.0f, 472.0f};
@@ -252,7 +258,8 @@ void Movie::DrawFrame(s32 x, s32 y, float scale) {
     lbl_805F15B4->fpIm2DRenderPrimitive(rwPRIMTYPETRISTRIP, vertices, 4);
 }
 
-void Movie::DrawFade(s32 x, s32 y, float scale) {
+// fn_8034306C: draw fade
+void Movie::fn_8034306C(s32 x, s32 y, float scale) {
     RwIm2DVertex vertices[4];
     float left = (float)x - 4.0f;
     float right = left + (640.0f * scale + 8.0f);
@@ -290,7 +297,8 @@ void Movie::DrawFade(s32 x, s32 y, float scale) {
     lbl_805F15B4->fpIm2DRenderPrimitive(rwPRIMTYPETRISTRIP, vertices, 4);
 }
 
-void Movie::BuildList(const Context *context) {
+// fn_80342E90: build list
+void Movie::fn_80342E90(const Context *context) {
     MovieEntry *entry = m_entries;
     if (entry != 0) {
         while (entry != 0) {
@@ -306,18 +314,18 @@ void Movie::BuildList(const Context *context) {
     last->m_lastPage = 1000;
     last->m_next = 0;
     float length = 0.0f;
-    length += s_movieLengths[0];
+    length += lbl_80510FF4[0];
     m_current = last;
     m_entries = last;
     for (u32 i = 1; i < 5; i++) {
-        int story = fn_8025D280(s_movieEvents[i]);
+        int story = fn_8025D280(lbl_80510F80[i]);
         if (story != -1 && fn_80174424(fn_800BB74C()->m_events, story)) {
             MovieEntry *added = new MovieEntry;
             added->m_movie = i;
             added->m_firstPage = 0;
             added->m_lastPage = 0;
             added->m_next = 0;
-            length += s_movieLengths[i];
+            length += lbl_80510FF4[i];
             last->m_next = added;
             last = added;
         }
@@ -325,7 +333,7 @@ void Movie::BuildList(const Context *context) {
     last->m_next = new MovieEntry;
     MovieEntry *final = last->m_next;
     final->m_movie = 7;
-    length += s_movieLengths[7];
+    length += lbl_80510FF4[7];
     File *file = context->m_file;
     final->m_lastPage = file->m_pageCount;
     final->m_next = 0;
@@ -333,7 +341,7 @@ void Movie::BuildList(const Context *context) {
     s32 page = 0;
     entry = m_entries;
     do {
-        s32 count = 0.5f + s_movieLengths[entry->m_movie] / pageLength;
+        s32 count = 0.5f + lbl_80510FF4[entry->m_movie] / pageLength;
         page += count > 0 ? count : 1;
         entry->m_lastPage = page;
         entry = entry->m_next;

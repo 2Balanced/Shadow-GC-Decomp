@@ -304,11 +304,11 @@ class EnemyMoveFunc {
      * emitted in Game/EggPawn.cpp after EnemyMoveCommon's own virtuals, for EnemyMoveCommon's
      * vtable, which inherits the slot. Units that define ENEMY_MOVE_FUNC_INLINE emit a weak copy
      * and its constant, as retail does (see Game/BkWingLarge.cpp). */
-    virtual float vfMove_0x24() {
+    virtual float fn_8017B5A0() {
         return 0.0f;
     }
 #else
-    virtual float vfMove_0x24();        /* 0x8017B5A0 */
+    virtual float fn_8017B5A0();        /* 0x8017B5A0 */
 #endif
     virtual float vfMove_0x28();        /* 0x8019B458 */
     virtual int vfMove_0x2C();          /* 0x8017CAC0 */
@@ -373,7 +373,7 @@ void fn_800193B8(Mtx34f *m, const Vec3f *eulerAngles, int order);
 
 /* The rotation matrix of eulerAngles (inline; weak copy 0x8018F870, also used by GunSoldier;
  * name inferred). */
-inline Matrix34 MakeRotation(const Vec3f *eulerAngles, int order) {
+inline Matrix34 fn_8018F870(const Vec3f *eulerAngles, int order) {
     Matrix34 m;
     fn_800193B8(&m, eulerAngles, order);
     return m;
@@ -547,19 +547,19 @@ class Enemy : public EnemyParamObjBase,
      * inferred). The enemy's character info comes from fn_8017D014 below. */
     Vec3f *GetRotation();
     Vec3f *GetPosition();
-    float GetFrameTime();
+    float fn_8017C3B0();
     /* The vector at 0x60 (weak copy first at 0x80183EAC; name inferred: its y is the angle the
      * flyers float at). */
-    Vec3f *GetHomeRotation() {
+    Vec3f *fn_80183EAC() {
         return &field_0x60;
     }
     /* The second word of the frame data (0x8018F860, weak here; name inferred). */
-    float GetFrameTime2() {
+    float fn_8018F860() {
         return (*reinterpret_cast<float **>(m_chara->field_0x60))[1];
     }
     /* The character info's vector at 0x24 (weak copy first at 0x8029C750, Game/EggShadowAndroid.cpp;
      * name inferred: the acceleration a fall adds gravity to). */
-    Vec3f *GetAcceleration() {
+    Vec3f *fn_8029C750() {
         return &m_chara->field_0x24;
     }
 
@@ -825,7 +825,7 @@ class EnemyStatusCommon : public virtual EnemyReferer, public EnemyStatFunc {
     virtual bool vfStat_0xC8();                  /* 0x801A84AC */
     virtual float vfStat_0xCC();                 /* 0x8017B8D4 */
     /* The collision callback (bound in vfStat_0x0C; argument type from the RTTI of the binder). */
-    virtual void vfStat_0xD0(EnemyColliDetectArgs &args); /* 0x801A8258 */
+    virtual void fn_801A8258(EnemyColliDetectArgs &args); /* 0x801A8258 */
 
     /* 0x08 */ EnemyCharaColliModule field_0x8;
     /* 0x20 */ EnemyMotionSequenceModule m_motion;
@@ -928,8 +928,8 @@ class UnkEnemyGround_801A5EA8 {
     /* Finds the walls the sphere touches at position. */
     void Update(const Vec3f *position);
     /* Inline, defined in Game/EnemyMoveCommon.cpp. */
-    Vec3f *GetPush();
-    int IsTouching();
+    Vec3f *fn_801A5CB4();
+    int fn_801A5758();
 
     /* 0x00 */ Enemy *m_enemy;
     /* 0x04 */ UnkSphere_8004E6CC m_sphere;
@@ -1120,10 +1120,10 @@ class SoldierCommonBase : public EnemyWalkerCommon {
     }
     /* The point the soldier walks to or waits at (0 to 3), and the time it waits at point index
      * (weak copies first at 0x80188E04 and 0x80188DF4; names inferred). */
-    int GetPointIndex() {
+    int fn_80188E04() {
         return field_0x280;
     }
-    float GetWaitTime(int index) {
+    float fn_80188DF4(int index) {
         return m_points[index].field_0xC;
     }
 

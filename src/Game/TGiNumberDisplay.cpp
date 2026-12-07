@@ -50,8 +50,10 @@ static inline float Scale(float value, float scale) {
 }
 
 /* Where the texture search stores what it finds (names inferred). */
-static RwRaster **s_raster;
-static RwTexture **s_texture;
+// lbl_805EE630: raster
+static RwRaster **lbl_805EE630;
+// lbl_805EE634: texture
+static RwTexture **lbl_805EE634;
 
 /* Puts the glyphs at the screen's near depth (name inferred). fn_800BCC54 inlines it; fn_800BCB2C
  * has the same loop written out (its registers differ from the inlined copy). */
@@ -77,8 +79,8 @@ TGiNumberDisplay::~TGiNumberDisplay() {}
 extern "C" bool fn_800BCEA8(TGiNumberDisplay *display, void *archive, const char *name) {
     if (archive != 0) {
         display->m_raster = 0;
-        s_raster = &display->m_raster;
-        s_texture = &display->m_texture;
+        lbl_805EE630 = &display->m_raster;
+        lbl_805EE634 = &display->m_texture;
         fn_8048CBE0((RwTexDictionary *)archive, fn_800BCE58, (void *)name);
         return display->m_raster != 0;
     }
@@ -87,8 +89,8 @@ extern "C" bool fn_800BCEA8(TGiNumberDisplay *display, void *archive, const char
 
 extern "C" RwTexture *fn_800BCE58(RwTexture *texture, void *name) {
     if (fn_803AC6C0(texture->name, (const char *)name) != 0) {
-        *s_texture = texture;
-        *s_raster = texture->raster;
+        *lbl_805EE634 = texture;
+        *lbl_805EE630 = texture->raster;
     }
     return texture;
 }

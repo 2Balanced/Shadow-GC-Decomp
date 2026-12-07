@@ -49,23 +49,28 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
     {-1, 0x2328, 0x38, 0x62, s_motions, 2},
 };
 
-static const u32 s_sounds[] = {0x2329};
+// lbl_805F2250: sounds
+static const u32 lbl_805F2250[] = {0x2329};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 1, s_sounds, 1};
+// lbl_804AE7C4: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804AE7C4 = {s_effects, 1, lbl_805F2250, 1};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_804AE7D4: item effects
+static const UnkWeaponEffect_80063428 lbl_804AE7D4[] = {
     {-1, 0x801, 0x38, -1, 0, 0},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F2254: item sounds
+static const u32 lbl_805F2254[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 1, s_itemSounds, 2};
+// lbl_804AE7EC: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804AE7EC = {lbl_804AE7D4, 1, lbl_805F2254, 2};
 
 namespace Weapon {
 
 class TankCannon : public WeaponCannonBase {
   public:
-    TankCannon(const boost::weak_ptr<CharInfo> &owner) : WeaponCannonBase(owner, 0xE, &s_effectSet) {}
+    TankCannon(const boost::weak_ptr<CharInfo> &owner) : WeaponCannonBase(owner, 0xE, &lbl_804AE7C4) {}
     virtual ~TankCannon() {}
     virtual bool vf_0x2C() {
         return 1;
@@ -118,7 +123,7 @@ Weapon::WeaponBase *Weapon::TankCannon::Instantiate(const boost::weak_ptr<CharIn
 }
 
 Weapon::Item *Weapon::TankCannon::CreateItem() {
-    return new Item(&s_itemEffectSet);
+    return new Item(&lbl_804AE7EC);
 }
 
 UnkWeaponTaskInfo lbl_8051F8C8 = {

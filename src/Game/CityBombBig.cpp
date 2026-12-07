@@ -170,8 +170,10 @@ inline float Span(float length) {
 }
 
 /* The height of the positioned object above the bomb, and its range (names inferred). */
-static float s_soundHeight = Span(34.0f);
-static float s_soundRange = Span(1200.0f);
+// lbl_805F07EC: sound height
+static float lbl_805F07EC = Span(34.0f);
+// lbl_805F07F0: sound range
+static float lbl_805F07F0 = Span(1200.0f);
 
 /* The flag word at 0x5C (struct name unknown). */
 struct CityBombFlags {
@@ -251,7 +253,7 @@ CityBombBig::CityBombBig(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(pa
     }
     m_target = fn_801E7128(m_chara, 0xAC00);
     m_sound = fn_802B4254(0, 0);
-    fn_802B4498(m_sound.px, s_soundRange);
+    fn_802B4498(m_sound.px, lbl_805F07F0);
     fn_802B4510(m_sound.px, 1);
     RebuildTransform();
     m_particles = fn_80166AF4();
@@ -358,7 +360,7 @@ void CityBombBig::RebuildTransform() {
     m_model->fn_801633DC(&matrix);
     m_target->fn_800CCE38(&m_chara->m_position);
     if (m_sound.get() != 0) {
-        Vec3f offset(0.0f, s_soundHeight, 0.0f);
+        Vec3f offset(0.0f, lbl_805F07EC, 0.0f);
         Vec3f position;
 
         fn_8040CDD0(&position, &offset, &m_chara->m_position);

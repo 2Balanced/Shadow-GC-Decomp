@@ -90,7 +90,7 @@ class Switch : public Gadget {
     /* The attack callback (name inferred). */
     void OnAttack(AttackCallbackParam &param);
     /* The collision callback for a character leaving the switch (name inferred). */
-    void OnRelease(ColliDetectArgs &args);
+    void fn_80123328(ColliDetectArgs &args);
     /* The collision callback for a character touching the switch (name inferred). */
     void OnTouch(ColliDetectArgs &args);
     /* Places the models and the target (name inferred). */
@@ -127,7 +127,7 @@ Switch::Switch(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owne
     m_offModel->fn_80162A68(2, 0);
     m_model->fn_80161F08("col", m_chara);
     fn_800D0B64(m_model->field_0x4 + 0xC, boost::bind(&Switch::OnTouch, this, _1));
-    fn_800D0B64(m_model->field_0x4 + 0x18, boost::bind(&Switch::OnRelease, this, _1));
+    fn_800D0B64(m_model->field_0x4 + 0x18, boost::bind(&Switch::fn_80123328, this, _1));
 
     boost::weak_ptr<CharaColliAttack> attack = fn_80161428(m_model.get(), 0);
     if (boost::shared_ptr<CharaColliAttack> collision = attack.lock()) {
@@ -224,7 +224,8 @@ void Switch::OnTouch(ColliDetectArgs &args) {
     }
 }
 
-void Switch::OnRelease(ColliDetectArgs &args) {
+// fn_80123328: on release
+void Switch::fn_80123328(ColliDetectArgs &args) {
     switch (m_type) {
     case 0:
         break;

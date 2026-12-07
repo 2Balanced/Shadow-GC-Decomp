@@ -149,7 +149,7 @@ struct UnkEvent_8040D4AC {
 };
 
 class UnkHintManager_801FB180;
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 extern "C" {
 /* Where new tasks go, and pausing and resuming the task tree (behaviours inferred). */
@@ -253,9 +253,11 @@ const char *TPauseManager::s_taskName = "TPauseManager";
 /* The bounds the menu's choice is clamped to: named objects, so that they come before the RTTI
  * records in .sdata as in retail. */
 #pragma explicit_zero_data on
-static s32 s_firstChoice = 0;
+// lbl_805E8D1C: first choice
+static s32 lbl_805E8D1C = 0;
 #pragma explicit_zero_data reset
-static s32 s_lastChoice = 1;
+// lbl_805E8D20: last choice
+static s32 lbl_805E8D20 = 1;
 
 /* Restarts the mission: the mode switches to its restart screen (name inferred). */
 inline void RequestRestart() {
@@ -328,7 +330,7 @@ void TPauseManager::Tick(float dt) {
         case 1: {
             s32 choice = fn_801E3A28(this);
             if (choice >= 0) {
-                choice = Clamp(choice, s_firstChoice, s_lastChoice);
+                choice = Clamp(choice, lbl_805E8D1C, lbl_805E8D20);
                 fn_801E2F88(this);
                 m_state = choice + 2;
                 m_cursor = 0;
@@ -594,8 +596,8 @@ extern "C" void fn_801E32C4(TPauseManager *manager) {
     if (lbl_8057D6A0.field_0x125 == 0) {
         UnkPlayers_80176C3C *players = fn_80176C3C(fn_800B74B4(), -1);
         if (players->field_0x48 > 0) {
-            fn_801FABE4(GetHintManager());
-            fn_801FAF00(GetHintManager(), players->field_0x48, manager->m_player, 0, 0);
+            fn_801FABE4(fn_80109D64());
+            fn_801FAF00(fn_80109D64(), players->field_0x48, manager->m_player, 0, 0);
         }
     }
 }
@@ -655,7 +657,7 @@ extern "C" void fn_801E2F88(TPauseManager *manager) {
     }
     manager->m_cursor = 0;
     manager->m_player = fn_8006D6A8()->m_player;
-    fn_801FABE4(GetHintManager());
+    fn_801FABE4(fn_80109D64());
     UnkPlayers_80176C3C *players = fn_80176C3C(fn_800B74B4(), -1);
     if (players->m_entries[manager->m_player].field_0x0 == -1) {
         switch (manager->m_player) {

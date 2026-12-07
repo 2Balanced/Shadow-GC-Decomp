@@ -125,7 +125,8 @@ inline const Vec3f &Subtract(Vec3f *result, const Vec3f *a,
 }
 
 /* Set up at startup and never read (meaning unknown): 45 degrees in radians. */
-static float s_angle = 45.0f * (lbl_805FAD38 / 180.0f);
+// lbl_805EE9CC: angle
+static float lbl_805EE9CC = 45.0f * (lbl_805FAD38 / 180.0f);
 
 namespace Container {
 
@@ -218,7 +219,7 @@ void ContainerNormal::Init(UnkPlacement_800C9CD0 *owner) {
                     boost::bind(&ContainerNormal::OnCommand, this, _1)));
     fn_801E4160(m_pickup.get(), m_pickup, 0x80, 30.0f);
     fn_801DC984(m_pickup.get(), "ContainerNormal");
-    m_pickup->SetKind(4);
+    m_pickup->fn_8007876C(4);
     m_pickup->m_grabCallback = boost::function1<void, PickupCharInfo::SetGrabPositionArgs &>(
         boost::bind(&ContainerNormal::OnSetGrabPosition, this, _1));
     m_variant = m_params.model;

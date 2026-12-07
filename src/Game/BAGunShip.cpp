@@ -222,7 +222,7 @@ s32 fn_80012700(void *manager, int arg1, const char *fileName);
 }
 
 /* Degrees to radians: an out-of-line function of the game (0x8000AB90). */
-float DegToRad(float degrees);
+float fn_8000AB90(float degrees);
 
 /* A length (name inferred). As a call it is not a constant expression, so the constant below is
  * stored by a static initializer, as in retail (as in SecretDisk.cpp). */
@@ -231,7 +231,8 @@ inline float Span(float length) {
 }
 
 /* Never read in this unit (meaning unknown). */
-static float s_unused = Span(500.0f);
+// lbl_805F08CC: unused
+static float lbl_805F08CC = Span(500.0f);
 
 namespace BAGunShip {
 
@@ -342,7 +343,7 @@ BAGunShip::BAGunShip(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent
     }
     {
         Vec3f offset(0.0f, 0.0f, 0.0f);
-        Vec3f rotation(DegToRad(90.0f), 0.0f, 0.0f);
+        Vec3f rotation(fn_8000AB90(90.0f), 0.0f, 0.0f);
         boost::shared_ptr<CharaColliBase> collider =
             fn_800C7A84(fn_80021B08(), m_chara, 0x40100, 10, 0, &offset, &rotation,
                         m_params.height, m_params.radius, 0);

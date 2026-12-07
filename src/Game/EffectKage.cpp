@@ -64,10 +64,10 @@ namespace {
 struct KageMatrix : public Mtx34f {
     template <class M> KageMatrix(const M &matrix);
     KageMatrix(const KageMatrix &matrix) {
-        Copy(matrix);
+        fn_80028774(matrix);
     }
 
-    void Copy(const Mtx34f &matrix) {
+    void fn_80028774(const Mtx34f &matrix) {
         fn_8040C148(this, &matrix);
     }
 };
@@ -91,10 +91,11 @@ class KageTask : public Task {
 };
 SIZE_ASSERT(KageTask, 0x48);
 
-KageTask *s_task;
+// lbl_805F0E44: task
+KageTask *lbl_805F0E44;
 
 template <class M> KageMatrix::KageMatrix(const M &matrix) {
-    Copy(matrix);
+    fn_80028774(matrix);
 }
 
 } // namespace
@@ -106,7 +107,7 @@ KageTask::KageTask() : Task(fn_801EB304(fn_8001C4F8(), 6)) {
 }
 
 KageTask::~KageTask() {
-    s_task = 0;
+    lbl_805F0E44 = 0;
 }
 
 void KageTask::Tick(float dt) {
@@ -141,15 +142,15 @@ void KageTask::Draw(RednerDrawArgs &args) {
 }
 
 extern "C" void fn_803566D4(void) {
-    if (s_task == 0) {
-        s_task = new KageTask();
+    if (lbl_805F0E44 == 0) {
+        lbl_805F0E44 = new KageTask();
     }
 }
 
 extern "C" void fn_803566B0(void) {
-    if (s_task != 0) {
-        s_task->m_flags |= 1;
-        s_task = 0;
+    if (lbl_805F0E44 != 0) {
+        lbl_805F0E44->m_flags |= 1;
+        lbl_805F0E44 = 0;
     }
 }
 
@@ -157,7 +158,7 @@ extern "C" void fn_803566B0(void) {
  * size * aspect (names inferred). */
 extern "C" void fn_80356544(const Vec3f *position, const Vec3f *up, const Vec3f *direction,
                             float aspect, float size) {
-    if (s_task != 0) {
+    if (lbl_805F0E44 != 0) {
         Mtx34f matrix;
         Mtx34f translation;
         fn_8040B034(&translation, &(const Vec3f &)fn_80093204(
@@ -172,14 +173,14 @@ extern "C" void fn_80356544(const Vec3f *position, const Vec3f *up, const Vec3f 
         fn_8040B884(&matrix, angles.x);
         fn_8040B80C(&matrix, angles.z);
         fn_8040B720(&matrix, size, 0.0f, size * aspect);
-        s_task->Add(matrix);
+        lbl_805F0E44->Add(matrix);
     }
 }
 
 /* Adds a shadow at position (lifted a little along normal), lying on the plane of normal, of
  * size size (names inferred). */
 extern "C" void fn_80356400(const Vec3f *position, const Vec3f *normal, float size) {
-    if (s_task != 0) {
+    if (lbl_805F0E44 != 0) {
         Mtx34f matrix;
         Mtx34f translation;
         fn_8040B034(&translation, &(const Vec3f &)fn_80093204(
@@ -195,7 +196,7 @@ extern "C" void fn_80356400(const Vec3f *position, const Vec3f *normal, float si
                         &(const Mtx34f &)fn_8040FD8C(&(const Vec3f &)fn_8040CEE8(&axis), angle));
         }
         fn_8040B720(&matrix, size, 0.0f, size);
-        s_task->Add(matrix);
+        lbl_805F0E44->Add(matrix);
     }
 }
 

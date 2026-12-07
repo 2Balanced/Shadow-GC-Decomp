@@ -39,7 +39,8 @@ ServerGC::ServerGC(int pad) : Server(pad) {
 
 ServerGC::~ServerGC() {}
 
-void ServerGC::SetLevel(float level, float extra) {
+// fn_8034F01C: set level
+void ServerGC::fn_8034F01C(float level, float extra) {
     if (!fn_80014E34(&m_flags, 1)) {
         m_level = level + extra;
         if (m_level > 0.8f) {

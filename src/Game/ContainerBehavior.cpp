@@ -74,7 +74,7 @@ void fn_801D54F4(void *manager, int id, const Vec3f *position, int arg3, int arg
 extern boost::shared_ptr<CharInfo> lbl_805EE698;
 
 /* The size of the box collider (name inferred). */
-static Vec3f s_colliSize(10.0f, 10.0f, 10.0f);
+static Vec3f lbl_8057FA20(10.0f, 10.0f, 10.0f);
 
 ContainerBehavior::ContainerBehavior(GadgetCharInfo *charInfo,
                                      boost::shared_ptr<GadgetModelInfo> model) {
@@ -85,7 +85,7 @@ ContainerBehavior::ContainerBehavior(GadgetCharInfo *charInfo,
     m_block = fn_8003A154(&m_motion.m_position);
     {
         Vec3f size;
-        fn_800091EC(&size, &s_colliSize);
+        fn_800091EC(&size, &lbl_8057FA20);
         boost::shared_ptr<CharaColliBase> collider =
             fn_800C7D04(fn_80021B08(), m_motion.m_position, size, m_motion.m_rotation, 2, 0x80002,
                         10, 0, lbl_805EE698, lbl_805E07A0, lbl_805E07B8, 0);
@@ -99,7 +99,8 @@ ContainerBehavior::~ContainerBehavior() {}
 
 /* Probes from start to end for the ground below the object (name inferred): 0 for nothing, 1 for
  * ground and 2 for (meaning unknown) ground, whose height goes to groundY. */
-static int ProbeGround(ContainerBehavior *behavior, const Vec3f *start,
+// fn_800F8D2C: probe ground
+static int fn_800F8D2C(ContainerBehavior *behavior, const Vec3f *start,
                        const Vec3f *end, float *groundY);
 
 extern "C" void fn_800F9000(ContainerBehavior *behavior) {
@@ -115,7 +116,7 @@ extern "C" void fn_800F9000(ContainerBehavior *behavior) {
         fn_800091EC(&end, &start);
         start.y += 5.0f;
         end.y -= 100.0f;
-        int ground = ProbeGround(behavior, &start, &end, &behavior->m_motion.m_groundY);
+        int ground = fn_800F8D2C(behavior, &start, &end, &behavior->m_motion.m_groundY);
         if (ground == 1) {
             if (behavior->m_motion.m_position.y < behavior->m_motion.m_groundY) {
                 behavior->m_motion.m_position.y = behavior->m_motion.m_groundY;
@@ -170,11 +171,12 @@ inline UnkSurface_80021E24 *GetSurface(UnkCollision_80021E24 *hit) {
 }
 
 /* Whether the hit surface has id -1 (name and meaning inferred). */
-inline bool IsSpecialSurface(UnkCollision_80021E24 *hit) {
+// fn_800F8E88: is special surface
+inline bool fn_800F8E88(UnkCollision_80021E24 *hit) {
     return GetSurface(hit)->m_id == -1;
 }
 
-static int ProbeGround(ContainerBehavior *behavior, const Vec3f *start,
+static int fn_800F8D2C(ContainerBehavior *behavior, const Vec3f *start,
                        const Vec3f *end, float *groundY) {
     u8 segment[0x18];
     Vec3f position;
@@ -188,7 +190,7 @@ static int ProbeGround(ContainerBehavior *behavior, const Vec3f *start,
         if (hit != 0) {
             object = hit->m_object;
             if (object != 0) {
-                bool special = IsSpecialSurface(hit);
+                bool special = fn_800F8E88(hit);
                 fn_800091EC(&position, fn_8001E9BC(object));
                 fn_800265A4(hit, 1);
                 *groundY = position.y;

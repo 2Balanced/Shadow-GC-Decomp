@@ -92,7 +92,7 @@ extern "C" boost::shared_ptr<CharaColliAttack> fn_801C08F0(const boost::weak_ptr
 extern "C" void fn_801C067C(TVehicleBase *vehicle, const boost::shared_ptr<CharaColliBase> *collider) {
     UnkColliContacts_8001EE04 *contacts;
     void *manager = fn_80021B08();
-    if (vehicle->GetRider().expired()) {
+    if (vehicle->fn_801B67C4().expired()) {
         return;
     }
     if (collider->get() == 0) {
@@ -102,7 +102,7 @@ extern "C" void fn_801C067C(TVehicleBase *vehicle, const boost::shared_ptr<Chara
     if (contacts == 0) {
         return;
     }
-    if (!fn_800B7694(vehicle->GetRider().lock())) {
+    if (!fn_800B7694(vehicle->fn_801B67C4().lock())) {
         return;
     }
     for (UnkColliContactIter_8001EDFC it(fn_8001EE04(contacts)); it.m_node != fn_8001EDEC(contacts);
@@ -110,10 +110,10 @@ extern "C" void fn_801C067C(TVehicleBase *vehicle, const boost::shared_ptr<Chara
         boost::weak_ptr<CharaColliBase> hit = fn_800587A0(it.m_node);
         boost::shared_ptr<CharInfo> chara = fn_800C4568(manager, hit).lock();
         if (chara.get() != 0) {
-            switch (chara->GetKind()) {
+            switch (chara->fn_802380AC()) {
             case 0x34:
                 if (fn_8005B81C(chara.get()->field_0x34)) {
-                    chara.get()->PushCommand(new UseCommand(vehicle->GetSelf()));
+                    chara.get()->PushCommand(new UseCommand(vehicle->fn_800E8CD4()));
                 }
                 break;
             }

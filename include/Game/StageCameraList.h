@@ -27,10 +27,10 @@ class UnkCameraManager_80099954 {
         return m_setCameraData;
     }
     /* The stage camera of a screen, or null. */
-    PJSCamera::StageCameraManager *GetStageCamera(int screen);
+    PJSCamera::StageCameraManager *fn_801CE644(int screen);
     /* Unused in the game (see Game/StageCameraList.cpp). */
     void ResetStageCameras();
-    void ResetStageCamera(int screen);
+    void fn_801CF04C(int screen);
 
     /* 0x00 */ s32 m_numScreens; /* -1 without a stage */
     /* 0x04 */ SetCameraDataManager *m_setCameraData;

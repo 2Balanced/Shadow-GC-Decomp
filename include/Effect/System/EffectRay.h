@@ -30,10 +30,10 @@ class EffectRayExecUnit {
 #ifdef EFFECT_SYSTEM_FULL
     /* Rays live in the effect system's current pool. */
     static void *operator new(unsigned long size) {
-        return fn_8042A5D0()->PoolAlloc();
+        return fn_8042A5D0()->fn_8042A50C();
     }
     static void operator delete(void *p) {
-        fn_8042A5D0()->PoolFree(p);
+        fn_8042A5D0()->fn_8042A444(p);
     }
 #endif
 

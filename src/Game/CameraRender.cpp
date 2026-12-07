@@ -125,7 +125,8 @@ RenderStart::RenderStart(Task *parent) : Task(parent) {
 }
 
 /* Starts a frame timer. */
-static void StartTimer(int index) {
+// fn_801CFFDC: start timer
+static void fn_801CFFDC(int index) {
     lbl_80573B78[index].m_start = fn_80051A94();
 }
 
@@ -135,7 +136,7 @@ void RenderStart::Tick(float dt) {
         fn_8040305C();
     }
     fn_804857BC(fn_8000DCC0()->m_camera, &lbl_8057D6A0, 3);
-    StartTimer(0);
+    fn_801CFFDC(0);
 }
 
 RenderStop::RenderStop(Task *parent) : Task(parent) {
@@ -144,13 +145,14 @@ RenderStop::RenderStop(Task *parent) : Task(parent) {
 }
 
 /* Stops a frame timer. */
-static void StopTimer(int index) {
+// fn_801CFEEC: stop timer
+static void fn_801CFEEC(int index) {
     lbl_80573B78[index].m_elapsed = fn_80051A94() - lbl_80573B78[index].m_start;
 }
 
 void RenderStop::Tick(float dt) {
     UnkScreen_8000DCC0 *camera = fn_8000DCC0()->m_camera;
-    StopTimer(0);
+    fn_801CFEEC(0);
     fn_800519F0(camera);
 }
 
@@ -166,9 +168,9 @@ CameraMatrixChangeFor2D::CameraMatrixChangeFor2D(Task *parent, bool set2D) : Tas
 
 void CameraMatrixChangeFor2D::Tick(float dt) {
     if (m_set2D) {
-        fn_8000DCC0()->ReadCamera();
+        fn_8000DCC0()->fn_80271A68();
     } else {
-        fn_8000DCC0()->PlaceCamera();
+        fn_8000DCC0()->fn_8027195C();
     }
 }
 

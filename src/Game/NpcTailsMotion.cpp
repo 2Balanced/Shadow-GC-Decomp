@@ -207,10 +207,11 @@ static const MotionEntry s_motions[] = {
 
 /* The run's motions by speed: the motion and the one blended with it; and the tail's states. */
 static const int s_runMotions[4][2] = {{0xA, 0x16}, {0x16, 0x13}, {0x13, 0x12}, {0x12, 0x14}};
-static const int s_runTailStates[4] = {0x10, 0x11, 0x12, 0x13};
+// lbl_804EF174: run tail states
+static const int lbl_804EF174[4] = {0x10, 0x11, 0x12, 0x13};
 
 /* The table's entry of motion (the first if it has none; name inferred). */
-inline const MotionEntry *FindMotion(int motion) {
+inline const MotionEntry *fn_80367148(int motion) {
     for (const MotionEntry *entry = s_motions; entry->m_motion < 0x30; entry++) {
         if (entry->m_motion == motion) {
             return entry;
@@ -220,7 +221,7 @@ inline const MotionEntry *FindMotion(int motion) {
 }
 
 MotionImpl::~MotionImpl() {
-    DestroyPart(m_part);
+    fn_801FCFD4(m_part);
     m_part = 0;
     if (m_work) {
         fn_8041B884(m_work);
@@ -248,7 +249,7 @@ void MotionImpl::vf_0x10(int motion, float blendTime) {
         m_motionId = motion;
         m_blendTime = blendTime;
         m_speed = 1.0f;
-        const MotionEntry *entry = FindMotion(m_motionId);
+        const MotionEntry *entry = fn_80367148(m_motionId);
         int index = entry->m_index;
         if (index >= 0) {
             m_nextMotion = index + (m_motionBase - 1);
@@ -292,7 +293,7 @@ void MotionImpl::Run(float dt) {
         if (m_before) {
             (this->*m_before)();
         }
-        PlaceOnNpc(offset);
+        fn_801FD1C4(offset);
         fn_80415EA4(m_work);
         fn_80014E1C(&m_flags, 2);
         if (fn_80073908(m_npc.get()) < 1.0f) {
@@ -307,7 +308,7 @@ void MotionImpl::Run(float dt) {
             }
         }
         fn_800A9EA0(this);
-        MoveByRoot(offset);
+        fn_801FD130(offset);
         if (m_after) {
             (this->*m_after)();
         }
@@ -332,7 +333,7 @@ void MotionImpl::StartMotion() {
 void MotionImpl::WaitForPlayer() {
     switch (m_step) {
     case 1:
-        const MotionEntry *entry = FindMotion(m_motionId);
+        const MotionEntry *entry = fn_80367148(m_motionId);
         if (entry->m_nextIndex >= 0) {
             if (fn_800A9E1C(m_npc)) {
                 m_nextMotion = entry->m_nextIndex + (m_motionBase - 1);
@@ -384,7 +385,7 @@ void MotionImpl::SelectRunMotion() {
         }
         m_step = step;
         if (m_step > 0) {
-            m_tail->SetState(s_runTailStates[m_step - 1]);
+            m_tail->SetState(lbl_804EF174[m_step - 1]);
         }
     }
 }

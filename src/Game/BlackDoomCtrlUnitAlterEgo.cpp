@@ -84,7 +84,7 @@ struct UnkGameState_8057D6A0 {
 extern UnkGameState_8057D6A0 lbl_8057D6A0;
 
 /* The frame time the effects follow. */
-#define FrameTime() ((u32)&lbl_8057D6A0.m_dt)
+#define fn_80087F84() ((u32)&lbl_8057D6A0.m_dt)
 
 /* The world of each stage area (as in BlackDoomCtrlUnit.cpp). */
 struct UnkWorldEntry_8051D208 {
@@ -96,7 +96,7 @@ extern UnkWorldEntry_8051D208 lbl_8051D208[];
 
 /* The number of alter egos (defined in Game/BlackDoom.cpp). */
 namespace BlackDoomData {
-extern const s32 kAlterEgoCount;
+extern const s32 lbl_805F81E8;
 } // namespace BlackDoomData
 
 extern "C" {
@@ -200,7 +200,7 @@ enum {
 BlackDoomCtrlUnit_AlterEgo::BlackDoomCtrlUnit_AlterEgo(BlackDoomVarParam *param)
     : BossCtrlUnit(param), BlackDoomCtrlUnit(param) {
     m_kind = 2;
-    if (m_owner->field_0x184 >= BlackDoomData::kAlterEgoCount) {
+    if (m_owner->field_0x184 >= BlackDoomData::lbl_805F81E8) {
         m_index = -1;
         return;
     }
@@ -349,7 +349,7 @@ int BlackDoomCtrlUnit_AlterEgo::Tick(float dt) {
                 effect = m_effects[i].lock();
                 if (effect) {
                     effect->SetField4C((u32)&m_points[i]);
-                    effect->SetField14(FrameTime());
+                    effect->SetField14(fn_80087F84());
                 }
             }
             m_attribute = 0;
@@ -357,7 +357,7 @@ int BlackDoomCtrlUnit_AlterEgo::Tick(float dt) {
             m_point = 2.0f * fn_8040EE90();
         }
         fn_801D53C4(fn_80053164(), 0x8031, &m_owner->m_attacks[m_index].m_position, this, 3, 0, 3);
-        PlaceDiskPoints();
+        fn_802BF5F0();
         if (m_attribute != 0) {
             Vec3f direction;
             fn_800091EC(&direction, &Ref(Sub(m_owner->m_testDestination, m_points[m_point])));
@@ -414,7 +414,7 @@ int BlackDoomCtrlUnit_AlterEgo::Tick(float dt) {
             m_timer = 0.0f;
         }
         m_timer -= dt;
-        PlaceMeteorPoints();
+        fn_802BF494();
         if (m_launched) {
             fn_801D53C4(fn_80053164(), 0x8031, &m_owner->m_attacks[m_index].m_position, this, 3, 0,
                         3);
@@ -427,7 +427,7 @@ int BlackDoomCtrlUnit_AlterEgo::Tick(float dt) {
                 effect = m_effects[index].lock();
                 if (effect) {
                     effect->SetField4C((u32)&m_points[index]);
-                    effect->SetField14(FrameTime());
+                    effect->SetField14(fn_80087F84());
                 }
                 m_launched = 1;
             } else if (m_attribute->m_state == 2) {
@@ -474,7 +474,7 @@ int BlackDoomCtrlUnit_AlterEgo::Tick(float dt) {
                 fn_800091EC(&position, &m_owner->m_attacks[m_index].m_position);
                 position.y = 5.0f + (100.0f + m_owner->m_home.y);
                 fn_80425E4C(effect.get(), &position);
-                effect->SetField14(FrameTime());
+                effect->SetField14(fn_80087F84());
             }
             fn_801D54F4(fn_80053164(), 0x8037, &m_owner->m_attacks[m_index].m_position, 0, 1);
             m_attribute = 0;
@@ -579,7 +579,8 @@ void BlackDoomCtrlUnit_AlterEgo::UpdateMotion(float dt) {
 }
 
 /* Places the two points the disks start from, at the alter ego's sides. */
-void BlackDoomCtrlUnit_AlterEgo::PlaceDiskPoints() {
+// fn_802BF5F0: place disk points
+void BlackDoomCtrlUnit_AlterEgo::fn_802BF5F0() {
     Mtx34f matrix;
     fn_8040C148(&matrix, &lbl_805E0720);
     fn_8040B59C(&matrix, &m_owner->m_attacks[m_index].m_position);
@@ -595,7 +596,8 @@ void BlackDoomCtrlUnit_AlterEgo::PlaceDiskPoints() {
 }
 
 /* Places the five points the meteors start from, in an arc above the alter ego. */
-void BlackDoomCtrlUnit_AlterEgo::PlaceMeteorPoints() {
+// fn_802BF494: place meteor points
+void BlackDoomCtrlUnit_AlterEgo::fn_802BF494() {
     Mtx34f matrix;
     fn_8040C148(&matrix, &lbl_805E0720);
     fn_8040B59C(&matrix, &m_owner->m_attacks[m_index].m_position);

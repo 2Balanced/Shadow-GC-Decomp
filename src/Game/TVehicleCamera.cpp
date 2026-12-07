@@ -83,7 +83,8 @@ TVehicleCamera::TVehicleCamera(const Vec3f *target, const Vec3f *rotation, const
 
 /* How fast the eye follows the car, per frame (name inferred). Defined after the constructor:
  * retail keeps it after the bound callbacks' type records in .sdata. */
-static float s_follow = 0.025f;
+// lbl_805E8528: follow
+static float lbl_805E8528 = 0.025f;
 
 TVehicleCamera::~TVehicleCamera() {
     fn_801CEAD4(&m_request);
@@ -107,15 +108,15 @@ void TVehicleCamera::Update(CameraModeUser::UpdateEventArgs &args) {
     } else {
         Vec3f follow;
         fn_800091D0(&follow, &(const Vec3f &)fn_8040CDD0(
-                                 &(const Vec3f &)fn_8040CDA8(&eye, s_follow),
-                                 &(const Vec3f &)fn_8040CDA8(&m_state.m_eye, 1.0f - s_follow)));
+                                 &(const Vec3f &)fn_8040CDA8(&eye, lbl_805E8528),
+                                 &(const Vec3f &)fn_8040CDA8(&m_state.m_eye, 1.0f - lbl_805E8528)));
         Vec3f direction;
         fn_800091EC(&direction, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
                                     &follow, m_state.m_target));
         fn_800091D0(&m_state.m_eye,
                     &(const Vec3f &)fn_8040CDD0(
                         m_state.m_target,
-                        &(const Vec3f &)Scaled(fn_8040CEE8(&direction), GetDistance())));
+                        &(const Vec3f &)Scaled(fn_8040CEE8(&direction), fn_8002B270())));
     }
     SetEye(m_mode.operator->(), &m_state.m_eye, m_state.m_target);
     if (m_collision) {

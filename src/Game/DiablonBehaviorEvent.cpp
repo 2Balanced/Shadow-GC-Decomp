@@ -30,12 +30,12 @@ using SonicteamUSA::System::Camera::CameraModeUser;
 
 /* The hint manager (class name unknown; see HintRing.cpp and EnemyHint.cpp). */
 class UnkHintManager_801FB180;
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 class UnkObject_80074470;
 
 /* Converts degrees to radians (0x8000AB90). */
-float DegToRad(float degrees);
+float fn_8000AB90(float degrees);
 
 extern "C" {
 /* A 32-bit flag word: fn_80014E04 clears it, fn_80014E10 clears every bit, fn_80014E1C sets bit
@@ -158,7 +158,7 @@ class Event : public BehaviorBase {
     virtual void Tick(float dt);
 
     /* Whether the second character is still there (name inferred). */
-    bool IsOtherAlive();
+    bool fn_802D49D0();
     /* The hints and requests made as the event starts and ends (names inferred). */
     void StartEvent();
     void EndEvent();
@@ -169,7 +169,7 @@ class Event : public BehaviorBase {
     /* Places the camera mode on the path (name inferred). */
     void Apply();
     /* Places the boss, the second character and the player (name inferred). */
-    void PlaceCharacters();
+    void fn_802D3934();
 
     static boost::shared_ptr<BehaviorBase> Instantiate(const boost::shared_ptr<Diablon> &owner);
     static void Setup(void *executer);
@@ -216,7 +216,7 @@ void Event::End(int next) {
 void Event::Tick(float dt) {
     switch (m_state) {
     case 0:
-        if (IsOtherAlive()) {
+        if (fn_802D49D0()) {
             m_state++;
         }
         break;
@@ -225,7 +225,7 @@ void Event::Tick(float dt) {
         if (m_delay <= 0.0f) {
             fn_80175EEC(fn_80074470(), 4, 0);
             fn_80014E1C(&m_flags, 0);
-            PlaceCharacters();
+            fn_802D3934();
             fn_802D9E4C(m_owner->m_executer, Parts::Action(s_events[m_event].m_action));
             StartCamera();
             m_state++;
@@ -248,13 +248,14 @@ void Event::Tick(float dt) {
     }
 }
 
-bool Event::IsOtherAlive() {
+// fn_802D49D0: is other alive
+bool Event::fn_802D49D0() {
     return !m_owner->field_0x78.expired();
 }
 
 
 void Event::StartEvent() {
-    UnkHintManager_801FB180 *hint = GetHintManager();
+    UnkHintManager_801FB180 *hint = fn_80109D64();
     switch (m_event) {
     case 0:
         fn_8035367C("CSDFiles/BChara_SandD", "bchara", "open");
@@ -284,7 +285,7 @@ void Event::StartEvent() {
 }
 
 void Event::EndEvent() {
-    UnkHintManager_801FB180 *hint = GetHintManager();
+    UnkHintManager_801FB180 *hint = fn_80109D64();
     switch (m_event) {
     case 0:
         break;
@@ -348,12 +349,13 @@ void Event::Apply() {
     }
 }
 
-void Event::PlaceCharacters() {
+// fn_802D3934: place characters
+void Event::fn_802D3934() {
     const EventInfo &info = s_events[m_event];
     m_owner->m_position.x = info.m_bossPosition.x;
     m_owner->m_position.y = info.m_bossPosition.y;
     m_owner->m_position.z = info.m_bossPosition.z;
-    m_owner->m_rotation = Vec3f(DegToRad(0.0f), DegToRad(180.0f), DegToRad(0.0f));
+    m_owner->m_rotation = Vec3f(fn_8000AB90(0.0f), fn_8000AB90(180.0f), fn_8000AB90(0.0f));
     boost::weak_ptr<CharInfo> other(m_owner->field_0x78);
     if (!other.expired()) {
         fn_800B8000(other,
@@ -378,8 +380,9 @@ void Event::Setup(void *executer) {}
 void Event::Teardown(void *executer) {}
 
 /* The behavior table's entry (name inferred). */
-extern const Info g_eventInfo;
-const Info g_eventInfo = {Event::Instantiate, Event::Setup, Event::Teardown};
+// lbl_805015B4: event info
+extern const Info lbl_805015B4;
+const Info lbl_805015B4 = {Event::Instantiate, Event::Setup, Event::Teardown};
 
 } // namespace Behavior
 } // namespace Diablon

@@ -104,7 +104,7 @@ extern UnkWorldEntry_8051D208 lbl_8051D208[];
  * NpcMotion.cpp). */
 class UnkStage_8003A840 {
   public:
-    void *GetWorld(int area);
+    void *fn_800593D0(int area);
 };
 
 /* A line test and its hits (as in BlackDoomCtrlUnit.cpp). */
@@ -126,7 +126,7 @@ struct UnkPlayerInfo_80178B5C;
 /* The player id (see BlackBullCtrlUnit.cpp). */
 extern s32 lbl_805EE588;
 
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 extern "C" {
 /* Characters (see BlackDoomCtrlUnit.cpp). */
@@ -425,7 +425,7 @@ int BossCtrlUnit_FixLookCharCamera::Tick(float dt) {
                 PJSCamera::CameraModeFixLookChar *fix =
                     dynamic_cast<PJSCamera::CameraModeFixLookChar *>(mode.get());
                 if (fix != 0) {
-                    fix->SetChara(boost::weak_ptr<CharInfo>(BossCharInfo(m_owner)));
+                    fix->fn_802914B0(boost::weak_ptr<CharInfo>(BossCharInfo(m_owner)));
                     fix->SetOffset(m_offset);
                 }
                 if (m_restart) {
@@ -460,7 +460,7 @@ BossCtrlUnit_CheckFirstDamage::~BossCtrlUnit_CheckFirstDamage() {}
 
 int BossCtrlUnit_CheckFirstDamage::Tick(float dt) {
     if (m_owner->m_health < m_owner->m_maxHealth) {
-        fn_801FAF00(GetHintManager(), field_0xC, field_0x10, 0, 0);
+        fn_801FAF00(fn_80109D64(), field_0xC, field_0x10, 0, 0);
         return true;
     }
     return false;
@@ -691,7 +691,7 @@ int BossCtrlUnit_StageObject::Tick(float dt) {
                 if (area < 8 && areaWorld == current) {
                     fn_804623EC(current, m_clumps[i]);
                     clump = m_clumps[i];
-                    SetClumpWorld(clump, fn_8003A840()->GetWorld(9));
+                    SetClumpWorld(clump, fn_8003A840()->fn_800593D0(9));
                 }
             } else if (areaWorld != current) {
                 fn_804623EC(current, m_clumps[i]);

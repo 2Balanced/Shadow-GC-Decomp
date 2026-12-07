@@ -35,7 +35,7 @@ SIZE_ASSERT(ManagerUnit, 0x4);
 
 /* How many requests a handle has room for at first: one for each pad (Game/VibrationManagerTask.cpp;
  * name inferred). */
-extern const u32 kPadCount;
+extern const u32 lbl_805FA370;
 
 } // namespace Vibration
 

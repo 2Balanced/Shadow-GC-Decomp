@@ -109,7 +109,8 @@ inline float DynamicFloat(float value) {
     return value;
 }
 static float s_maxSpeed = DynamicFloat(750.0f);
-static float s_pullRange = DynamicFloat(10.0f);
+// lbl_805F077C: pull range
+static float lbl_805F077C = DynamicFloat(10.0f);
 
 Super::Super(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 0x22) {}
 
@@ -196,7 +197,7 @@ void Super::Fly(float dt) {
                                                      &m_player.get()->m_position));
     Vec3f along;
     fn_8040F990(&along, 0, &toAnchor, &FieldsOf(m_player.get())->m_normal);
-    if (fn_8040CF2C(&along) > s_pullRange * s_pullRange) {
+    if (fn_8040CF2C(&along) > lbl_805F077C * lbl_805F077C) {
         AddVector(m_player->field_0x24,
                   fn_800091A4(&(const Vec3f &)fn_8040CEE8(&along), 25.0f));
     }

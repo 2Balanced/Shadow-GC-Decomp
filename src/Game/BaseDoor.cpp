@@ -154,7 +154,7 @@ class SetBaseDoor : public Gadget {
     /* Loads variant index of the model and its moving part. */
     void LoadModel(int index);
     /* Drops the models and the motion. */
-    void ReleaseModels();
+    void fn_802567EC();
     /* Switches the collisions of the closed (0) or open (1) door on. */
     void SetCollision(int open);
 
@@ -318,7 +318,7 @@ void SetBaseDoor::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     if (m_params.model != m_modelIndex) {
         m_modelIndex = m_params.model;
         m_particle.reset();
-        ReleaseModels();
+        fn_802567EC();
         LoadModel(m_modelIndex);
         SetCollision(0);
         RebuildTransform();
@@ -378,7 +378,8 @@ void SetBaseDoor::LoadModel(int index) {
     m_motion = fn_801602B4(m_door.get(), doorIndex);
 }
 
-void SetBaseDoor::ReleaseModels() {
+// fn_802567EC: release models
+void SetBaseDoor::fn_802567EC() {
     if (m_door.get() != 0) {
         m_door.reset();
     }
@@ -424,7 +425,8 @@ struct BaseDoorParamCursor {
 };
 
 /* The labels of the type values. */
-static const char *s_typeLabels[] = {
+// lbl_805EA498: type labels
+static const char *lbl_805EA498[] = {
     "type : normal",
     "type : key",
 };
@@ -434,7 +436,7 @@ extern "C" const char *fn_802566F8(UnkLabelQuery_800CBC20 *cursor) {
     const BaseDoorParamCursor *fields = (const BaseDoorParamCursor *)cursor;
 
     if (fields->index == 0) {
-        return s_typeLabels[fields->value];
+        return lbl_805EA498[fields->value];
     }
     return 0;
 }

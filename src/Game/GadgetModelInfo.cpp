@@ -40,7 +40,8 @@
 
 /* The unreferenced constant block of the original headers before the CharaColliBase names (as in
  * Gong.cpp; the bytes are reproduced). */
-static const float s_zeros[7] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+// lbl_804C27B8: zeros
+static const float lbl_804C27B8[7] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
 #include "Game/CharaColliBaseCharInfo.h"
 extern "C" {
 typedef struct RwV3d {
@@ -50,9 +51,12 @@ typedef struct RwV3d {
 } RwV3d;
 }
 /* The unit axes (the part placement below turns about them). */
-static const RwV3d s_xAxis = {1.0f, 0.0f, 0.0f};
-static const RwV3d s_yAxis = {0.0f, 1.0f, 0.0f};
-static const RwV3d s_zAxis = {0.0f, 0.0f, 1.0f};
+// lbl_804C2844: x axis
+static const RwV3d lbl_804C2844 = {1.0f, 0.0f, 0.0f};
+// lbl_804C2850: y axis
+static const RwV3d lbl_804C2850 = {0.0f, 1.0f, 0.0f};
+// lbl_804C285C: z axis
+static const RwV3d lbl_804C285C = {0.0f, 0.0f, 1.0f};
 
 #define GADGETMODELINFO_IMPL
 #include "Game/CharCommand.h"
@@ -291,10 +295,14 @@ const char *lbl_805E6648 = "STG_GDT.TXD";
 
 /* The character kinds and collision groups of the collider descriptors, the render layers of the
  * part descriptors and the areas of the parts placed by table. */
-static const s32 s_colliderKinds[3] = {0, 1, 2};
-static const s32 s_colliderGroups[11] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11};
-static const s32 s_renderLayers[16] = {4, 5, 6, 7, 0, 1, 2, 3, 8, 9, 10, 11, 12, 13, 14, 15};
-static const s32 s_partAreas[14] = {6, 4, 2, 5, 1, 9, 8, 4, 11, 11, 13, 14, 12, 0};
+// lbl_804C2874: collider kinds
+static const s32 lbl_804C2874[3] = {0, 1, 2};
+// lbl_804C2880: collider groups
+static const s32 lbl_804C2880[11] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11};
+// lbl_804C28AC: render layers
+static const s32 lbl_804C28AC[16] = {4, 5, 6, 7, 0, 1, 2, 3, 8, 9, 10, 11, 12, 13, 14, 15};
+// lbl_804C28EC: part areas
+static const s32 lbl_804C28EC[14] = {6, 4, 2, 5, 1, 9, 8, 4, 11, 11, 13, 14, 12, 0};
 
 /* The table of every gadget type (see GadgetClassDesc.h), ended by a null entry. */
 extern GadgetClassDesc lbl_8052AFC8, lbl_805591D0, lbl_80525470, lbl_80525658, lbl_805257A4,
@@ -410,7 +418,7 @@ boost::weak_ptr<_stMtnPlayWork> fn_801602B4(GadgetModelInfo *model, int id);
 
 /* The clump manager (an inline accessor of HintRing.cpp's headers, whose one out-of-line copy is
  * in Game/HintRing.cpp). */
-UnkUVAnimManager_801EB994 *GetUVAnimManager();
+UnkUVAnimManager_801EB994 *fn_8010A458();
 
 /* Where another unit's accessor (fn_801E6500) caches its object (meaning of the rest unknown). */
 struct UnkCache_801E6500 {
@@ -420,7 +428,7 @@ struct UnkCache_801E6500 {
 UnkCache_801E6500 lbl_805EF208;
 
 /* Flags shared by the gadget models (meaning unknown; fn_8015FA48 resets them). */
-static GadgetModelFlags s_sharedFlags(0);
+static GadgetModelFlags lbl_805EF210(0);
 
 /* Whether name ends in the extension ext (name inferred). */
 inline bool HasExtension(const char *name, const char *ext) {
@@ -469,7 +477,8 @@ inline bool UnkMaterialAnim_801621F0::HasId(int id) {
 }
 
 /* Material callbacks: give a material the state's colour, and the faded alpha. */
-static RpMaterial *SetMaterialColor(RpMaterial *material, void *data) {
+// fn_801643C8: set material color
+static RpMaterial *fn_801643C8(RpMaterial *material, void *data) {
     UnkMaterialAnim_801621F0 *state = (UnkMaterialAnim_801621F0 *)data;
     if (state != 0) {
         RwRGBA color;
@@ -490,7 +499,8 @@ static inline const RwRGBA *GetMaterialColor(const RpMaterial *material) {
 /* The colour is built as SetMaterialColor builds it, from the material's own colour and the new
  * alpha. GC/2.7 drops the copies of red, green and blue, but they still take registers first,
  * which leaves the alpha in r6 as retail has it (wave 43, probes/Game_GadgetModelInfo_W43j.py). */
-static RpMaterial *SetMaterialAlpha(RpMaterial *material, void *data) {
+// fn_801643B4: set material alpha
+static RpMaterial *fn_801643B4(RpMaterial *material, void *data) {
     if (data != 0) {
         const RwRGBA *source = GetMaterialColor(material);
         RwRGBA color;
@@ -505,7 +515,8 @@ static RpMaterial *SetMaterialAlpha(RpMaterial *material, void *data) {
 
 /* The render callback of the model's atomics: sets the render layer and the material state, then
  * renders through the callback it replaced. */
-static RpAtomic *RenderAtomic(RpAtomic *atomic) {
+// fn_801641EC: render atomic
+static RpAtomic *fn_801641EC(RpAtomic *atomic) {
     UnkAtomicData_80037D5C *data = fn_80037D5C(atomic);
     if (data != 0) {
         if (data->m_layer != -1) {
@@ -517,21 +528,21 @@ static RpAtomic *RenderAtomic(RpAtomic *atomic) {
             if (data->m_material->m_flags.Test(2)) {
                 if (data->m_material->m_flags.Test(0)) {
                     if (atomic->geometry != 0) {
-                        fn_804590E8(atomic->geometry, SetMaterialColor, data->m_material);
+                        fn_804590E8(atomic->geometry, fn_801643C8, data->m_material);
                     }
                 } else if (data->m_material->m_flags.Test(1)) {
                     u8 alpha = data->m_material->m_fadeAlpha;
                     RpGeometry *geometry = atomic->geometry;
                     if (geometry != 0) {
                         geometry->flags |= 0x40;
-                        fn_804590E8(geometry, SetMaterialAlpha, &alpha);
+                        fn_804590E8(geometry, fn_801643B4, &alpha);
                     }
                 } else if (atomic->geometry != 0) {
                     atomic->geometry->flags &= ~0x40;
                 }
             } else if (data->m_material->m_flags.Test(0)) {
                 if (atomic->geometry != 0) {
-                    fn_804590E8(atomic->geometry, SetMaterialColor, data->m_material);
+                    fn_804590E8(atomic->geometry, fn_801643C8, data->m_material);
                 }
             }
         }
@@ -546,22 +557,24 @@ static RpAtomic *RenderAtomic(RpAtomic *atomic) {
 
 /* Atomic callbacks: set the render layer and install RenderAtomic, set the material state, apply
  * a material animation, and drop and stop the material state. */
-static RpAtomic *SetAtomicLayer(RpAtomic *atomic, void *data) {
+// fn_80164168: set atomic layer
+static RpAtomic *fn_80164168(RpAtomic *atomic, void *data) {
     fn_80037D80(atomic, data, 0xC);
     UnkSavedRender_80037D28 saved;
     saved.m_callBack = atomic->renderCallBack;
-    if (saved.m_callBack == RenderAtomic) {
+    if (saved.m_callBack == fn_801641EC) {
         return atomic;
     }
     fn_80037D28(atomic, &saved);
-    atomic->renderCallBack = RenderAtomic;
+    atomic->renderCallBack = fn_801641EC;
     if (atomic->renderCallBack == 0) {
         atomic->renderCallBack = fn_80455EB4;
     }
     return atomic;
 }
 
-static RpAtomic *SetAtomicMaterial(RpAtomic *atomic, void *data) {
+// fn_80164128: set atomic material
+static RpAtomic *fn_80164128(RpAtomic *atomic, void *data) {
     UnkAtomicData_80037D5C *atomicData = fn_80037D5C(atomic);
     if (atomicData != 0) {
         atomicData->m_material = (UnkMaterialAnim_801621F0 *)data;
@@ -569,7 +582,8 @@ static RpAtomic *SetAtomicMaterial(RpAtomic *atomic, void *data) {
     return atomic;
 }
 
-static RpAtomic *StartMaterialAnim(RpAtomic *atomic, void *data) {
+// fn_801640A4: start material anim
+static RpAtomic *fn_801640A4(RpAtomic *atomic, void *data) {
     const GadgetModelMaterialDesc *desc = (const GadgetModelMaterialDesc *)data;
     UnkAtomicData_80037D5C *atomicData = fn_80037D5C(atomic);
     if (atomicData != 0 && atomicData->m_material != 0) {
@@ -586,7 +600,8 @@ static RpAtomic *StartMaterialAnim(RpAtomic *atomic, void *data) {
     return atomic;
 }
 
-static RpAtomic *DropAtomicMaterial(RpAtomic *atomic, void *data) {
+// fn_80164064: drop atomic material
+static RpAtomic *fn_80164064(RpAtomic *atomic, void *data) {
     UnkAtomicData_80037D5C *atomicData = fn_80037D5C(atomic);
     if (atomicData != 0) {
         atomicData->m_material = 0;
@@ -594,7 +609,8 @@ static RpAtomic *DropAtomicMaterial(RpAtomic *atomic, void *data) {
     return atomic;
 }
 
-static RpAtomic *StopAtomicMaterial(RpAtomic *atomic, void *data) {
+// fn_80164014: stop atomic material
+static RpAtomic *fn_80164014(RpAtomic *atomic, void *data) {
     UnkAtomicData_80037D5C *atomicData = fn_80037D5C(atomic);
     if (atomicData != 0 && atomicData->m_material != 0) {
         atomicData->m_material->m_flags.Reset(0);
@@ -638,7 +654,8 @@ GadgetModelInfo::~GadgetModelInfo() {
 }
 
 /* Puts each part into the world of its area (name inferred). */
-void GadgetModelInfo::MoveToWorld() {
+// fn_80163830: move to world
+void GadgetModelInfo::fn_80163830() {
     for (PartIter it = m_parts.begin(); it != m_parts.end(); it++) {
         int area;
         if (it->m_desc->m_flags & 2) {
@@ -647,7 +664,7 @@ void GadgetModelInfo::MoveToWorld() {
             void *world = lbl_8051D208[area].m_world;
             SetClumpWorld((*it).m_clump, world);
         } else {
-            area = s_partAreas[it->m_desc->m_area];
+            area = lbl_804C28EC[it->m_desc->m_area];
             fn_8003A840();
             void *world = lbl_8051D208[area].m_world;
             SetClumpWorld((*it).m_clump, world);
@@ -656,7 +673,8 @@ void GadgetModelInfo::MoveToWorld() {
 }
 
 /* Puts every part into the world of area (name inferred). */
-void GadgetModelInfo::MoveToArea(int area) {
+// fn_80163770: move to area
+void GadgetModelInfo::fn_80163770(int area) {
     fn_8003A840();
     void *world = lbl_8051D208[area].m_world;
     for (PartIter it = m_parts.begin(); it != m_parts.end(); it++) {
@@ -665,7 +683,8 @@ void GadgetModelInfo::MoveToArea(int area) {
 }
 
 /* Hangs the parts with flag 1 from the node of their parent part (name inferred). */
-void GadgetModelInfo::AttachParts() {
+// fn_80163660: attach parts
+void GadgetModelInfo::fn_80163660() {
     for (PartIter it = m_parts.begin(); it != m_parts.end(); it++) {
         if (it->m_desc->m_flags & 1) {
             for (PartIter parent = m_parts.begin(); parent != m_parts.end();
@@ -693,7 +712,8 @@ void GadgetModelInfo::RemoveFromWorld() {
 }
 
 /* Unhangs the parts with flag 1 from their parent (name inferred). */
-void GadgetModelInfo::DetachParts() {
+// fn_80163534: detach parts
+void GadgetModelInfo::fn_80163534() {
     for (PartIter it = m_parts.begin(); it != m_parts.end(); it++) {
         if ((it->m_desc->m_flags & 1) && it->m_frame->object.parent != 0) {
             fn_80487448(it->m_frame);
@@ -803,7 +823,7 @@ void GadgetModelInfo::fn_80162FB0(float dt) {
         m_blinkTime -= dt;
         if (m_blinkTime <= 0.0f) {
             m_blinkTime = 0.0f;
-            StopBlinking();
+            fn_80162644();
         } else if (m_flags.Test(2)) {
             fn_8016271C(this);
         } else {
@@ -871,7 +891,8 @@ GadgetModelPart::~GadgetModelPart() {}
 
 /* Loads the parts of variant index: each part's clump, animated textures, texture, render layer
  * and material state, turned and placed as its descriptor says (name inferred). */
-bool GadgetModelInfo::LoadVariant(int index, int animated) {
+// fn_80162AD0: load variant
+bool GadgetModelInfo::fn_80162AD0(int index, int animated) {
     if (index > m_data->m_variantCount - 1) {
         return false;
     }
@@ -884,7 +905,7 @@ bool GadgetModelInfo::LoadVariant(int index, int animated) {
         part.m_clump = (RpClump *)fn_80012700(manager, m_fileGroup, part.m_desc->m_fileName);
         if (part.m_desc->m_uvAnimName != 0) {
             part.m_uvAnimName = part.m_desc->m_uvAnimName;
-            fn_801EB660(GetUVAnimManager(), part.m_uvAnimName, part.m_clump);
+            fn_801EB660(fn_8010A458(), part.m_uvAnimName, part.m_clump);
         } else {
             part.m_uvAnimName = 0;
         }
@@ -910,25 +931,25 @@ bool GadgetModelInfo::LoadVariant(int index, int animated) {
         fn_80169448(part.m_clump);
         UnkLayerData_80164168 layer;
         layer.m_desc = part.m_desc;
-        layer.m_layer = s_renderLayers[part.m_desc->m_layer];
-        fn_80456C54(part.m_clump, SetAtomicLayer, &layer);
-        fn_80456C54(part.m_clump, SetAtomicMaterial, part.m_material);
+        layer.m_layer = lbl_804C28AC[part.m_desc->m_layer];
+        fn_80456C54(part.m_clump, fn_80164168, &layer);
+        fn_80456C54(part.m_clump, fn_80164128, part.m_material);
         const UnkModelPart_8015F7BC *desc = part.m_desc;
-        fn_8047EFC8(part.m_matrix, &s_zAxis, desc->m_rotationZ, 0);
-        fn_8047EFC8(part.m_matrix, &s_xAxis, desc->m_rotationX, 2);
-        fn_8047EFC8(part.m_matrix, &s_yAxis, desc->m_rotationY, 2);
+        fn_8047EFC8(part.m_matrix, &lbl_804C285C, desc->m_rotationZ, 0);
+        fn_8047EFC8(part.m_matrix, &lbl_804C2844, desc->m_rotationX, 2);
+        fn_8047EFC8(part.m_matrix, &lbl_804C2850, desc->m_rotationY, 2);
         fn_8047F59C(part.m_matrix, (const RwV3d *)&desc->m_position, 2);
         m_parts.push_back(part);
     }
-    MoveToWorld();
-    AttachParts();
+    fn_80163830();
+    fn_80163660();
     return true;
 }
 
 bool GadgetModelInfo::fn_80162A68(int id, int animated) {
     for (int i = 0; i < m_data->m_variantCount; i++) {
         if (m_data->m_variants[i].m_id == id) {
-            return LoadVariant(i, animated);
+            return fn_80162AD0(i, animated);
         }
     }
     return false;
@@ -941,7 +962,7 @@ extern "C" bool fn_801629D8(GadgetModelInfo *model, const char *name, int animat
     }
     for (int i = 0; i < model->m_data->m_variantCount; i++) {
         if (strcmp(model->m_data->m_variants[i].m_name, name) == 0) {
-            return model->LoadVariant(i, animated);
+            return model->fn_80162AD0(i, animated);
         }
     }
     return false;
@@ -971,14 +992,14 @@ void GadgetModelPart::Release() {
 }
 
 void GadgetModelInfo::fn_80162804() {
-    DetachParts();
+    fn_80163534();
     RemoveFromWorld();
     for (PartIter it = m_parts.begin(); it != m_parts.end(); ++it) {
         if (it->m_uvAnimName != 0) {
-            fn_801EB550(GetUVAnimManager(), it->m_uvAnimName);
+            fn_801EB550(fn_8010A458(), it->m_uvAnimName);
         }
         if (it->m_clump != 0) {
-            fn_80456C54(it->m_clump, DropAtomicMaterial, 0);
+            fn_80456C54(it->m_clump, fn_80164064, 0);
             void *world = fn_8046256C(it->m_clump);
             if (world != 0) {
                 fn_804623EC(world, it->m_clump);
@@ -1037,7 +1058,8 @@ extern "C" void fn_8016268C(GadgetModelInfo *model, float time) {
 }
 
 /* Stops blinking and shows the model (name inferred). */
-void GadgetModelInfo::StopBlinking() {
+// fn_80162644: stop blinking
+void GadgetModelInfo::fn_80162644() {
     m_flags.Reset(5);
     m_flags.Reset(4);
     fn_8016271C(this);
@@ -1052,12 +1074,13 @@ extern "C" int fn_801625D8(GadgetModelInfo *model, int index, int animated) {
         index = 0;
     }
     model->fn_80162804();
-    model->LoadVariant(index, animated);
+    model->fn_80162AD0(index, animated);
     return index;
 }
 
 /* Starts material animation index on its part (name inferred). */
-bool GadgetModelInfo::ApplyMaterial(int index) {
+// fn_8016248C: apply material
+bool GadgetModelInfo::fn_8016248C(int index) {
     const GadgetModelMaterialDesc *desc = &m_data->m_materials[index];
     for (PartIter it = m_parts.begin(); it != m_parts.end(); ++it) {
         if (strcmp(desc->m_partName, it->m_desc->m_name) == 0) {
@@ -1072,7 +1095,7 @@ bool GadgetModelInfo::ApplyMaterial(int index) {
             }
             if (desc->m_type == 1) {
                 fn_800390E8(it->m_clump);
-                fn_80456C54(it->m_clump, StartMaterialAnim, (void *)desc);
+                fn_80456C54(it->m_clump, fn_801640A4, (void *)desc);
                 return true;
             }
         }
@@ -1084,7 +1107,7 @@ bool GadgetModelInfo::ApplyMaterial(int index) {
 extern "C" bool fn_80162424(GadgetModelInfo *model, int id) {
     for (int i = 0; i < model->m_data->m_materialCount; i++) {
         if (model->m_data->m_materials[i].m_id == id) {
-            return model->ApplyMaterial(i);
+            return model->fn_8016248C(i);
         }
     }
     return false;
@@ -1096,7 +1119,7 @@ extern "C" bool fn_8016239C(GadgetModelInfo *model, const char *name) {
     }
     for (int i = 0; i < model->m_data->m_materialCount; i++) {
         if (strcmp(model->m_data->m_materials[i].m_name, name) == 0) {
-            return model->ApplyMaterial(i);
+            return model->fn_8016248C(i);
         }
     }
     return false;
@@ -1106,7 +1129,7 @@ extern "C" bool fn_8016239C(GadgetModelInfo *model, const char *name) {
 extern "C" void fn_8016232C(GadgetModelInfo *model) {
     for (PartIter it = model->m_parts.begin(); it != model->m_parts.end();
          ++it) {
-        fn_80456C54(it->m_clump, StopAtomicMaterial, 0);
+        fn_80456C54(it->m_clump, fn_80164014, 0);
     }
 }
 
@@ -1148,12 +1171,12 @@ bool GadgetModelInfo::AddCollider(int index, boost::weak_ptr<CharInfo> info) {
         GadgetModelCollider collider;
         collider.m_name = desc->m_name;
         collider.m_colli = fn_800C81F4(fn_80021B08(), boost::weak_ptr<CharInfo>(info), file,
-                                       s_colliderGroups[desc->m_group], 0);
+                                       lbl_804C2880[desc->m_group], 0);
         collider.m_desc = desc;
         m_colliders.push_back(collider);
         boost::shared_ptr<CharInfo> charInfo = info.lock();
         if (charInfo.get() != 0) {
-            charInfo->field_0x30 = s_colliderKinds[desc->m_kind];
+            charInfo->field_0x30 = lbl_804C2874[desc->m_kind];
         }
         return true;
     }
@@ -1193,12 +1216,12 @@ bool GadgetModelInfo::AddCollider(int index, boost::weak_ptr<CharInfo> info, _st
         GadgetModelCollider collider;
         collider.m_name = desc->m_name;
         collider.m_colli = fn_800C7F7C(fn_80021B08(), boost::weak_ptr<CharInfo>(info), file, work,
-                                       s_colliderGroups[desc->m_group], 0);
+                                       lbl_804C2880[desc->m_group], 0);
         collider.m_desc = desc;
         m_colliders.push_back(collider);
         boost::shared_ptr<CharInfo> charInfo = info.lock();
         if (charInfo.get() != 0) {
-            charInfo->field_0x30 = s_colliderKinds[desc->m_kind];
+            charInfo->field_0x30 = lbl_804C2874[desc->m_kind];
         }
         return true;
     }
@@ -1688,7 +1711,7 @@ extern "C" int fn_8015FF44(GadgetModelInfo *model) {
 extern "C" void fn_8015FDD8(GadgetModelInfo *model, float alpha) {
     if (!model->m_flags.Test(6)) {
         model->RemoveFromWorld();
-        model->MoveToArea(10);
+        model->fn_80163770(10);
         u8 value = 255.0f * alpha;
         for (PartIter it = model->m_parts.begin();
              it != model->m_parts.end(); ++it) {
@@ -1719,7 +1742,7 @@ extern "C" void fn_8015FD10(GadgetModelInfo *model) {
             }
         }
         model->RemoveFromWorld();
-        model->MoveToWorld();
+        model->fn_80163830();
         model->m_flags.Reset(6);
     }
 }
@@ -1790,8 +1813,8 @@ extern "C" void fn_8015FA78(GadgetModelInfo *model, UnkModelPartCallback_8015FA7
 
 /* Resets the shared flags (meaning unknown). */
 extern "C" void fn_8015FA48(void) {
-    s_sharedFlags.Clear();
-    s_sharedFlags.Set(3);
+    lbl_805EF210.Clear();
+    lbl_805EF210.Set(3);
 }
 
 /* Loads model modelId, or the model file called fileName. */

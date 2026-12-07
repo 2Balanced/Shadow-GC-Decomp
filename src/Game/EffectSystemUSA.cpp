@@ -212,11 +212,13 @@ void EffectSystemUSA::Free(void *memory) {
     static_cast<Sonicteam::System::Heap *>(m_allocator)->Free(memory);
 }
 
-void EffectSystemUSA::Fill(void *memory, char value, u32 size) {
+// fn_800287A0: fill
+void EffectSystemUSA::fn_800287A0(void *memory, char value, u32 size) {
     memset(memory, value, size);
 }
 
-void EffectSystemUSA::Copy(void *to, const void *from, u32 size) {
+// fn_80028774: copy
+void EffectSystemUSA::fn_80028774(void *to, const void *from, u32 size) {
     memcpy(to, from, size);
 }
 
@@ -224,7 +226,8 @@ void EffectSystemUSA::Flush(void *memory) {
     fn_8040EE90();
 }
 
-void *EffectSystemUSA::GetCamera() {
+// fn_80028730: get camera
+void *EffectSystemUSA::fn_80028730() {
     return fn_8000DCC0()->m_camera;
 }
 

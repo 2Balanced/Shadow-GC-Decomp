@@ -39,7 +39,7 @@ class UnkEnemyInfo_8017D014 : public CharInfo {};
 class UnkEnemyKind_80319B8C {
   public:
     /* 0 or 1 or 2 (meaning unknown; selects the target flag). */
-    virtual int GetKind();
+    virtual int fn_802380AC();
 };
 
 /* The enemy's model at 0x8 (class name unknown); its vtable is at 0xC. */
@@ -130,7 +130,7 @@ EnemyTarget::EnemyTarget(UnkEnemy_8017D014 *enemy, const EnemyTargetEntry *entri
     : m_enemy(enemy), m_entries(entries) {
     m_count = 0;
     s32 kindFlag = 0;
-    switch (m_enemy->m_kind->GetKind()) {
+    switch (m_enemy->m_kind->fn_802380AC()) {
     case 0:
         kindFlag |= 0x10000;
         break;

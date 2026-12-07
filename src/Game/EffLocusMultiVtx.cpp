@@ -119,11 +119,13 @@ class LocusHistory {
     int PointCount() const {
         return m_pointCount;
     }
-    float &Alpha(int age) {
+    // fn_802DEECC: alpha
+    float &fn_802DEECC(int age) {
         return m_alphas[age];
     }
 
-    RwIm3DVertex *Vertices() {
+    // fn_802DEEDC: vertices
+    RwIm3DVertex *fn_802DEEDC() {
         return m_vertices.get();
     }
 
@@ -251,7 +253,7 @@ bool EffLocusMultiVtx::Impl::Update() {
     int i;
     int count = m_history.m_count;
     for (i = 0; i < count; i++) {
-        float &alpha = m_history.Alpha(i);
+        float &alpha = m_history.fn_802DEECC(i);
         alpha = (float)(count - i - 1) / (float)(count - 1);
     }
     return true;
@@ -278,7 +280,7 @@ void EffLocusMultiVtx::Impl::Draw() {
         RwRenderStateSet(rwRENDERSTATETEXTURERASTER, 0);
         RwRenderStateSet(rwRENDERSTATEVERTEXALPHAENABLE, 1);
         RwRenderStateSet(rwRENDERSTATEFOGENABLE, 0);
-        RwIm3DVertex *vertices = m_history.Vertices();
+        RwIm3DVertex *vertices = m_history.fn_802DEEDC();
         int count = m_history.Count();
         int pointCount = m_history.PointCount();
         int vertexCount = count * 2;
@@ -286,7 +288,7 @@ void EffLocusMultiVtx::Impl::Draw() {
         for (int i = 0; i < pointCount; i++) {
             for (int j = 0; j < count; j++) {
                 Vec3f *position = m_history.Get(i, j);
-                float &alpha = m_history.Alpha(j);
+                float &alpha = m_history.fn_802DEECC(j);
                 RwIm3DVertex *vertex = &vertices[parity + j * 2];
                 float x = position->x;
                 float y = position->y;

@@ -106,12 +106,14 @@ inline float Span(float length) {
 }
 
 /* The height of the positioned object above the researcher, and its range (names inferred). */
-static float s_soundHeight = Span(10.0f);
-static float s_soundRange = Span(200.0f);
+// lbl_805F0A84: sound height
+static float lbl_805F0A84 = Span(10.0f);
+// lbl_805F0A88: sound range
+static float lbl_805F0A88 = Span(200.0f);
 
 /* Sets the word at 0x5C of a character info (name inferred; compare MonsterCharInfo::SetField5C).
  * Retail calls the shared_ptr's operator-> out of line before it, as for an inline call. */
-inline void SetKind(CharInfo *info, s32 kind) {
+inline void fn_8007876C(CharInfo *info, s32 kind) {
     info->field_0x5C = kind;
 }
 
@@ -174,7 +176,7 @@ const char *Researcher::s_taskName = "Researcher";
 boost::shared_ptr<GadgetCharInfo> ResearcherCharInfo::Instantiate(int type, s32 kind) {
     boost::shared_ptr<GadgetCharInfo> info =
         boost::shared_ptr<GadgetCharInfo>(new ResearcherCharInfo(type));
-    SetKind(info.operator->(), kind);
+    fn_8007876C(info.operator->(), kind);
     return info;
 }
 
@@ -190,10 +192,10 @@ Researcher::Researcher(Task *parent, UnkPlacement_800C9CD0 *owner)
     m_model = fn_8015F800(1, "RESEARCHER.BIN");
     m_target = fn_801E7128(m_chara, 0xA000);
     m_sound = fn_802B4254(2, 0);
-    fn_802B4498(m_sound.px, s_soundRange);
+    fn_802B4498(m_sound.px, lbl_805F0A88);
     fn_802B4510(m_sound.px, 1);
     {
-        Vec3f offset(0.0f, s_soundHeight, 0.0f);
+        Vec3f offset(0.0f, lbl_805F0A84, 0.0f);
 
         fn_802B44C8(m_sound.px, &(const Vec3f &)((VectorAddFn)fn_8040CDD0)(
                                     &m_chara->m_position, &offset));

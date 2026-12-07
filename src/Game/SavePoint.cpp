@@ -160,7 +160,8 @@ inline float SaveHeight() {
     return 10.0f;
 }
 
-static float s_saveHeight = SaveHeight();
+// lbl_805EEC8C: save height
+static float lbl_805EEC8C = SaveHeight();
 
 namespace SavePoint {
 
@@ -215,12 +216,12 @@ class SavePoint : public Gadget {
     static void Instantiate(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
-    bool CanSave();
+    bool fn_80117494();
     void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
     void UpdateModel();
     void OnColliDetect(ColliDetectArgs &args);
-    void OnSelect(SavePointSelect::Args &args);
-    void OnCancel(SavePointSelect::Args &args);
+    void fn_80117668(SavePointSelect::Args &args);
+    void fn_80117614(SavePointSelect::Args &args);
     void OnCommand(CharCommand &command);
 
     static const char *s_taskName;
@@ -283,11 +284,12 @@ extern "C" UnkObject_801A2AF4 *fn_80119178(void) {
 namespace SavePoint {
 
 /* Saves the game at the save point, once per collision event (name inferred). */
-static void SaveGame(boost::shared_ptr<CharInfo> hit, void *user) {
+// fn_80118F68: save game
+static void fn_80118F68(boost::shared_ptr<CharInfo> hit, void *user) {
     SaveSearch *search = static_cast<SaveSearch *>(user);
     if (search != 0 && !search->m_saved) {
         if (boost::shared_ptr<GadgetCharInfo> charInfo = search->m_chara.lock()) {
-            Vec3f position(0.0f, s_saveHeight, 0.0f);
+            Vec3f position(0.0f, lbl_805EEC8C, 0.0f);
             Mtx34f matrix;
             fn_8040B6F8(&matrix);
             fn_8040B59C(&matrix, &charInfo->m_position);
@@ -367,16 +369,16 @@ void SavePoint::Behave(float dt) {
     }
     case 2:
         if (m_flags.Test(1)) {
-            if (CanSave()) {
+            if (fn_80117494()) {
                 if (fn_80330CB0() && fn_8016F3A0(fn_80079808()) > 0) {
                     {
                         Task *parent = fn_801EB304(fn_8001C4F8(), 11);
                         SavePointSelect::SavePointSelectTask *task =
                             new SavePointSelect::SavePointSelectTask(parent, m_params.priority);
                         task->m_onSelect = boost::function1<void, SavePointSelect::Args &>(
-                            boost::bind(&SavePoint::OnSelect, this, _1));
+                            boost::bind(&SavePoint::fn_80117668, this, _1));
                         task->m_onCancel = boost::function1<void, SavePointSelect::Args &>(
-                            boost::bind(&SavePoint::OnCancel, this, _1));
+                            boost::bind(&SavePoint::fn_80117614, this, _1));
                     }
                     m_state = 3;
                     fn_80203970(&lbl_8057D6A0.field_0xA8, 1);
@@ -434,7 +436,7 @@ void SavePoint::OnColliDetect(ColliDetectArgs &args) {
         SaveSearch search;
         search.m_chara = m_chara;
         search.m_params = &m_params;
-        fn_8015AA84(args, SaveGame, &search);
+        fn_8015AA84(args, fn_80118F68, &search);
         if (search.m_saved) {
             if (m_activeModel.get() == 0) {
                 m_activeModel = fn_8015F9D8(0, 0xDC);
@@ -447,7 +449,8 @@ void SavePoint::OnColliDetect(ColliDetectArgs &args) {
     }
 }
 
-void SavePoint::OnSelect(SavePointSelect::Args &args) {
+// fn_80117668: on select
+void SavePoint::fn_80117668(SavePointSelect::Args &args) {
     if (args.field_0x0 != -1) {
         Vec3f position;
         fn_800091EC(&position, fn_8016F344(fn_80079808(), args.field_0x0, 0));
@@ -461,7 +464,8 @@ void SavePoint::OnSelect(SavePointSelect::Args &args) {
     fn_80161308(m_model.get(), 10.0f);
 }
 
-void SavePoint::OnCancel(SavePointSelect::Args &args) {
+// fn_80117614: on cancel
+void SavePoint::fn_80117614(SavePointSelect::Args &args) {
     m_state = 2;
     if (fn_80074470()->field_0x8 != 6) {
         fn_80203970(&lbl_8057D6A0.field_0xA8, 0);
@@ -508,7 +512,8 @@ extern "C" UnkObject_802E5B2C *fn_80117514(void) {
 
 namespace SavePoint {
 
-bool SavePoint::CanSave() {
+// fn_80117494: can save
+bool SavePoint::fn_80117494() {
     if (lbl_8057D6A0.field_0x84 != 0) {
         return false;
     }

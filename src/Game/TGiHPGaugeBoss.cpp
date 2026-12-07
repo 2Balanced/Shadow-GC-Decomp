@@ -73,12 +73,14 @@ class TGiHPGaugeBoss : public Task {
 SIZE_ASSERT(TGiHPGaugeBoss, 0x30);
 
 /* Whether the gauge shows, and the ratio it shows (names inferred). */
-static u8 s_show;
-static float s_ratio;
+// lbl_805EE659: show
+static u8 lbl_805EE659;
+// lbl_805EE65C: ratio
+static float lbl_805EE65C;
 
 TGiHPGaugeBossImpl::TGiHPGaugeBossImpl() {
-    s_show = 0;
-    s_ratio = 1.0f;
+    lbl_805EE659 = 0;
+    lbl_805EE65C = 1.0f;
     m_render = fn_8004E24C(fn_80046178()->field_0x38);
     fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&TGiHPGaugeBossImpl::Draw, this, _1));
     m_project = new Chao::CSD::CProject();
@@ -93,11 +95,11 @@ TGiHPGaugeBossImpl::~TGiHPGaugeBossImpl() {
 }
 
 void TGiHPGaugeBossImpl::Update() {
-    if (m_project != 0 && s_show) {
+    if (m_project != 0 && lbl_805EE659) {
         RCPtr<CScene> scene = fn_8036D660(m_project, "Scene_0000");
         if (scene.Get() != 0) {
             float end = fn_80366728(scene.Get()) - 1.0f;
-            float frame = end * (1.0f - s_ratio);
+            float frame = end * (1.0f - lbl_805EE65C);
             fn_80366740(scene.Get(), frame);
             fn_8036DAD4(m_project);
         }
@@ -105,7 +107,7 @@ void TGiHPGaugeBossImpl::Update() {
 }
 
 void TGiHPGaugeBossImpl::Draw(RednerDrawArgs &args) const {
-    if (lbl_8057D6A0.m_hudVisible && s_show) {
+    if (lbl_8057D6A0.m_hudVisible && lbl_805EE659) {
         fn_8036D94C(m_project);
     }
 }
@@ -122,13 +124,13 @@ void TGiHPGaugeBoss::Tick(float dt) {
 }
 
 extern "C" u8 fn_800BE2EC(u8 show) {
-    u8 old = s_show;
-    s_show = show;
+    u8 old = lbl_805EE659;
+    lbl_805EE659 = show;
     return old;
 }
 
 extern "C" float fn_800BE2DC(float ratio) {
-    float old = s_ratio;
-    s_ratio = ratio;
+    float old = lbl_805EE65C;
+    lbl_805EE65C = ratio;
     return old;
 }

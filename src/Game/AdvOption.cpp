@@ -58,7 +58,7 @@ class UnkSoundSetting_80305B34 {
 
 class UnkVibrationSetting_80305AD8 {
   public:
-    void SetEnabled(bool enabled);
+    void fn_80305AF0(bool enabled);
 
     /* 0x0 */ u8 m_enabled;
 };
@@ -187,16 +187,18 @@ class OptionData {
 
     void Reset() {
         memset(&m_current, 0, sizeof(m_current));
-        Commit();
+        fn_802B8F14();
         field_0x74 = -1;
     }
 
-    void Commit() {
+    // fn_802B8F14: commit
+    void fn_802B8F14() {
         m_saved = m_current;
         m_changed = 0;
     }
 
-    void Revert() {
+    // fn_802B95D4: revert
+    void fn_802B95D4() {
         m_current = m_saved;
         m_changed = 0;
     }
@@ -225,36 +227,46 @@ using AdvReal::Option::ItemInfo;
 using AdvReal::Option::OptionData;
 
 /* The CSD project of the menu. */
-static const char *s_csdFile = "csdFiles/Options";
+// lbl_805EBE98: csd file
+static const char *lbl_805EBE98 = "csdFiles/Options";
 
 /* The scenes of the project. */
 static const char *const s_sceneNames[3] = {"backgound", "menu", "fontnull"};
 
 /* The messages of the items' values. */
-static const s32 s_voiceValues[2] = {0x151F, 0x1520};
-static const s32 s_vibrationValues[2] = {0x1526, 0x1527};
-static const s32 s_languageValues[11] = {
+// lbl_805F89C8: voice values
+static const s32 lbl_805F89C8[2] = {0x151F, 0x1520};
+// lbl_805F89D0: vibration values
+static const s32 lbl_805F89D0[2] = {0x1526, 0x1527};
+// lbl_804FE688: language values
+static const s32 lbl_804FE688[11] = {
     0x151F, 0x1520, 0x1521, 0x1523, 0x1522, 0x1524, 0x1520, 0x1521, 0x1523, 0x1522, 0x1524,
 };
-static const s32 s_soundValues[3] = {0x1529, 0x152A, 0x152B};
-static const s32 s_loadValues[1] = {0x1528};
+// lbl_804FE6B4: sound values
+static const s32 lbl_804FE6B4[3] = {0x1529, 0x152A, 0x152B};
+// lbl_805F89D8: load values
+static const s32 lbl_805F89D8[1] = {0x1528};
 
-static ItemInfo s_items[6] = {
+// lbl_80557838: items
+static ItemInfo lbl_80557838[6] = {
     {"Sound", 0x138B, "Null_box", 0, 0},
-    {"Vibe", 0x1647, "Null_box", s_vibrationValues, 2},
-    {"System", 0x138C, "Null_box", s_soundValues, 3},
-    {"Subtitle", 0x138A, "Null_box", s_languageValues, 6},
-    {"Load", 0x138E, "Null_box", s_loadValues, 1},
-    {"Audio", 0x1389, "Null_box", s_voiceValues, 2},
+    {"Vibe", 0x1647, "Null_box", lbl_805F89D0, 2},
+    {"System", 0x138C, "Null_box", lbl_804FE6B4, 3},
+    {"Subtitle", 0x138A, "Null_box", lbl_804FE688, 6},
+    {"Load", 0x138E, "Null_box", lbl_805F89D8, 1},
+    {"Audio", 0x1389, "Null_box", lbl_805F89C8, 2},
 };
 
 /* The item at each grid position. */
-static const s32 s_itemGrid[3][2] = {{0, 1}, {2, 3}, {4, 5}};
+// lbl_804FE6D8: item grid
+static const s32 lbl_804FE6D8[3][2] = {{0, 1}, {2, 3}, {4, 5}};
 
 /* The nodes of the seven lines of a list. */
-static const char *s_textNodes[7] = {"text1", "text2", "text3", "text4", "text5", "text6", "text7"};
+// lbl_805578B0: text nodes
+static const char *lbl_805578B0[7] = {"text1", "text2", "text3", "text4", "text5", "text6", "text7"};
 
-static OptionData s_data;
+// lbl_805844C0: data
+static OptionData lbl_805844C0;
 
 namespace AdvReal {
 namespace Option {
@@ -270,17 +282,17 @@ class Impl {
 
     void SetState(int state, bool restart);
     void Start();
-    void UpdateGrid();
-    void UpdateList();
-    void ChangeLanguage();
-    void LoadData();
+    void fn_802B9638();
+    void fn_802B9230();
+    void fn_802B8E14();
+    void fn_802B8F78();
     void Exit();
-    void DrawList(int item, bool active);
+    void fn_802B87A8(int item, bool active);
     bool Load();
     /* Whether a setting that is applied changed (name inferred). */
-    u8 IsChanged();
+    u8 fn_802B840C();
     void Apply();
-    void SetupMenu();
+    void fn_802B7F30();
 
     /* Whether the cursor may stop at a grid position (name inferred). */
     bool IsSelectable(int column, int row) {
@@ -290,7 +302,7 @@ class Impl {
         if (m_hideSubtitle && column + row * 2 == 3) {
             return false;
         }
-        if (s_itemGrid[row][column] == -1) {
+        if (lbl_804FE6D8[row][column] == -1) {
             return false;
         }
         return true;
@@ -386,17 +398,17 @@ Impl::Impl()
       m_applied(0) {
     fn_80173834(1, 0.0f);
     m_hideVoice = 1;
-    s_data.Load(m_languageOffset);
-    s_data.Commit();
+    lbl_805844C0.Load(m_languageOffset);
+    lbl_805844C0.fn_802B8F14();
 }
 
 void OptionData::Finish() {}
 
 Impl::~Impl() {
-    s_data.Finish();
-    if (s_items[0].m_values != 0) {
-        delete[] s_items[0].m_values;
-        s_items[0].m_values = 0;
+    lbl_805844C0.Finish();
+    if (lbl_80557838[0].m_values != 0) {
+        delete[] lbl_80557838[0].m_values;
+        lbl_80557838[0].m_values = 0;
     }
 }
 
@@ -407,16 +419,16 @@ bool Impl::Tick() {
         Start();
         break;
     case 1:
-        UpdateGrid();
+        fn_802B9638();
         break;
     case 2:
-        UpdateList();
+        fn_802B9230();
         break;
     case 3:
-        ChangeLanguage();
+        fn_802B8E14();
         break;
     case 4:
-        LoadData();
+        fn_802B8F78();
         break;
     case 5:
         Exit();
@@ -434,12 +446,12 @@ void Impl::SetState(int state, bool restart) {
     } else {
         m_step = 1;
     }
-    s_data.m_changed = 1;
+    lbl_805844C0.m_changed = 1;
 }
 
 void Impl::Start() {
     if (Load()) {
-        SetupMenu();
+        fn_802B7F30();
         fn_8003CEAC(&m_scenes, s_sceneNames[0])->Play("BGOpen", 1);
         fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play("MenuOpen", 1);
         SetState(1, true);
@@ -448,27 +460,28 @@ void Impl::Start() {
     }
 }
 
-void Impl::UpdateGrid() {
+// fn_802B9638: update grid
+void Impl::fn_802B9638() {
     if (fn_8003DBB0(fn_8003CEAC(&m_scenes, s_sceneNames[1])) && fn_802E5810(fn_80117514())) {
         m_active = 1;
         if (fn_802B7D5C(3, 4)) {
-            if (s_data.m_current.m_row > 0 && IsSelectable(s_data.m_current.m_column, s_data.m_current.m_row - 1)) {
-                s_data.m_current.m_row--;
+            if (lbl_805844C0.m_current.m_row > 0 && IsSelectable(lbl_805844C0.m_current.m_column, lbl_805844C0.m_current.m_row - 1)) {
+                lbl_805844C0.m_current.m_row--;
                 fn_801D560C(fn_80053164(), 0xE002, 0, 0);
             }
         } else if (fn_802B7D5C(4, 4)) {
-            if (2 > s_data.m_current.m_row && IsSelectable(s_data.m_current.m_column, s_data.m_current.m_row + 1)) {
-                s_data.m_current.m_row++;
+            if (2 > lbl_805844C0.m_current.m_row && IsSelectable(lbl_805844C0.m_current.m_column, lbl_805844C0.m_current.m_row + 1)) {
+                lbl_805844C0.m_current.m_row++;
                 fn_801D560C(fn_80053164(), 0xE002, 0, 0);
             }
         } else if (fn_802B7D5C(5, 4)) {
-            if (s_data.m_current.m_column > 0 && IsSelectable(s_data.m_current.m_column - 1, s_data.m_current.m_row)) {
-                s_data.m_current.m_column--;
+            if (lbl_805844C0.m_current.m_column > 0 && IsSelectable(lbl_805844C0.m_current.m_column - 1, lbl_805844C0.m_current.m_row)) {
+                lbl_805844C0.m_current.m_column--;
                 fn_801D560C(fn_80053164(), 0xE002, 0, 0);
             }
         } else if (fn_802B7D5C(6, 4)) {
-            if (s_data.m_current.m_column < 1 && IsSelectable(s_data.m_current.m_column + 1, s_data.m_current.m_row)) {
-                s_data.m_current.m_column++;
+            if (lbl_805844C0.m_current.m_column < 1 && IsSelectable(lbl_805844C0.m_current.m_column + 1, lbl_805844C0.m_current.m_row)) {
+                lbl_805844C0.m_current.m_column++;
                 fn_801D560C(fn_80053164(), 0xE002, 0, 0);
             }
         } else if (fn_802B7D5C(1, 4)) {
@@ -478,11 +491,11 @@ void Impl::UpdateGrid() {
             SetState(5, true);
             fn_801D560C(fn_80053164(), 0xE004, 0, 0);
         }
-        if (s_data.IsDirty()) {
-            int item = s_itemGrid[s_data.m_current.m_row][s_data.m_current.m_column];
+        if (lbl_805844C0.IsDirty()) {
+            int item = lbl_804FE6D8[lbl_805844C0.m_current.m_row][lbl_805844C0.m_current.m_column];
             fn_8003CEAC(&m_scenes, s_sceneNames[1])->Reset();
-            fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play(s_items[item].m_motion, 1);
-            s_data.Commit();
+            fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play(lbl_80557838[item].m_motion, 1);
+            lbl_805844C0.fn_802B8F14();
         }
     }
 }
@@ -492,10 +505,11 @@ void Impl::UpdateGrid() {
  * data, as retail does; as a plain local's initializer the item gets r28 (wave 40,
  * probes/Game_AdvOption_R2.py). */
 inline int CurrentItem() {
-    return s_itemGrid[s_data.m_current.m_row][s_data.m_current.m_column];
+    return lbl_804FE6D8[lbl_805844C0.m_current.m_row][lbl_805844C0.m_current.m_column];
 }
 
-void Impl::UpdateList() {
+// fn_802B9230: update list
+void Impl::fn_802B9230() {
     int item = CurrentItem();
     if (fn_8003DBB0(fn_8003CEAC(&m_scenes, s_sceneNames[1]))) {
         m_active = 1;
@@ -504,21 +518,21 @@ void Impl::UpdateList() {
             return;
         }
         if (fn_802B7D00(3, 4)) {
-            if (s_data.m_current.m_value[item] > 0) {
-                s_data.m_current.m_value[item]--;
+            if (lbl_805844C0.m_current.m_value[item] > 0) {
+                lbl_805844C0.m_current.m_value[item]--;
                 m_repeatWait = 2;
                 fn_801D560C(fn_80053164(), 0xE002, 0, 0);
-                if (s_data.m_current.m_value[item] < s_data.m_current.m_top[item]) {
-                    s_data.m_current.m_top[item] = s_data.m_current.m_value[item];
+                if (lbl_805844C0.m_current.m_value[item] < lbl_805844C0.m_current.m_top[item]) {
+                    lbl_805844C0.m_current.m_top[item] = lbl_805844C0.m_current.m_value[item];
                 }
             }
         } else if (fn_802B7D00(4, 4)) {
-            if (s_data.m_current.m_value[item] < s_items[item].m_count - 1) {
-                s_data.m_current.m_value[item]++;
+            if (lbl_805844C0.m_current.m_value[item] < lbl_80557838[item].m_count - 1) {
+                lbl_805844C0.m_current.m_value[item]++;
                 m_repeatWait = 2;
                 fn_801D560C(fn_80053164(), 0xE002, 0, 0);
-                if (s_data.m_current.m_value[item] > s_data.m_current.m_top[item] + 6) {
-                    s_data.m_current.m_top[item] = s_data.m_current.m_value[item] - 6;
+                if (lbl_805844C0.m_current.m_value[item] > lbl_805844C0.m_current.m_top[item] + 6) {
+                    lbl_805844C0.m_current.m_top[item] = lbl_805844C0.m_current.m_value[item] - 6;
                 }
             }
         } else if (fn_802B7D5C(1, 4)) {
@@ -533,7 +547,7 @@ void Impl::UpdateList() {
                 UnkSaveData_800BB74C *save = fn_800BB74C();
                 for (i = 0; i < fn_801E5038(fn_800BB74C()); i++) {
                     if (fn_801E5774(save->m_soundTest, i)) {
-                        if (entry == s_data.m_current.m_value[item]) {
+                        if (entry == lbl_805844C0.m_current.m_value[item]) {
                             fn_802C839C(fn_801E5CA8(), 0);
                             fn_801D524C(fn_80053164(), fn_801E4FE0(fn_800BB74C(), i));
                             m_playing = 1;
@@ -546,14 +560,14 @@ void Impl::UpdateList() {
             case 1:
             case 2:
             case 5:
-                if (IsChanged()) {
+                if (fn_802B840C()) {
                     Apply();
                     fn_801D560C(fn_80053164(), 0xE003, 0, 0);
                     SetState(1, true);
                 }
                 break;
             case 3:
-                if (IsChanged()) {
+                if (fn_802B840C()) {
                     SetState(3, true);
                     fn_80173878(0, 1, 1.0f);
                     fn_801D560C(fn_80053164(), 0xE003, 0, 0);
@@ -565,7 +579,7 @@ void Impl::UpdateList() {
                 fn_802C839C(fn_801E5CA8(), 3);
                 m_playing = 0;
             }
-            s_data.Revert();
+            lbl_805844C0.fn_802B95D4();
             SetState(1, true);
             fn_801D560C(fn_80053164(), 0xE004, 0, 0);
         }
@@ -602,29 +616,30 @@ void OptionData::Load(bool languageOffset) {
 
     UnkSaveData_800BB74C *save = fn_800BB74C();
     int i;
-    s_items[0].m_count = 0;
+    lbl_80557838[0].m_count = 0;
     for (i = 0; i < fn_801E5038(fn_800BB74C()); i++) {
         if (fn_801E5774(save->m_soundTest, i)) {
-            s_items[0].m_count++;
+            lbl_80557838[0].m_count++;
         }
     }
-    if (s_items[0].m_values != 0) {
-        delete[] s_items[0].m_values;
-        s_items[0].m_values = 0;
+    if (lbl_80557838[0].m_values != 0) {
+        delete[] lbl_80557838[0].m_values;
+        lbl_80557838[0].m_values = 0;
     }
-    if (s_items[0].m_count != 0) {
-        s32 *values = new s32[s_items[0].m_count];
+    if (lbl_80557838[0].m_count != 0) {
+        s32 *values = new s32[lbl_80557838[0].m_count];
         int n;
         for (i = 0, n = 0; i < fn_801E5038(fn_800BB74C()); i++) {
             if (fn_801E5774(save->m_soundTest, i)) {
                 values[n++] = i + 0x17D4;
             }
         }
-        s_items[0].m_values = values;
+        lbl_80557838[0].m_values = values;
     }
 }
 
-void Impl::LoadData() {
+// fn_802B8F78: load data
+void Impl::fn_802B8F78() {
     switch (m_step) {
     case 0:
         m_saveTask = new SaveCycle::CycleTask((Task *)fn_80046178()->field_0x3C, 1);
@@ -634,12 +649,12 @@ void Impl::LoadData() {
         if (fn_802B8DF0(m_saveTask)) {
             m_saveTask->m_flags |= 1;
             fn_802C839C(fn_801E5CA8(), 3);
-            s_data.Load(m_languageOffset);
-            if (s_data.m_current.m_value[3] != s_data.m_saved.m_value[3]) {
+            lbl_805844C0.Load(m_languageOffset);
+            if (lbl_805844C0.m_current.m_value[3] != lbl_805844C0.m_saved.m_value[3]) {
                 SetState(3, true);
                 fn_80173878(0, 1, 1.0f);
             } else {
-                s_data.Commit();
+                lbl_805844C0.fn_802B8F14();
                 SetState(1, true);
             }
         }
@@ -647,7 +662,8 @@ void Impl::LoadData() {
     }
 }
 
-void Impl::ChangeLanguage() {
+// fn_802B8E14: change language
+void Impl::fn_802B8E14() {
     m_active = 1;
     switch (m_step) {
     case 0:
@@ -657,7 +673,7 @@ void Impl::ChangeLanguage() {
         break;
     case 1:
         Apply();
-        s_data.Commit();
+        lbl_805844C0.fn_802B8F14();
         m_step = 3;
         fn_80173834(1, 0.0f);
         break;
@@ -730,34 +746,35 @@ bool Impl::Draw() {
     fn_8003C92C(&m_scenes, fn_8036C628(m_project));
     switch (m_state) {
     case 1: {
-        int item = s_itemGrid[s_data.m_current.m_row][s_data.m_current.m_column];
-        RCPtr<CNode> node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[1])->GetScene().Get(), s_items[item].m_node);
+        int item = lbl_804FE6D8[lbl_805844C0.m_current.m_row][lbl_805844C0.m_current.m_column];
+        RCPtr<CNode> node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[1])->GetScene().Get(), lbl_80557838[item].m_node);
         fn_802BEC5C(fn_801E5D48(), 1.0f, 0);
-        fn_802BED7C(fn_801E5D48(), s_items[item].m_message, 1, node, 0);
-        DrawList(item, false);
+        fn_802BED7C(fn_801E5D48(), lbl_80557838[item].m_message, 1, node, 0);
+        fn_802B87A8(item, false);
         break;
     }
     case 2:
     case 3: {
-        int item = s_itemGrid[s_data.m_current.m_row][s_data.m_current.m_column];
-        RCPtr<CNode> node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[1])->GetScene().Get(), s_items[item].m_node);
+        int item = lbl_804FE6D8[lbl_805844C0.m_current.m_row][lbl_805844C0.m_current.m_column];
+        RCPtr<CNode> node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[1])->GetScene().Get(), lbl_80557838[item].m_node);
         fn_802BEC5C(fn_801E5D48(), 1.0f, 0);
-        fn_802BED7C(fn_801E5D48(), s_items[item].m_message, 1, node, 0);
-        DrawList(item, true);
+        fn_802BED7C(fn_801E5D48(), lbl_80557838[item].m_message, 1, node, 0);
+        fn_802B87A8(item, true);
         break;
     }
     }
     return true;
 }
 
-void Impl::DrawList(int item, bool active) {
+// fn_802B87A8: draw list
+void Impl::fn_802B87A8(int item, bool active) {
     if (m_active) {
         s32 *top;
         s32 *value;
-        ItemInfo &info = s_items[item];
+        ItemInfo &info = lbl_80557838[item];
         float alpha = active ? 1.0f : 0.5f;
-        top = &s_data.m_current.m_top[item];
-        value = &s_data.m_current.m_value[item];
+        top = &lbl_805844C0.m_current.m_top[item];
+        value = &lbl_805844C0.m_current.m_value[item];
         for (int i = 0; i < info.m_count; i++) {
             if (i < *top) {
                 continue;
@@ -765,7 +782,7 @@ void Impl::DrawList(int item, bool active) {
             if (i > *top + 6) {
                 break;
             }
-            RCPtr<CNode> node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[2])->GetScene().Get(), s_textNodes[i - *top]);
+            RCPtr<CNode> node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[2])->GetScene().Get(), lbl_805578B0[i - *top]);
             if (i == *value) {
                 fn_802BEC5C(fn_801E5D48(), alpha, 2);
             } else {
@@ -779,7 +796,7 @@ void Impl::DrawList(int item, bool active) {
 }
 
 bool Impl::Load() {
-    m_project = fn_802B5504(fn_801E5F0C(), s_csdFile);
+    m_project = fn_802B5504(fn_801E5F0C(), lbl_805EBE98);
     if (m_project != 0) {
         UnkCsdHandle_80042DF0 project = fn_8036D598(m_project, 0);
         fn_8003CEF8(&m_scenes, project, s_sceneNames, 3);
@@ -791,28 +808,29 @@ bool Impl::Load() {
     return false;
 }
 
-u8 Impl::IsChanged() {
-    if (s_data.m_current.m_value[5] != s_data.m_saved.m_value[5]) {
+// fn_802B840C: is changed
+u8 Impl::fn_802B840C() {
+    if (lbl_805844C0.m_current.m_value[5] != lbl_805844C0.m_saved.m_value[5]) {
         return true;
     }
-    if (s_data.m_current.m_value[1] != s_data.m_saved.m_value[1]) {
+    if (lbl_805844C0.m_current.m_value[1] != lbl_805844C0.m_saved.m_value[1]) {
         return true;
     }
-    if (s_data.m_current.m_value[3] != s_data.m_saved.m_value[3]) {
+    if (lbl_805844C0.m_current.m_value[3] != lbl_805844C0.m_saved.m_value[3]) {
         return true;
     }
-    return s_data.m_current.m_value[2] != s_data.m_saved.m_value[2];
+    return lbl_805844C0.m_current.m_value[2] != lbl_805844C0.m_saved.m_value[2];
 }
 
 void Impl::Apply() {
-    OptionData &data = s_data;
+    OptionData &data = lbl_805844C0;
     if (data.m_current.m_value[5] != data.m_saved.m_value[5]) {
         fn_802C839C(fn_801E5CA8(), 0);
         fn_801DF6A0(&lbl_8057D6A0.m_language, data.m_current.m_value[5], 0);
         fn_802C839C(fn_801E5CA8(), 3);
     }
     if (data.m_current.m_value[1] != data.m_saved.m_value[1]) {
-        lbl_8057D6A0.m_vibration.SetEnabled(data.m_current.m_value[1] == 0);
+        lbl_8057D6A0.m_vibration.fn_80305AF0(data.m_current.m_value[1] == 0);
         fn_8034DF48(4, -2);
     }
     if (data.m_current.m_value[3] != data.m_saved.m_value[3]) {
@@ -821,7 +839,7 @@ void Impl::Apply() {
         } else {
             lbl_8057D6A0.m_language = lbl_805EE180 = data.m_current.m_value[3];
         }
-        fn_802B5760(fn_801E5F0C(), m_project, s_csdFile);
+        fn_802B5760(fn_801E5F0C(), m_project, lbl_805EBE98);
         fn_802BEF78(fn_801E5D48());
         fn_802BEFB4(fn_801E5D48());
     }
@@ -858,7 +876,8 @@ void PoolOptionRCPtrStrings(const char **names) {
     names[1] = "csdRCObject.h";
 }
 
-void Impl::SetupMenu() {
+// fn_802B7F30: setup menu
+void Impl::fn_802B7F30() {
     fn_8003CE5C(&m_scenes);
     if (m_hideVoice) {
         RCPtr<CNode> node = fn_803666B4(fn_8003CEAC(&m_scenes, s_sceneNames[1])->GetScene().Get(), "icn_audio");

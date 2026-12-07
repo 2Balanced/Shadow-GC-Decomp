@@ -28,7 +28,7 @@ extern UnkGameState_8057D6A0 lbl_8057D6A0;
 class UnkHintManager_801FB180;
 
 /* The out-of-line copy of the inline accessor HintRing.cpp defines (0x80109D64). */
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 extern "C" {
 /* Shows message id of branch (see HintRing.cpp). */
@@ -52,7 +52,8 @@ struct HintSet {
 SIZE_ASSERT(HintSet, 0x20);
 
 /* Indexed by the stage's index; the last three rows are zero. */
-static const HintSet s_hintSets[59] = {
+// lbl_805095A8: hint sets
+static const HintSet lbl_805095A8[59] = {
     {{-1, -1, -1}, {-1, -1, -1, -1}, -1},
     {{-1, -1, -1}, {-1, -1, -1, -1}, -1},
     {{-1, -1, -1}, {-1, -1, -1, -1}, -1},
@@ -112,12 +113,14 @@ static const HintSet s_hintSets[59] = {
 };
 
 /* The first level hint of each NPC character, or -1 for none; the last five entries are zero. */
-static const s32 s_levelHints[20] = {
+// lbl_80509D08: level hints
+static const s32 lbl_80509D08[20] = {
     -1, 0x691, 0x69E, 0x6AB, 0x6B8, 0x6C5, 0x6D2, 0x6DF, 0x6F9, 0x706, 0x6EC, 0x720, 0x713, -1, -1,
 };
 
 /* The highest level hint. */
-static int s_maxLevel = 2;
+// lbl_805ECA68: max level
+static int lbl_805ECA68 = 2;
 
 /* The smaller of a and b (b when they are equal). */
 static const int &Min(const int &a, const int &b) {
@@ -127,18 +130,19 @@ static const int &Min(const int &a, const int &b) {
 /* Shows hint id in branch, if there is one. */
 static void ShowHint(s32 id, s32 branch) {
     if (id >= 0) {
-        fn_801FAF00(GetHintManager(), id, branch, 1, 0);
+        fn_801FAF00(fn_80109D64(), id, branch, 1, 0);
     }
 }
 
 /* Shows the level hint of npc's level. */
-void ShowLevelHint(const boost::weak_ptr<Player::PlayerBase> &player) {
+// fn_802F2C1C: show level hint
+void fn_802F2C1C(const boost::weak_ptr<Player::PlayerBase> &player) {
     if (!player.expired()) {
-        const HintSet &set = s_hintSets[lbl_8057D6A0.m_stage];
+        const HintSet &set = lbl_805095A8[lbl_8057D6A0.m_stage];
         boost::shared_ptr<Player::PlayerBase> base = player.lock();
         boost::shared_ptr<Player::Npc::Npc> npc = boost::dynamic_pointer_cast<Player::Npc::Npc>(base);
         int level = fn_800736FC(npc.get());
-        int index = Min(level, s_maxLevel);
+        int index = Min(level, lbl_805ECA68);
         if (set.m_level[index] < 0) {
             return;
         }
@@ -149,9 +153,10 @@ void ShowLevelHint(const boost::weak_ptr<Player::PlayerBase> &player) {
 }
 
 /* Shows the stage's greeting for player. */
-void ShowGreeting(const boost::weak_ptr<Player::PlayerBase> &player) {
+// fn_802F2B40: show greeting
+void fn_802F2B40(const boost::weak_ptr<Player::PlayerBase> &player) {
     if (!player.expired()) {
-        const HintSet &set = s_hintSets[lbl_8057D6A0.m_stage];
+        const HintSet &set = lbl_805095A8[lbl_8057D6A0.m_stage];
         if (set.m_greeting >= 0) {
             boost::shared_ptr<Player::PlayerBase> base = player.lock();
             boost::shared_ptr<Player::Npc::Npc> npc = boost::dynamic_pointer_cast<Player::Npc::Npc>(base);
@@ -170,7 +175,7 @@ void ShowRandomHint(float chance) {
         id = 0x1B9;
     } else {
         int pick = fn_8040EA90(lbl_8057D6A0.field_0xB1 ? 2 : 4);
-        const HintSet &set = s_hintSets[lbl_8057D6A0.m_stage];
+        const HintSet &set = lbl_805095A8[lbl_8057D6A0.m_stage];
         id = set.m_random[pick];
     }
     ShowHint(id, branch);
@@ -187,7 +192,7 @@ void ShowRandomHint(const boost::weak_ptr<Player::PlayerBase> &player, float cha
             id = 0x1B9;
         } else {
             int pick = fn_8040EA90(4);
-            const HintSet &set = s_hintSets[lbl_8057D6A0.m_stage];
+            const HintSet &set = lbl_805095A8[lbl_8057D6A0.m_stage];
             id = set.m_random[pick];
         }
         ShowHint(id, branch);
@@ -195,7 +200,8 @@ void ShowRandomHint(const boost::weak_ptr<Player::PlayerBase> &player, float cha
 }
 
 /* Shows the hint of npc reaching level count (every third count; kind picks the variant). */
-void ShowLevelUpHint(const boost::shared_ptr<Player::Npc::Npc> &npc, int kind, int count) {
+// fn_802F28A8: show level up hint
+void fn_802F28A8(const boost::shared_ptr<Player::Npc::Npc> &npc, int kind, int count) {
     int n = count - 1;
     if (n % 3 == 0) {
         int level = (n / 3) % 3;
@@ -223,8 +229,8 @@ void ShowLevelUpHint(const boost::shared_ptr<Player::Npc::Npc> &npc, int kind, i
                 break;
             }
         }
-        if (s_levelHints[character] >= 0) {
-            ShowHint(level + s_levelHints[character], fn_801FAAC4(fn_80073A08(npc.get())));
+        if (lbl_80509D08[character] >= 0) {
+            ShowHint(level + lbl_80509D08[character], fn_801FAAC4(fn_80073A08(npc.get())));
         }
     }
 }

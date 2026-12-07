@@ -27,7 +27,7 @@ class AirBolt : public WeaponLockonBase {
     static boost::shared_ptr<WeaponLockonBase> Create(const boost::weak_ptr<CharInfo> &owner,
                                                       const UnkMatrix_800B1304 *muzzles);
 
-    void PlayShotSound(const Mtx34f *muzzle);
+    void fn_802CCDDC(const Mtx34f *muzzle);
 
     /* 0x3C */ const UnkMatrix_800B1304 *m_muzzles;
     /* 0x40 */ Mtx34f m_sightMatrix;

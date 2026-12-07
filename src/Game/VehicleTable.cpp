@@ -51,7 +51,8 @@ struct UnkVehicleSlot {
     /* 0x4 */ bool loaded;
 };
 
-static UnkVehicleSlot s_vehicles[14] = {
+// lbl_8053B788: vehicles
+static UnkVehicleSlot lbl_8053B788[14] = {
     {0, false},
     {(UnkVehicleEntry *)&lbl_8053B948[0].name, false},
     {(UnkVehicleEntry *)&lbl_8053B948[1].name, false},
@@ -72,12 +73,12 @@ extern "C" {
 
 /* Whether the kind is loaded (name inferred). */
 bool fn_801B4B5C(int kind) {
-    return s_vehicles[kind].loaded;
+    return lbl_8053B788[kind].loaded;
 }
 
 /* The kind's name, or an empty string (name inferred). */
 const char *fn_801B4B34(int kind) {
-    UnkVehicleEntry *entry = s_vehicles[kind].entry;
+    UnkVehicleEntry *entry = lbl_8053B788[kind].entry;
     if (entry != 0) {
         return entry->name;
     }
@@ -86,8 +87,8 @@ const char *fn_801B4B34(int kind) {
 
 /* Creates a vehicle of the kind, if it is loaded; returns its task (name inferred). */
 Task *fn_801B48D4(int kind) {
-    UnkVehicleEntry *entry = s_vehicles[kind].entry;
-    if (s_vehicles[kind].loaded && entry != 0 && entry->create != 0) {
+    UnkVehicleEntry *entry = lbl_8053B788[kind].entry;
+    if (lbl_8053B788[kind].loaded && entry != 0 && entry->create != 0) {
         Task *parent = fn_801EB304(fn_8001C4F8(), 0xC);
         TVehicleBase *created = entry->create(kind);
         boost::shared_ptr<TVehicleBase> vehicle = boost::shared_ptr<TVehicleBase>(created);
@@ -105,13 +106,13 @@ void fn_801B48B4(void) {
 void fn_801B486C(void) {
     fn_801C0ADC();
     for (int i = 0; i < 14; i++) {
-        s_vehicles[i].loaded = false;
+        lbl_8053B788[i].loaded = false;
     }
 }
 
 /* Marks the kind as loaded; the kinds' initializers call it (name inferred). */
 void fn_801B4850(int kind) {
-    s_vehicles[kind].loaded = true;
+    lbl_8053B788[kind].loaded = true;
 }
 
 } // extern "C"

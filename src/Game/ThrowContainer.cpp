@@ -68,16 +68,17 @@ inline float Plain(float value) {
 /* The gravity, and the range and the (lack of) acceleration of a container a vacuum lets go (names
  * inferred). The floats are const: retail loads s_range for fn_8027B3E8's constructor call right
  * after the float moves, as GC/2.7 does only for a const static. */
-static const float s_gravity = Plain(5.0f);
+// lbl_805F0218: gravity
+static const float lbl_805F0218 = Plain(5.0f);
 static const float s_range = Plain(600.0f);
-static Vec3f s_noAcceleration(0.0f, 0.0f, 0.0f);
+static Vec3f lbl_80584268(0.0f, 0.0f, 0.0f);
 
 Container::Container(const boost::weak_ptr<CharInfo> &thrower,
                      const boost::shared_ptr<GadgetModelInfo> &model, int kind, int select,
                      int value, const Vec3f &position, const Vec3f &rotation,
                      const Vec3f &velocity, const Vec3f &acceleration, int reward, float spin,
                      float scale, float range)
-    : ThrowObject(thrower, position, velocity, acceleration, s_gravity, range) {
+    : ThrowObject(thrower, position, velocity, acceleration, lbl_805F0218, range) {
     fn_8040C148(&m_matrix, &lbl_805E0720);
     m_model = model;
     m_kind = kind;
@@ -106,7 +107,7 @@ void Container::Tick(float dt) {
 }
 
 void Container::OnRangeEnd() {
-    if (boost::shared_ptr<CharInfo> thrower = GetThrower().lock()) {
+    if (boost::shared_ptr<CharInfo> thrower = fn_8027CD50().lock()) {
         fn_8020642C(thrower, m_reward);
     }
 }
@@ -118,7 +119,7 @@ void Container::OnHit() {
     fn_800494F8(&rotation, &m_matrix);
     fn_8033E644(m_model, m_kind, &position, &rotation);
     fn_8033E828(m_select, m_value, &position, &rotation);
-    if (boost::shared_ptr<CharInfo> thrower = GetThrower().lock()) {
+    if (boost::shared_ptr<CharInfo> thrower = fn_8027CD50().lock()) {
         fn_8020642C(thrower, m_reward);
     }
 }
@@ -144,7 +145,7 @@ extern "C" void fn_8027B3E8(const boost::weak_ptr<CharInfo> &thrower,
                             const Vec3f &rotation, const Vec3f &velocity, float spin,
                             float scale, int reward) {
     Container *container = new Container(thrower, model, kind, select, value, position, rotation,
-                                         velocity, s_noAcceleration, reward, spin, scale,
+                                         velocity, lbl_80584268, reward, spin, scale,
                                          s_range);
     container->SetEffect(0x254);
 }

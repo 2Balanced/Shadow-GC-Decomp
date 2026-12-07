@@ -103,7 +103,7 @@ Vec3f fn_80016284(const Vec3f &direction);
 }
 
 /* The hint manager (see BDHologram.cpp). */
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 /* The game state record (class unknown): the frame time at 0x18 (meaning inferred). */
 extern u8 lbl_8057D6A0[];
@@ -162,7 +162,7 @@ static struct UnkArenaPoints {
     }
 
     /* 0x00 */ float m_points[8][3];
-} s_points;
+} lbl_80583CC8;
 
 /* Whether motion number index of the boss's set is playing (name inferred). */
 inline bool IsMotion(BlackBull0210VarParam *owner, int index) {
@@ -213,7 +213,7 @@ class BlackBull0210ModeCtrlUnit_WAIT : public BlackBull0210CtrlUnit {
             point -= 8;
         }
         m_owner->m_point = point;
-        fn_800091D0(&m_owner->m_destination, reinterpret_cast<Vec3f *>(s_points.m_points[point]));
+        fn_800091D0(&m_owner->m_destination, reinterpret_cast<Vec3f *>(lbl_80583CC8.m_points[point]));
         m_owner->m_destination.y = m_owner->m_position.y;
     }
     virtual ~BlackBull0210ModeCtrlUnit_WAIT();
@@ -278,7 +278,7 @@ class BlackBull0210ModeCtrlUnit_CHASE : public BlackBull0210CtrlUnit {
             point -= 8;
         }
         m_owner->m_point = point;
-        fn_800091D0(&m_owner->m_destination, reinterpret_cast<Vec3f *>(s_points.m_points[point]));
+        fn_800091D0(&m_owner->m_destination, reinterpret_cast<Vec3f *>(lbl_80583CC8.m_points[point]));
         m_owner->m_destination.y = m_owner->m_position.y;
         if (m_owner->m_sound != -1) {
             fn_801ED410(m_owner->m_sound);
@@ -334,7 +334,7 @@ class BlackBull0210ModeCtrlUnit_ESCAPE : public BlackBull0210CtrlUnit {
             point -= 8;
         }
         m_owner->m_point = point;
-        fn_800091D0(&m_owner->m_destination, reinterpret_cast<Vec3f *>(s_points.m_points[point]));
+        fn_800091D0(&m_owner->m_destination, reinterpret_cast<Vec3f *>(lbl_80583CC8.m_points[point]));
         m_owner->m_destination.y = m_owner->m_position.y;
         if (m_owner->m_sound != -1) {
             fn_801ED410(m_owner->m_sound);
@@ -441,7 +441,7 @@ class BlackBull0210ModeCtrlUnit_DEATH : public BlackBull0210CtrlUnit {
         fn_803358D0(m_owner, new BossCtrlUnit_PlayCameraMotion(m_owner, 8, 0.0f, 0.0f));
         m_owner->m_active = 0;
         m_owner->m_attribute = 0;
-        fn_801FAF00(GetHintManager(), 0xA7, 2, 0, 0);
+        fn_801FAF00(fn_80109D64(), 0xA7, 2, 0, 0);
         fn_8034DF48(7, -2);
     }
     virtual ~BlackBull0210ModeCtrlUnit_DEATH();
@@ -518,7 +518,7 @@ class BlackBull0210ModeCtrlUnit_START : public BlackBull0210CtrlUnit {
         m_owner->m_motionLocked2 = 1;
         fn_803358D0(m_owner, new BossCtrlUnit_PlayCameraMotion(m_owner, 6, 0.0f, 0.0f));
         m_owner->m_active = 0;
-        fn_801FAF00(GetHintManager(), 0xA4, 0, 0, 0);
+        fn_801FAF00(fn_80109D64(), 0xA4, 0, 0, 0);
         fn_8035367C("CsdFiles/BChara_BBull", "bchara", "open");
         m_owner->m_attribute = 0;
     }
@@ -685,9 +685,9 @@ BlackBull0210ModeCtrlUnit_BELOW_HALF::~BlackBull0210ModeCtrlUnit_BELOW_HALF() {
     m_owner->m_stopped = 0;
     m_owner->field_0x171 = 1;
     m_owner->m_active = 1;
-    fn_801FAAA4(GetHintManager());
-    fn_801FAF00(GetHintManager(), 0xA6, 2, 0, 0);
-    fn_801FAAB4(GetHintManager());
+    fn_801FAAA4(fn_80109D64());
+    fn_801FAF00(fn_80109D64(), 0xA6, 2, 0, 0);
+    fn_801FAAB4(fn_80109D64());
 }
 
 int BlackBull0210ModeCtrlUnit_BELOW_HALF::Tick(float dt) {
@@ -709,9 +709,9 @@ BlackBull0210ModeCtrlUnit_GET_ATK::~BlackBull0210ModeCtrlUnit_GET_ATK() {
     if (m_owner->m_stopped) {
         if (!m_owner->m_dizzy && m_owner->m_comboCount >= m_owner->m_comboLimit) {
             if (HealthRatio(m_owner) <= 0.5f) {
-                fn_801FAF00(GetHintManager(), 0xA9, 2, 0, 0);
+                fn_801FAF00(fn_80109D64(), 0xA9, 2, 0, 0);
             } else {
-                fn_801FAF00(GetHintManager(), 0xA8, 2, 0, 0);
+                fn_801FAF00(fn_80109D64(), 0xA8, 2, 0, 0);
             }
         }
         m_owner->m_stopped = 0;
@@ -725,9 +725,9 @@ int BlackBull0210ModeCtrlUnit_GET_ATK::Tick(float dt) {
             m_owner->m_stopped = 0;
             if (!m_owner->m_dizzy && m_owner->m_comboCount >= m_owner->m_comboLimit) {
                 if (HealthRatio(m_owner) <= 0.5f) {
-                    fn_801FAF00(GetHintManager(), 0xA9, 2, 0, 0);
+                    fn_801FAF00(fn_80109D64(), 0xA9, 2, 0, 0);
                 } else {
-                    fn_801FAF00(GetHintManager(), 0xA8, 2, 0, 0);
+                    fn_801FAF00(fn_80109D64(), 0xA8, 2, 0, 0);
                 }
             }
         }

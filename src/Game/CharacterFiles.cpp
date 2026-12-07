@@ -116,7 +116,8 @@ void CharacterFileManager::Release(int index) {
     m_table->m_files[index].Release();
 }
 
-void CharacterFileManager::ReleaseAll() {
+// fn_8027A9A8: release all
+void CharacterFileManager::fn_8027A9A8() {
     for (int i = 0; i < 20; i++) {
         m_table->m_files[i].Release();
     }
@@ -127,154 +128,180 @@ extern "C" s32 fn_8027A994(int type) {
 }
 
 /* The character tasks' set-up and clean-up (names inferred). */
-static void AcquireCharacter(int index) {
+// fn_8027A960: acquire character
+static void fn_8027A960(int index) {
     fn_80078C88()->Acquire(index);
 }
 
-static void ReleaseCharacter(int index) {
+// fn_8027A92C: release character
+static void fn_8027A92C(int index) {
     fn_80078C88()->Release(index);
 }
 
-static void InitializeSonic() {
-    AcquireCharacter(0);
+// fn_8027A908: initialize sonic
+static void fn_8027A908() {
+    fn_8027A960(0);
 }
 
-static void InitializeTails() {
-    AcquireCharacter(1);
+// fn_8027A8E4: initialize tails
+static void fn_8027A8E4() {
+    fn_8027A960(1);
 }
 
-static void InitializeKnuckles() {
-    AcquireCharacter(2);
+// fn_8027A8C0: initialize knuckles
+static void fn_8027A8C0() {
+    fn_8027A960(2);
 }
 
-static void InitializeAmy() {
-    AcquireCharacter(3);
+// fn_8027A89C: initialize amy
+static void fn_8027A89C() {
+    fn_8027A960(3);
 }
 
-static void InitializeRouge() {
-    AcquireCharacter(4);
+// fn_8027A878: initialize rouge
+static void fn_8027A878() {
+    fn_8027A960(4);
 }
 
-static void InitializeOmega() {
-    AcquireCharacter(5);
+// fn_8027A854: initialize omega
+static void fn_8027A854() {
+    fn_8027A960(5);
 }
 
-static void InitializeVector() {
-    AcquireCharacter(6);
+// fn_8027A830: initialize vector
+static void fn_8027A830() {
+    fn_8027A960(6);
 }
 
-static void InitializeEspio() {
-    AcquireCharacter(7);
+// fn_8027A80C: initialize espio
+static void fn_8027A80C() {
+    fn_8027A960(7);
 }
 
-static void InitializeMaria() {
-    AcquireCharacter(8);
+// fn_8027A7E8: initialize maria
+static void fn_8027A7E8() {
+    fn_8027A960(8);
 }
 
-static void InitializeCharmy() {
-    AcquireCharacter(9);
+// fn_8027A7C4: initialize charmy
+static void fn_8027A7C4() {
+    fn_8027A960(9);
 }
 
-static void InitializeEggman() {
-    AcquireCharacter(10);
+// fn_8027A7A0: initialize eggman
+static void fn_8027A7A0() {
+    fn_8027A960(10);
 }
 
-static void InitializeDoomsEye() {
-    AcquireCharacter(11);
+// fn_8027A77C: initialize dooms eye
+static void fn_8027A77C() {
+    fn_8027A960(11);
 }
 
-static void FinalizeSonic() {
-    ReleaseCharacter(0);
+// fn_8027A758: finalize sonic
+static void fn_8027A758() {
+    fn_8027A92C(0);
 }
 
-static void FinalizeTails() {
-    ReleaseCharacter(1);
+// fn_8027A734: finalize tails
+static void fn_8027A734() {
+    fn_8027A92C(1);
 }
 
-static void FinalizeKnuckles() {
-    ReleaseCharacter(2);
+// fn_8027A710: finalize knuckles
+static void fn_8027A710() {
+    fn_8027A92C(2);
 }
 
-static void FinalizeAmy() {
-    ReleaseCharacter(3);
+// fn_8027A6EC: finalize amy
+static void fn_8027A6EC() {
+    fn_8027A92C(3);
 }
 
-static void FinalizeRouge() {
-    ReleaseCharacter(4);
+// fn_8027A6C8: finalize rouge
+static void fn_8027A6C8() {
+    fn_8027A92C(4);
 }
 
-static void FinalizeOmega() {
-    ReleaseCharacter(5);
+// fn_8027A6A4: finalize omega
+static void fn_8027A6A4() {
+    fn_8027A92C(5);
 }
 
-static void FinalizeVector() {
-    ReleaseCharacter(6);
+// fn_8027A680: finalize vector
+static void fn_8027A680() {
+    fn_8027A92C(6);
 }
 
-static void FinalizeEspio() {
-    ReleaseCharacter(7);
+// fn_8027A65C: finalize espio
+static void fn_8027A65C() {
+    fn_8027A92C(7);
 }
 
-static void FinalizeMaria() {
-    ReleaseCharacter(8);
+// fn_8027A638: finalize maria
+static void fn_8027A638() {
+    fn_8027A92C(8);
 }
 
-static void FinalizeCharmy() {
-    ReleaseCharacter(9);
+// fn_8027A614: finalize charmy
+static void fn_8027A614() {
+    fn_8027A92C(9);
 }
 
-static void FinalizeEggman() {
-    ReleaseCharacter(10);
+// fn_8027A5F0: finalize eggman
+static void fn_8027A5F0() {
+    fn_8027A92C(10);
 }
 
-static void FinalizeDoomsEye() {
-    ReleaseCharacter(11);
+// fn_8027A5CC: finalize dooms eye
+static void fn_8027A5CC() {
+    fn_8027A92C(11);
 }
 
 UnkWeaponTaskInfo lbl_8054D978 = {
-    "Sonic", InitializeSonic, FinalizeSonic, 0, 0, 0x80, 0x01910400, 0, 0,
+    "Sonic", fn_8027A908, fn_8027A758, 0, 0, 0x80, 0x01910400, 0, 0,
 };
 
 UnkWeaponTaskInfo lbl_8054D99C = {
-    "Tails", InitializeTails, FinalizeTails, 0, 0, 0x80, 0x01920400, 0, 0,
+    "Tails", fn_8027A8E4, fn_8027A734, 0, 0, 0x80, 0x01920400, 0, 0,
 };
 
 UnkWeaponTaskInfo lbl_8054D9C0 = {
-    "Knuckles", InitializeKnuckles, FinalizeKnuckles, 0, 0, 0x80, 0x01930400, 0, 0,
+    "Knuckles", fn_8027A8C0, fn_8027A710, 0, 0, 0x80, 0x01930400, 0, 0,
 };
 
 UnkWeaponTaskInfo lbl_8054D9E4 = {
-    "Amy", InitializeAmy, FinalizeAmy, 0, 0, 0x80, 0x01940400, 0, 0,
+    "Amy", fn_8027A89C, fn_8027A6EC, 0, 0, 0x80, 0x01940400, 0, 0,
 };
 
 UnkWeaponTaskInfo lbl_8054DA08 = {
-    "Rouge", InitializeRouge, FinalizeRouge, 0, 0, 0x80, 0x01950400, 0, 0,
+    "Rouge", fn_8027A878, fn_8027A6C8, 0, 0, 0x80, 0x01950400, 0, 0,
 };
 
 UnkWeaponTaskInfo lbl_8054DA2C = {
-    "Omega", InitializeOmega, FinalizeOmega, 0, 0, 0x80, 0x01960400, 0, 0,
+    "Omega", fn_8027A854, fn_8027A6A4, 0, 0, 0x80, 0x01960400, 0, 0,
 };
 
 UnkWeaponTaskInfo lbl_8054DA50 = {
-    "Vector", InitializeVector, FinalizeVector, 0, 0, 0x80, 0x01970400, 0, 0,
+    "Vector", fn_8027A830, fn_8027A680, 0, 0, 0x80, 0x01970400, 0, 0,
 };
 
 UnkWeaponTaskInfo lbl_8054DA74 = {
-    "Espio", InitializeEspio, FinalizeEspio, 0, 0, 0x80, 0x01980400, 0, 0,
+    "Espio", fn_8027A80C, fn_8027A65C, 0, 0, 0x80, 0x01980400, 0, 0,
 };
 
 UnkWeaponTaskInfo lbl_8054DA98 = {
-    "Maria", InitializeMaria, FinalizeMaria, 0, 0, 0x80, 0x01990400, 0, 0,
+    "Maria", fn_8027A7E8, fn_8027A638, 0, 0, 0x80, 0x01990400, 0, 0,
 };
 
 UnkWeaponTaskInfo lbl_8054DABC = {
-    "Charmy", InitializeCharmy, FinalizeCharmy, 0, 0, 0x80, 0x019A0400, 0, 0,
+    "Charmy", fn_8027A7C4, fn_8027A614, 0, 0, 0x80, 0x019A0400, 0, 0,
 };
 
 UnkWeaponTaskInfo lbl_8054DAE0 = {
-    "Eggman", InitializeEggman, FinalizeEggman, 0, 0, 0x80, 0x019B0400, 0, 0,
+    "Eggman", fn_8027A7A0, fn_8027A5F0, 0, 0, 0x80, 0x019B0400, 0, 0,
 };
 
 UnkWeaponTaskInfo lbl_8054DB04 = {
-    "DoomsEye", InitializeDoomsEye, FinalizeDoomsEye, 0, 0, 0x80, 0x019C0400, 0, 0,
+    "DoomsEye", fn_8027A77C, fn_8027A5CC, 0, 0, 0x80, 0x019C0400, 0, 0,
 };

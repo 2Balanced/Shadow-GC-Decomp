@@ -94,8 +94,10 @@ SIZE_ASSERT(FadeDrawTask, 0x28);
 using namespace SonicteamUSA::System::Fade;
 
 /* The logo's corners on screen and in its texture (names inferred). */
-static const float s_logoPositions[4][2] = {{456.0f, 274.0f}, {565.0f, 274.0f}, {456.0f, 409.0f}, {565.0f, 409.0f}};
-static const float s_logoUVs[4][2] = {{0.0f, 0.0f}, {1.0f, 0.0f}, {0.0f, 1.0f}, {1.0f, 1.0f}};
+// lbl_804AB7B0: logo positions
+static const float lbl_804AB7B0[4][2] = {{456.0f, 274.0f}, {565.0f, 274.0f}, {456.0f, 409.0f}, {565.0f, 409.0f}};
+// lbl_804AB7D0: logo u vs
+static const float lbl_804AB7D0[4][2] = {{0.0f, 0.0f}, {1.0f, 0.0f}, {0.0f, 1.0f}, {1.0f, 1.0f}};
 
 /* Gives every strip vertex the fader's colour and level (name inferred). */
 inline void ApplyColor(UnkFader_80044254 *fader) {
@@ -364,11 +366,11 @@ UnkFader_80044254::UnkFader_80044254() {
     }
     float scale = 1.0f;
     for (i = 0; i < 4; i++) {
-        m_logo[i].x = s_logoPositions[i][0];
-        m_logo[i].y = scale * s_logoPositions[i][1];
+        m_logo[i].x = lbl_804AB7B0[i][0];
+        m_logo[i].y = scale * lbl_804AB7B0[i][1];
         m_logo[i].z = 0.1f;
-        m_logo[i].u = s_logoUVs[i][0];
-        m_logo[i].v = s_logoUVs[i][1];
+        m_logo[i].u = lbl_804AB7D0[i][0];
+        m_logo[i].v = lbl_804AB7D0[i][1];
         m_logo[i].emissiveColor.red = 0xFF;
         m_logo[i].emissiveColor.green = 0xFF;
         m_logo[i].emissiveColor.blue = 0xFF;
@@ -406,13 +408,14 @@ inline UnkFader_80044254 &FaderInstance() {
 
 /* The game's fader (name inferred; defined behind FaderInstance, whose guard byte comes first in
  * .sbss). */
-static UnkFader_80044254 *s_fader;
+// lbl_805EE12C: fader
+static UnkFader_80044254 *lbl_805EE12C;
 
 extern "C" UnkFader_80044254 *fn_80044254(void) {
-    if (s_fader == 0) {
-        s_fader = &FaderInstance();
+    if (lbl_805EE12C == 0) {
+        lbl_805EE12C = &FaderInstance();
     }
-    return s_fader;
+    return lbl_805EE12C;
 }
 
 FadeTask::FadeTask(Task *parent) : Task(parent) {

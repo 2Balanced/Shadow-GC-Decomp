@@ -48,17 +48,17 @@ Mtx34f fn_8001E044(const Mtx34f *a, const Mtx34f *b); /* product */
 }
 
 /* Degrees to radians (out of line in the game). */
-float DegToRad(float degrees);
+float fn_8000AB90(float degrees);
 
 /* The colour of the target marks (black). */
-static UnkColor_8040D2D8 s_markColor(0, 0, 0, 0);
+static UnkColor_8040D2D8 lbl_805F05F0(0, 0, 0, 0);
 
 namespace Weapon {
 namespace AirBolt {
 
 AirBolt::AirBolt(const boost::weak_ptr<CharInfo> &owner, const UnkMatrix_800B1304 *muzzles)
     : WeaponLockonBase(owner, 6, 0x44), m_muzzles(muzzles) {
-    fn_8005F830(this, &s_markColor);
+    fn_8005F830(this, &lbl_805F05F0);
 }
 
 AirBolt::~AirBolt() {
@@ -74,7 +74,7 @@ void AirBolt::Tick(float dt) {
     if (fn_8005F8C8(this)) {
         fn_8040C148(&m_sightMatrix,
                     &(const Mtx34f &)fn_8001E044(&m_muzzles[6],
-                                                 &(const Mtx34f &)fn_8040B138(DegToRad(180.0f))));
+                                                 &(const Mtx34f &)fn_8040B138(fn_8000AB90(180.0f))));
         if (m_sight.expired()) {
             m_sight = fn_801D2C28(0, &m_sightMatrix, 0x21B, 0);
         }
@@ -87,7 +87,7 @@ void AirBolt::Tick(float dt) {
 float AirBolt::vf_0x34(const boost::shared_ptr<LockonTarget> &target, int index) {
     const UnkMatrix_800B1304 *muzzle = &m_muzzles[index];
     lbl_8051DD8C.fire(&(ShotInfo &)fn_800690E4(this, muzzle, target));
-    PlayShotSound(muzzle);
+    fn_802CCDDC(muzzle);
     fn_8005F878(1);
     return 0.25f;
 }
@@ -96,7 +96,8 @@ void AirBolt::vf_0x30() {
     fn_801D560C(fn_80053164(), 0x2020, 0, 0);
 }
 
-void AirBolt::PlayShotSound(const Mtx34f *muzzle) {
+// fn_802CCDDC: play shot sound
+void AirBolt::fn_802CCDDC(const Mtx34f *muzzle) {
     Vec3f position;
     fn_800091EC(&position, &(const Vec3f &)fn_8040FB08(muzzle));
     fn_801D53C4(fn_80053164(), 0x201E, &position, 0, 1, 0, 0);

@@ -100,7 +100,8 @@ const char *const lbl_805F6F18 = "A10000GRINDOBJ_GR.PTB";
 const char *const lbl_805F6F1C = "A20401GRINDOBJ_GR.PTB";
 
 /* The grind path file of this stage (set by the load hook). */
-static const char *const *s_pathFile = &lbl_805F6F18;
+// lbl_805E9B08: path file
+static const char *const *lbl_805E9B08 = &lbl_805F6F18;
 
 const char *GrindGadget::s_taskName = "GrindGadget";
 
@@ -128,9 +129,9 @@ extern "C" void fn_80228348(void) {
     if (stage == 13) {
         file = &lbl_805F6F1C;
     }
-    s_pathFile = file;
+    lbl_805E9B08 = file;
     fn_8006B474("GRINDGADGET.BIN", 1);
-    fn_8006B474(*s_pathFile, 0);
+    fn_8006B474(*lbl_805E9B08, 0);
 }
 
 extern "C" void fn_80228344(void) {}
@@ -144,7 +145,7 @@ void GrindGadget::Behave(float dt) {
         if (fn_800ABDCC(&m_path)) {
             fn_8001E2DC(fn_8001B494(), &m_path);
         }
-        void *table = fn_80012700(fn_800122D4(), 1, *s_pathFile);
+        void *table = fn_80012700(fn_800122D4(), 1, *lbl_805E9B08);
         fn_8001DB08(fn_8001B494(), table, &m_chara->m_position, m_chara->m_rotation,
                     m_chara->field_0x30, &m_path, &lbl_80570B50);
         fn_8006127C(&m_flags.m_bits, 0);

@@ -139,7 +139,8 @@ struct UnkStoryStage_800BB7A4 {
     const char *m_node;
 };
 
-static const UnkStoryStage_800BB7A4 s_stages[32] = {
+// lbl_804B4738: stages
+static const UnkStoryStage_800BB7A4 lbl_804B4738[32] = {
     {5, -1, "0100"},  {6, -1, "0200"},  {7, -1, "0201"},  {8, -1, "0202"},  {9, -1, "0300"},
     {10, -1, "0301"}, {11, -1, "0302"}, {12, -1, "0400"}, {13, -1, "0401"}, {14, -1, "0402"},
     {15, -1, "0403"}, {16, -1, "0404"}, {17, -1, "0500"}, {18, -1, "0501"}, {19, -1, "0502"},
@@ -158,7 +159,8 @@ struct UnkStoryLine_800BB3B4 {
     const char *m_node;
 };
 
-static const UnkStoryLine_800BB3B4 s_lines[55] = {
+// lbl_804B4AE0: lines
+static const UnkStoryLine_800BB3B4 lbl_804B4AE0[55] = {
     {-1, -1, 0, "hsline"},       {-1, -1, 1, "hsline2"},      {-1, -1, 2, "hsline3"},
     {-1, -1, 3, "hsline4"},      {-1, -1, 4, "hsline5"},      {-1, -1, 5, "hsline6"},
     {-1, -1, 6, "hsline7"},      {-1, -1, 7, "hsline8"},      {-1, -1, 8, "hsline9"},
@@ -181,7 +183,8 @@ static const UnkStoryLine_800BB3B4 s_lines[55] = {
 };
 
 /* The nodes of the three player icons and of their shadows (names inferred). */
-static const char *s_iconNodes[3][2] = {
+// lbl_805224D8: icon nodes
+static const char *lbl_805224D8[3][2] = {
     {"dark", "dark_shadow"},
     {"normal", "normal_shadow"},
     {"hero", "hero_shadow"},
@@ -209,10 +212,13 @@ static const char *s_rodataPool[] = {
 };
 
 /* The colours of the chart (meanings inferred). */
-static const u32 s_reachedColor = 0x5499DBC0;
-static const u32 s_unreachedColor = 0x96969680;
+// lbl_805F2FBC: reached color
+static const u32 lbl_805F2FBC = 0x5499DBC0;
+// lbl_805F2FC0: unreached color
+static const u32 lbl_805F2FC0 = 0x96969680;
 static const u32 s_storyColor = 0xFFFFFFC0;
-static const u32 s_unplayedColor = 0x828296FF;
+// lbl_805F2FC8: unplayed color
+static const u32 lbl_805F2FC8 = 0x828296FF;
 
 /* The stage table's entry at index (name inferred; the table is reached through its owner, which
  * the lookup ignores). */
@@ -264,16 +270,17 @@ folderStoryRoute::~folderStoryRoute() {}
 void folderStoryRoute::InitScenes(Chao::CSD::CProject *project, s32 player) {
     m_sceneList = fn_8036D2FC(project, "Root/StoryRoute", 0);
     if (m_sceneList != UnkCsdHandle_80042DF0(0)) {
-        m_route.SetScene(fn_8036F470(m_sceneList.Get(), "StoryRoute"));
-        m_stages.SetScene(fn_8036F470(m_sceneList.Get(), "SRIconsBG"));
-        m_icons.SetScene(fn_8036F470(m_sceneList.Get(), "SRIcons"));
+        m_route.fn_800BAC10(fn_8036F470(m_sceneList.Get(), "StoryRoute"));
+        m_stages.fn_800BAC10(fn_8036F470(m_sceneList.Get(), "SRIconsBG"));
+        m_icons.fn_800BAC10(fn_8036F470(m_sceneList.Get(), "SRIcons"));
     }
 }
 
-void folderStoryRoute::UpdateStages() {
+// fn_800BB7A4: update stages
+void folderStoryRoute::fn_800BB7A4() {
     UnkSaveData_800BB74C *save = fn_800BB74C();
     for (int i = 0; i < 32; i++) {
-        const UnkStoryStage_800BB7A4 *entry = &s_stages[i];
+        const UnkStoryStage_800BB7A4 *entry = &lbl_804B4738[i];
         RCPtr<CNode> node = fn_803666B4(m_stages.GetScene().Get(), entry->m_node);
         if (node != RCPtr<CNode>(0)) {
             if (entry->m_ending == -1) {
@@ -292,7 +299,7 @@ void folderStoryRoute::UpdateStages() {
                     if (!stage->m_missions[2].m_cleared && !stage->m_missions[1].m_cleared &&
                         !stage->m_missions[0].m_cleared) {
                         for (int corner = 0; corner < 4; corner++) {
-                            fn_8036AC60(node.Get(), corner, &s_unplayedColor);
+                            fn_8036AC60(node.Get(), corner, &lbl_805F2FC8);
                         }
                     }
                 }
@@ -300,7 +307,7 @@ void folderStoryRoute::UpdateStages() {
                 fn_8036AD14(node.Get(), 0);
                 if (!fn_800BBDD8(&save->m_history.m_endings, entry->m_ending)) {
                     for (int corner = 0; corner < 4; corner++) {
-                        fn_8036AC60(node.Get(), corner, &s_unplayedColor);
+                        fn_8036AC60(node.Get(), corner, &lbl_805F2FC8);
                     }
                 }
             }
@@ -320,26 +327,26 @@ extern "C" UnkSaveData_800BB74C *fn_800BB74C(void) {
 void folderStoryRoute::UpdateLines() {
     UnkSaveData_800BB74C *save = fn_800BB74C();
     for (int i = 0; i < 55; i++) {
-        const UnkStoryLine_800BB3B4 *entry = &s_lines[i];
+        const UnkStoryLine_800BB3B4 *entry = &lbl_804B4AE0[i];
         RCPtr<CNode> node = fn_803666B4(m_route.GetScene().Get(), entry->m_node);
         if (node != RCPtr<CNode>(0)) {
             if (entry->m_ending == -1) {
                 if (save->m_history.m_stages[entry->m_stage].m_missions[entry->m_mission].m_cleared) {
                     for (int corner = 0; corner < 4; corner++) {
-                        fn_8036AC60(node.Get(), corner, &s_reachedColor);
+                        fn_8036AC60(node.Get(), corner, &lbl_805F2FBC);
                     }
                 } else {
                     for (int corner = 0; corner < 4; corner++) {
-                        fn_8036AC60(node.Get(), corner, &s_unreachedColor);
+                        fn_8036AC60(node.Get(), corner, &lbl_805F2FC0);
                     }
                 }
             } else if (fn_800BBDD8(&save->m_history.m_endings, entry->m_ending)) {
                 for (int corner = 0; corner < 4; corner++) {
-                    fn_8036AC60(node.Get(), corner, &s_reachedColor);
+                    fn_8036AC60(node.Get(), corner, &lbl_805F2FBC);
                 }
             } else {
                 for (int corner = 0; corner < 4; corner++) {
-                    fn_8036AC60(node.Get(), corner, &s_unreachedColor);
+                    fn_8036AC60(node.Get(), corner, &lbl_805F2FC0);
                 }
             }
         }
@@ -370,16 +377,17 @@ void folderStoryRoute::UpdateLines() {
     }
 }
 
-void folderStoryRoute::UpdateIcons() {
+// fn_800BAF94: update icons
+void folderStoryRoute::fn_800BAF94() {
     int stage = lbl_8057D6A0.m_stage;
     const UnkStageInfo_804C4A18 *info = StageInfo(stage);
     for (int i = 0; i < 3; i++) {
         const UnkStageInfo_804C4A18 *next = StageInfo(info->m_missions[i].field_0x0);
         if (lbl_8057D6A0.field_0xA8 >= 600) {
             RCPtr<CNode> node;
-            node = fn_803666B4(m_icons.GetScene().Get(), s_iconNodes[i][0]);
+            node = fn_803666B4(m_icons.GetScene().Get(), lbl_805224D8[i][0]);
             fn_8036AD78(node.Get(), 1);
-            node = fn_803666B4(m_icons.GetScene().Get(), s_iconNodes[i][1]);
+            node = fn_803666B4(m_icons.GetScene().Get(), lbl_805224D8[i][1]);
             fn_8036AD78(node.Get(), 1);
         } else {
             if (next->m_flags & 1) {
@@ -391,10 +399,10 @@ void folderStoryRoute::UpdateIcons() {
                 RCPtr<CNode> position = fn_803666B4(m_icons.GetScene().Get(), name);
                 if (position != RCPtr<CNode>(0)) {
                     RCPtr<CNode> icon;
-                    icon = fn_803666B4(m_icons.GetScene().Get(), s_iconNodes[i][0]);
+                    icon = fn_803666B4(m_icons.GetScene().Get(), lbl_805224D8[i][0]);
                     UnkCsdPosition_8036AE98 xy = fn_8036AE98(position.Get());
                     fn_8036AE70(icon.Get(), &xy);
-                    icon = fn_803666B4(m_icons.GetScene().Get(), s_iconNodes[i][1]);
+                    icon = fn_803666B4(m_icons.GetScene().Get(), lbl_805224D8[i][1]);
                     UnkCsdPosition_8036AE98 xy2 = fn_8036AE98(position.Get());
                     UnkCsdPosition_8036AE98 xy3 = fn_8036AE98(position.Get());
                     icon.Get()->SetPosition(2.0f + xy2.x, 2.0f + xy3.y);
@@ -413,9 +421,9 @@ bool folderStoryRoute::Update() {
             m_route.Play("Open", 1);
             m_stages.Play("SRIconsOpen", 1);
             m_icons.Play("SRIconsOpen", 1);
-            UpdateStages();
+            fn_800BB7A4();
             UpdateLines();
-            UpdateIcons();
+            fn_800BAF94();
             m_state = 1;
         }
         break;

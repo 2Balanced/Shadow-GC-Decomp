@@ -259,11 +259,11 @@ void *fn_8009B6A0(void);
 void *fn_801E265C(void);
 }
 
-void *AttackIgnorePool();
-void *GetHintManager();
-void *GetCandleSwitchManager();
-void *GetDeltaMorphAnimManager();
-void *GetUVAnimManager();
+void *fn_8005A91C();
+void *fn_80109D64();
+void *fn_8012D064();
+void *fn_80130B2C();
+void *fn_8010A458();
 
 /* The instance pointers other units define. */
 class UnkCardCtrlHolder_801E5B80; /* its instance pointer is defined in Game/Npc.cpp */
@@ -278,55 +278,102 @@ extern void *lbl_805EF314;
 extern void *lbl_805EE624;
 
 /* The destructor records, then the objects (.bss). */
-static u32 s_stageTitleRecord[3];
-static u32 s_lightColliStateRecord[3];
-static u32 s_elecPanelTablesRecord[3];
-static u32 s_csdCacheRecord[3];
-static u32 s_phaseManagerRecord[3];
-static u32 s_manager801E5D48Record[3];
-static u32 s_pairRecord[3];
-static u32 s_stageTitle[0x5C / 4];
-static u32 s_lightColliState[0x40 / 4];
-static u32 s_object801E64A8[0xC / 4];
-static UnkObject14_801E6488 s_object801E6488;
-static u32 s_elecPanelTables[0x30 / 4];
-static u32 s_object801E606C[0xC / 4];
-static u32 s_buildDate[0x40 / 4];
-static u32 s_csdCache[0xC / 4];
-static u32 s_phaseManager[0x10 / 4];
-static u32 s_manager801E5D48[0xC / 4];
-static u32 s_object801E5C34[0x10 / 4];
+// lbl_80583918: stage title record
+static u32 lbl_80583918[3];
+// lbl_80583924: light colli state record
+static u32 lbl_80583924[3];
+// lbl_80583930: elec panel tables record
+static u32 lbl_80583930[3];
+// lbl_8058393C: csd cache record
+static u32 lbl_8058393C[3];
+// lbl_80583948: phase manager record
+static u32 lbl_80583948[3];
+// lbl_80583954: manager 801 e 5 d 48 record
+static u32 lbl_80583954[3];
+// lbl_80583960: pair record
+static u32 lbl_80583960[3];
+// lbl_8058396C: stage title
+static u32 lbl_8058396C[0x5C / 4];
+// lbl_805839C8: light colli state
+static u32 lbl_805839C8[0x40 / 4];
+// lbl_80583A08: object 801 e 64 a 8
+static u32 lbl_80583A08[0xC / 4];
+// lbl_80583A14: object 801 e 6488
+static UnkObject14_801E6488 lbl_80583A14;
+// lbl_80583A44: elec panel tables
+static u32 lbl_80583A44[0x30 / 4];
+// lbl_80583A74: object 801 e 606 c
+static u32 lbl_80583A74[0xC / 4];
+// lbl_80583A80: build date
+static u32 lbl_80583A80[0x40 / 4];
+// lbl_80583AC0: csd cache
+static u32 lbl_80583AC0[0xC / 4];
+// lbl_80583ACC: phase manager
+static u32 lbl_80583ACC[0x10 / 4];
+// lbl_80583ADC: manager 801 e 5 d 48
+static u32 lbl_80583ADC[0xC / 4];
+// lbl_80583AE8: object 801 e 5 c 34
+static u32 lbl_80583AE8[0x10 / 4];
 
 /* The guards, the small objects and this unit's instance pointers (.sbss). */
-static UnkObject18_801E68A4 s_object801E68A4;
-static s8 s_stageTitleInitialized;
-static s8 s_lightColliStateInitialized;
-static s8 s_object801E64A8Initialized;
-static s8 s_elecPanelTablesInitialized;
-static s8 s_resetInitialized;
-static UnkReset_801DDE9C s_reset;
-static s8 s_object801E606CInitialized;
-static s8 s_buildDateInitialized;
-static s8 s_csdCacheInitialized;
-static s8 s_phaseManagerInitialized;
-static s8 s_manager801E5D48Initialized;
-static s8 s_holderInitialized;
-static u32 s_holder;
-static s8 s_bgmPlayerInitialized;
-static u32 s_bgmPlayer;
-static UnkObject4_801E5C8C s_object801E5C8C;
-static s8 s_object801E5C34Initialized;
-static s8 s_pairInitialized;
-static u32 s_pair[2];
-static s8 s_cardCtrlHolderInitialized;
-static u32 s_cardCtrlHolder[2];
-static UnkObject4_801E5C8C *s_object801E5C8CInstance;
-static void *s_bgmPlayerInstance;
-static void *s_holderInstance;
-static UnkManager_801E5D48 *s_manager801E5D48Instance;
-static UnkManager_801E5E00 *s_phaseManagerInstance;
-static UnkCsdCache_801E5F0C *s_csdCacheInstance;
-static UnkElecPanelTables_801E6114 *s_elecPanelTablesInstance;
+// lbl_805EFA08: object 801 e 68 a 4
+static UnkObject18_801E68A4 lbl_805EFA08;
+// lbl_805EFA09: stage title initialized
+static s8 lbl_805EFA09;
+// lbl_805EFA0A: light colli state initialized
+static s8 lbl_805EFA0A;
+// lbl_805EFA0B: object 801 e 64 a 8 initialized
+static s8 lbl_805EFA0B;
+// lbl_805EFA0C: elec panel tables initialized
+static s8 lbl_805EFA0C;
+// lbl_805EFA0D: reset initialized
+static s8 lbl_805EFA0D;
+// lbl_805EFA10: reset
+static UnkReset_801DDE9C lbl_805EFA10;
+// lbl_805EFA11: object 801 e 606 c initialized
+static s8 lbl_805EFA11;
+// lbl_805EFA12: build date initialized
+static s8 lbl_805EFA12;
+// lbl_805EFA13: csd cache initialized
+static s8 lbl_805EFA13;
+// lbl_805EFA14: phase manager initialized
+static s8 lbl_805EFA14;
+// lbl_805EFA15: manager 801 e 5 d 48 initialized
+static s8 lbl_805EFA15;
+// lbl_805EFA16: holder initialized
+static s8 lbl_805EFA16;
+// lbl_805EFA18: holder
+static u32 lbl_805EFA18;
+// lbl_805EFA1C: bgm player initialized
+static s8 lbl_805EFA1C;
+// lbl_805EFA20: bgm player
+static u32 lbl_805EFA20;
+// lbl_805EFA24: object 801 e 5 c 8 c
+static UnkObject4_801E5C8C lbl_805EFA24;
+// lbl_805EFA2C: object 801 e 5 c 34 initialized
+static s8 lbl_805EFA2C;
+// lbl_805EFA2D: pair initialized
+static s8 lbl_805EFA2D;
+// lbl_805EFA30: pair
+static u32 lbl_805EFA30[2];
+// lbl_805EFA38: card ctrl holder initialized
+static s8 lbl_805EFA38;
+// lbl_805EFA3C: card ctrl holder
+static u32 lbl_805EFA3C[2];
+// lbl_805EFA44: object 801 e 5 c 8 c instance
+static UnkObject4_801E5C8C *lbl_805EFA44;
+// lbl_805EFA48: bgm player instance
+static void *lbl_805EFA48;
+// lbl_805EFA4C: holder instance
+static void *lbl_805EFA4C;
+// lbl_805EFA50: manager 801 e 5 d 48 instance
+static UnkManager_801E5D48 *lbl_805EFA50;
+// lbl_805EFA54: phase manager instance
+static UnkManager_801E5E00 *lbl_805EFA54;
+// lbl_805EFA58: csd cache instance
+static UnkCsdCache_801E5F0C *lbl_805EFA58;
+// lbl_805EFA5C: elec panel tables instance
+static UnkElecPanelTables_801E6114 *lbl_805EFA5C;
 
 namespace std {
 template <>
@@ -342,7 +389,7 @@ extern "C" {
 
 void *fn_801E68A4(void) {
     if (lbl_805EE624 == 0) {
-        lbl_805EE624 = &s_object801E68A4;
+        lbl_805EE624 = &lbl_805EFA08;
     }
     return lbl_805EE624;
 }
@@ -354,12 +401,12 @@ UnkObject_801E67EC::~UnkObject_801E67EC() {}
 /* The stage title. */
 extern "C" void *fn_801E67EC(void) {
     if (lbl_805EF314 == 0) {
-        if (!s_stageTitleInitialized) {
-            __register_global_object(__ct__18UnkObject_801E67ECFv(s_stageTitle),
-                                     __dt__18UnkObject_801E67ECFv, s_stageTitleRecord);
-            s_stageTitleInitialized = 1;
+        if (!lbl_805EFA09) {
+            __register_global_object(__ct__18UnkObject_801E67ECFv(lbl_8058396C),
+                                     __dt__18UnkObject_801E67ECFv, lbl_80583918);
+            lbl_805EFA09 = 1;
         }
-        lbl_805EF314 = s_stageTitle;
+        lbl_805EF314 = lbl_8058396C;
     }
     return lbl_805EF314;
 }
@@ -371,31 +418,31 @@ extern "C" {
 /* The light colliders' shared state. */
 UnkLightColliState_801E6500 *fn_801E6500(void) {
     if (lbl_805EF208 == 0) {
-        if (!s_lightColliStateInitialized) {
-            __register_global_object(__ct__27UnkLightColliState_801E6500Fv(s_lightColliState),
+        if (!lbl_805EFA0A) {
+            __register_global_object(__ct__27UnkLightColliState_801E6500Fv(lbl_805839C8),
                                      __dt__27UnkLightColliState_801E6500Fv,
-                                     s_lightColliStateRecord);
-            s_lightColliStateInitialized = 1;
+                                     lbl_80583924);
+            lbl_805EFA0A = 1;
         }
-        lbl_805EF208 = s_lightColliState;
+        lbl_805EF208 = lbl_805839C8;
     }
     return reinterpret_cast<UnkLightColliState_801E6500 *>(lbl_805EF208);
 }
 
 void *fn_801E64A8(void) {
     if (lbl_805EE02C == 0) {
-        if (!s_object801E64A8Initialized) {
-            fn_8001C5C8(s_object801E64A8);
-            s_object801E64A8Initialized = 1;
+        if (!lbl_805EFA0B) {
+            fn_8001C5C8(lbl_80583A08);
+            lbl_805EFA0B = 1;
         }
-        lbl_805EE02C = s_object801E64A8;
+        lbl_805EE02C = lbl_80583A08;
     }
     return lbl_805EE02C;
 }
 
 void *fn_801E6488(void) {
     if (lbl_805EE130 == 0) {
-        lbl_805EE130 = &s_object801E6488;
+        lbl_805EE130 = &lbl_80583A14;
     }
     return lbl_805EE130;
 }
@@ -406,39 +453,39 @@ UnkElecPanelTables_801E6114::~UnkElecPanelTables_801E6114() {}
 
 /* The electric panels' tables. */
 extern "C" UnkElecPanelTables_801E6114 *fn_801E6114(void) {
-    if (s_elecPanelTablesInstance == 0) {
-        if (!s_elecPanelTablesInitialized) {
-            __register_global_object(__ct__27UnkElecPanelTables_801E6114Fv(s_elecPanelTables),
+    if (lbl_805EFA5C == 0) {
+        if (!lbl_805EFA0C) {
+            __register_global_object(__ct__27UnkElecPanelTables_801E6114Fv(lbl_80583A44),
                                      __dt__27UnkElecPanelTables_801E6114Fv,
-                                     s_elecPanelTablesRecord);
-            s_elecPanelTablesInitialized = 1;
+                                     lbl_80583930);
+            lbl_805EFA0C = 1;
         }
-        s_elecPanelTablesInstance =
-            reinterpret_cast<UnkElecPanelTables_801E6114 *>(s_elecPanelTables);
+        lbl_805EFA5C =
+            reinterpret_cast<UnkElecPanelTables_801E6114 *>(lbl_80583A44);
     }
-    return s_elecPanelTablesInstance;
+    return lbl_805EFA5C;
 }
 
 extern "C" {
 
 void *fn_801E60C4(void) {
     if (lbl_805EF2C0 == 0) {
-        if (!s_resetInitialized) {
-            __ct__17UnkReset_801DDE9CFv(&s_reset);
-            s_resetInitialized = 1;
+        if (!lbl_805EFA0D) {
+            __ct__17UnkReset_801DDE9CFv(&lbl_805EFA10);
+            lbl_805EFA0D = 1;
         }
-        lbl_805EF2C0 = &s_reset;
+        lbl_805EF2C0 = &lbl_805EFA10;
     }
     return lbl_805EF2C0;
 }
 
 void *fn_801E606C(void) {
     if (lbl_805EF9E8 == 0) {
-        if (!s_object801E606CInitialized) {
-            fn_801E29CC(s_object801E606C);
-            s_object801E606CInitialized = 1;
+        if (!lbl_805EFA11) {
+            fn_801E29CC(lbl_80583A74);
+            lbl_805EFA11 = 1;
         }
-        lbl_805EF9E8 = s_object801E606C;
+        lbl_805EF9E8 = lbl_80583A74;
     }
     return lbl_805EF9E8;
 }
@@ -446,11 +493,11 @@ void *fn_801E606C(void) {
 /* The build date. */
 void *fn_801E6014(void) {
     if (lbl_805EFA00 == 0) {
-        if (!s_buildDateInitialized) {
-            __ct__21UnkBuildDate_801E4700Fv(s_buildDate);
-            s_buildDateInitialized = 1;
+        if (!lbl_805EFA12) {
+            __ct__21UnkBuildDate_801E4700Fv(lbl_80583A80);
+            lbl_805EFA12 = 1;
         }
-        lbl_805EFA00 = s_buildDate;
+        lbl_805EFA00 = lbl_80583A80;
     }
     return lbl_805EFA00;
 }
@@ -461,97 +508,97 @@ UnkCsdCache_801E5F0C::~UnkCsdCache_801E5F0C() {}
 
 /* The CSD project cache. */
 extern "C" UnkCsdCache_801E5F0C *fn_801E5F0C(void) {
-    if (s_csdCacheInstance == 0) {
-        if (!s_csdCacheInitialized) {
-            __register_global_object(__ct__20UnkCsdCache_801E5F0CFv(s_csdCache),
-                                     __dt__20UnkCsdCache_801E5F0CFv, s_csdCacheRecord);
-            s_csdCacheInitialized = 1;
+    if (lbl_805EFA58 == 0) {
+        if (!lbl_805EFA13) {
+            __register_global_object(__ct__20UnkCsdCache_801E5F0CFv(lbl_80583AC0),
+                                     __dt__20UnkCsdCache_801E5F0CFv, lbl_8058393C);
+            lbl_805EFA13 = 1;
         }
-        s_csdCacheInstance = reinterpret_cast<UnkCsdCache_801E5F0C *>(s_csdCache);
+        lbl_805EFA58 = reinterpret_cast<UnkCsdCache_801E5F0C *>(lbl_80583AC0);
     }
-    return s_csdCacheInstance;
+    return lbl_805EFA58;
 }
 
 UnkManager_801E5E00::~UnkManager_801E5E00() {}
 
 /* The front-end phase manager. */
 extern "C" UnkManager_801E5E00 *fn_801E5E00(void) {
-    if (s_phaseManagerInstance == 0) {
-        if (!s_phaseManagerInitialized) {
-            __register_global_object(__ct__19UnkManager_801E5E00Fv(s_phaseManager),
-                                     __dt__19UnkManager_801E5E00Fv, s_phaseManagerRecord);
-            s_phaseManagerInitialized = 1;
+    if (lbl_805EFA54 == 0) {
+        if (!lbl_805EFA14) {
+            __register_global_object(__ct__19UnkManager_801E5E00Fv(lbl_80583ACC),
+                                     __dt__19UnkManager_801E5E00Fv, lbl_80583948);
+            lbl_805EFA14 = 1;
         }
-        s_phaseManagerInstance = reinterpret_cast<UnkManager_801E5E00 *>(s_phaseManager);
+        lbl_805EFA54 = reinterpret_cast<UnkManager_801E5E00 *>(lbl_80583ACC);
     }
-    return s_phaseManagerInstance;
+    return lbl_805EFA54;
 }
 
 UnkManager_801E5D48::~UnkManager_801E5D48() {}
 
 extern "C" UnkManager_801E5D48 *fn_801E5D48(void) {
-    if (s_manager801E5D48Instance == 0) {
-        if (!s_manager801E5D48Initialized) {
-            __register_global_object(__ct__19UnkManager_801E5D48Fv(s_manager801E5D48),
-                                     __dt__19UnkManager_801E5D48Fv, s_manager801E5D48Record);
-            s_manager801E5D48Initialized = 1;
+    if (lbl_805EFA50 == 0) {
+        if (!lbl_805EFA15) {
+            __register_global_object(__ct__19UnkManager_801E5D48Fv(lbl_80583ADC),
+                                     __dt__19UnkManager_801E5D48Fv, lbl_80583954);
+            lbl_805EFA15 = 1;
         }
-        s_manager801E5D48Instance = reinterpret_cast<UnkManager_801E5D48 *>(s_manager801E5D48);
+        lbl_805EFA50 = reinterpret_cast<UnkManager_801E5D48 *>(lbl_80583ADC);
     }
-    return s_manager801E5D48Instance;
+    return lbl_805EFA50;
 }
 
 extern "C" {
 
 void *fn_801E5CF8(void) {
-    if (s_holderInstance == 0) {
-        if (!s_holderInitialized) {
-            __ct__18UnkHolder_801E5CF8Fv(&s_holder);
-            s_holderInitialized = 1;
+    if (lbl_805EFA4C == 0) {
+        if (!lbl_805EFA16) {
+            __ct__18UnkHolder_801E5CF8Fv(&lbl_805EFA18);
+            lbl_805EFA16 = 1;
         }
-        s_holderInstance = &s_holder;
+        lbl_805EFA4C = &lbl_805EFA18;
     }
-    return s_holderInstance;
+    return lbl_805EFA4C;
 }
 
 /* The front end's music player. */
 void *fn_801E5CA8(void) {
-    if (s_bgmPlayerInstance == 0) {
-        if (!s_bgmPlayerInitialized) {
-            __ct__21UnkBgmPlayer_801E5CA8Fv(&s_bgmPlayer);
-            s_bgmPlayerInitialized = 1;
+    if (lbl_805EFA48 == 0) {
+        if (!lbl_805EFA1C) {
+            __ct__21UnkBgmPlayer_801E5CA8Fv(&lbl_805EFA20);
+            lbl_805EFA1C = 1;
         }
-        s_bgmPlayerInstance = &s_bgmPlayer;
+        lbl_805EFA48 = &lbl_805EFA20;
     }
-    return s_bgmPlayerInstance;
+    return lbl_805EFA48;
 }
 
 UnkObject4_801E5C8C *fn_801E5C8C(void) {
-    if (s_object801E5C8CInstance == 0) {
-        s_object801E5C8CInstance = &s_object801E5C8C;
+    if (lbl_805EFA44 == 0) {
+        lbl_805EFA44 = &lbl_805EFA24;
     }
-    return s_object801E5C8CInstance;
+    return lbl_805EFA44;
 }
 
 void *fn_801E5C34(void) {
     if (lbl_805EE6A8 == 0) {
-        if (!s_object801E5C34Initialized) {
-            fn_800C18AC(s_object801E5C34);
-            s_object801E5C34Initialized = 1;
+        if (!lbl_805EFA2C) {
+            fn_800C18AC(lbl_80583AE8);
+            lbl_805EFA2C = 1;
         }
-        lbl_805EE6A8 = s_object801E5C34;
+        lbl_805EE6A8 = lbl_80583AE8;
     }
     return lbl_805EE6A8;
 }
 
 UnkPair_800A26E0 *fn_801E5BD0(void) {
     if (Instance<UnkPair_800A26E0>::s_instance == 0) {
-        if (!s_pairInitialized) {
-            __register_global_object(__ct__16UnkPair_800A26E0Fv(s_pair),
-                                     __dt__16UnkPair_800A26E0Fv, s_pairRecord);
-            s_pairInitialized = 1;
+        if (!lbl_805EFA2D) {
+            __register_global_object(__ct__16UnkPair_800A26E0Fv(lbl_805EFA30),
+                                     __dt__16UnkPair_800A26E0Fv, lbl_80583960);
+            lbl_805EFA2D = 1;
         }
-        Instance<UnkPair_800A26E0>::s_instance = reinterpret_cast<UnkPair_800A26E0 *>(s_pair);
+        Instance<UnkPair_800A26E0>::s_instance = reinterpret_cast<UnkPair_800A26E0 *>(lbl_805EFA30);
     }
     return Instance<UnkPair_800A26E0>::s_instance;
 }
@@ -559,11 +606,11 @@ UnkPair_800A26E0 *fn_801E5BD0(void) {
 /* The memory card controller's holder. */
 void *fn_801E5B80(void) {
     if (Instance<UnkCardCtrlHolder_801E5B80>::s_instance == 0) {
-        if (!s_cardCtrlHolderInitialized) {
-            __ct__26UnkCardCtrlHolder_801E5B80Fv(s_cardCtrlHolder);
-            s_cardCtrlHolderInitialized = 1;
+        if (!lbl_805EFA38) {
+            __ct__26UnkCardCtrlHolder_801E5B80Fv(lbl_805EFA3C);
+            lbl_805EFA38 = 1;
         }
-        Instance<UnkCardCtrlHolder_801E5B80>::s_instance = (UnkCardCtrlHolder_801E5B80 *)s_cardCtrlHolder;
+        Instance<UnkCardCtrlHolder_801E5B80>::s_instance = (UnkCardCtrlHolder_801E5B80 *)lbl_805EFA3C;
     }
     return Instance<UnkCardCtrlHolder_801E5B80>::s_instance;
 }
@@ -577,12 +624,12 @@ void fn_801E59C4(void) {
     fn_800C9B84();
     fn_800122D4();
     fn_80028B30();
-    AttackIgnorePool();
+    fn_8005A91C();
     fn_8001FD38();
     fn_800264A8();
     fn_8001FB68();
     fn_80020054();
-    GetHintManager();
+    fn_80109D64();
     fn_80117578();
     fn_801E68A4();
     fn_801E67EC();
@@ -618,24 +665,24 @@ void fn_801E59C4(void) {
     fn_801702E4();
     fn_801E6114();
     fn_8009978C();
-    GetCandleSwitchManager();
+    fn_8012D064();
     fn_8009978C();
     fn_800DDF20();
     fn_801E68A4();
     fn_801E60C4();
-    GetDeltaMorphAnimManager();
+    fn_80130B2C();
     fn_801E2844();
     fn_800CBAA4();
     fn_80051734();
     fn_801E606C();
-    GetHintManager();
+    fn_80109D64();
     fn_801E6014();
     fn_80046178();
     fn_800BB74C();
     fn_801E2128();
     fn_80060058();
     fn_8001C4F8();
-    GetUVAnimManager();
+    fn_8010A458();
     fn_801E5F0C();
     fn_801E5E00();
     fn_801E5D48();
@@ -667,7 +714,7 @@ void fn_801E59C4(void) {
     fn_80170D8C();
     fn_8009B6A0();
     FogTable::Get();
-    GetCandleSwitchManager();
+    fn_8012D064();
     fn_801E6500();
     fn_801E6114();
     fn_8006D6A8();

@@ -39,37 +39,43 @@ boost::weak_ptr<Effect::System::EffectElement> fn_8005E418(const Mtx34f *matrix,
 static const char *s_taskName = "BlackBarrel";
 
 /* The effects of the weapon model and of the item's model (meanings inferred). */
-static const UnkWeaponEffectSub_80063428 s_effectSubs[] = {
+// lbl_804ACF1C: effect subs
+static const UnkWeaponEffectSub_80063428 lbl_804ACF1C[] = {
     {0x66, 0, 0},
 };
 
 static const UnkWeaponEffect_80063428 s_effects[] = {
     {-1, 0x2328, 3, -1, 0, 0},
-    {0x251C, -1, 6, 0x57, s_effectSubs, 1},
+    {0x251C, -1, 6, 0x57, lbl_804ACF1C, 1},
     {0x251C, -1, 4, -1, 0, 0},
     {0x251C, -1, 5, -1, 0, 0},
 };
 
-static const u32 s_sounds[] = {0x2329, 0x2329};
+// lbl_805F1EE0: sounds
+static const u32 lbl_805F1EE0[] = {0x2329, 0x2329};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 4, s_sounds, 2};
+// lbl_804ACF88: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804ACF88 = {s_effects, 4, lbl_805F1EE0, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_804ACF98: item effects
+static const UnkWeaponEffect_80063428 lbl_804ACF98[] = {
     {-1, 0x801, 3, -1, 0, 0},
-    {0x251C, -1, 6, 0x57, s_effectSubs, 1},
+    {0x251C, -1, 6, 0x57, lbl_804ACF1C, 1},
     {0x251C, -1, 4, -1, 0, 0},
     {0x251C, -1, 5, -1, 0, 0},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F1EE8: item sounds
+static const u32 lbl_805F1EE8[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 4, s_itemSounds, 2};
+// lbl_804ACFF8: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804ACFF8 = {lbl_804ACF98, 4, lbl_805F1EE8, 2};
 
 namespace Weapon {
 
 class BlackBarrel : public WeaponCannonBase {
   public:
-    BlackBarrel(const boost::weak_ptr<CharInfo> &owner) : WeaponCannonBase(owner, 0xF, &s_effectSet) {}
+    BlackBarrel(const boost::weak_ptr<CharInfo> &owner) : WeaponCannonBase(owner, 0xF, &lbl_804ACF88) {}
     virtual ~BlackBarrel() {}
     virtual void vf_0x38();
 
@@ -121,7 +127,7 @@ Weapon::WeaponBase *Weapon::BlackBarrel::Instantiate(const boost::weak_ptr<CharI
 }
 
 Weapon::Item *Weapon::BlackBarrel::CreateItem() {
-    return new Item(&s_itemEffectSet);
+    return new Item(&lbl_804ACFF8);
 }
 
 UnkWeaponTaskInfo lbl_8051E7C0 = {

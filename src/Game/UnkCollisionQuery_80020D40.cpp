@@ -835,7 +835,7 @@ extern "C" CollisionResult *fn_80021678(CollisionQuery *query, RpWorld *world, c
     NEW_TRIANGLE(triangle, &lbl_80570C0C, lbl_805EE04C)
     UnkColliContact_8001FF00 contact;
     fn_8001FF1C(&contact, &(const Vec3f &)ret::fn_800169F8(&point), length * nearest, length * nearest,
-                triangle->GetNormal(), 0, -1, 1,
+                triangle->fn_80035E2C(), 0, -1, 1,
                 &(const Vec3f &)Vec3f(0.0f, 0.0f, 0.0f));
     UnkColliHit *hit;
     NEW_HIT(hit, triangle, &contact)
@@ -1150,13 +1150,13 @@ extern "C" void fn_800201D4(CollisionQuery *query, RpIntersection *intersection,
     if (type == 1 || type == 2) {
         UnkColliContact_8001FF00 contact;
         fn_8001FF1C(&contact, (Vec3f *)&point, nearest, nearest - intersection->t.sphere.radius, &lbl_80570C00, type,
-                    index, 1, shape->GetNormal());
+                    index, 1, shape->fn_80035E2C());
         UnkColliHit *hit;
         NEW_HIT(hit, shape, &contact)
         result = new CollisionResult(shape, hit, 0);
     } else {
         UnkColliContact_8001FF00 contact;
-        fn_8001FF1C(&contact, (Vec3f *)&point, nearest, nearest - intersection->t.sphere.radius, shape->GetNormal(),
+        fn_8001FF1C(&contact, (Vec3f *)&point, nearest, nearest - intersection->t.sphere.radius, shape->fn_80035E2C(),
                     type, index, 1, &(const Vec3f &)Vec3f(0.0f, 0.0f, 0.0f));
         UnkColliHit *hit;
         NEW_HIT(hit, shape, &contact)
@@ -1724,33 +1724,33 @@ extern "C" void fn_8001E9F8(CollisionResultList *list) {
                     ColliVector b;
                     switch (index) {
                     case 0:
-                        a = static_cast<RangeTriangle *>(shape)->GetVertex(0);
-                        b = static_cast<RangeTriangle *>(shape)->GetVertex(1);
+                        a = static_cast<RangeTriangle *>(shape)->fn_80035F0C(0);
+                        b = static_cast<RangeTriangle *>(shape)->fn_80035F0C(1);
                         break;
                     case 1:
-                        a = static_cast<RangeTriangle *>(shape)->GetVertex(0);
-                        b = static_cast<RangeTriangle *>(shape)->GetVertex(2);
+                        a = static_cast<RangeTriangle *>(shape)->fn_80035F0C(0);
+                        b = static_cast<RangeTriangle *>(shape)->fn_80035F0C(2);
                         break;
                     case 2:
-                        a = static_cast<RangeTriangle *>(shape)->GetVertex(1);
-                        b = static_cast<RangeTriangle *>(shape)->GetVertex(2);
+                        a = static_cast<RangeTriangle *>(shape)->fn_80035F0C(1);
+                        b = static_cast<RangeTriangle *>(shape)->fn_80035F0C(2);
                         break;
                     }
                     for (int i = 0; i < 3; i++) {
                         ColliVector p;
                         ColliVector q;
-                        p = static_cast<RangeTriangle *>(face)->GetVertex(i);
-                        q = static_cast<RangeTriangle *>(face)->GetVertex((i + 1) % 3);
+                        p = static_cast<RangeTriangle *>(face)->fn_80035F0C(i);
+                        q = static_cast<RangeTriangle *>(face)->fn_80035F0C((i + 1) % 3);
                         if ((a == p && b == q) || (a == q && b == p)) {
                             fn_80026AAC(list, &current);
                             goto next;
                         }
                     }
                 } else {
-                    ColliVector corner(static_cast<RangeTriangle *>(shape)->GetVertex(index));
+                    ColliVector corner(static_cast<RangeTriangle *>(shape)->fn_80035F0C(index));
                     for (int i = 0; i < 3; i++) {
                         ColliVector p;
-                        p = static_cast<RangeTriangle *>(face)->GetVertex(i);
+                        p = static_cast<RangeTriangle *>(face)->fn_80035F0C(i);
                         if (corner == p) {
                             fn_80026AAC(list, &current);
                             goto next;

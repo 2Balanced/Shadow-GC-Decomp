@@ -71,7 +71,7 @@ void UnkGlow_80437118::Begin() {
         if (system == 0) {
             return;
         }
-        m_camera = static_cast<RwCamera *>(system->GetCamera());
+        m_camera = static_cast<RwCamera *>(system->fn_80028730());
         if (m_camera == 0) {
             return;
         }
@@ -197,7 +197,7 @@ void UnkGlow_80437118::Draw(RpClump *clump, bool additive, int count, void *colo
     if (system == 0) {
         return;
     }
-    RwCamera *camera = static_cast<RwCamera *>(system->GetCamera());
+    RwCamera *camera = static_cast<RwCamera *>(system->fn_80028730());
     if (camera == 0) {
         return;
     }

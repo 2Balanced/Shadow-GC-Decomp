@@ -140,7 +140,7 @@ extern "C" int fn_8036E114(CProject *project, const char *path) {
             }
         } else {
             const char *type = (const char *)&((Project *)root)->m_texListType;
-            if (GetPlatform()->IsSwapped()) {
+            if (fn_80361F14()->fn_80363BE8()) {
                 fn_80361DC4(s_noTexList, type[0], type[1], type[2], type[3]);
             } else {
                 fn_80361DC4(s_noTexList, type[3], type[2], type[1], type[0]);
@@ -180,7 +180,7 @@ extern "C" int fn_8036DB70(CProject *project, const void *file, u32 size, const 
         } else {
             /* (Here the type's value itself is taken as the address of its characters.) */
             const char *type = (const char *)((Project *)root)->m_texListType;
-            if (GetPlatform()->IsSwapped()) {
+            if (fn_80361F14()->fn_80363BE8()) {
                 fn_80361DC4(s_noTexList, type[0], type[1], type[2], type[3]);
             } else {
                 fn_80361DC4(s_noTexList, type[3], type[2], type[1], type[0]);
@@ -195,8 +195,8 @@ extern "C" int fn_8036DB70(CProject *project, const void *file, u32 size, const 
 /* Advances every scene by one frame of the default length. */
 extern "C" void fn_8036DAD4(CProject *project) {
     if (project->m_resource != 0) {
-        project->ProcessRemovals();
-        project->ProcessReorders();
+        project->fn_8036C3AC();
+        project->fn_8036CB58();
         CProject::OrderMap::iterator it;
         for (it = project->m_order.begin(); it != project->m_order.end(); ++it) {
             fn_80366F9C((*it).second.Get());
@@ -207,8 +207,8 @@ extern "C" void fn_8036DAD4(CProject *project) {
 /* Advances every scene by dt. */
 extern "C" void fn_8036DA1C(CProject *project, float dt) {
     if (project->m_resource != 0) {
-        project->ProcessRemovals();
-        project->ProcessReorders();
+        project->fn_8036C3AC();
+        project->fn_8036CB58();
         CProject::OrderMap::iterator it;
         for (it = project->m_order.begin(); it != project->m_order.end(); ++it) {
             (*it).second->Update(dt);
@@ -219,12 +219,12 @@ extern "C" void fn_8036DA1C(CProject *project, float dt) {
 /* Draws every scene in order. */
 extern "C" void fn_8036D94C(CProject *project) {
     if (project->m_resource != 0 && project->m_texList.Get() != 0) {
-        GetRenderState()->Begin();
+        fn_8035F25C()->Begin();
         CProject::OrderMap::iterator it;
         for (it = project->m_order.begin(); it != project->m_order.end(); ++it) {
             (*it).second->Render(project->m_texList);
         }
-        GetRenderState()->End();
+        fn_8035F25C()->End();
     }
 }
 
@@ -255,7 +255,7 @@ extern "C" RCPtr<CScene> fn_8036D7D4(CProject *project, const char *path, const 
 
 /* Has the project remove scene at its next update. */
 extern "C" void fn_8036D6E0(CProject *project, CScene *scene) {
-    project->RequestRemove(scene);
+    project->fn_8036D700(scene);
 }
 
 /* Stands for a function the linker dropped (body invented): retail emits the scene iterator's
@@ -279,7 +279,7 @@ extern "C" UnkCsdHandle_80042DF0 fn_8036D598(CProject *project, CSceneFactory *f
         return UnkCsdHandle_80042DF0(0);
     }
     UnkCsdHandle_80042DF0 list(new ("csdmProject.cpp", 0x296) CSceneList(), RCDeleteTag());
-    project->AddListScenes(project->m_resource->m_root, list, factory);
+    project->fn_8036D238(project->m_resource->m_root, list, factory);
     return list;
 }
 
@@ -299,7 +299,7 @@ extern "C" UnkCsdHandle_80042DF0 fn_8036D2FC(CProject *project, const char *path
     }
     UnkCsdHandle_80042DF0 list(new ("csdmProject.cpp", 0x2ce) CSceneList(), RCDeleteTag());
     /* (AddListScenes reads the node through a plain pointer: it reloads its fields every pass.) */
-    project->AddListScenes((SSceneNode *)node, list, factory);
+    project->fn_8036D238((SSceneNode *)node, list, factory);
     return list;
 }
 
@@ -312,36 +312,41 @@ extern "C" void UnusedAssign_csdmProject(CSceneList::SceneMap::const_iterator *t
 }
 
 /* Adds the scenes of node and of the nodes under it to list. */
-void CProject::AddListScenes(SSceneNode *node, const UnkCsdHandle_80042DF0 &list, CSceneFactory *factory) {
+// fn_8036D238: add list scenes
+void CProject::fn_8036D238(SSceneNode *node, const UnkCsdHandle_80042DF0 &list, CSceneFactory *factory) {
     for (s32 i = 0; i < node->m_sceneCount; i++) {
-        AddListScene(node->m_scenes[node->m_sceneIndex[i].m_index], node->m_sceneIndex[i].m_name, list, factory);
+        fn_8036D1B0(node->m_scenes[node->m_sceneIndex[i].m_index], node->m_sceneIndex[i].m_name, list, factory);
     }
     for (s32 i = 0; i < node->m_childCount; i++) {
-        AddListScenes(&node->m_children[i], list, factory);
+        fn_8036D238(&node->m_children[i], list, factory);
     }
 }
 
-void CProject::AddListScene(SSceneInfo *info, const char *name, const UnkCsdHandle_80042DF0 &list,
+// fn_8036D1B0: add list scene
+void CProject::fn_8036D1B0(SSceneInfo *info, const char *name, const UnkCsdHandle_80042DF0 &list,
                             CSceneFactory *factory) {
     RCPtr<CScene> scene = CreateScene(info, name, list, factory);
     fn_80367274(scene.Get(), 0);
 }
 
-void CProject::AddScene(const RCPtr<CScene> &scene) {
+// fn_8036D0BC: add scene
+void CProject::fn_8036D0BC(const RCPtr<CScene> &scene) {
     m_scenes.insert(std::pair<const char *, RCPtr<CScene> >((const char *)scene->GetOwner(), scene));
-    m_order.insert(std::pair<float, RCPtr<CScene> >(scene->GetFrameCount(), scene));
+    m_order.insert(std::pair<float, RCPtr<CScene> >(scene->fn_80365424(), scene));
 }
 
-void CProject::RemoveScene(const RCPtr<CScene> &scene) {
+// fn_8036D054: remove scene
+void CProject::fn_8036D054(const RCPtr<CScene> &scene) {
     /* (Tested without "!= 0": the pointer's operator-> stays out of line then, as in retail.) */
     if (scene->GetProject()) {
-        RemoveName(scene);
+        fn_8036CE94(scene);
         scene->SetProject(0);
-        RemoveOrder(scene);
+        fn_8036CDB0(scene);
     }
 }
 
-void CProject::RemoveName(const RCPtr<CScene> &scene) {
+// fn_8036CE94: remove name
+void CProject::fn_8036CE94(const RCPtr<CScene> &scene) {
     std::pair<SceneMap::iterator, SceneMap::iterator> range = m_scenes.equal_range((const char *)scene->GetOwner());
     for (; range.first != range.second; ++range.first) {
         if ((*range.first).second == scene) {
@@ -351,8 +356,9 @@ void CProject::RemoveName(const RCPtr<CScene> &scene) {
     }
 }
 
-void CProject::RemoveOrder(const RCPtr<CScene> &scene) {
-    std::pair<OrderMap::iterator, OrderMap::iterator> range = m_order.equal_range(scene->GetFrameCount());
+// fn_8036CDB0: remove order
+void CProject::fn_8036CDB0(const RCPtr<CScene> &scene) {
+    std::pair<OrderMap::iterator, OrderMap::iterator> range = m_order.equal_range(scene->fn_80365424());
     for (; range.first != range.second; ++range.first) {
         if ((*range.first).second == scene) {
             m_order.erase(range.first);
@@ -362,7 +368,7 @@ void CProject::RemoveOrder(const RCPtr<CScene> &scene) {
 }
 
 RCPtr<CScene> CProject::FindScene(CScene *scene) {
-    std::pair<OrderMap::iterator, OrderMap::iterator> range = m_order.equal_range(scene->GetFrameCount());
+    std::pair<OrderMap::iterator, OrderMap::iterator> range = m_order.equal_range(scene->fn_80365424());
     for (; range.first != range.second; ++range.first) {
         if (&*(*range.first).second == scene) {
             return (*range.first).second;
@@ -385,16 +391,18 @@ extern "C" u32 UnusedSize_csdmProject(const CProject *project) {
     return project->m_scenes.size();
 }
 
-void CProject::ProcessReorders() {
+// fn_8036CB58: process reorders
+void CProject::fn_8036CB58() {
     ReorderList::iterator it;
     for (it = m_reorders.begin(); it != m_reorders.end(); ++it) {
-        Reorder(it);
+        fn_8036C8E0(it);
     }
     m_reorders.clear();
 }
 
 /* Moves the scene of a reorder to its new place in the drawing order. */
-void CProject::Reorder(ReorderList::iterator &reorder) {
+// fn_8036C8E0: reorder
+void CProject::fn_8036C8E0(ReorderList::iterator &reorder) {
     std::pair<OrderMap::iterator, OrderMap::iterator> range = m_order.equal_range(reorder->m_order);
     RCPtr<CScene> found;
     for (; range.first != range.second; ++range.first) {
@@ -405,7 +413,7 @@ void CProject::Reorder(ReorderList::iterator &reorder) {
         }
     }
     if (found != RCPtr<CScene>(0)) {
-        m_order.insert(std::pair<float, RCPtr<CScene> >(found->GetFrameCount(), found));
+        m_order.insert(std::pair<float, RCPtr<CScene> >(found->fn_80365424(), found));
     }
 }
 
@@ -451,10 +459,11 @@ void CProject::SetFontList(const CFontList *fontList) {
     }
 }
 
-void CProject::ProcessRemovals() {
+// fn_8036C3AC: process removals
+void CProject::fn_8036C3AC() {
     for (SceneList::iterator it = m_removals.begin(); it != m_removals.end(); ++it) {
         /* (Through operator->, which retail inlines here, unlike the list's operator*.) */
-        RemoveScene(*it.operator->());
+        fn_8036D054(*it.operator->());
     }
     m_removals.clear();
 }
@@ -489,7 +498,7 @@ RCPtr<CScene> CProject::GetScene(const char *path, CSceneFactory *factory) {
         scene.Attach(new ("csdmProject.cpp", 0x579) CScene(), RCDeleteTag());
     }
     scene->Initialize(info, m_data, (void *)name, this, m_fontList);
-    AddScene(scene);
+    fn_8036D0BC(scene);
     return scene;
 }
 
@@ -503,7 +512,7 @@ RCPtr<CScene> CProject::CreateScene(SSceneInfo *info, const char *name, const Un
         scene.Attach(new ("csdmProject.cpp", 0x593) CScene(), RCDeleteTag());
     }
     scene->Initialize(info, m_data, (void *)name, this, m_fontList);
-    AddScene(scene);
+    fn_8036D0BC(scene);
     list.Get()->Add(scene);
     return scene;
 }

@@ -39,7 +39,8 @@ shared_ptr<Player::Behavior::Factory> fn_80295DE4(const shared_ptr<Npc> &npc);
 static const char s_name[] = "Maria";
 
 /* The range the constructor sets at 0x274 (name inferred). */
-static const float s_value274 = NpcValue(7.0f);
+// lbl_805EFCF8: value 274
+static const float lbl_805EFCF8 = NpcValue(7.0f);
 
 namespace Player {
 namespace Npc {
@@ -64,8 +65,8 @@ shared_ptr<Npc> NpcMaria::Create() {
 }
 
 NpcMaria::NpcMaria() : Npc(2, 9, s_name, 2) {
-    field_0x274 = s_value274;
-    fn_80073820(this, s_value274);
+    field_0x274 = lbl_805EFCF8;
+    fn_80073820(this, lbl_805EFCF8);
 }
 
 NpcMaria::~NpcMaria() {}

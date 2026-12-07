@@ -148,7 +148,8 @@ struct UnkHandModel_804B36A0 {
     s32 m_bone;
 };
 
-static const UnkHandModel_804B36A0 s_handModels[5] = {
+// lbl_804B36A0: hand models
+static const UnkHandModel_804B36A0 lbl_804B36A0[5] = {
     {"SHADOW_HAND_L.DFF", 0}, {"SHADOW_HAND_R.DFF", 1}, {"SHADOW_HAND_GUN.DFF", -1},
     {"SHADOW_HAND_SWORD.DFF", -1}, {"SHADOW_HAND_BAR.DFF", -1},
 };
@@ -159,7 +160,8 @@ struct UnkHandPose_804B36C8 {
     s32 m_next;
 };
 
-static const UnkHandPose_804B36C8 s_poses[15] = {
+// lbl_804B36C8: poses
+static const UnkHandPose_804B36C8 lbl_804B36C8[15] = {
     {{-1, -1}, 0},   {{0x10, 0x22}, 1}, {{0x11, 0x23}, 2}, {{0x12, 0x24}, 2},  {{0x04, 0x16}, 0},
     {{0x0C, 0x1E}, 5}, {{0x05, 0x17}, 5}, {{0x0A, 0x1C}, 7}, {{0x06, 0x18}, 7}, {{0x0E, 0x20}, 9},
     {{0x0F, 0x21}, 9}, {{0x01, 0x13}, 0}, {{0x02, 0x14}, 0xD}, {{0x03, 0x15}, 0xD},
@@ -167,7 +169,8 @@ static const UnkHandPose_804B36C8 s_poses[15] = {
 };
 
 /* The hand models of the four slots' left and right hands. */
-static const s32 s_slotModels[4][2] = {{0, 1}, {2, 1}, {3, 1}, {4, 1}};
+// lbl_804B377C: slot models
+static const s32 lbl_804B377C[4][2] = {{0, 1}, {2, 1}, {3, 1}, {4, 1}};
 
 /* What MotionHand's slot 0x14 gets (struct name unknown): the motions of the two hands. */
 struct UnkHandMotion_800B07FC {
@@ -191,7 +194,7 @@ class MotionHandImpl {
         bool Update(int index, const UnkMotionNode_800AA760 *node, const float *time);
         void AddTo(UnkClumpList_8006CAE4 *list);
         void Attach();
-        void Detach() {
+        void fn_80365958() {
             if (m_clump != 0) {
                 void *world = fn_8046256C(m_clump);
                 if (world != 0) {
@@ -214,11 +217,12 @@ class MotionHandImpl {
     void SetMotion(const UnkHandMotion_800B07FC *motion);
     void Show();
     void Hide();
-    void UpdatePose();
+    void fn_800B05F4();
     void Load();
     void Unload();
 
-    void GetAnims(_stMtnPlayWork **left, _stMtnPlayWork **right) {
+    // fn_800B0038: get anims
+    void fn_800B0038(_stMtnPlayWork **left, _stMtnPlayWork **right) {
         *left = m_anims[0];
         *right = m_anims[1];
     }
@@ -370,7 +374,7 @@ void MotionHandImpl::Update() {
         const UnkMotionNode_800AA760 *nodes[2];
         nodes[0] = fn_800AA760(motion, 5);
         nodes[1] = fn_800AA760(motion, 3);
-        UpdatePose();
+        fn_800B05F4();
         for (int i = 0; i < 2; i++) {
             Hand *hand = &m_current[i];
             if (m_time >= 0.0f) {
@@ -380,7 +384,7 @@ void MotionHandImpl::Update() {
         }
         m_time = -1.0f;
         if (done) {
-            m_pose = s_poses[m_shownPose].m_next;
+            m_pose = lbl_804B36C8[m_shownPose].m_next;
         }
     }
 }
@@ -401,8 +405,8 @@ void MotionHandImpl::SetSlot(int slot) {
     Hand *hands = m_hands[slot];
     if (m_current != hands) {
         if (m_current != 0) {
-            m_current[0].Detach();
-            m_current[1].Detach();
+            m_current[0].fn_80365958();
+            m_current[1].fn_80365958();
         }
         m_current = hands;
         if (m_current != 0) {
@@ -464,12 +468,13 @@ void MotionHandImpl::Show() {
 
 void MotionHandImpl::Hide() {
     if (m_current != 0) {
-        m_current[0].Detach();
-        m_current[1].Detach();
+        m_current[0].fn_80365958();
+        m_current[1].fn_80365958();
     }
 }
 
-void MotionHandImpl::UpdatePose() {
+// fn_800B05F4: update pose
+void MotionHandImpl::fn_800B05F4() {
     if (m_shownPose != m_pose) {
         for (int i = 0; i < 2; i++) {
             Hand *hand = &m_hands[0][i];
@@ -478,11 +483,11 @@ void MotionHandImpl::UpdatePose() {
                     fn_804165D8(hand->m_anim, 0, -1, -1);
                     fn_80416148(hand->m_anim, 0, m_blend);
                 }
-                s32 motion = s_poses[m_pose].m_motion[i];
+                s32 motion = lbl_804B36C8[m_pose].m_motion[i];
                 fn_80417568(hand->m_anim, motion < 0 ? (u16)0xFFFF : (u16)(m_motionBase - 1 + motion));
                 fn_80416F28(hand->m_anim, 0, 0, 0);
                 fn_80416F28(hand->m_anim, 0, 0xB, 0);
-                if (m_pose == s_poses[m_pose].m_next) {
+                if (m_pose == lbl_804B36C8[m_pose].m_next) {
                     fn_80416F28(hand->m_anim, 0, 1, 0);
                 }
             }
@@ -518,7 +523,7 @@ inline void LoadModel(MotionHandImpl *self, u32 i, void *loader, u32 *bones) {
         if (self->m_player.px->m_motion != 0) {
             fn_80038198(s->m_clumps[0], fn_800AA584(self->m_player.px->m_motion));
         }
-        bone = s_handModels[i].m_bone;
+        bone = lbl_804B36A0[i].m_bone;
         if (bone >= 0) {
             s->m_anims[0] = fn_8041B908(bones[bone], 1);
         }
@@ -539,7 +544,7 @@ void MotionHandImpl::Load() {
     for (int slot = 0; slot < 4; slot++) {
         for (int i = 0; i < 2; i++) {
             Hand *hand = &m_hands[slot][i];
-            s32 model = s_slotModels[slot][i];
+            s32 model = lbl_804B377C[slot][i];
             SetupHand(hand, m_clumps[model], m_anims[model]);
         }
     }
@@ -574,7 +579,7 @@ class MotionHand : public Task {
 
     void Hide();
     void Show();
-    void GetAnims(_stMtnPlayWork **left, _stMtnPlayWork **right);
+    void fn_800B0038(_stMtnPlayWork **left, _stMtnPlayWork **right);
     Mtx34f *GetNodeMatrix(int node);
     void SetTime(float time);
     void SetMotion(const UnkHandMotion_800B07FC *motion, float blendTime);
@@ -636,8 +641,8 @@ Mtx34f *MotionHand::GetNodeMatrix(int node) {
     return FindNodeMatrix(m_impl.get(), node);
 }
 
-void MotionHand::GetAnims(_stMtnPlayWork **left, _stMtnPlayWork **right) {
-    m_impl->GetAnims(left, right);
+void MotionHand::fn_800B0038(_stMtnPlayWork **left, _stMtnPlayWork **right) {
+    m_impl->fn_800B0038(left, right);
 }
 
 void MotionHand::Show() {

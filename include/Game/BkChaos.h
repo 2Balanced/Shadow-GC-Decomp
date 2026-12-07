@@ -84,21 +84,21 @@ class BkChaos : public EnemyFlyerCommon {
     virtual void vfSet_0x20(UnkPlacement_800C9CD0 *placement);
 
     /* Whether the target is close enough for the rolling attack (0x802AFC0C). */
-    bool IsTargetNear();
+    bool fn_802AFC0C();
     /* Calls the chibis into the body (0x802AFA44). */
-    void Gather();
+    void fn_802AFA44();
     /* Lets go of the chibis that are in the body (0x802AF8E0). */
-    void ReleaseChibis();
+    void fn_802AF8E0();
     /* A chibi was hit or taken by attacker: the body loses a chibi's share of its life
      * (0x802AFD80, 0x802AFD14). */
-    void TakeHit(boost::shared_ptr<CharInfo> attacker);
-    float GetChibiLife();
+    void fn_802AFD80(boost::shared_ptr<CharInfo> attacker);
+    float fn_802AFD14();
     /* The heights the chaos flies between, about y (name inferred; inline). */
-    void SetRange(float y, float height, float offset);
+    void fn_80168798(float y, float height, float offset);
     /* Where the chibis gather: the core node of the model (0x802AF888). */
-    Fn8040CopyVector3 GetCorePosition();
+    Fn8040CopyVector3 fn_802AF888();
     /* Grows or shrinks the body toward the chibis in it (0x802AF7D4). */
-    void UpdateSize();
+    void fn_802AF7D4();
 
     /* 0x268 */ float m_minY; /* the height range the chibis fly in */
     /* 0x26C */ float m_maxY;

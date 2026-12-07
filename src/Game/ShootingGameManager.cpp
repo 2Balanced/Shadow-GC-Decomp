@@ -206,7 +206,8 @@ void fn_8013D3DC(void) {
 
 ManagerTask::~ManagerTask() {}
 
-bool StageActionManager::IsActionDone() {
+// fn_8013D33C: is action done
+bool StageActionManager::fn_8013D33C() {
     if (m_action) {
         return m_action->IsDone();
     }
@@ -214,7 +215,7 @@ bool StageActionManager::IsActionDone() {
 }
 
 void ManagerTask::Tick(float dt) {
-    if (fn_80074470()->m_prevState != 3 && fn_80074470()->IsActionDone()) {
+    if (fn_80074470()->m_prevState != 3 && fn_80074470()->fn_8013D33C()) {
         if (lbl_805EEFC0 != 0) {
             memset(lbl_805EEFC0, 0, sizeof(BalloonTable));
         }

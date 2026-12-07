@@ -51,24 +51,32 @@ typedef struct GcciStat {
 
 s32 fn_8037C548(DVDCommandBlock *block); /* DVD: command block state */
 
-static const char gcci_build[] = "\nGCCI Ver.1.09 Build:Feb 28 2005 15:48:31\n";
+// lbl_80517928: gcci build
+static const char lbl_80517928[] = "\nGCCI Ver.1.09 Build:Feb 28 2005 15:48:31\n";
 
-static GcciStat gcci_stat;
-static void *gcci_err_obj;
-static GcciErrFunc gcci_err_func;
-static GcciHn gcci_hn[40];
-static const char *volatile gcci_build_ptr;
-extern char gcci_root[256];
-extern long gcci_sync;
+// lbl_805C0AF8: gcci stat
+static GcciStat lbl_805C0AF8;
+// lbl_805C0B04: gcci err obj
+static void *lbl_805C0B04;
+// lbl_805C0B08: gcci err func
+static GcciErrFunc lbl_805C0B08;
+// lbl_805C0B0C: gcci hn
+static GcciHn lbl_805C0B0C[40];
+// lbl_805C1AAC: gcci build ptr
+static const char *volatile lbl_805C1AAC;
+// lbl_805C1AB0: gcci root
+extern char lbl_805C1AB0[256];
+// lbl_80568F70: gcci sync
+extern long lbl_80568F70;
 
 #define GCCI_ERR(msg, hn)                                                                       \
-    if (gcci_err_func != 0) {                                                                   \
-        gcci_err_func(gcci_err_obj, (msg), (hn));                                               \
+    if (lbl_805C0B08 != 0) {                                                                   \
+        lbl_805C0B08(lbl_805C0B04, (msg), (hn));                                               \
     }
 
 #define GCCI_SET_STAT(hn, s)                                                                    \
     (hn)->stat = (s);                                                                           \
-    gcci_stat.stat = (s);
+    lbl_805C0AF8.stat = (s);
 
 /* OSTicksToMilliseconds(OSGetTick()), with the timer clock read from the boot info. */
 #define GCCI_MS() (OSGetTick() / ((*(u32 *)0x800000F8 / 4) / 1000))
@@ -86,11 +94,11 @@ static inline int gcci_is_end(GcciHn *hn) {
  * the order the variables are first used, and retail has them in the order they are declared
  * here, which the first functions do not use them in; the uses below put them back in place. */
 void gcci_bss_order(void) {
-    gcci_stat.dstat = 0;
-    gcci_err_obj = 0;
-    gcci_err_func = 0;
-    gcci_hn[0].used = 0;
-    gcci_build_ptr = 0;
+    lbl_805C0AF8.dstat = 0;
+    lbl_805C0B04 = 0;
+    lbl_805C0B08 = 0;
+    lbl_805C0B0C[0].used = 0;
+    lbl_805C1AAC = 0;
 }
 
 /* The asynchronous read's callback. */
@@ -158,9 +166,9 @@ static inline void gcci_stop(void *obj) {
     }
     fn_8037C548(&hn->finfo.cb);
     DVDGetDriveStatus();
-    gcci_stat.cancel = 1;
+    lbl_805C0AF8.cancel = 1;
     ret = fn_8037C91C(&hn->finfo.cb);
-    gcci_stat.cancel = 0;
+    lbl_805C0AF8.cancel = 0;
     if (ret < 0) {
         GCCI_ERR("E0092917:DVDCancel failed.", hn);
         return;
@@ -168,7 +176,7 @@ static inline void gcci_stop(void *obj) {
     start = GCCI_MS();
     while (!gcci_is_end(hn)) {
         hn->dstat = fn_8037C548(&hn->finfo.cb);
-        gcci_stat.dstat = hn->dstat;
+        lbl_805C0AF8.dstat = hn->dstat;
         now = GCCI_MS();
         if (now >= start) {
             dt = now - start;
@@ -201,9 +209,9 @@ void fn_803CCC94(void *obj) {
     }
     fn_8037C548(&hn->finfo.cb);
     DVDGetDriveStatus();
-    gcci_stat.cancel = 1;
+    lbl_805C0AF8.cancel = 1;
     ret = fn_8037C91C(&hn->finfo.cb);
-    gcci_stat.cancel = 0;
+    lbl_805C0AF8.cancel = 0;
     if (ret < 0) {
         GCCI_ERR("E0092917:DVDCancel failed.", hn);
         return;
@@ -211,7 +219,7 @@ void fn_803CCC94(void *obj) {
     start = GCCI_MS();
     while (!gcci_is_end(hn)) {
         hn->dstat = fn_8037C548(&hn->finfo.cb);
-        gcci_stat.dstat = hn->dstat;
+        lbl_805C0AF8.dstat = hn->dstat;
         now = GCCI_MS();
         if (now >= start) {
             dt = now - start;
@@ -239,7 +247,7 @@ static inline int gcci_is_idle(GcciHn *hn) {
 static inline int gcci_is_reading(void) {
     int i;
     for (i = 0; i < 40; i++) {
-        if (gcci_hn[i].used == 1 && gcci_hn[i].stat == 2) {
+        if (lbl_805C0B0C[i].used == 1 && lbl_805C0B0C[i].stat == 2) {
             return 1;
         }
     }
@@ -253,7 +261,7 @@ static inline void gcci_exec_hn(GcciHn *hn) {
     char *p;
     if (hn->used == 1 && hn->stat == 2) {
         hn->dstat = fn_8037C548(&hn->finfo.cb);
-        gcci_stat.dstat = hn->dstat;
+        lbl_805C0AF8.dstat = hn->dstat;
         switch (hn->dstat) {
         case DVD_STATE_FATAL_ERROR:
             GCCI_SET_STAT(hn, 3);
@@ -286,7 +294,7 @@ static inline void gcci_exec_hn(GcciHn *hn) {
 static inline void gcci_exec_all(void) {
     int i;
     for (i = 0; i < 40; i++) {
-        gcci_exec_hn(&gcci_hn[i]);
+        gcci_exec_hn(&lbl_805C0B0C[i]);
     }
 }
 
@@ -336,7 +344,7 @@ long gcCiReqRd(void *obj, long nsct, void *buf) {
     }
     len = (len + 31) & ~31;
     DCInvalidateRange(buf, len);
-    if (gcci_sync == 0) {
+    if (lbl_80568F70 == 0) {
         i = fn_8037A0BC(&hn->finfo, buf, len, ofs, fn_803CCA88, 2);
     } else {
         i = fn_8037A1AC(&hn->finfo, buf, len, ofs, 2);
@@ -391,8 +399,8 @@ static inline GcciHn *gcci_search_free(void) {
     GcciHn *hn = 0;
     int i;
     for (i = 0; i < 40; i++) {
-        if (gcci_hn[i].used == 0) {
-            hn = &gcci_hn[i];
+        if (lbl_805C0B0C[i].used == 0) {
+            hn = &lbl_805C0B0C[i];
             break;
         }
     }
@@ -403,7 +411,7 @@ static inline GcciHn *gcci_search_free(void) {
 static inline void gcci_make_path(char *path, const char *fname) {
     unsigned long n;
     unsigned long i;
-    strcpy(path, gcci_root);
+    strcpy(path, lbl_805C1AB0);
     strcat(path, fname);
     n = strlen(path);
     for (i = 0; i < n; i++) {
@@ -480,19 +488,20 @@ long gcCiGetFileSize(const char *fname) {
 
 /* Sets the error callback. */
 void fn_803CD8C0(GcciErrFunc func, void *obj) {
-    gcci_err_func = func;
-    gcci_err_obj = obj;
+    lbl_805C0B08 = func;
+    lbl_805C0B04 = obj;
 }
 
 /* Server function: polls every handle that reads. */
 void fn_803CD8D4(void) {
     int i;
     for (i = 0; i < 40; i++) {
-        gcci_exec_hn(&gcci_hn[i]);
+        gcci_exec_hn(&lbl_805C0B0C[i]);
     }
 }
 
-static void *gcci_vtbl[26] = {
+// lbl_80568F08: gcci vtbl
+static void *lbl_80568F08[26] = {
     fn_803CD8D4, fn_803CD8C0, gcCiGetFileSize, 0, gcCiOpen, fn_803CD388, fn_803CD2BC, fn_803CD25C,
     gcCiReqRd, 0, fn_803CCC94, fn_803CCC30, fn_803CCBD0, fn_803CCAEC, fn_803CCA8C, 0,
     0, 0, 0, 0, 0, 0, 0, 0,
@@ -501,23 +510,23 @@ static void *gcci_vtbl[26] = {
 
 
 #pragma explicit_zero_data on
-long gcci_sync = 0;
+long lbl_80568F70 = 0;
 #pragma explicit_zero_data reset
 
 /* Initialises the device and returns its interface table. */
 void **fn_803CDA4C(void) {
-    gcci_build_ptr = gcci_build_ptr;
-    memset(gcci_root, 0, sizeof(gcci_root));
-    gcci_err_func = 0;
-    gcci_err_obj = 0;
-    memset(&gcci_stat, 0, sizeof(gcci_stat));
-    return gcci_vtbl;
+    lbl_805C1AAC = lbl_805C1AAC;
+    memset(lbl_805C1AB0, 0, sizeof(lbl_805C1AB0));
+    lbl_805C0B08 = 0;
+    lbl_805C0B04 = 0;
+    memset(&lbl_805C0AF8, 0, sizeof(lbl_805C0AF8));
+    return lbl_80568F08;
 }
 
 /* Switches between asynchronous (0) and synchronous reads. */
 void fn_803CDAB8(long a, long b, long c, long sync) {
-    gcci_sync = sync;
+    lbl_80568F70 = sync;
 }
 
 /* The root directory of the names opened. */
-char gcci_root[256];
+char lbl_805C1AB0[256];

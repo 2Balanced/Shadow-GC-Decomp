@@ -97,7 +97,8 @@ template <class T> class CStack : public std::vector<T> {
   public:
     CStack() {}
     ~CStack() {}
-    T &Top() {
+    // fn_8035F84C: top
+    T &fn_8035F84C() {
         return std::vector<T>::back();
     }
     void Push(const T &x) {
@@ -117,17 +118,20 @@ struct SMatrix {
 };
 
 #pragma pool_data on
-static CStack<SMatrix *> *s_stack;
-static SMatrix s_identity;
+// lbl_80585958: stack
+static CStack<SMatrix *> *lbl_80585958;
+// lbl_8058595C: identity
+static SMatrix lbl_8058595C;
 static SMatrix *s_parent;
 static SMatrix *s_current;
 #pragma pool_data off
 
 SMatrix *GetMatrix() {
-    return s_stack->Top();
+    return lbl_80585958->fn_8035F84C();
 }
 
-void ScaleMatrix(float x, float y) {
+// fn_8035F8A4: scale matrix
+void fn_8035F8A4(float x, float y) {
     s_current->m[0] = s_parent->m[0] * x;
     s_current->m[1] = s_parent->m[1] * y;
     s_current->m[3] = s_parent->m[3] * x;
@@ -163,7 +167,8 @@ inline void CopyMatrix(f32 *dst, const f32 *src) {
     dst[5] = src[5];
 }
 
-void RotateMatrix(float angle) {
+// fn_8035FA00: rotate matrix
+void fn_8035FA00(float angle) {
     float rad = 0.017453292f * angle;
     float c = (float)cos(rad);
     float s = (float)sin(rad);
@@ -192,7 +197,8 @@ void RotateMatrix(float angle) {
 }
 
 
-void TranslateMatrix1(float x, float y) {
+// fn_8035FBFC: translate matrix 1
+void fn_8035FBFC(float x, float y) {
     s_current->m[2] = s_parent->m[0] * x + s_parent->m[2];
     s_current->m[5] = y;
     if (s_current == s_parent) {
@@ -216,7 +222,8 @@ void TranslateMatrix1(float x, float y) {
     }
 }
 
-void TranslateMatrix2(float x, float y) {
+// fn_8035FD58: translate matrix 2
+void fn_8035FD58(float x, float y) {
     s_current->m[2] = x;
     s_current->m[5] = s_parent->m[4] * y + s_parent->m[5];
     if (s_current == s_parent) {
@@ -240,7 +247,8 @@ void TranslateMatrix2(float x, float y) {
     }
 }
 
-void TranslateMatrix0(float x, float y) {
+// fn_8035FEB4: translate matrix 0
+void fn_8035FEB4(float x, float y) {
     s_current->m[2] = x;
     s_current->m[5] = y;
     if (s_current == s_parent) {
@@ -264,7 +272,8 @@ void TranslateMatrix0(float x, float y) {
     }
 }
 
-void TranslateMatrix3(float x, float y) {
+// fn_80360000: translate matrix 3
+void fn_80360000(float x, float y) {
     s_current->m[2] = s_parent->m[2] + (s_parent->m[0] * x + s_parent->m[1] * y);
     s_current->m[5] = s_parent->m[5] + (s_parent->m[3] * x + s_parent->m[4] * y);
     if (s_current == s_parent) {
@@ -296,8 +305,9 @@ void TranslateMatrix3(float x, float y) {
     }
 }
 
-void LoadMatrix() {
-    s_parent = s_stack->Top();
+// fn_80360144: load matrix
+void fn_80360144() {
+    s_parent = lbl_80585958->fn_8035F84C();
 }
 
 } // namespace CSD
@@ -328,34 +338,38 @@ extern "C" void fn_8036017C(SMatrix *m) {
 namespace Chao {
 namespace CSD {
 
-void PopMatrix() {
-    s_stack->Pop();
+// fn_80360200: pop matrix
+void fn_80360200() {
+    lbl_80585958->Pop();
 }
 
 #pragma pool_data on
-void PushMatrix(SMatrix *m) {
-    s_parent = s_stack->Top();
-    s_stack->Push(m);
-    s_current = s_stack->Top();
+// fn_8036025C: push matrix
+void fn_8036025C(SMatrix *m) {
+    s_parent = lbl_80585958->fn_8035F84C();
+    lbl_80585958->Push(m);
+    s_current = lbl_80585958->fn_8035F84C();
 }
 #pragma pool_data off
 
-void ShutdownMatrix() {
-    if (s_stack != 0) {
-        delete s_stack;
-        s_stack = 0;
+// fn_803602F8: shutdown matrix
+void fn_803602F8() {
+    if (lbl_80585958 != 0) {
+        delete lbl_80585958;
+        lbl_80585958 = 0;
     }
-    fn_80360528(s_identity.m_scale);
-    fn_80360528(s_identity.m_base);
+    fn_80360528(lbl_8058595C.m_scale);
+    fn_80360528(lbl_8058595C.m_base);
 }
 
-void InitMatrix() {
-    s_stack = new CStack<SMatrix *>;
-    s_stack->reserve(32);
-    s_identity.m_scale = (f32 *)fn_80360564(0x18, "csdMatrix.cpp", 0x35);
-    s_identity.m_base = (f32 *)fn_80360564(0x18, "csdMatrix.cpp", 0x36);
-    fn_8036017C(&s_identity);
-    s_stack->Push(&s_identity);
+// fn_803603F4: init matrix
+void fn_803603F4() {
+    lbl_80585958 = new CStack<SMatrix *>;
+    lbl_80585958->reserve(32);
+    lbl_8058595C.m_scale = (f32 *)fn_80360564(0x18, "csdMatrix.cpp", 0x35);
+    lbl_8058595C.m_base = (f32 *)fn_80360564(0x18, "csdMatrix.cpp", 0x36);
+    fn_8036017C(&lbl_8058595C);
+    lbl_80585958->Push(&lbl_8058595C);
 }
 
 } // namespace CSD

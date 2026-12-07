@@ -185,12 +185,18 @@ void SetSeLoop::Instantiate(UnkPlacement_800C9CD0 *owner) {
 
 /* The clamp limits Behave passes by address (names inferred). Retail keeps the zeros in .sdata. */
 #pragma explicit_zero_data on
-static float s_ratioLow = 0.0f;
-static float s_ratioHigh = 1.0f;
-static float s_tLow = 0.0f;
-static float s_tHigh = 1.0f;
-static s32 s_volumeLow = -128;
-static s32 s_volumeHigh = 0;
+// lbl_805ED6CC: ratio low
+static float lbl_805ED6CC = 0.0f;
+// lbl_805ED6D0: ratio high
+static float lbl_805ED6D0 = 1.0f;
+// lbl_805ED6D4: t low
+static float lbl_805ED6D4 = 0.0f;
+// lbl_805ED6D8: t high
+static float lbl_805ED6D8 = 1.0f;
+// lbl_805ED6DC: volume low
+static s32 lbl_805ED6DC = -128;
+// lbl_805ED6E0: volume high
+static s32 lbl_805ED6E0 = 0;
 #pragma explicit_zero_data reset
 
 #pragma opt_propagation off
@@ -215,11 +221,11 @@ void SetSeLoop::Behave(float dt) {
                         } else {
                             ratio = distance / self->m_params.colliParam0;
                         }
-                        ratio = fn_80070460(ratio, s_ratioLow, s_ratioHigh);
+                        ratio = fn_80070460(ratio, lbl_805ED6CC, lbl_805ED6D0);
                     } else {
                         float t;
                         fn_8040FC78(&t, &self->m_axis, &target->m_position);
-                        t = fn_80070460(t, s_tLow, s_tHigh);
+                        t = fn_80070460(t, lbl_805ED6D4, lbl_805ED6D8);
                         ratio = 2.0f * std::fabs(t - 0.5f);
                     }
                     if (ratio <= self->m_params.dampingRate || fn_801C455C(self->m_params.dampingRate, 1.0f)) {
@@ -228,7 +234,7 @@ void SetSeLoop::Behave(float dt) {
                         s32 volume = -128.0f * ((ratio - self->m_params.dampingRate) /
                                                 (1.0f - self->m_params.dampingRate));
                         fn_801D53C4(fn_80053164(), self->m_params.seId, 0, self, 2,
-                                    volume = *fn_8016F21C(&volume, &s_volumeLow, &s_volumeHigh), 2);
+                                    volume = *fn_8016F21C(&volume, &lbl_805ED6DC, &lbl_805ED6E0), 2);
                     }
                 } else {
                     void *mgr = fn_80053164();

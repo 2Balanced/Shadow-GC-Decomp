@@ -38,8 +38,8 @@ class LockonTarget {
      * after Weapon::LockonMark: the destructor forgets the target and kills the mark, the mark
      * follows a position and is created for the target. */
     ~LockonTarget();
-    void ResetTarget();
-    void ReleaseMark();
+    void fn_80060FB4();
+    void fn_80060F20();
     void CreateMark();
     void UpdateMark(const Vec3f &position);
 

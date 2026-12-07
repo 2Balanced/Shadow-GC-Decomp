@@ -11,7 +11,7 @@ extern "C" {
 bool fn_8021C958(const boost::shared_ptr<CharInfo> &character) {
     CharInfo *info = character.get();
     if (info->field_0x5C == 1) {
-        if (info->GetKind() == 1 || info->GetKind() == 2 || info->GetKind() == 3) {
+        if (info->fn_802380AC() == 1 || info->fn_802380AC() == 2 || info->fn_802380AC() == 3) {
             return true;
         }
     }

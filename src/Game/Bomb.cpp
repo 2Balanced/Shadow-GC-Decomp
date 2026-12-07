@@ -259,7 +259,7 @@ void Bomb::Init(UnkPlacement_800C9CD0 *owner) {
                     boost::bind(&Bomb::OnCommand, this, _1)));
     fn_801E4160(m_pickup.get(), m_pickup, 0x880, 30.0f);
     fn_801DC984(m_pickup.get(), "Bomb");
-    m_pickup->SetKind(4);
+    m_pickup->fn_8007876C(4);
     m_pickup->m_grabCallback = boost::function1<void, PickupCharInfo::SetGrabPositionArgs &>(
         boost::bind(&Bomb::OnSetGrabPosition, this, _1));
     m_model = fn_8015F800(0, "BOMB.BIN");
@@ -585,7 +585,7 @@ void Bomb::Spawn(const Vec3f &position, const Vec3f &rotation,
     pickup->SetPlacement(position, rotation);
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     GadgetPickup::PickupBaseTask *task = new GadgetPickup::PickupBaseTask(parent, pickup);
-    task->SetRange(range);
+    task->fn_80168798(range);
 }
 
 void BombBlast::Instantiate(const Vec3f &position) {

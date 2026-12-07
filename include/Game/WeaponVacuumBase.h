@@ -63,11 +63,11 @@ class WeaponVacuumBase : public WeaponBase {
     /* Whether the held object has arrived (0x80239DD4; behaviour inferred). */
     bool fn_80239DD4();
     /* Whether an object is held (0x80239E5C). */
-    bool HasObject();
+    bool fn_80239E5C();
     /* The counter at 0x3C (0x80239E8C). */
     s32 fn_80239E8C();
     /* Holds object (0x80239C28; name inferred). */
-    void SetObject(const boost::weak_ptr<VacuumObject> &object);
+    void fn_80239C28(const boost::weak_ptr<VacuumObject> &object);
     /* Adds count to the counter at 0x3C (0x80239E94). */
     void fn_80239E94(int count);
 

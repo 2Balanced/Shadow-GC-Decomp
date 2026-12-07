@@ -46,7 +46,7 @@ Vec3f fn_8000A610(const u8 *camera);
 }
 
 /* The angles of camera index (name inferred; the shared out-of-line copy HintRing.cpp defines). */
-inline Vec3f GetCameraAngles(UnkCameraManager_80009548 *manager, int index) {
+inline Vec3f fn_80109B80(UnkCameraManager_80009548 *manager, int index) {
     return fn_8000A610(reinterpret_cast<const u8 *>(fn_8000D0F0(manager, index).get()) + 0x8);
 }
 
@@ -140,7 +140,7 @@ void BDTrue::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
 
 void BDTrue::UpdatePosition() {
     if (m_model.px != 0) {
-        Vec3f angles = GetCameraAngles(fn_80009548(), 0);
+        Vec3f angles = fn_80109B80(fn_80009548(), 0);
         float heading = angles.y;
         Mtx34f matrix;
 

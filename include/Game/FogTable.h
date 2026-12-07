@@ -49,7 +49,7 @@ class FogTable {
     /* Starts loading the stage's table; false while a load is already running. */
     bool Load();
     void Release();
-    void MakeFileName();
+    void fn_8016A200();
     /* Called by the file system when the table is loaded: swaps it to the game's byte order. */
     static void OnLoaded(FogRequest *request);
 

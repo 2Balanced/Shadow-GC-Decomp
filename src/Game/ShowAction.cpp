@@ -93,7 +93,8 @@ template <class T> inline T &EventRef(T &x) {
 /* What fn_801723E0 returns (class name unknown; see Game/PjsEventActionFade.cpp). */
 struct UnkEventHolder_801723E0 {
     /* The event task, if any (name inferred). */
-    Task *GetTask() {
+    // fn_80348F40: get task
+    Task *fn_80348F40() {
         return EventRef(m_task) ? m_task : 0;
     }
 
@@ -211,7 +212,7 @@ void ShowAction::Execute() {
     switch (m_state) {
     case 0: {
         fn_8017430C(fn_801723E0(), IntroEvent(lbl_8057D6A0.m_characters[0]));
-        UnkEventTask_801723E0 *task = (UnkEventTask_801723E0 *)fn_801723E0()->GetTask();
+        UnkEventTask_801723E0 *task = (UnkEventTask_801723E0 *)fn_801723E0()->fn_80348F40();
         task->m_player = 0;
         m_state = 1;
         m_playing = 0;
@@ -233,7 +234,7 @@ void ShowAction::Execute() {
             }
         } else if (fn_801723E0()->m_task == 0) {
             fn_8017430C(fn_801723E0(), IntroEvent(lbl_8057D6A0.m_characters[1]));
-            UnkEventTask_801723E0 *task = (UnkEventTask_801723E0 *)fn_801723E0()->GetTask();
+            UnkEventTask_801723E0 *task = (UnkEventTask_801723E0 *)fn_801723E0()->fn_80348F40();
             task->m_player = 1;
             m_state = 2;
             m_playing = 0;

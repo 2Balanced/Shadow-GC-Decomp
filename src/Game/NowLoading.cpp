@@ -128,7 +128,8 @@ void fn_801D515C(void *sound);
 
 NowLoading *NowLoading::s_instance;
 
-static RwRGBA s_clearColor = {0, 0, 0, 0};
+// lbl_805EBF48: clear color
+static RwRGBA lbl_805EBF48 = {0, 0, 0, 0};
 
 extern "C" void fn_802BEBE0(s32 stage) {
     if (lbl_8057D6A0.field_0xB1 || lbl_8057D6A0.m_twoPlayer) {
@@ -268,7 +269,7 @@ CNowLoadingThread::~CNowLoadingThread() {
 int CNowLoadingThread::Run() {
     u64 now = fn_80051328();
     if (now - m_lastTime >= 16683) {
-        fn_804857BC(m_camera, &s_clearColor, 1);
+        fn_804857BC(m_camera, &lbl_805EBF48, 1);
         if (fn_804854DC(m_camera) != 0) {
             void *vertexAlpha;
             void *zTest;

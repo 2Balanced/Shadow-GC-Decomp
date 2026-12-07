@@ -261,7 +261,8 @@ void HomingAttack::OnAttack(AttackCallbackParam &param) {
 }
 
 /* angle turned towards target by at most step, the short way round (name inferred). */
-float TurnAngle(float angle, float target, float step) {
+// fn_800852A8: turn angle
+float fn_800852A8(float angle, float target, float step) {
     float diff = fn_8040E99C(target - angle);
     if (std::fabs(diff) <= step) {
         return target;
@@ -302,9 +303,9 @@ void HomingAttack::Steer(float dt) {
                 &(const Vec3f &)fn_8040CEE8(&(const Vec3f &)fn_8040CFB8(&frontSide, &front)));
     Vec3f from = fn_8040F364(&front, &frontUp);
     Vec3f angles(0.0f, 0.0f, 0.0f);
-    angles.x = TurnAngle(from.x, to.x, m_turnRate * dt);
-    angles.y = TurnAngle(from.y, to.y, m_turnRate * dt);
-    angles.z = TurnAngle(from.z, to.z, m_turnRate * dt);
+    angles.x = fn_800852A8(from.x, to.x, m_turnRate * dt);
+    angles.y = fn_800852A8(from.y, to.y, m_turnRate * dt);
+    angles.z = fn_800852A8(from.z, to.z, m_turnRate * dt);
     Vec3f forward(0.0f, 0.0f, -1.0f);
     Vec3f upAxis(0.0f, 1.0f, 0.0f);
     AssignVector(forward, fn_80410098(&forward, &angles, 2));

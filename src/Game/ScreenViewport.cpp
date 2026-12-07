@@ -84,54 +84,61 @@ SIZE_ASSERT(ScreenViewport, 0x30);
 /* The screen size, set up by the camera unit's static initializer. */
 extern "C" ScreenPoint lbl_805F0160;
 
-static ScreenPoint s_screenSize = lbl_805F0160;
-static ScreenPoint s_screenSize2 = lbl_805F0160;
+// lbl_805F0180: screen size
+static ScreenPoint lbl_805F0180 = lbl_805F0160;
+// lbl_805F0188: screen size 2
+static ScreenPoint lbl_805F0188 = lbl_805F0160;
 /* The aspect correction of the viewports' scale. */
-static Vec2f s_aspect(1.0f, 1.0714285f);
+static Vec2f lbl_805F0190(1.0f, 1.0714285f);
 
-static ScreenViewport s_viewports[] = {
-    ScreenViewport(0, 0, ScreenRect(ScreenPoint(0, 0), s_screenSize),
-                   ScreenRect(ScreenPoint(0, 0), s_screenSize2), Vec2f(1.0f, 1.0f)),
-    ScreenViewport(0, 1, ScreenRect(ScreenPoint(0, 0), ScreenPoint(s_screenSize.x / 2, s_screenSize.y)),
-                   ScreenRect(ScreenPoint(0, 0), ScreenPoint(s_screenSize2.x / 2, s_screenSize2.y)),
+// lbl_80584104: viewports
+static ScreenViewport lbl_80584104[] = {
+    ScreenViewport(0, 0, ScreenRect(ScreenPoint(0, 0), lbl_805F0180),
+                   ScreenRect(ScreenPoint(0, 0), lbl_805F0188), Vec2f(1.0f, 1.0f)),
+    ScreenViewport(0, 1, ScreenRect(ScreenPoint(0, 0), ScreenPoint(lbl_805F0180.x / 2, lbl_805F0180.y)),
+                   ScreenRect(ScreenPoint(0, 0), ScreenPoint(lbl_805F0188.x / 2, lbl_805F0188.y)),
                    Vec2f(0.5f, 1.0f)),
     ScreenViewport(1, 1,
-                   ScreenRect(ScreenPoint(s_screenSize.x / 2, 0), ScreenPoint(s_screenSize.x / 2, s_screenSize.y)),
-                   ScreenRect(ScreenPoint(s_screenSize2.x / 2, 0),
-                              ScreenPoint(s_screenSize2.x / 2, s_screenSize2.y)),
+                   ScreenRect(ScreenPoint(lbl_805F0180.x / 2, 0), ScreenPoint(lbl_805F0180.x / 2, lbl_805F0180.y)),
+                   ScreenRect(ScreenPoint(lbl_805F0188.x / 2, 0),
+                              ScreenPoint(lbl_805F0188.x / 2, lbl_805F0188.y)),
                    Vec2f(0.5f, 1.0f)),
-    ScreenViewport(0, 2, ScreenRect(ScreenPoint(0, 0), ScreenPoint(s_screenSize.x, s_screenSize.y / 2)),
-                   ScreenRect(ScreenPoint(0, 0), ScreenPoint(s_screenSize2.x, s_screenSize2.y / 2)),
+    ScreenViewport(0, 2, ScreenRect(ScreenPoint(0, 0), ScreenPoint(lbl_805F0180.x, lbl_805F0180.y / 2)),
+                   ScreenRect(ScreenPoint(0, 0), ScreenPoint(lbl_805F0188.x, lbl_805F0188.y / 2)),
                    Vec2f(1.0f, 0.5f)),
     ScreenViewport(1, 2,
-                   ScreenRect(ScreenPoint(0, s_screenSize.y / 2), ScreenPoint(s_screenSize.x, s_screenSize.y / 2)),
-                   ScreenRect(ScreenPoint(0, s_screenSize2.y / 2),
-                              ScreenPoint(s_screenSize2.x, s_screenSize2.y / 2)),
+                   ScreenRect(ScreenPoint(0, lbl_805F0180.y / 2), ScreenPoint(lbl_805F0180.x, lbl_805F0180.y / 2)),
+                   ScreenRect(ScreenPoint(0, lbl_805F0188.y / 2),
+                              ScreenPoint(lbl_805F0188.x, lbl_805F0188.y / 2)),
                    Vec2f(1.0f, 0.5f)),
 };
 
 /* The viewport index of each player of each layout (-1: none). */
-static const s32 s_layout0[] = {0, -1};
-static const s32 s_layout1[] = {1, 2};
-static const s32 s_layout2[] = {3, 4};
-static const s32 *s_layouts[] = {s_layout0, s_layout1, s_layout2};
+// lbl_805F7EA8: layout 0
+static const s32 lbl_805F7EA8[] = {0, -1};
+// lbl_805F7EB0: layout 1
+static const s32 lbl_805F7EB0[] = {1, 2};
+// lbl_805F7EB8: layout 2
+static const s32 lbl_805F7EB8[] = {3, 4};
+// lbl_8054CCC0: layouts
+static const s32 *lbl_8054CCC0[] = {lbl_805F7EA8, lbl_805F7EB0, lbl_805F7EB8};
 
 using SonicteamUSA::System::Camera::CameraScreen;
 
 extern "C" s32 fn_80272EC0(s32 layout, s32 player) {
-    return s_layouts[layout][player];
+    return lbl_8054CCC0[layout][player];
 }
 
 extern "C" s32 fn_80272EAC(s32 viewport) {
-    return s_viewports[viewport].player;
+    return lbl_80584104[viewport].player;
 }
 
 extern "C" const ScreenRect *fn_80272E94(s32 viewport) {
-    return &s_viewports[viewport].rect;
+    return &lbl_80584104[viewport].rect;
 }
 
 extern "C" const ScreenRect *fn_80272E7C(s32 viewport) {
-    return &s_viewports[viewport].rect2;
+    return &lbl_80584104[viewport].rect2;
 }
 
 /* A two-dimensional vector (EggLastMechCamera.cpp calls this too). */
@@ -144,9 +151,9 @@ extern "C" Vec2f fn_80272E70(float x, float y) {
  * local, so it is written with the result pointer explicit. */
 extern "C" void fn_80272DB0(Vec2f *scale, s32 viewport) {
     if (viewport != -1) {
-        *scale = s_viewports[viewport].scale;
-        scale->x *= s_aspect.x;
-        scale->y *= s_aspect.y;
+        *scale = lbl_80584104[viewport].scale;
+        scale->x *= lbl_805F0190.x;
+        scale->y *= lbl_805F0190.y;
         if (viewport != 0) {
             *scale = fn_80033934(scale, 1.25f);
         }
@@ -193,5 +200,6 @@ void CameraScreen::Apply() {
 /* Never used: retail's .bss ends with 0x74 bytes nothing references (0x805841F4); kept so that the
  * sections after it keep their places (wave 51). */
 #pragma force_active on
-static u8 s_unusedBss[0x74];
+// lbl_805841F4: unused bss
+static u8 lbl_805841F4[0x74];
 #pragma force_active reset

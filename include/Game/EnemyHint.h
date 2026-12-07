@@ -16,7 +16,7 @@ class EnemyHint {
     void Show(int index);
 
     /* Shows hint index of the boss stage, or closes the shown hint for -2 (name inferred). */
-    static void ShowBossHint(int index);
+    static void fn_802FAB88(int index);
 
     /* 0x0 */ u32 m_shown; /* one bit per index */
 };

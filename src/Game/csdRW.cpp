@@ -31,20 +31,21 @@ namespace Chao {
 namespace CSD {
 
 /* Game/csdPlatform.cpp, Game/csdFileSystem.cpp, Game/csdScreen.cpp, Game/csdTexList.cpp */
-void SetPlatform(CPlatform *platform);
-CFileSystem *SetFileSystem(CFileSystem *fileSystem);
-void SetScreenSize(float w, float h);
-void RegisterTexList(CTexList *prototype);
+void fn_80361F24(CPlatform *platform);
+CFileSystem *fn_803619F8(CFileSystem *fileSystem);
+void fn_80361C6C(float w, float h);
+void fn_80362220(CTexList *prototype);
 
 /* See Game/CsdFileSystem.h. */
-const char g_noDirectory[8] = "";
+// lbl_80513038: no directory
+const char lbl_80513038[8] = "";
 
 /* The platform of the GameCube build: big-endian, so the project files need no swapping. */
 class CPlatformRWGC : public CPlatformRW {
   public:
     CPlatformRWGC() {}
     virtual ~CPlatformRWGC();
-    virtual s32 IsSwapped();
+    virtual s32 fn_80363BE8();
 };
 
 /* The library's allocator on RenderWare's memory functions. */
@@ -65,38 +66,40 @@ void *CMemoryAllocRW::Allocate(u32 size) {
 
 /* Sets the library up for the game (width and height are the screen size the projects are laid
  * out for). */
-void InitializeRW(float width, float height) {
+// fn_80363BF0: initialize rw
+void fn_80363BF0(float width, float height) {
     /* Eight bytes of .bss that nothing reads come first in retail; their purpose is unknown. */
     static u32 s_unknown[2];
-    static CPlatformRWGC s_platform;
-    SetPlatform(&s_platform);
-    static CMemoryAllocRW s_allocator;
-    fn_803605BC(&s_allocator);
+    static CPlatformRWGC lbl_80585A18;
+    fn_80361F24(&lbl_80585A18);
+    static CMemoryAllocRW lbl_80585988;
+    fn_803605BC(&lbl_80585988);
     Initialize();
     static CFileSystemRW s_fileSystem;
-    SetFileSystem(&s_fileSystem);
+    fn_803619F8(&s_fileSystem);
     static CTexListRW s_texList;
     static CTexListRW2 s_texList2;
-    RegisterTexList(&s_texList);
-    RegisterTexList(&s_texList2);
-    SetScreenSize(width, height);
-    g_chunkInfo = 'NGIF';
-    g_chunkTexList = 'NGTL';
-    g_chunkObject = 'NGOB';
-    g_chunkMotion = 'NGMO';
-    g_chunkMM = 'NGMM';
-    g_chunkMC = 'NGMC';
-    g_chunkML = 'NGML';
-    g_chunkMA = 'NGMA';
-    g_chunkLI = 'NGLI';
-    g_chunkCA = 'NGCA';
-    g_chunkMT = 'NGMT';
-    g_chunkNN = 'NGNN';
-    g_chunkOffsets = 'NOF0';
-    g_chunkEnd = 'NEND';
+    fn_80362220(&s_texList);
+    fn_80362220(&s_texList2);
+    fn_80361C6C(width, height);
+    lbl_805859E0 = 'NGIF';
+    lbl_805859E4 = 'NGTL';
+    lbl_805859E8 = 'NGOB';
+    lbl_805859EC = 'NGMO';
+    lbl_805859F0 = 'NGMM';
+    lbl_805859F4 = 'NGMC';
+    lbl_805859F8 = 'NGML';
+    lbl_805859FC = 'NGMA';
+    lbl_80585A00 = 'NGLI';
+    lbl_80585A04 = 'NGCA';
+    lbl_80585A08 = 'NGMT';
+    lbl_80585A0C = 'NGNN';
+    lbl_80585A10 = 'NOF0';
+    lbl_80585A14 = 'NEND';
 }
 
-s32 CPlatformRWGC::IsSwapped() {
+// fn_80363BE8: is swapped
+s32 CPlatformRWGC::fn_80363BE8() {
     return 1;
 }
 

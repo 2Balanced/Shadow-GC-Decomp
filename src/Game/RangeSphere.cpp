@@ -94,17 +94,22 @@ struct RangeFloat4 {
 typedef bool (*HitFn)(RangeBase *self, RangeBase *other);
 
 static bool HitSphere(RangeBase *self, RangeBase *other);
-bool TestSphere(const Vec3f *position, const UnkSphere_8004E6CC *sphere, float radius,
+// fn_80035010: test sphere
+bool fn_80035010(const Vec3f *position, const UnkSphere_8004E6CC *sphere, float radius,
                        UnkColliContact_8001FF00 *result);
-bool SweepSphere(const Vec3f *position, const UnkSphere_8004E6CC *sphere, Vec3f *move,
+// fn_80034C1C: sweep sphere
+bool fn_80034C1C(const Vec3f *position, const UnkSphere_8004E6CC *sphere, Vec3f *move,
                         UnkColliContact_8001FF00 *result, float radius);
-bool TestLine(const Vec3f *position, const UnkDebugLine_80020A20 *line, float radius,
+// fn_800356A4: test line
+bool fn_800356A4(const Vec3f *position, const UnkDebugLine_80020A20 *line, float radius,
                      UnkColliContact_8001FF00 *result);
-bool TestSegment(const Vec3f *position, const UnkDebugLine_80020A20 *segment, float radius,
+// fn_80035840: test segment
+bool fn_80035840(const Vec3f *position, const UnkDebugLine_80020A20 *segment, float radius,
                         UnkColliContact_8001FF00 *result);
 
 /* The tests by the other shape's kind (sphere). */
-static HitFn s_hitTable[] = {HitSphere};
+// lbl_805E36F0: hit table
+static HitFn lbl_805E36F0[] = {HitSphere};
 
 UnkSphere_80035CEC::UnkSphere_80035CEC(const Vec3f &center, float radius) {
     RangeFloat3 c = {0.0f, 0.0f, 0.0f};
@@ -121,7 +126,7 @@ RangeSphere::RangeSphere(const UnkColliShapeDesc_80037668 *desc, const Vec3f *po
     const RangeFloat4 *from = reinterpret_cast<const RangeFloat4 *>(desc->field_0x4);
     reinterpret_cast<RangeFloat4 *>(&m_sphere)->center = from->center;
     m_sphere.m_radius = from->radius;
-    UpdateRotationFlags();
+    fn_80029178();
     Update(position, &lbl_805E07B8, 0);
     UpdateBounds();
 }
@@ -129,7 +134,7 @@ RangeSphere::RangeSphere(const UnkColliShapeDesc_80037668 *desc, const Vec3f *po
 RangeSphere::~RangeSphere() {}
 
 bool RangeSphere::vf_0x48(RangeBase *other) {
-    return s_hitTable[other->m_priority](this, other);
+    return lbl_805E36F0[other->m_priority](this, other);
 }
 
 bool RangeSphere::vf_0x4C(RangeBase *other, UnkColliContact_8001FF00 *mine, UnkColliContact_8001FF00 *theirs) {
@@ -139,7 +144,7 @@ bool RangeSphere::vf_0x4C(RangeBase *other, UnkColliContact_8001FF00 *mine, UnkC
         if (mine != 0) {
             RangeFloat4 sphere;
             hit = other->vf_0x38(fn_80021C04(reinterpret_cast<UnkSphere_8004E6CC *>(&sphere),
-                                             reinterpret_cast<const Vec3f *>(&m_position), GetRadius()),
+                                             reinterpret_cast<const Vec3f *>(&m_position), fn_8002A6FC()),
                                  mine);
         }
         if (theirs != 0) {
@@ -157,14 +162,14 @@ bool RangeSphere::vf_0x4C(RangeBase *other, UnkColliContact_8001FF00 *mine, UnkC
 }
 
 bool RangeSphere::vf_0x30(const UnkDebugLine_80020A20 *line, UnkColliContact_8001FF00 *result) {
-    return TestLine(reinterpret_cast<const Vec3f *>(&m_position), line, GetRadius(), result);
+    return fn_800356A4(reinterpret_cast<const Vec3f *>(&m_position), line, fn_8002A6FC(), result);
 }
 
 bool RangeSphere::vf_0x34(const UnkDebugLine_80020A20 *segment, UnkColliContact_8001FF00 *result) {
-    return TestSegment(reinterpret_cast<const Vec3f *>(&m_position), segment, GetRadius(), result);
+    return fn_80035840(reinterpret_cast<const Vec3f *>(&m_position), segment, fn_8002A6FC(), result);
 }
 
-bool TestSegment(const Vec3f *position, const UnkDebugLine_80020A20 *segment, float radius,
+bool fn_80035840(const Vec3f *position, const UnkDebugLine_80020A20 *segment, float radius,
                         UnkColliContact_8001FF00 *result) {
     float radiusSq = radius * radius;
     Vec3f closest;
@@ -175,7 +180,7 @@ bool TestSegment(const Vec3f *position, const UnkDebugLine_80020A20 *segment, fl
             result->SetPosition(segment->m_start);
             result->m_distance = 0.0f;
             result->field_0x10 = 0.0f;
-            result->SetNormal(segment->m_start.y > segment->m_end.y ? Vec3f(0.0f, 1.0f, 0.0f)
+            result->fn_8002B278(segment->m_start.y > segment->m_end.y ? Vec3f(0.0f, 1.0f, 0.0f)
                                                                     : Vec3f(0.0f, -1.0f, 0.0f));
             result->field_0x2C = 3;
             return true;
@@ -189,15 +194,15 @@ bool TestSegment(const Vec3f *position, const UnkDebugLine_80020A20 *segment, fl
             closest.y -= t * (segment->m_end.y - segment->m_start.y);
             result->SetPosition(closest);
             result->m_distance = std::fabs(closest.y - segment->m_start.y);
-            result->field_0x10 = result->GetDistance();
-            result->SetNormal(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(&closest, position)));
+            result->field_0x10 = result->fn_8002B270();
+            result->fn_8002B278(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(&closest, position)));
             result->field_0x2C = 0;
         }
     }
     return hit;
 }
 
-bool TestLine(const Vec3f *position, const UnkDebugLine_80020A20 *line, float radius,
+bool fn_800356A4(const Vec3f *position, const UnkDebugLine_80020A20 *line, float radius,
                      UnkColliContact_8001FF00 *result) {
     float radiusSq = radius * radius;
     Vec3f closest;
@@ -208,7 +213,7 @@ bool TestLine(const Vec3f *position, const UnkDebugLine_80020A20 *line, float ra
             result->SetPosition(line->m_start);
             result->m_distance = 0.0f;
             result->field_0x10 = 0.0f;
-            result->SetNormal(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(&line->m_start, &line->m_end)));
+            result->fn_8002B278(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(&line->m_start, &line->m_end)));
             result->field_0x2C = 3;
             return true;
         }
@@ -218,8 +223,8 @@ bool TestLine(const Vec3f *position, const UnkDebugLine_80020A20 *line, float ra
             fn_8040CE04(&closest, &fn_800091A4(&(line->m_end - line->m_start), t));
             result->SetPosition(closest);
             result->m_distance = fn_8040D1B4(&closest, &line->m_start);
-            result->field_0x10 = result->GetDistance();
-            result->SetNormal(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(&closest, position)));
+            result->field_0x10 = result->fn_8002B270();
+            result->fn_8002B278(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(&closest, position)));
             result->field_0x2C = 0;
         }
     }
@@ -227,12 +232,12 @@ bool TestLine(const Vec3f *position, const UnkDebugLine_80020A20 *line, float ra
 }
 
 bool RangeSphere::vf_0x38(const UnkSphere_8004E6CC *sphere, UnkColliContact_8001FF00 *result) {
-    return TestSphere(reinterpret_cast<const Vec3f *>(&m_position), sphere, GetRadius(), result);
+    return fn_80035010(reinterpret_cast<const Vec3f *>(&m_position), sphere, fn_8002A6FC(), result);
 }
 
 bool RangeSphere::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, UnkColliContact_8001FF00 *result) {
-    return SweepSphere(reinterpret_cast<const Vec3f *>(&m_position), sphere, const_cast<Vec3f *>(move), result,
-                       GetRadius());
+    return fn_80034C1C(reinterpret_cast<const Vec3f *>(&m_position), sphere, const_cast<Vec3f *>(move), result,
+                       fn_8002A6FC());
 }
 
 void RangeSphere::Update(const Vec3f *position, const Vec3f *rotation, s32 arg) {
@@ -250,7 +255,7 @@ void RangeSphere::SetMatrix(Mtx34f *matrix) {
 }
 
 void RangeSphere::UpdateBounds() {
-    m_margin = GetRadius();
+    m_margin = fn_8002A6FC();
 }
 
 void RangeSphere::SetScale(const Vec3f *scale) {
@@ -263,27 +268,27 @@ void RangeSphere::SetScale(const Vec3f *scale) {
         CharaColliBase *owner = m_owner.lock().get();
         Update(owner->vf_0x14(), &lbl_805E07B8, 0);
     }
-    SetSize(scale->x * GetRadius(), 0.0f, 0.0f);
+    SetSize(scale->x * fn_8002A6FC(), 0.0f, 0.0f);
 }
 
 void RangeSphere::GetSize(float *x, float *y, float *z) {
-    *x = GetRadius();
+    *x = fn_8002A6FC();
 }
 
 void RangeSphere::SetSize(float x, float y, float z) {
-    SetRadius(x);
+    fn_80034B30(x);
     UpdateBounds();
 }
 
 static bool HitSphere(RangeBase *self, RangeBase *other) {
     RangeSphere *a = static_cast<RangeSphere *>(self);
     RangeSphere *b = static_cast<RangeSphere *>(other);
-    float radius = 0.001f + (a->GetRadius() + b->GetRadius());
+    float radius = 0.001f + (a->fn_8002A6FC() + b->fn_8002A6FC());
     return fn_8040D180(reinterpret_cast<const Vec3f *>(&a->m_position),
                        reinterpret_cast<const Vec3f *>(&b->m_position)) < radius * radius;
 }
 
-bool TestSphere(const Vec3f *position, const UnkSphere_8004E6CC *sphere, float radius,
+bool fn_80035010(const Vec3f *position, const UnkSphere_8004E6CC *sphere, float radius,
                        UnkColliContact_8001FF00 *result) {
     float distanceSq = fn_8040D180(position, &sphere->m_center);
     if (distanceSq < radius * radius) {
@@ -293,10 +298,10 @@ bool TestSphere(const Vec3f *position, const UnkSphere_8004E6CC *sphere, float r
             result->field_0x10 = -sphere->m_radius - (radius - fn_8000FEE4(distanceSq));
             if (SamePoint(*position, sphere->m_center)) {
                 result->field_0x2C = 4;
-                result->SetNormal(lbl_80570C00);
+                result->fn_8002B278(lbl_80570C00);
             } else {
                 result->field_0x2C = 3;
-                result->SetNormal(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(&sphere->m_center, position)));
+                result->fn_8002B278(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(&sphere->m_center, position)));
             }
         }
         return true;
@@ -306,16 +311,16 @@ bool TestSphere(const Vec3f *position, const UnkSphere_8004E6CC *sphere, float r
         if (result != 0) {
             result->SetPosition(fn_8040CDD0(position, &fn_8040CDA8(reinterpret_cast<const Vec3f *>(&normal), radius)));
             result->m_distance = fn_8000FEE4(distanceSq) - radius;
-            result->field_0x10 = result->GetDistance() - sphere->m_radius;
+            result->field_0x10 = result->fn_8002B270() - sphere->m_radius;
             result->field_0x2C = 0;
-            result->SetNormal(*reinterpret_cast<const Vec3f *>(&normal));
+            result->fn_8002B278(*reinterpret_cast<const Vec3f *>(&normal));
         }
         return true;
     }
     return false;
 }
 
-bool SweepSphere(const Vec3f *position, const UnkSphere_8004E6CC *sphere, Vec3f *move,
+bool fn_80034C1C(const Vec3f *position, const UnkSphere_8004E6CC *sphere, Vec3f *move,
                         UnkColliContact_8001FF00 *result, float radius) {
     Fn8040CopyVector3 offset(((VectorSubtractFn)fn_8040CD74)(&sphere->m_center, position));
     float distanceSq = fn_8040CF90(reinterpret_cast<const Vec3f *>(&offset), reinterpret_cast<const Vec3f *>(&offset));
@@ -329,10 +334,10 @@ bool SweepSphere(const Vec3f *position, const UnkSphere_8004E6CC *sphere, Vec3f 
             result->field_0x34 = 1;
             if (SamePoint(*position, sphere->m_center)) {
                 result->field_0x2C = 4;
-                result->SetNormal(lbl_80570C00);
+                result->fn_8002B278(lbl_80570C00);
             } else {
                 result->field_0x2C = 3;
-                result->SetNormal(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(&sphere->m_center, position)));
+                result->fn_8002B278(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(&sphere->m_center, position)));
             }
         }
         return true;
@@ -344,10 +349,10 @@ bool SweepSphere(const Vec3f *position, const UnkSphere_8004E6CC *sphere, Vec3f 
         if (result != 0) {
             result->SetPosition(fn_8040CDD0(position, &fn_8040CDA8(reinterpret_cast<const Vec3f *>(&normal), radius)));
             result->m_distance = fn_8000FEE4(distanceSq) - radius;
-            result->field_0x10 = result->GetDistance() - sphere->m_radius;
+            result->field_0x10 = result->fn_8002B270() - sphere->m_radius;
             result->field_0x2C = 0;
             result->field_0x34 = 1;
-            result->SetNormal(*reinterpret_cast<const Vec3f *>(&normal));
+            result->fn_8002B278(*reinterpret_cast<const Vec3f *>(&normal));
         }
         return true;
     }
@@ -387,7 +392,7 @@ bool SweepSphere(const Vec3f *position, const UnkSphere_8004E6CC *sphere, Vec3f 
             result->field_0x10 = 0.0f;
             result->field_0x2C = 0;
             result->field_0x34 = 0;
-            result->SetNormal(*reinterpret_cast<const Vec3f *>(&normal));
+            result->fn_8002B278(*reinterpret_cast<const Vec3f *>(&normal));
         }
         return true;
     }
@@ -400,14 +405,15 @@ void RangeSphere::SetBaseRotation(const Vec3f *rotation) {}
 
 void RangeSphere::SetOffset(const Vec3f *offset) {
     *reinterpret_cast<Vec3f *>(m_sphere.m_center) = fn_8001DFE8(offset);
-    UpdateRotationFlags();
+    fn_80029178();
     if (m_owner.lock()) {
         CharaColliBase *owner = m_owner.lock().get();
         Update(owner->vf_0x14(), &lbl_805E07B8, 0);
     }
 }
 
-void RangeSphere::SetRadius(float radius) {
+// fn_80034B30: set radius
+void RangeSphere::fn_80034B30(float radius) {
     m_sphere.m_radius = radius;
 }
 

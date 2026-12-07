@@ -110,7 +110,8 @@ struct ResultEntry {
 };
 SIZE_ASSERT(ResultEntry, 0xC4);
 
-static ResultEntry s_heroTable[] = {
+// lbl_80542978: hero table
+static ResultEntry lbl_80542978[] = {
     {0, 20, "Hero Score", {
         {252, 158, 1.0f, 1.0f, {{{255, 255, 255, 255}, {128, 128, 128, 255}, {64, 64, 64, 255}, {255, 255, 255, 255}}}, 0.0f, -2.7f, 0},
         {252, 158, 1.0f, 1.0f, {{{255, 255, 255, 255}, {128, 128, 128, 255}, {64, 64, 64, 255}, {255, 255, 255, 255}}}, 0.0f, -2.7f, 0},
@@ -144,7 +145,8 @@ static ResultEntry s_heroTable[] = {
         {82, 413, 1.0f, 1.0f, {{{255, 255, 255, 255}, {128, 128, 128, 255}, {64, 64, 64, 255}, {255, 255, 255, 255}}}, 0.0f, -2.7f, 0},
     }},
 };
-static ResultEntry s_darkTable[] = {
+// lbl_80542F98: dark table
+static ResultEntry lbl_80542F98[] = {
     {1, 20, "Dark Score", {
         {252, 158, 1.0f, 1.0f, {{{255, 255, 255, 255}, {128, 128, 128, 255}, {64, 64, 64, 255}, {255, 255, 255, 255}}}, 0.0f, -2.7f, 0},
         {252, 158, 1.0f, 1.0f, {{{255, 255, 255, 255}, {128, 128, 128, 255}, {64, 64, 64, 255}, {255, 255, 255, 255}}}, 0.0f, -2.7f, 0},
@@ -178,7 +180,8 @@ static ResultEntry s_darkTable[] = {
         {82, 413, 1.0f, 1.0f, {{{255, 255, 255, 255}, {128, 128, 128, 255}, {64, 64, 64, 255}, {255, 255, 255, 255}}}, 0.0f, -2.7f, 0},
     }},
 };
-static ResultEntry s_normalTable[] = {
+// lbl_805435B8: normal table
+static ResultEntry lbl_805435B8[] = {
     {2, 20, "Normal Score", {
         {252, 158, 1.0f, 1.0f, {{{255, 255, 255, 255}, {128, 128, 128, 255}, {64, 64, 64, 255}, {255, 255, 255, 255}}}, 0.0f, -2.7f, 0},
         {252, 158, 1.0f, 1.0f, {{{255, 255, 255, 255}, {128, 128, 128, 255}, {64, 64, 64, 255}, {255, 255, 255, 255}}}, 0.0f, -2.7f, 0},
@@ -204,7 +207,8 @@ static ResultEntry s_normalTable[] = {
         {82, 413, 1.0f, 1.0f, {{{255, 255, 255, 255}, {128, 128, 128, 255}, {64, 64, 64, 255}, {255, 255, 255, 255}}}, 0.0f, -2.7f, 0},
     }},
 };
-static ResultEntry s_bossTable[] = {
+// lbl_80543A50: boss table
+static ResultEntry lbl_80543A50[] = {
     {3, 20, "Time", {
         {252, 192, 1.0f, 1.0f, {{{255, 255, 255, 255}, {128, 128, 128, 255}, {64, 64, 64, 255}, {255, 255, 255, 255}}}, 0.0f, -2.7f, 0},
         {252, 192, 1.0f, 1.0f, {{{255, 255, 255, 255}, {128, 128, 128, 255}, {64, 64, 64, 255}, {255, 255, 255, 255}}}, 0.0f, -2.7f, 0},
@@ -216,15 +220,17 @@ static ResultEntry s_bossTable[] = {
 };
 
 /* The lines of each kind of result (indexed by ResultTask::m_kind). */
-static ResultEntry *s_tables[] = {
-    s_heroTable,
-    s_darkTable,
-    s_normalTable,
-    s_bossTable,
+// lbl_80543BD8: tables
+static ResultEntry *lbl_80543BD8[] = {
+    lbl_80542978,
+    lbl_80542F98,
+    lbl_805435B8,
+    lbl_80543A50,
 };
 
 /* The scene Main's opening motion of each kind of result. */
-static const char *s_openMotions[] = {
+// lbl_80543BE8: open motions
+static const char *lbl_80543BE8[] = {
     "HeroOpen",
     "DarkOpen",
     "NormalOpen",
@@ -257,9 +263,9 @@ class ResultTask : public Task {
      * inferred). */
     bool Advance(float dt);
     /* Shows the rank (name inferred). */
-    void ShowRank();
+    void fn_802028D0();
     /* Computes the time bonus and the total (name inferred). */
-    void ComputeTotal();
+    void fn_802026EC();
 
     /* 0x28 */ Chao::CSD::CProject m_project;
     /* 0x74 */ TPjsSceneTour m_main;
@@ -277,7 +283,8 @@ class ResultTask : public Task {
 };
 SIZE_ASSERT(ResultTask, 0xC8);
 
-static ResultRequest s_request;
+// lbl_80583B88: request
+static ResultRequest lbl_80583B88;
 
 /* RCPtr comparison (name inferred): equal when both hold the same object, or both hold none. It
  * returns int: retail tests the stored result as a word, not as a bool. */
@@ -329,15 +336,15 @@ void ResultTask::Tick(float dt) {
         switch (m_state) {
         case STATE_OPENING:
             if (!ended) {
-                m_entries = s_tables[m_kind];
-                ComputeTotal();
+                m_entries = lbl_80543BD8[m_kind];
+                fn_802026EC();
                 m_state = STATE_COUNTING;
             }
             break;
         case STATE_COUNTING:
             DrawLines();
             if (Advance(dt)) {
-                ShowRank();
+                fn_802028D0();
                 m_state = STATE_RANK;
             }
             break;
@@ -387,12 +394,12 @@ bool ResultTask::Init() {
     for (int n = 0; n < 1; n++) {
         sprintf(path, "CsdFiles/Result%s", lbl_8051D528[lbl_8057D6A0.m_language]);
     }
-    s_request.m_path = fn_800423B8(fn_8003F8D4(), path, 0);
-    s_request.m_data = 0;
-    s_request.m_size = 0;
-    s_request.m_user = this;
-    s_request.m_callback = OnLoaded;
-    fn_80045044(fn_800371D8(), &s_request, 1);
+    lbl_80583B88.m_path = fn_800423B8(fn_8003F8D4(), path, 0);
+    lbl_80583B88.m_data = 0;
+    lbl_80583B88.m_size = 0;
+    lbl_80583B88.m_user = this;
+    lbl_80583B88.m_callback = OnLoaded;
+    fn_80045044(fn_800371D8(), &lbl_80583B88, 1);
     m_display = boost::shared_ptr<TGiNumberDisplay>(new TGiNumberDisplay);
     fn_800BCEA8(m_display.get(), lbl_805EE68C, "ad_hpasc1");
     fn_800BCC54(m_display.get(), 64, 64, 16, 18, 4);
@@ -410,11 +417,11 @@ void ResultTask::OnLoaded(ResultRequest *request) {
     fn_80049B34(request->m_data);
     UnkCsdHandle_80042DF0 handle = fn_8036D598(&task->m_project, 0);
     if (handle != UnkCsdHandle_80042DF0(0)) {
-        task->m_main.SetScene(fn_8036F470(handle.Get(), "Main"));
-        task->m_rankScene.SetScene(fn_8036F470(handle.Get(), "Rank"));
+        task->m_main.fn_800BAC10(fn_8036F470(handle.Get(), "Main"));
+        task->m_rankScene.fn_800BAC10(fn_8036F470(handle.Get(), "Rank"));
         task->m_main.Reset();
         task->m_rankScene.Reset();
-        task->m_main.Play(s_openMotions[task->m_kind], 1);
+        task->m_main.Play(lbl_80543BE8[task->m_kind], 1);
         task->m_state = STATE_OPENING;
         task->m_timer = 1.6666666f;
         task->m_shown = 0;
@@ -507,7 +514,8 @@ bool ResultTask::Advance(float dt) {
     return false;
 }
 
-void ResultTask::ShowRank() {
+// fn_802028D0: show rank
+void ResultTask::fn_802028D0() {
     RCPtr<CNode> node = fn_803666B4(m_rankScene.GetScene().Get(), "rank_alphabet");
     if (node == RCPtr<CNode>(0)) {
         m_state = STATE_FAILED;
@@ -548,7 +556,8 @@ void ResultTask::ShowRank() {
     lbl_8057D6A0.m_rank = rank;
 }
 
-void ResultTask::ComputeTotal() {
+// fn_802026EC: compute total
+void ResultTask::fn_802026EC() {
     void *save = fn_80079808();
     lbl_8057D6A0.m_total = 0;
     m_timeBonus = 0;

@@ -40,7 +40,8 @@ char *fn_803AC6C0(const char *s, const char *sub);
 }
 
 /* The prefix the lookup strips (name inferred). */
-static const char *s_prefix = "EBN";
+// lbl_805EC5C0: prefix
+static const char *lbl_805EC5C0 = "EBN";
 
 UnkNameTable_802DFC7C::UnkNameTable_802DFC7C() {
     m_entries.reserve(0x40);
@@ -72,9 +73,9 @@ extern "C" u32 fn_802DFB04(UnkNameTable_802DFC7C *table, void *data) {
 
 /* name without what comes up to and including the prefix (name inferred). */
 extern "C" const char *fn_802DFAB4(UnkNameTable_802DFC7C *table, const char *name) {
-    const char *p = fn_803AC6C0(name, s_prefix);
+    const char *p = fn_803AC6C0(name, lbl_805EC5C0);
     if (p == 0) {
         return name;
     }
-    return p + strlen(s_prefix);
+    return p + strlen(lbl_805EC5C0);
 }

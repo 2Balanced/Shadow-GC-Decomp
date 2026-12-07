@@ -68,18 +68,18 @@ class RangeCylinder : public RangeBase {
     void UpdateLine();
     /* A line or segment against the cylinder (the ends are its flat caps), and against its round
      * side in its own space. */
-    bool HitLine(const UnkDebugLine_80020A20 *line, UnkColliContact_8001FF00 *result);
+    bool fn_800342C4(const UnkDebugLine_80020A20 *line, UnkColliContact_8001FF00 *result);
     bool HitSide(const UnkDebugLine_80020A20 *line, UnkColliContact_8001FF00 *result);
     /* A moving sphere (start and end of its path and the path's direction, in the cylinder's space)
      * against the cylinder's top cap, bottom cap, the rim at height, and the whole cylinder once the
      * sphere is known to pass within reach. */
-    bool HitTop(const UnkSphere_8004E6CC *sphere, Vec3f *move, const Vec3f *start, const Vec3f *end,
+    bool fn_800333D8(const UnkSphere_8004E6CC *sphere, Vec3f *move, const Vec3f *start, const Vec3f *end,
                 const Vec3f *direction, UnkColliContact_8001FF00 *result);
-    bool HitBottom(const UnkSphere_8004E6CC *sphere, Vec3f *move, const Vec3f *start, const Vec3f *end,
+    bool fn_80033258(const UnkSphere_8004E6CC *sphere, Vec3f *move, const Vec3f *start, const Vec3f *end,
                    const Vec3f *direction, UnkColliContact_8001FF00 *result);
-    bool HitRim(const UnkSphere_8004E6CC *sphere, Vec3f *move, const Vec3f *start, const Vec3f *direction,
+    bool fn_80033548(const UnkSphere_8004E6CC *sphere, Vec3f *move, const Vec3f *start, const Vec3f *direction,
                 UnkColliContact_8001FF00 *result, float height);
-    bool HitCaps(const UnkSphere_8004E6CC *sphere, Vec3f *move, const Vec3f *start, const Vec3f *end,
+    bool fn_80032B54(const UnkSphere_8004E6CC *sphere, Vec3f *move, const Vec3f *start, const Vec3f *end,
                  const Vec3f *direction, UnkColliContact_8001FF00 *result);
 #endif
 

@@ -45,7 +45,7 @@ class ElecCircuitExit : public Gadget {
 SIZE_ASSERT(ElecCircuitExit, 0x50);
 
 /* An exit's rotation (name inferred; nothing reads it). */
-static Vec3f s_rotation(0.5f * lbl_805FAD38, 0.0f, 0.0f);
+static Vec3f lbl_80584590(0.5f * lbl_805FAD38, 0.0f, 0.0f);
 
 const char *ElecCircuitExit::s_taskName = "ElecCircuitExit";
 

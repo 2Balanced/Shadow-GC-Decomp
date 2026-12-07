@@ -11,7 +11,7 @@
 class UnkHintManager_801FB180;
 
 /* The out-of-line copy of the inline accessor HintRing.cpp defines (0x80109D64). */
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 extern "C" {
 /* The hint manager showing message id of branch (see HintRing.cpp). */
@@ -53,7 +53,7 @@ void Wipe::Tick(float dt) {
     switch (m_state) {
     case 0:
         fn_802D9E4C(m_owner->m_executer, Parts::Action(2));
-        fn_801FAF00(GetHintManager(), m_owner->m_params->m_wipeHintId, 0, 1, 0);
+        fn_801FAF00(fn_80109D64(), m_owner->m_params->m_wipeHintId, 0, 1, 0);
         m_state++;
         break;
     case 1:
@@ -89,8 +89,9 @@ void Wipe::Setup(void *executer) {}
 void Wipe::Teardown(void *executer) {}
 
 /* The behavior table's entry (name inferred). */
-extern const Info g_wipeInfo;
-const Info g_wipeInfo = {Wipe::Instantiate, Wipe::Setup, Wipe::Teardown};
+// lbl_80507268: wipe info
+extern const Info lbl_80507268;
+const Info lbl_80507268 = {Wipe::Instantiate, Wipe::Setup, Wipe::Teardown};
 
 } // namespace Behavior
 } // namespace Diablon

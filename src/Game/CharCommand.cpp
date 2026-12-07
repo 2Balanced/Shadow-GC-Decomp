@@ -24,7 +24,7 @@ void fn_80049B34(void *p);
  * the members). */
 class UnkCharCommandManager_8009978C {
   public:
-    bool Send(CharCommand *command, boost::shared_ptr<CharCommandUnit> unit, u8 set, u8 mask);
+    bool fn_801D9F3C(CharCommand *command, boost::shared_ptr<CharCommandUnit> unit, u8 set, u8 mask);
 };
 
 extern "C" {
@@ -54,5 +54,5 @@ void CharCommand::operator delete(void *p, size_t size) {
 /* Sends command to unit: it is delivered with the next commands of its level, or deleted while the
  * queues' task does not run (name inferred). */
 extern "C" void fn_801D9C0C(boost::shared_ptr<CharCommandUnit> unit, CharCommand *command) {
-    fn_8009978C()->Send(command, unit, 4, 0xFE);
+    fn_8009978C()->fn_801D9F3C(command, unit, 4, 0xFE);
 }

@@ -17,7 +17,7 @@ class UnkTime_801E46E4 {
     /* Sets the time from minutes, seconds and hundredths (name inferred). */
     void Set(s8 minutes, s8 seconds, s8 hundredths);
     /* Sets the minutes, seconds and hundredths from time (name inferred). */
-    void Split(float time);
+    void fn_801E45A4(float time);
 
     /* 0x0 */ s32 m_minutes;
     /* 0x4 */ s8 m_seconds;
@@ -62,7 +62,8 @@ void UnkTime_801E46E4::Set(s8 minutes, s8 seconds, s8 hundredths) {
     m_time = (float)hundredths / 100.0f + (float)(minutes * 60 + seconds);
 }
 
-void UnkTime_801E46E4::Split(float time) {
+// fn_801E45A4: split
+void UnkTime_801E46E4::fn_801E45A4(float time) {
     s32 total = (s32)time;
     s32 minutes = total / 60;
     m_hundredths = (s32)(100.0f * (time - (float)total));

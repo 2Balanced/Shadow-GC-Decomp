@@ -71,14 +71,14 @@ class BkWormBase : public EnemyWalkerCommon {
 
     /* The shots: creates a lock-on target per barrel, fires one shot from each barrel, and fires
      * one from matrix along target (names inferred). */
-    void CreateLockons();
-    void FireShots();
+    void fn_80192394();
+    void fn_80192268();
     void Shoot(Mtx34f *matrix, boost::shared_ptr<Weapon::LockonTarget> &target, int type);
     /* Stops effect index of m_effects, and starts it at position (names inferred). */
     void StopEffect(int index);
     void StartEffect(const Vec3f *position, int index);
     /* The time between appearances (IntervalSec; weak copy first at 0x801832F8; name inferred). */
-    float GetInterval() {
+    float fn_801832F8() {
         return m_params.IntervalSec;
     }
 
@@ -100,7 +100,7 @@ class BkWormAI : public EnemyBaseAI {
 
     /* A point to move to: a random one around the worm while it is well inside its move range,
      * else one back toward home (0x80183300; name inferred). */
-    void GetMovePoint(Vec3f *point);
+    void fn_80183300(Vec3f *point);
 #ifdef ENEMY_STAT_0x90_ARG
     /* Shows the worm above ground, or hides it (name inferred). */
     void SetAppeared(bool appeared) {

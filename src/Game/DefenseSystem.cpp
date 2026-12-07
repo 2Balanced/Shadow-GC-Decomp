@@ -152,7 +152,7 @@ Vec3f fn_8040B67C(const Mtx34f *matrix, const Vec3f *point);
 typedef Vec3f (*VectorAddFn)(const Vec3f *a, const Vec3f *b);
 
 /* degrees in radians (name inferred). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -164,9 +164,12 @@ inline float Span(float length) {
 
 /* The height of the ring of targets, and the height and range of the positioned object (names
  * inferred). */
-static const float s_targetHeight = Span(15.0f);
-static const float s_soundHeight = Span(60.0f);
-static const float s_soundRange = Span(800.0f);
+// lbl_805EFDDC: target height
+static const float lbl_805EFDDC = Span(15.0f);
+// lbl_805EFDE0: sound height
+static const float lbl_805EFDE0 = Span(60.0f);
+// lbl_805EFDE4: sound range
+static const float lbl_805EFDE4 = Span(800.0f);
 
 /* The number of targets on the ring (name inferred). */
 static const int kRingTargetCount = 4;
@@ -178,13 +181,16 @@ struct DefenseSystemDebris {
     const char *broken;  /* the debris of the destruction */
 };
 
-static const DefenseSystemDebris s_debris10500 = {
+// lbl_804F0FB4: debris 10500
+static const DefenseSystemDebris lbl_804F0FB4 = {
     0, "A10500SHIELDCONT_BRK.DFF", "A10500SHIELDCONTAFT_BRK.DFF"};
-static const DefenseSystemDebris s_debris10503 = {
+// lbl_804F0FF8: debris 10503
+static const DefenseSystemDebris lbl_804F0FF8 = {
     0, "A10503SHIELDCONT_BRK.DFF", "A10503SHIELDCONTAFT_BRK.DFF"};
 
 /* The debris of the current stage (name inferred). */
-static const DefenseSystemDebris *s_debris = &s_debris10500;
+// lbl_805E9A28: debris
+static const DefenseSystemDebris *lbl_805E9A28 = &lbl_804F0FB4;
 
 /* The flag word at 0x68 (struct name unknown; as in DefenseShield.cpp). */
 struct DefenseSystemFlags {
@@ -273,10 +279,10 @@ DefenseSystem::DefenseSystem(Task *parent, UnkPlacement_800C9CD0 *owner)
         m_ringTargets.push_back(fn_801E7128(m_chara, 0x8800));
     }
     m_sound = fn_802B4254(0, 0);
-    fn_802B4498(m_sound.px, s_soundRange);
+    fn_802B4498(m_sound.px, lbl_805EFDE4);
     fn_802B4510(m_sound.px, 1);
     {
-        const Vec3f offset(0.0f, s_soundHeight, 0.0f);
+        const Vec3f offset(0.0f, lbl_805EFDE0, 0.0f);
         const Vec3f &position = ((VectorAddFn)fn_8040CDD0)(&offset, &m_chara->m_position);
 
         fn_802B44C8(m_sound.px, &position);
@@ -295,7 +301,7 @@ DefenseSystem::~DefenseSystem() {
 }
 
 extern "C" void fn_8022440C(void) {
-    s_debris = lbl_8057D6A0.m_stage == 0x11 ? &s_debris10500 : &s_debris10503;
+    lbl_805E9A28 = lbl_8057D6A0.m_stage == 0x11 ? &lbl_804F0FB4 : &lbl_804F0FF8;
     fn_8006B474("DEFENSESYSTEM.BIN", 1);
 }
 
@@ -310,7 +316,7 @@ void DefenseSystem::Behave(float dt) {
         {
             UnkDebrisParam_8015F0B8 debris(m_chara, 0);
 
-            debris.model = fn_80012700(fn_800122D4(), 1, s_debris->broken);
+            debris.model = fn_80012700(fn_800122D4(), 1, lbl_805E9A28->broken);
             debris.scale = 1.0f;
             debris.field_0x4A = 0;
             debris.field_0x54 = 1;
@@ -319,7 +325,7 @@ void DefenseSystem::Behave(float dt) {
         fn_8016907C(fn_800CB69C(), m_switchId, 1);
         {
             boost::shared_ptr<Mission::Mission> player =
-                fn_800740E4(fn_8006D6A8(), s_debris->player).lock();
+                fn_800740E4(fn_8006D6A8(), lbl_805E9A28->player).lock();
             if (player.get() != 0) {
                 player->AddCount(1, 0);
             }
@@ -337,7 +343,7 @@ void DefenseSystem::Behave(float dt) {
         {
             UnkDebrisParam_8015F0B8 debris(m_chara, 0);
 
-            debris.model = fn_80012700(fn_800122D4(), 1, s_debris->damaged);
+            debris.model = fn_80012700(fn_800122D4(), 1, lbl_805E9A28->damaged);
             debris.scale = 1.0f;
             debris.field_0x4A = 0;
             debris.field_0x54 = 1;
@@ -347,7 +353,7 @@ void DefenseSystem::Behave(float dt) {
         SetState(m_setState->m_state, 2);
         m_stateFlags.Clear(0);
     }
-    m_ringAngle += dt * DegToRad(12.0f);
+    m_ringAngle += dt * fn_8000AB90(12.0f);
     RebuildTransform();
     m_model->fn_80162FB0(dt);
     if (m_particle.get() != 0) {
@@ -386,9 +392,9 @@ void DefenseSystem::RebuildTransform() {
 
     boost::shared_ptr<Target> *target = m_ringTargets.begin();
     u32 i = 0;
-    float step = DegToRad(360.0f) / kRingTargetCount;
+    float step = fn_8000AB90(360.0f) / kRingTargetCount;
     for (; target != m_ringTargets.end(); i++, target++) {
-        Vec3f position(0.0f, s_targetHeight, 0.0f);
+        Vec3f position(0.0f, lbl_805EFDDC, 0.0f);
 
         AssignVector(position, fn_8040D044(&position, step * i));
         AssignVector(position, fn_8040B67C(&matrix, &position));

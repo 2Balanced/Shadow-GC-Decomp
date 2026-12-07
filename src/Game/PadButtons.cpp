@@ -23,7 +23,7 @@ struct UnkPadInput_80051734 {
 };
 
 struct UnkPads_80051734 {
-    bool IsRepeated(u32 pad, u32 mask, int delay, int interval);
+    bool fn_80349800(u32 pad, u32 mask, int delay, int interval);
 };
 
 extern "C" {
@@ -31,12 +31,14 @@ UnkPadInput_80051734 *fn_80051734(void);
 }
 
 /* The pad that last pressed logical button 1 (name inferred). */
-static s32 s_pad;
+// lbl_805F0E38: pad
+static s32 lbl_805F0E38;
 /* The table in use (name inferred). */
-static u32 (*s_buttons)[3];
+static u32 (*lbl_805F0E3C)[3];
 
 /* The default table (name inferred). */
-static u32 s_defaultButtons[10][3] = {
+// lbl_8055F680: default buttons
+static u32 lbl_8055F680[10][3] = {
     {0x400, 0, 0},
     {0x400, 0x8, 0x1},
     {0x10, 0x2, 0},
@@ -67,12 +69,12 @@ inline bool Matches(u32 mask, u32 buttons) {
 
 /* One mask of a logical button (name inferred). */
 inline u32 GetMask(int button, int index) {
-    return s_buttons[button][index];
+    return lbl_805F0E3C[button][index];
 }
 
 /* Selects the default table. */
 extern "C" void fn_803563C0(void) {
-    s_buttons = s_defaultButtons;
+    lbl_805F0E3C = lbl_8055F680;
 }
 
 /* Whether logical button button was pressed on pad pad; remembers the pad that pressed button 1.
@@ -90,7 +92,7 @@ extern "C" bool fn_80356260(int button, int pad) {
                 for (u32 j = 0; j < 2; j++) {
                     u32 other = GetMask(button, i);
                     if (Matches(other, fn_80051734()->m_pads[j].m_pressed)) {
-                        s_pad = j;
+                        lbl_805F0E38 = j;
                     }
                 }
             }
@@ -102,7 +104,7 @@ extern "C" bool fn_80356260(int button, int pad) {
 
 /* Whether mask is held on pad, through the pad manager (the object is not used). */
 extern "C" bool fn_80356214(UnkPadInput_80051734 *input, u32 pad, u32 mask, int arg3, int arg4) {
-    return ((UnkPads_80051734 *)fn_80051734())->IsRepeated(pad, mask, arg3, arg4);
+    return ((UnkPads_80051734 *)fn_80051734())->fn_80349800(pad, mask, arg3, arg4);
 }
 
 /* Whether logical button button is held on pad pad (through fn_80349800).
@@ -114,7 +116,7 @@ extern "C" bool fn_80356214(UnkPadInput_80051734 *input, u32 pad, u32 mask, int 
 extern "C" bool fn_80356190(int button, int pad) {
     u32 mask;
     for (int i = 0; i < 3; i++) {
-        mask = s_buttons[button][i];
+        mask = lbl_805F0E3C[button][i];
         if (mask != 0 && fn_80356214(fn_80051734(), pad, mask, 12, 1)) {
             return true;
         }
@@ -126,7 +128,7 @@ extern "C" bool fn_80356190(int button, int pad) {
 extern "C" bool fn_803560C8(int button, int pad) {
     u32 mask;
     for (int i = 0; i < 3; i++) {
-        mask = s_buttons[button][i];
+        mask = lbl_805F0E3C[button][i];
         if (mask != 0 && Matches(mask, fn_80051734()->m_pads[pad].m_held)) {
             return true;
         }
@@ -136,7 +138,7 @@ extern "C" bool fn_803560C8(int button, int pad) {
 
 /* The pad that last pressed logical button 1. */
 extern "C" s32 fn_803560C0(void) {
-    return s_pad;
+    return lbl_805F0E38;
 }
 
 extern "C" bool fn_803560B8(void) {

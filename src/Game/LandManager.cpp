@@ -154,7 +154,8 @@ struct UnkTexDict_80573220 {
     /* 0x4 */ void *m_dict;
 };
 
-static UnkTexDict_80573220 s_texDicts[10];
+// lbl_80573220: tex dicts
+static UnkTexDict_80573220 lbl_80573220[10];
 
 /* The stage (class name unknown; fn_8003A840 returns it). */
 class UnkStage_8003A840 {
@@ -171,14 +172,14 @@ class UnkStage_8003A840 {
         return 0;
     }
     UnkTexDict_80573220 &GetTexDict(int index) {
-        return s_texDicts[index];
+        return lbl_80573220[index];
     }
     void SetTexDictionary(int index, void *dict) {
-        s_texDicts[index].m_dict = dict;
+        lbl_80573220[index].m_dict = dict;
     }
     void *GetTexDictionary(int index) {
         if (index > 0 && index < 10) {
-            return s_texDicts[index].m_dict;
+            return lbl_80573220[index].m_dict;
         }
         return 0;
     }
@@ -190,7 +191,7 @@ class UnkStage_8003A840 {
             m_light = 0;
         }
     }
-    void Nothing() {}
+    void fn_800A82E8() {}
     void Unlock() {
         m_locked = false;
     }
@@ -200,7 +201,7 @@ class UnkStage_8003A840 {
     void SetFogEnable(u8 enable) {
         m_fogEnable = enable;
     }
-    void CreateWorlds();
+    void fn_80046CC4();
     void DestroyWorlds();
 
     /* 0x0000 */ UnkLandBlock_8003A840 m_blocks[0x20];
@@ -268,7 +269,7 @@ class LandALoadMananger : public Task {
     LandALoadMananger(Task *parent, const char *name, int id, UnkLandBlock_8003A840 *block);
     virtual ~LandALoadMananger();
     virtual void Tick(float dt);
-    bool LoadLayers(UnkLandBlock_8003A840 *block, UnkOneFile_8004CFB0 *file, int id);
+    bool fn_80046504(UnkLandBlock_8003A840 *block, UnkOneFile_8004CFB0 *file, int id);
 
     static const char *s_taskName;
 
@@ -301,22 +302,24 @@ struct UnkHandlesRecord_80573270 {
 
     u32 m_words[3];
 };
-static UnkHandlesRecord_80573270 s_handlesRecord;
-static u32 s_handles[15];
+// lbl_80573270: handles record
+static UnkHandlesRecord_80573270 lbl_80573270;
+// lbl_8057327C: handles
+static u32 lbl_8057327C[15];
 
 extern "C" inline void fn_80047740(void) {
-    __destroy_arr(s_handles, __dt__18UnkHandle_80045A98Fv, 4, 15);
+    __destroy_arr(lbl_8057327C, __dt__18UnkHandle_80045A98Fv, 4, 15);
 }
 
 inline UnkHandlesRecord_80573270::UnkHandlesRecord_80573270() {
-    __construct_array(s_handles, __ct__18UnkHandle_80045A98Fv, __dt__18UnkHandle_80045A98Fv, 4, 15);
+    __construct_array(lbl_8057327C, __ct__18UnkHandle_80045A98Fv, __dt__18UnkHandle_80045A98Fv, 4, 15);
     __register_global_object(0, fn_80047740, this);
 }
 
 UnkStage_8003A840::UnkStage_8003A840() : m_light(0), m_mipmapK(-7.0f), m_locked(0) {
     memset(this, 0, 0x1800);
-    memset(s_texDicts, 0, sizeof(s_texDicts));
-    CreateWorlds();
+    memset(lbl_80573220, 0, sizeof(lbl_80573220));
+    fn_80046CC4();
     m_useCollision = 0;
     field_0x180A = 1;
 }
@@ -348,7 +351,7 @@ extern "C" void fn_80047380(UnkStage_8003A840 *stage, UnkLandBlock_8003A840 *blo
                 layer->m_data = 0;
             }
             if (layer->m_texIndex != 0) {
-                UnkTexDict_80573220 *dict = &s_texDicts[layer->m_texIndex];
+                UnkTexDict_80573220 *dict = &lbl_80573220[layer->m_texIndex];
                 if (dict->m_refCount != 0) {
                     dict->m_refCount--;
                     if (dict->m_refCount == 0) {
@@ -500,7 +503,8 @@ struct UnkBBox_80460138 {
     /* 0x0C */ float m_infX, m_infY, m_infZ;
 };
 
-void UnkStage_8003A840::CreateWorlds() {
+// fn_80046CC4: create worlds
+void UnkStage_8003A840::fn_80046CC4() {
     for (int i = 0; i < 15; i++) {
         UnkBBox_80460138 box;
         box.m_infZ = -10000000.0f;
@@ -576,8 +580,8 @@ LandALoadMananger::~LandALoadMananger() {
     fn_8025D144(fn_80014B90(), this);
 }
 
-static void OnTexDictLoaded(void *dict, void *arg);
-static void OnCollisionLoaded(void *data, void *arg);
+static void fn_80046380(void *dict, void *arg);
+static void fn_800463F0(void *data, void *arg);
 
 void LandALoadMananger::Tick(float dt) {
     switch (m_state) {
@@ -641,7 +645,7 @@ void LandALoadMananger::Tick(float dt) {
     case 3:
         if (fn_8004CAF8(m_texFile)) {
             if (fn_8003A840()->GetTexDictionary(m_texIndex) == 0) {
-                fn_8004BF40(m_texFile, 2, OnTexDictLoaded, this);
+                fn_8004BF40(m_texFile, 2, fn_80046380, this);
             }
             m_state = 4;
         }
@@ -652,7 +656,7 @@ void LandALoadMananger::Tick(float dt) {
         m_state = 2;
         break;
     case 8:
-        if (LoadLayers(m_block, m_file, m_id)) {
+        if (fn_80046504(m_block, m_file, m_id)) {
             m_state = 9;
         } else {
             m_state = 10;
@@ -663,7 +667,7 @@ void LandALoadMananger::Tick(float dt) {
         bool loading;
         int index = fn_8004C850(file, "_COLI", 2);
         if (index > 0) {
-            fn_8004B2F0(file, index, OnCollisionLoaded, this);
+            fn_8004B2F0(file, index, fn_800463F0, this);
             loading = true;
         } else {
             m_block->m_state = 5;
@@ -692,9 +696,10 @@ inline int UnkStage_8003A840::GetTexIndex(const char *name) {
     return 0;
 }
 
-static void OnLayerLoaded(void *data, void *arg);
+static void fn_80046410(void *data, void *arg);
 
-bool LandALoadMananger::LoadLayers(UnkLandBlock_8003A840 *block, UnkOneFile_8004CFB0 *file, int id) {
+// fn_80046504: load layers
+bool LandALoadMananger::fn_80046504(UnkLandBlock_8003A840 *block, UnkOneFile_8004CFB0 *file, int id) {
     bool loading = false;
     memset(m_pending, 0, 15);
     for (int i = 0; i < 15; i++) {
@@ -713,7 +718,7 @@ bool LandALoadMananger::LoadLayers(UnkLandBlock_8003A840 *block, UnkOneFile_8004
             load->m_block = block;
             load->m_layer = i;
             m_pending[load->m_layer] = 1;
-            fn_8004B2F0(file, index, OnLayerLoaded, load);
+            fn_8004B2F0(file, index, fn_80046410, load);
             loading = true;
         }
     }
@@ -729,7 +734,8 @@ int UnkLandCollisionIndex(UnkOneFile_8004CFB0 *file) {
     return fn_8004C850(file, "_COLI", 2);
 }
 
-static void OnLayerLoaded(void *data, void *arg) {
+// fn_80046410: on layer loaded
+static void fn_80046410(void *data, void *arg) {
     UnkLayerLoad_80046410 *load = (UnkLayerLoad_80046410 *)arg;
     UnkLandLayer_8003A840 *layer = &load->m_block->m_layers[load->m_layer];
     layer->m_data = data;
@@ -749,14 +755,16 @@ static void OnLayerLoaded(void *data, void *arg) {
     delete load;
 }
 
-static void OnCollisionLoaded(void *data, void *arg) {
+// fn_800463F0: on collision loaded
+static void fn_800463F0(void *data, void *arg) {
     LandALoadMananger *task = (LandALoadMananger *)arg;
     task->m_block->m_collision = (UnkWorld_800289B0 *)data;
     task->m_block->m_state = 5;
     task->m_state = 12;
 }
 
-static void OnTexDictLoaded(void *dict, void *arg) {
+// fn_80046380: on tex dict loaded
+static void fn_80046380(void *dict, void *arg) {
     LandALoadMananger *task = (LandALoadMananger *)arg;
     fn_8003A840()->SetTexDictionary(task->m_texIndex, dict);
     fn_8003A840()->GetTexDict(task->m_texIndex).m_refCount++;
@@ -786,7 +794,7 @@ LandDispManager::LandDispManager(Task *parent, int layer) : Task(parent) {
 
 void LandDispManager::Tick(float dt) {
     if (m_layer == 0) {
-        fn_8003A840()->Nothing();
+        fn_8003A840()->fn_800A82E8();
     }
     DrawLayer(fn_8003A840(), fn_8000DCC0()->m_camera, m_layer);
 }
@@ -805,12 +813,13 @@ extern "C" UnkRenderOwner_80046178 *fn_80046178(void) {
 }
 
 /* A render level's task. */
-Task *GetRenderLevel(UnkRenderOwner_80046178 *owner, int level) {
+// fn_8004616C: get render level
+Task *fn_8004616C(UnkRenderOwner_80046178 *owner, int level) {
     return ((Task **)owner)[level];
 }
 
 inline Task *UnkStage_8003A840::GetLayerTask(int layer) {
-    return GetRenderLevel(fn_80046178(), lbl_8051D208[layer].m_renderLevel);
+    return fn_8004616C(fn_80046178(), lbl_8051D208[layer].m_renderLevel);
 }
 
 /* Creates the layers' tasks (from StageManager::Start). */
@@ -820,8 +829,8 @@ extern "C" void fn_80046098(void) {
     for (int i = 0; i < 15; i++) {
         LandDispManager *task = new LandDispManager(fn_8003A840()->GetLayerTask(i), i);
         UnkHandle_80045A98 *handle = (UnkHandle_80045A98 *)task->GetHandle();
-        ((UnkHandle_80045A98 *)s_handles)[i].m_serial = handle->m_serial;
-        ((UnkHandle_80045A98 *)s_handles)[i].m_index = handle->m_index;
+        ((UnkHandle_80045A98 *)lbl_8057327C)[i].m_serial = handle->m_serial;
+        ((UnkHandle_80045A98 *)lbl_8057327C)[i].m_index = handle->m_index;
     }
     fn_8003A840()->SetFogEnable(0);
 }
@@ -829,7 +838,7 @@ extern "C" void fn_80046098(void) {
 /* Ends the layers' tasks (from StageManager::Finish). */
 extern "C" void fn_80046024(void) {
     for (int i = 0; i < 15; i++) {
-        LandDispManager *task = dynamic_cast<LandDispManager *>(fn_80045A98(((UnkHandle_80045A98 *)s_handles)[i]));
+        LandDispManager *task = dynamic_cast<LandDispManager *>(fn_80045A98(((UnkHandle_80045A98 *)lbl_8057327C)[i]));
         if (task != 0) {
             task->m_flags |= 1;
         }

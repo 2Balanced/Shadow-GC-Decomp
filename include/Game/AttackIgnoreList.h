@@ -99,7 +99,7 @@ inline UnkAttackIgnorePool_800535A4 &AttackIgnorePoolObject() {
 extern UnkAttackIgnorePool_800535A4 *lbl_805EE06C;
 
 /* The pool (name inferred). It calls AttackIgnorePoolObject, so it stays out of line. */
-inline UnkAttackIgnorePool_800535A4 *AttackIgnorePool() {
+inline UnkAttackIgnorePool_800535A4 *fn_8005A91C() {
     if (lbl_805EE06C == 0) {
         lbl_805EE06C = &AttackIgnorePoolObject();
     }
@@ -135,7 +135,7 @@ struct UnkAttackIgnoreList_80053340 {
 
 #ifdef ATTACK_IGNORE_LIST_MEMBERS
     /* An empty list: its end node only. */
-    UnkAttackIgnoreList_80053340() : m_pool(AttackIgnorePool()) {
+    UnkAttackIgnoreList_80053340() : m_pool(fn_8005A91C()) {
         Node *node;
         NewNode(node);
         node->m_raw = 0;

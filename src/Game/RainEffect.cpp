@@ -143,7 +143,8 @@ SIZE_ASSERT(RainEffect, 0x88);
 const char *RainEffect::s_taskName = "RainEffect";
 
 /* The two thunderclaps. */
-static const u16 s_thunderSounds[2] = {0x7340, 0x7341};
+// lbl_805F31F8: thunder sounds
+static const u16 lbl_805F31F8[2] = {0x7340, 0x7341};
 
 RainEffect::RainEffect(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_rotation(0.0f, 0.0f, 0.0f), m_raining(0) {
@@ -184,7 +185,7 @@ void RainEffect::Behave(float dt) {
         } else {
             m_thunderTimer -= dt;
             if (m_thunderTimer < 0.0f) {
-                int sound = s_thunderSounds[fn_8040EA90(2)];
+                int sound = lbl_805F31F8[fn_8040EA90(2)];
                 fn_801D560C(fn_80053164(), sound, 0, 0);
                 m_thunderTimer = fn_8040EC80(3.0f, 6.0f);
             }

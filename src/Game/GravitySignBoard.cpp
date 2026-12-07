@@ -132,7 +132,8 @@ class GravitySignBoard : public Gadget {
 SIZE_ASSERT(GravitySignBoard, 0x100);
 
 /* The rotation that turns the world's up direction into up (name inferred). */
-void GetGravityAttitude(Mtx34f *attitude, const Vec3f *up) {
+// fn_80259310: get gravity attitude
+void fn_80259310(Mtx34f *attitude, const Vec3f *up) {
     if (!fn_8000AD08(up, &lbl_80584360)) {
         Vec3f axis;
         fn_800091EC(&axis, &(const Vec3f &)fn_8040CFB8(&lbl_80584360, up));
@@ -181,7 +182,7 @@ void GravitySignBoard::Behave(float dt) {
     if (m_flags.Test(0)) {
         fn_8040C148(&m_from, &m_attitude);
         m_gravity = fn_80293AC8();
-        GetGravityAttitude(&m_to, fn_80293B60(m_gravity));
+        fn_80259310(&m_to, fn_80293B60(m_gravity));
         m_timer = 0.0f;
         m_state = 1;
         m_flags.Clear(0);
@@ -190,7 +191,7 @@ void GravitySignBoard::Behave(float dt) {
     case 1:
         m_timer += dt;
         if (m_timer >= 0.5f) {
-            GetGravityAttitude(&m_attitude, fn_80293B60(m_gravity));
+            fn_80259310(&m_attitude, fn_80293B60(m_gravity));
             m_state = 0;
         } else {
             fn_8040C148(&m_attitude, &(const Mtx34f &)fn_8040EFA4(&m_from, &m_to, m_timer / 0.5f));
@@ -219,7 +220,7 @@ void GravitySignBoard::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_800C9ED4(owner, &m_chara->m_rotation);
     m_state = 0;
     m_gravity = fn_80293AC8();
-    GetGravityAttitude(&m_attitude, fn_80293B60(m_gravity));
+    fn_80259310(&m_attitude, fn_80293B60(m_gravity));
 }
 
 void GravitySignBoard::RebuildTransform() {

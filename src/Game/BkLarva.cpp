@@ -17,7 +17,8 @@
 /* This unit's .rodata is kept whole, with unreferenced constant blocks of the original headers in
  * it (as in BkSoldier.cpp): seven zero words before the CharaColliBase names, and the unit axes
  * and a zero vector after the TNumEdit names (the axes are used below). */
-static const float s_zeros[7] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+// lbl_804C8380: zeros
+static const float lbl_804C8380[7] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
 /* CharaColliBaseCharInfo.h before TNumEdit.h: the order of the casts sets the order of the RTTI
  * base lists in .data. */
 #include "Game/CharaColliBaseCharInfo.h"
@@ -32,7 +33,7 @@ typedef struct RwV3d {
 static const RwV3d s_xAxis = {1.0f, 0.0f, 0.0f};
 static const RwV3d s_yAxis = {0.0f, 1.0f, 0.0f};
 static const RwV3d s_zAxis = {0.0f, 0.0f, 1.0f};
-static const float s_zeroVector[3] = {0.0f, 0.0f, 0.0f};
+static const float lbl_804C88DC[3] = {0.0f, 0.0f, 0.0f};
 
 #define ENEMY_AREA_PARTS
 #include "Game/BkLarva.h"
@@ -266,8 +267,10 @@ struct MotionTable : public EnemyMotionTable {
 
 /* The motions all larvae play, and the number of generators (names inferred). */
 static _stMtnPlayWork *s_motions[5];
-static s32 s_generators;
-static u32 s_lastFrame;
+// lbl_805EF654: generators
+static s32 lbl_805EF654;
+// lbl_805EF658: last frame
+static u32 lbl_805EF658;
 
 /* Out of line, but inlined into ~BkLarvaGenerator as retail has it: #pragma auto_inline makes
  * GC/2.7 inline it there and emit the one copy here, after Tick (an inline destructor would also
@@ -426,7 +429,7 @@ void BkLarva::Tick(float dt) {
         }
         break;
     case 1:
-        Separate();
+        fn_8018A92C();
         if (m_chara->m_position.y < m_generator->m_position.y) {
             m_chara->m_position.y = m_generator->m_position.y;
             m_chara->field_0x18.y = 0.0f;
@@ -436,7 +439,7 @@ void BkLarva::Tick(float dt) {
         }
         break;
     case 2:
-        Separate();
+        fn_8018A92C();
         if (m_timer < 0.0f) {
             m_timer = fn_8040EC80(1.0f, 2.0f);
             if (m_generator->m_playerInArea) {
@@ -451,7 +454,7 @@ void BkLarva::Tick(float dt) {
                 direction.y = 0.0f;
                 fn_8040CE74(&direction);
                 float minSpeed = m_generator->GetBaseSpeed();
-                float speed = fn_8040EC80(minSpeed, m_generator->GetMaxSpeed());
+                float speed = fn_8040EC80(minSpeed, m_generator->fn_8018B114());
                 AssignVector(direction, fn_8040CDA8(&direction, speed));
                 AssignVector(direction,
                              fn_8040D0AC(&direction, fn_8040EC80(-10.0f * (lbl_805FAD38 / 180.0f),
@@ -459,7 +462,7 @@ void BkLarva::Tick(float dt) {
                 const Vec3f &velocity = fn_8040B67C(&m_generator->m_matrix, &direction);
                 fn_800091D0(&m_chara->field_0x18, &velocity);
             } else {
-                Vec3f velocity(fn_8040EC80(m_generator->GetMinSpeed(), m_generator->GetMaxSpeed()),
+                Vec3f velocity(fn_8040EC80(m_generator->fn_80189600(), m_generator->fn_8018B114()),
                                0.0f, 0.0f);
                 AssignVector(velocity,
                              fn_8040D0AC(&velocity, lbl_805FAD38 * (2.0f * fn_8040EE90())));
@@ -474,7 +477,7 @@ void BkLarva::Tick(float dt) {
         }
         break;
     case 3:
-        Separate();
+        fn_8018A92C();
         if (m_timer < 0.0f) {
             m_timer = fn_8040EC80(0.5f, 1.0f);
             fn_8040CE60(&m_chara->field_0x18);
@@ -535,7 +538,8 @@ struct UnkLarvaContact {
     /* 0x4 */ Vec3f m_offset;
 };
 
-void BkLarva::Separate() {
+// fn_8018A92C: separate
+void BkLarva::fn_8018A92C() {
     CharaColliBase *collider = m_collider.get();
     if (collider != 0) {
         UnkColliContacts_8001EE04 *contacts =
@@ -671,7 +675,7 @@ BkLarvaGenerator::BkLarvaGenerator(Task *parent, UnkPlacement_800C9CD0 *owner)
                 boost::bind(&BkLarvaGenerator::OnCommand, this, _1));
     m_state = 0;
     m_playerInArea = 0;
-    if (s_generators == 0) {
+    if (lbl_805EF654 == 0) {
         void *loader = fn_800122D4();
         void *data = fn_80012684(loader, 0x10, 4);
         u16 motion = fn_80012608(loader, 0x10, 5);
@@ -685,26 +689,27 @@ BkLarvaGenerator::BkLarvaGenerator(Task *parent, UnkPlacement_800C9CD0 *owner)
             }
         }
     }
-    s_generators++;
+    lbl_805EF654++;
     ReadPlacement(m_owner);
 }
 
 BkLarvaGenerator::~BkLarvaGenerator() {
-    SaveState();
+    fn_80189A4C();
     if (m_owner != 0 && m_remaining <= 0) {
         fn_800C9E9C(m_owner, 0x200);
         fn_800C9EB0(m_owner, 0x2000000);
         fn_800C9B04(m_owner);
     }
     fn_8004EE88(this);
-    if (--s_generators == 0) {
+    if (--lbl_805EF654 == 0) {
         for (int i = 4; i >= 0; i--) {
             fn_8041B884(s_motions[i]);
         }
     }
 }
 
-void BkLarvaGenerator::SaveState() {
+// fn_80189A4C: save state
+void BkLarvaGenerator::fn_80189A4C() {
     if (m_owner != 0) {
         if (m_owner->m_adapterState == 0) {
             SBkLarvaStateData *state = new SBkLarvaStateData(m_remaining);
@@ -722,7 +727,7 @@ void BkLarvaGenerator::SaveState() {
 
 void BkLarvaGenerator::Behave(float dt) {
     s32 index; /* declared here, it gets retail's register */
-    SaveState();
+    fn_80189A4C();
     switch (m_state) {
     case 0:
         if (fn_80012408(fn_800122D4(), 0x10) == 3 && fn_80177CF8()) {
@@ -766,8 +771,8 @@ void BkLarvaGenerator::Behave(float dt) {
                 m_playerInArea = m_area.Contains(playerPtr.get());
             }
         }
-        if (s_lastFrame != *reinterpret_cast<u32 *>(&lbl_8057D6A0[0x90])) {
-            s_lastFrame = *reinterpret_cast<u32 *>(&lbl_8057D6A0[0x90]);
+        if (lbl_805EF658 != *reinterpret_cast<u32 *>(&lbl_8057D6A0[0x90])) {
+            lbl_805EF658 = *reinterpret_cast<u32 *>(&lbl_8057D6A0[0x90]);
             float step = 60.0f * dt + 1e-6f;
             for (int i = 0; i < 5; i++) {
                 fn_80416DC8(s_motions[i], 0, step);
@@ -820,7 +825,8 @@ void BkLarvaGenerator::OnCommand(CharCommand &command) {
     }
 }
 
-float BkLarvaGenerator::GetMinSpeed() {
+// fn_80189600: get min speed
+float BkLarvaGenerator::fn_80189600() {
     return GetBaseSpeed();
 }
 

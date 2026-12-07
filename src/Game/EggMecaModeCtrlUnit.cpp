@@ -117,7 +117,7 @@ struct UnkGameState_8057D6A0 {
 };
 extern UnkGameState_8057D6A0 lbl_8057D6A0;
 
-#define FrameTime() ((u32)&lbl_8057D6A0.m_effectDt)
+#define fn_80087F84() ((u32)&lbl_8057D6A0.m_effectDt)
 
 /* The stages' numbers. */
 enum {
@@ -180,7 +180,7 @@ void fn_804103E8(Vec3f *position, Vec3f *velocity, const Vec3f *acceleration, fl
                  float dt);
 }
 
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
 
@@ -194,7 +194,7 @@ inline Vec3f Sub(const Vec3f &a, const Vec3f &b) {
 
 /* Stores sin(angle) and cos(angle) scaled by radius through x and z (as in
  * ElecCircuitEntrance.cpp). */
-inline void GetCirclePoint(float *x, float *z, float angle, float radius) {
+inline void fn_801F8040(float *x, float *z, float angle, float radius) {
     *x = radius * std::sin(angle);
     *z = radius * std::cos(angle);
 }
@@ -243,7 +243,7 @@ class EggMecaModeCtrlUnit_WAIT : public EggMecaCtrlUnit {
         }
         switch (lbl_8057D6A0.m_stageId) {
         case STAGE_310:
-            Tick310();
+            fn_802A9B60();
             break;
         case STAGE_411: {
             EggMecaVarParam *owner = m_owner;
@@ -279,16 +279,16 @@ class EggMecaModeCtrlUnit_WAIT : public EggMecaCtrlUnit {
             break;
         }
         case STAGE_511:
-            Tick511();
+            fn_802A9800();
             break;
         }
         return 0;
     }
-    int Tick310();
-    int Tick511();
-    bool CanShoot();
+    int fn_802A9B60();
+    int fn_802A9800();
+    bool fn_802A9938();
     bool IsFacing();
-    bool IsFacing2();
+    bool fn_802A9AF0();
 
     /* 0x0C */ float m_time;
 };
@@ -459,7 +459,7 @@ class EggMecaModeCtrlUnit_ATK_BOMB : public EggMecaCtrlUnit {
         }
         fn_801D54F4(fn_80053164(), 0x7C3A, Chara(), 0, 1);
         Chara()->m_position.y = 0.0f;
-        fn_801FAF00(GetHintManager(), 0xCB, 0, 0, 0);
+        fn_801FAF00(fn_80109D64(), 0xCB, 0, 0, 0);
     }
     virtual ~EggMecaModeCtrlUnit_ATK_BOMB();
     virtual int Tick(float dt);
@@ -493,19 +493,19 @@ class EggMecaModeCtrlUnit_ATK_JUMP : public EggMecaCtrlUnit {
         m_owner->m_fixed = 1;
         switch (lbl_8057D6A0.m_stageId) {
         case STAGE_310:
-            fn_801FAF00(GetHintManager(), 0xBF, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0xBF, 0, 0, 0);
             break;
         case STAGE_411:
-            fn_801FAF00(GetHintManager(), 0xD7, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0xD7, 0, 0, 0);
         case STAGE_511:
-            fn_801FAF00(GetHintManager(), 0xD7, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0xD7, 0, 0, 0);
             break;
         }
         fn_801D54F4(fn_80053164(), 0x7C33, Chara(), 0, 1);
     }
     virtual ~EggMecaModeCtrlUnit_ATK_JUMP();
     virtual int Tick(float dt);
-    bool CalcJump(float distance, float height, float angle, float gravity, Vec3f *velocity);
+    bool fn_802AB15C(float distance, float height, float angle, float gravity, Vec3f *velocity);
 };
 
 /* START: the boss's entrance. */
@@ -545,13 +545,13 @@ class EggMecaModeCtrlUnit_BELOW_HALF : public EggMecaCtrlUnit {
         m_owner->m_dead = 1;
         switch (lbl_8057D6A0.m_stageId) {
         case STAGE_310:
-            fn_801FAF00(GetHintManager(), 0xBD, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0xBD, 0, 0, 0);
             break;
         case STAGE_411:
-            fn_801FAF00(GetHintManager(), 0xC9, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0xC9, 0, 0, 0);
             break;
         case STAGE_511:
-            fn_801FAF00(GetHintManager(), 0xD5, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0xD5, 0, 0, 0);
             break;
         }
     }
@@ -577,13 +577,13 @@ class EggMecaModeCtrlUnit_DEATH : public EggMecaCtrlUnit {
         m_owner->m_dead = 1;
         switch (lbl_8057D6A0.m_stageId) {
         case STAGE_310:
-            fn_801FAF00(GetHintManager(), 0xBE, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0xBE, 0, 0, 0);
             break;
         case STAGE_411:
-            fn_801FAF00(GetHintManager(), 0xCA, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0xCA, 0, 0, 0);
             break;
         case STAGE_511:
-            fn_801FAF00(GetHintManager(), 0xD6, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0xD6, 0, 0, 0);
             break;
         }
         m_effect = fn_800A31F0()->Launch(m_owner->m_effects, 0x228);
@@ -593,7 +593,7 @@ class EggMecaModeCtrlUnit_DEATH : public EggMecaCtrlUnit {
             Mtx34f matrix;
             fn_80016370(&matrix, frame);
             fn_80425E68(effect.get(), &matrix);
-            effect->SetField14(FrameTime());
+            effect->SetField14(fn_80087F84());
         }
     }
     virtual ~EggMecaModeCtrlUnit_DEATH();
@@ -671,7 +671,8 @@ inline EggMecaModeCtrlUnit_ATK_JUMP::~EggMecaModeCtrlUnit_ATK_JUMP() {}
 
 /* The take-off velocity of a jump that peaks at height and lands distance away in the direction
  * angle; false when there is none. */
-inline bool EggMecaModeCtrlUnit_ATK_JUMP::CalcJump(float distance, float height, float angle,
+// fn_802AB15C: calc jump
+inline bool EggMecaModeCtrlUnit_ATK_JUMP::fn_802AB15C(float distance, float height, float angle,
                                                    float gravity, Vec3f *velocity) {
     velocity->y = fn_8000FEE4(2.0f * gravity * height);
     float t0;
@@ -685,7 +686,7 @@ inline bool EggMecaModeCtrlUnit_ATK_JUMP::CalcJump(float distance, float height,
     if (0.0f == t) {
         return false;
     }
-    GetCirclePoint(&velocity->x, &velocity->z, angle, -(distance / t));
+    fn_801F8040(&velocity->x, &velocity->z, angle, -(distance / t));
     return true;
 }
 
@@ -693,7 +694,7 @@ inline int EggMecaModeCtrlUnit_ATK_JUMP::Tick(float dt) {
     u16 motion = fn_80415CDC(m_owner->m_motion, 0);
     if (motion == (u16)(m_owner->m_motionBase + 7)) {
         if (fn_80416F28(m_owner->m_motion, 0, 3, 1)) {
-            if (CalcJump(m_owner->m_distance - m_owner->m_settings.m_jumpDistance,
+            if (fn_802AB15C(m_owner->m_distance - m_owner->m_settings.m_jumpDistance,
                          m_owner->m_settings.m_jumpHeight, Chara()->m_rotation.y,
                          m_owner->m_settings.m_gravity, &Chara()->field_0x18)) {
                 fn_804165D8(m_owner->m_motion, 0, -1, -1);
@@ -800,10 +801,10 @@ inline int EggMecaModeCtrlUnit_ATK_SHOOT::Tick(float dt) {
             m_owner->m_fixed = 1;
             switch (lbl_8057D6A0.m_stageId) {
             case STAGE_310:
-                fn_801FAF00(GetHintManager(), 0xC0, 0, 0, 0);
+                fn_801FAF00(fn_80109D64(), 0xC0, 0, 0, 0);
                 break;
             case STAGE_411:
-                fn_801FAF00(GetHintManager(), 0xCC, 0, 0, 0);
+                fn_801FAF00(fn_80109D64(), 0xCC, 0, 0, 0);
                 break;
             case STAGE_511:
                 break;
@@ -862,7 +863,7 @@ inline void EggMecaModeCtrlUnit_DASH::Check() {
 inline int EggMecaModeCtrlUnit_DASH::Tick(float dt) {
     Vec3f target;
     fn_800091EC(&target, &lbl_805E07A0);
-    GetCirclePoint(&target.x, &target.z, Chara()->m_rotation.y,
+    fn_801F8040(&target.x, &target.z, Chara()->m_rotation.y,
                    -m_owner->m_settings.m_circleRadius);
     Chara()->field_0x18.y = 0.0f;
     CharInfo *chara = Chara();
@@ -957,7 +958,8 @@ inline int EggMecaModeCtrlUnit_EDIT::Tick(float dt) {
 inline EggMecaModeCtrlUnit_WAIT::~EggMecaModeCtrlUnit_WAIT() {}
 
 /* The 310 stage's choice. */
-inline int EggMecaModeCtrlUnit_WAIT::Tick310() {
+// fn_802A9B60: tick 310
+inline int EggMecaModeCtrlUnit_WAIT::fn_802A9B60() {
     if (m_owner->m_health >= 0.5f * m_owner->m_maxHealth) {
         if (0.0f == m_time) {
             if (m_owner->m_distance < m_owner->m_settings.m_nearDistance &&
@@ -991,7 +993,8 @@ inline int EggMecaModeCtrlUnit_WAIT::Tick310() {
 }
 
 /* Whether the boss faces the player closely enough to shoot (names inferred). */
-inline bool EggMecaModeCtrlUnit_WAIT::IsFacing2() {
+// fn_802A9AF0: is facing 2
+inline bool EggMecaModeCtrlUnit_WAIT::fn_802A9AF0() {
     return std::fabs(fn_8040E99C(m_owner->m_targetAngle - Chara()->m_rotation.y)) <
            0.5f * m_owner->m_settings.m_turnAngle2 * (lbl_805FAD38 / 180.0f);
 }
@@ -1002,7 +1005,8 @@ inline bool EggMecaModeCtrlUnit_WAIT::IsFacing() {
 }
 
 /* Whether nothing stands between the boss's gun and the player. */
-inline bool EggMecaModeCtrlUnit_WAIT::CanShoot() {
+// fn_802A9938: can shoot
+inline bool EggMecaModeCtrlUnit_WAIT::fn_802A9938() {
     void *frame = fn_80415E70(m_owner->m_motion, 0x20);
     RwMatrix matrix;
     fn_80016390(&matrix, frame);
@@ -1029,10 +1033,11 @@ inline bool EggMecaModeCtrlUnit_WAIT::CanShoot() {
 }
 
 /* The 511 stage's choice: the boss reminds the player to use the hint, and shoots when it can. */
-inline int EggMecaModeCtrlUnit_WAIT::Tick511() {
+// fn_802A9800: tick 511
+inline int EggMecaModeCtrlUnit_WAIT::fn_802A9800() {
     if (0.0f == m_owner->m_hintTime) {
-        if (!IsFacing2()) {
-            fn_801FAF00(GetHintManager(), 0xD8, 0, 0, 0);
+        if (!fn_802A9AF0()) {
+            fn_801FAF00(fn_80109D64(), 0xD8, 0, 0, 0);
             m_owner->m_hintTime = m_owner->m_settings.m_hintTime;
         }
     } else {
@@ -1043,10 +1048,10 @@ inline int EggMecaModeCtrlUnit_WAIT::Tick511() {
     }
     if (0.0f == m_time && IsFacing()) {
         if (m_owner->m_health >= 0.5f * m_owner->m_maxHealth) {
-            if (CanShoot()) {
+            if (fn_802A9938()) {
                 m_owner->m_nextMode = 0xC;
             }
-        } else if (m_owner->m_distance < m_owner->m_settings.m_nearDistance || !CanShoot()) {
+        } else if (m_owner->m_distance < m_owner->m_settings.m_nearDistance || !fn_802A9938()) {
             m_owner->m_nextMode = 6;
         } else {
             m_owner->m_nextMode = 0xC;

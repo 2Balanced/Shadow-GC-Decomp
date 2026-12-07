@@ -44,9 +44,9 @@ class BirdModelBase::Impl {
     ~Impl();
     void Load(const BirdMotionTable *table);
     void UpdateLanding(float dt);
-    void UpdateTurn(float dt);
-    void UpdateSteer(float dt);
-    void UpdateFly(float dt);
+    void fn_802C92B4(float dt);
+    void fn_802C9308(float dt);
+    void fn_802C93EC(float dt);
     void UpdateState(float dt);
     void Stop();
     void SetState(int state);
@@ -64,7 +64,8 @@ class BirdModelBase::Impl {
             fn_80014E1C(&m_flags.m_bits, 0);
         }
     }
-    void RequestPause() {
+    // fn_802C8F60: request pause
+    void fn_802C8F60() {
         fn_80014E1C(&m_flags.m_bits, 1);
     }
     float GetMotionTime() {
@@ -147,13 +148,13 @@ void BirdModelBase::Impl::Stop() {
 void BirdModelBase::Impl::UpdateState(float dt) {
     switch (m_state) {
     case 0:
-        UpdateFly(dt);
+        fn_802C93EC(dt);
         break;
     case 1:
-        UpdateSteer(dt);
+        fn_802C9308(dt);
         break;
     case 2:
-        UpdateTurn(dt);
+        fn_802C92B4(dt);
         break;
     case 3:
         UpdateLanding(dt);
@@ -161,7 +162,8 @@ void BirdModelBase::Impl::UpdateState(float dt) {
     }
 }
 
-void BirdModelBase::Impl::UpdateFly(float dt) {
+// fn_802C93EC: update fly
+void BirdModelBase::Impl::fn_802C93EC(float dt) {
     switch (m_step) {
     case 0:
         fn_8022EF30(m_motion, 0, 0.0f);
@@ -171,7 +173,8 @@ void BirdModelBase::Impl::UpdateFly(float dt) {
 }
 
 /* Picks the motion from how far the owner's heading points up (2), level (1) or down (3). */
-void BirdModelBase::Impl::UpdateSteer(float dt) {
+// fn_802C9308: update steer
+void BirdModelBase::Impl::fn_802C9308(float dt) {
     Vec3f up(0.0f, 1.0f, 0.0f);
     float dot = Dot(fn_8040CEE8(&m_owner->field_0x18), up);
     int step;
@@ -200,7 +203,8 @@ void BirdModelBase::Impl::UpdateSteer(float dt) {
     }
 }
 
-void BirdModelBase::Impl::UpdateTurn(float dt) {
+// fn_802C92B4: update turn
+void BirdModelBase::Impl::fn_802C92B4(float dt) {
     switch (m_step) {
     case 0:
         fn_8022EF30(m_motion, 2, 30.0f);
@@ -259,15 +263,16 @@ float BirdModelBase::GetMotionTime() {
     return m_impl->GetMotionTime();
 }
 
-void BirdModelBase::RequestPause() {
-    m_impl->RequestPause();
+void BirdModelBase::fn_802C8F60() {
+    m_impl->fn_802C8F60();
 }
 
 void BirdModelBase::Stop() {
     m_impl->Stop();
 }
 
-void BirdModelBase::SetMotionArg(void *arg) {
+// fn_802C8F14: set motion arg
+void BirdModelBase::fn_802C8F14(void *arg) {
     fn_8022EC24(m_impl->m_motion, arg);
 }
 

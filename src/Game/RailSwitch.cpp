@@ -91,7 +91,8 @@ boost::weak_ptr<CharInfo> *fn_801DCB14(UnkCharManager_800DDF20 *manager, int id)
 }
 
 /* The switch's colours, off and on (names inferred). */
-static UnkColor_8040D2D8 s_colors[2] = {
+// lbl_805EFFF4: colors
+static UnkColor_8040D2D8 lbl_805EFFF4[2] = {
     UnkColor_8040D2D8(0xFF, 0, 0x88, 0x62),
     UnkColor_8040D2D8(0xFF, 0x88, 1, 0),
 };
@@ -183,11 +184,11 @@ SetRailSwitch::SetRailSwitch(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadge
     m_material = fn_801621F0(m_model.get(), "mat");
     if (lbl_8054B8E0[m_params.route].m_alternative == 1) {
         fn_80160A84(m_model.get(), 0, 2);
-        m_material->color = s_colors[1];
+        m_material->color = lbl_805EFFF4[1];
         m_flags.Set(1);
         m_on = 1;
     } else {
-        m_material->color = s_colors[0];
+        m_material->color = lbl_805EFFF4[0];
         m_flags.Clear(1);
         m_on = 0;
     }
@@ -258,11 +259,11 @@ void SetRailSwitch::OnAttack(AttackCallbackParam &param) {
         m_on = (m_on == 0) ? 1 : 0;
         if (m_on == 1) {
             fn_80160A84(m_model.get(), 0, 2);
-            m_material->color = s_colors[1];
+            m_material->color = lbl_805EFFF4[1];
             m_flags.Set(1);
         } else {
             fn_80160A84(m_model.get(), 0, 1);
-            m_material->color = s_colors[0];
+            m_material->color = lbl_805EFFF4[0];
             m_flags.Clear(1);
         }
         fn_80169B80(9, m_chara.get());

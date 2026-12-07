@@ -144,16 +144,19 @@ inline float Span(float length) {
 }
 
 /* How high above the device its target sits (name inferred). */
-static const float s_targetHeight = Span(35.0f);
+// lbl_805EE79C: target height
+static const float lbl_805EE79C = Span(35.0f);
 
 /* The core's two material colours for each damage level (names inferred). */
-static UnkColor_8040D2D8 s_coreColors[4] = {
+// lbl_8057D808: core colors
+static UnkColor_8040D2D8 lbl_8057D808[4] = {
     UnkColor_8040D2D8(0xFF, 0x13, 0xFF, 0x68),
     UnkColor_8040D2D8(0xFF, 0xFF, 0xFC, 0x00),
     UnkColor_8040D2D8(0xFF, 0xFF, 0x71, 0x00),
     UnkColor_8040D2D8(0xFF, 0xFF, 0x00, 0x00),
 };
-static UnkColor_8040D2D8 s_glowColors[4] = {
+// lbl_8057D818: glow colors
+static UnkColor_8040D2D8 lbl_8057D818[4] = {
     UnkColor_8040D2D8(0xFF, 0x08, 0x79, 0x32),
     UnkColor_8040D2D8(0xFF, 0x7E, 0x76, 0x05),
     UnkColor_8040D2D8(0xFF, 0x7E, 0x3B, 0x00),
@@ -161,11 +164,14 @@ static UnkColor_8040D2D8 s_glowColors[4] = {
 };
 
 /* How high above the device the positioned object sits, and its range (names inferred). */
-static const float s_soundHeight = Span(54.0f);
-static const float s_soundRange = Span(200.0f);
+// lbl_805EE7A0: sound height
+static const float lbl_805EE7A0 = Span(54.0f);
+// lbl_805EE7A4: sound range
+static const float lbl_805EE7A4 = Span(200.0f);
 
 /* The particle effect for each damage level (name inferred). */
-static const int s_particleIds[4] = {0, 1, 2, 3};
+// lbl_804B7198: particle ids
+static const int lbl_804B7198[4] = {0, 1, 2, 3};
 
 /* The damage level of health: 0 above three quarters, 3 below a quarter (name inferred). */
 inline u32 DamageLevel(float health) {
@@ -235,7 +241,7 @@ class PowerDeviceNaked : public Gadget {
     /* Starts what state shows (0 standing, 1 broken). */
     void EnterState(int state);
     /* Shows the damage level in the core's colours and particles. */
-    void ShowDamage();
+    void fn_800D3904();
     /* The callback of the core's attack collision. */
     void OnAttack(AttackCallbackParam &param);
 
@@ -340,7 +346,7 @@ void PowerDeviceNaked::Behave(float dt) {
             }
         }
         if (m_flags.Test(2)) {
-            ShowDamage();
+            fn_800D3904();
             m_flags.Reset(2);
         }
         break;
@@ -389,7 +395,7 @@ void PowerDeviceNaked::EnterState(int state) {
         m_core->fn_80160B18(0);
         m_target->TurnOn();
         m_sound = fn_802B4254(2, 0);
-        fn_802B4498(m_sound.get(), s_soundRange);
+        fn_802B4498(m_sound.get(), lbl_805EE7A4);
         fn_802B4510(m_sound.get(), 1);
         RebuildTransform();
         m_loopSound = fn_801D3E58(0x7339, m_chara.get(), this);
@@ -399,7 +405,7 @@ void PowerDeviceNaked::EnterState(int state) {
             ref.ctrl = m_particle;
             fn_8015FA78(m_core.get(), fn_80169D00, &ref);
         }
-        ShowDamage();
+        fn_800D3904();
         break;
     }
     case 1:
@@ -434,16 +440,17 @@ void PowerDeviceNaked::RebuildTransform() {
         m_model->fn_801633DC(&matrix);
         m_core->fn_801633DC(&matrix);
         Vector3 position(AsVector3(m_chara->m_position));
-        position.y += s_targetHeight;
+        position.y += lbl_805EE79C;
         m_target->fn_800CCE38(AsVec3f(position));
         if (m_sound.get() != 0) {
-            Vec3f offset(0.0f, s_soundHeight, 0.0f);
+            Vec3f offset(0.0f, lbl_805EE7A0, 0.0f);
             fn_802B44C8(m_sound.px, &(const Vec3f &)fn_8040CDD0(&offset, &m_chara->m_position));
         }
     }
 }
 
-void PowerDeviceNaked::ShowDamage() {
+// fn_800D3904: show damage
+void PowerDeviceNaked::fn_800D3904() {
     PowerDeviceNakedSetState *state =
         dynamic_cast<PowerDeviceNakedSetState *>(m_owner->m_adapterState);
     int level = DamageLevel(state->m_health);
@@ -451,15 +458,15 @@ void PowerDeviceNaked::ShowDamage() {
 
     anim = fn_80162298(m_core.get(), 0);
     if (anim != 0) {
-        anim->color = s_coreColors[level];
+        anim->color = lbl_8057D808[level];
     }
     anim = fn_80162298(m_core.get(), 1);
     if (anim != 0) {
-        anim->color = s_glowColors[level];
+        anim->color = lbl_8057D818[level];
     }
     if (m_particle.get() != 0) {
         fn_80166F88(m_particle.get());
-        fn_80167010(m_particle.get(), s_particleIds[level]);
+        fn_80167010(m_particle.get(), lbl_804B7198[level]);
     }
 }
 

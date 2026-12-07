@@ -52,13 +52,13 @@ ControlVacuum::ControlVacuum(ShadowWeapon *owner,
                              const boost::shared_ptr<Weapon::WeaponBase> &weapon)
     : ControlWeaponBase(owner) {
     m_vacuum = boost::dynamic_pointer_cast<Weapon::WeaponVacuumBase>(weapon);
-    m_vacuum->vf_0x48(m_owner->GetAmmo());
+    m_vacuum->vf_0x48(m_owner->fn_8023ABF0());
     m_state = STATE_EMPTY;
 }
 
 ControlVacuum::~ControlVacuum() {
     m_owner->m_flags.Clear(2);
-    m_owner->LowerArm();
+    m_owner->fn_8023AC40();
     fn_80076CC8(m_owner->m_player->m_stateBits, 0x41);
 }
 
@@ -68,14 +68,14 @@ void ControlVacuum::Update(float dt) {
     case STATE_EMPTY:
         if (m_vacuum->fn_80239E8C() == 0) {
             m_owner->m_flags.Clear(2);
-            m_owner->LowerArm();
+            m_owner->fn_8023AC40();
             m_state++;
         }
         break;
     case STATE_READY:
         if (m_owner->m_flags.Test(0)) {
             m_owner->m_flags.Set(2);
-            m_owner->RaiseArm();
+            m_owner->fn_8023ACA4();
             m_state = STATE_AIM;
         }
         break;
@@ -105,7 +105,7 @@ void ControlVacuum::Update(float dt) {
             m_owner->m_flags.Set(3);
             m_time = 0.0f;
             m_state = STATE_RECOVER;
-        } else if (!m_vacuum->HasObject()) {
+        } else if (!m_vacuum->fn_80239E5C()) {
             m_state = STATE_EMPTY;
         }
         break;
@@ -121,13 +121,13 @@ void ControlVacuum::Update(float dt) {
     } else {
         fn_80076CC8(m_owner->m_player->m_stateBits, 0x41);
     }
-    m_owner->AddAmmo(-m_vacuum->fn_80239DCC());
-    if (m_owner->GetAmmo() <= 0) {
+    m_owner->fn_8023AB30(-m_vacuum->fn_80239DCC());
+    if (m_owner->fn_8023ABF0() <= 0) {
         m_vacuum->StopVacuum();
     }
-    if (!m_owner->HasAmmo() && !m_vacuum->HasObject() && !m_vacuum->fn_80239DD4() &&
+    if (!m_owner->fn_8023AAB4() && !m_vacuum->fn_80239E5C() && !m_vacuum->fn_80239DD4() &&
         m_vacuum->fn_80239E8C() == 0) {
-        m_owner->DropWeapon();
+        m_owner->fn_8023AFF0();
     }
 }
 
@@ -136,7 +136,8 @@ void ControlVacuum::Update(float dt) {
 namespace Player {
 namespace Shadow {
 
-ControlWeaponBase *CreateControlVacuum(ShadowWeapon *owner,
+// fn_8023D7D0: create control vacuum
+ControlWeaponBase *fn_8023D7D0(ShadowWeapon *owner,
                                        const boost::shared_ptr<Weapon::WeaponBase> &weapon) {
     return new ControlVacuum(owner, weapon);
 }

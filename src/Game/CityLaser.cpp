@@ -133,7 +133,7 @@ inline Vector3 Subtract(const Vec3f *a, const Vec3f *b) {
 }
 
 /* Degrees to radians (name inferred; as in Coaster.cpp). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -149,10 +149,14 @@ inline float DynamicFloat(float value) {
 }
 
 /* The beam's sizes (names inferred). */
-static float s_beamTop = DynamicFloat(1000.0f);
-static float s_pushDistance = DynamicFloat(10.0f);
-static float s_beamLength = DynamicFloat(500.0f);
-static const float s_beamRadius = DynamicFloat(10.0f); /* const: SetState's load then waits on no store (wave 49 schedtrace) */
+// lbl_805EE858: beam top
+static float lbl_805EE858 = DynamicFloat(1000.0f);
+// lbl_805EE85C: push distance
+static float lbl_805EE85C = DynamicFloat(10.0f);
+// lbl_805EE860: beam length
+static float lbl_805EE860 = DynamicFloat(500.0f);
+// lbl_805EE864: beam radius
+static const float lbl_805EE864 = DynamicFloat(10.0f); /* const: SetState's load then waits on no store (wave 49 schedtrace) */
 
 /* What each mode sets off (struct name invented): the explosion's kind, and whether the laser
  * shows its particles while it fires. */
@@ -173,7 +177,8 @@ struct CityLaserParams {
 class CityLaserHolder;
 
 /* Is the collider gone (name inferred)? */
-static bool IsExpired(boost::weak_ptr<CharaColliBase> collider) {
+// fn_800E19F0: is expired
+static bool fn_800E19F0(boost::weak_ptr<CharaColliBase> collider) {
     return collider.expired();
 }
 
@@ -241,7 +246,7 @@ class CityLaserHolder : public Gadget {
     /* Copies the owner's parameters. */
     void ReadPlacement(UnkPlacement_800C9CD0 *owner);
     /* Creates a new laser. */
-    void CreateLaser(UnkPlacement_800C9CD0 *owner);
+    void fn_800E05D8(UnkPlacement_800C9CD0 *owner);
 
     static const char *s_taskName;
 
@@ -309,11 +314,11 @@ void CityLaser::Update(float dt) {
                         reinterpret_cast<u8 *>(m_collider.get()) + 0xC);
                     if (contacts != 0) {
                         boost::weak_ptr<CharaColliBase> *const &last = m_hits.end();
-                        m_hits.erase(std::remove_if(m_hits.begin(), m_hits.end(), IsExpired), last);
+                        m_hits.erase(std::remove_if(m_hits.begin(), m_hits.end(), fn_800E19F0), last);
                         UnkDebugLine_80020A20 beam;
                         ((void *(*)(void *, const Vec3f &, const Vec3f *))fn_80020A20)(
                             &beam,
-                            Vec3f(m_chara->m_position.x, s_beamTop + m_chara->m_position.y,
+                            Vec3f(m_chara->m_position.x, lbl_805EE858 + m_chara->m_position.y,
                                   m_chara->m_position.z),
                             &m_chara->m_position);
                         for (UnkColliContactIter_8001EDFC it(fn_8001EE04(contacts));
@@ -333,7 +338,7 @@ void CityLaser::Update(float dt) {
                                     if (m_holder->m_params.mode == 1) {
                                         boost::shared_ptr<CharInfo> owner =
                                             fn_800C4568(fn_80021B08(), boost::weak_ptr<CharaColliBase>(hit)).lock();
-                                        if (owner.get() != 0 && owner->GetKind() == 1) {
+                                        if (owner.get() != 0 && owner->fn_802380AC() == 1) {
                                             player = true;
                                         }
                                     }
@@ -341,9 +346,9 @@ void CityLaser::Update(float dt) {
                                         const Vector3 *center = reinterpret_cast<const Vector3 *>(hit->vf_0x14());
                                         Vector3 nearest = fn_8040FC3C(&beam, center);
                                         Vector3 push = Subtract(AsVec3f(*center), AsVec3f(nearest));
-                                        if (fn_8040CF50(AsVec3f(push)) > s_pushDistance) {
+                                        if (fn_8040CF50(AsVec3f(push)) > lbl_805EE85C) {
                                             fn_8040CE74(&push);
-                                            fn_8040CE38(AsVec3f(push), s_pushDistance);
+                                            fn_8040CE38(AsVec3f(push), lbl_805EE85C);
                                         }
                                         fn_8040CFF8(&nearest, &push);
                                         fn_801DD0BC(AsVec3f(nearest), 1, 1.0f, m_mode->explosion);
@@ -418,11 +423,11 @@ void CityLaser::SetState(int state) {
         m_model->fn_80162A68(1, 0);
         m_model->fn_80160C28(1);
         m_model->fn_80160B18(1);
-        float halfLength = 0.5f * s_beamLength;
+        float halfLength = 0.5f * lbl_805EE860;
         Vector3 offset(0.0f, halfLength, 0.0f);
-        Vector3 rotation(DegToRad(90.0f), 0.0f, 0.0f);
+        Vector3 rotation(fn_8000AB90(90.0f), 0.0f, 0.0f);
         m_collider = fn_800C7A84(fn_80021B08(), m_chara, 0x40000, 15, 0, AsVec3f(offset),
-                                 AsVec3f(rotation), halfLength, s_beamRadius, 0);
+                                 AsVec3f(rotation), halfLength, lbl_805EE864, 0);
         fn_801690D0(fn_800CB69C(), m_switchId, 1);
         Explode(m_chara->m_position);
         RebuildTransform();
@@ -455,18 +460,18 @@ void CityLaser::DrawRange() {
                 m_holder->m_params.length);
     fn_802E0E84(&m_chara->m_position, &UnkColor_8040D2D8(0xC0, 0xFF, 0xFF, 0x00), 50.0f);
     {
-        float halfLength = 0.5f * s_beamLength;
+        float halfLength = 0.5f * lbl_805EE860;
         Vector3 offset(0.0f, halfLength, 0.0f);
-        Vector3 rotation(DegToRad(90.0f), 0.0f, 0.0f);
+        Vector3 rotation(fn_8000AB90(90.0f), 0.0f, 0.0f);
         fn_802E0B7C(&AddVectors(m_chara->m_position, offset), &rotation,
-                    &UnkColor_8040D2D8(0xC0, 0xFF, 0xFF, 0x00), 0, halfLength, s_beamRadius);
+                    &UnkColor_8040D2D8(0xC0, 0xFF, 0xFF, 0x00), 0, halfLength, lbl_805EE864);
     }
     {
-        float halfTop = 0.5f * s_beamTop;
+        float halfTop = 0.5f * lbl_805EE858;
         Vector3 offset(0.0f, halfTop, 0.0f);
-        Vector3 rotation(DegToRad(90.0f), 0.0f, 0.0f);
+        Vector3 rotation(fn_8000AB90(90.0f), 0.0f, 0.0f);
         fn_802E0B7C(&AddVectors(m_chara->m_position, offset), &rotation,
-                    &UnkColor_8040D2D8(0x80, 0x00, 0x00, 0xFF), 0, halfTop, s_pushDistance);
+                    &UnkColor_8040D2D8(0x80, 0x00, 0x00, 0xFF), 0, halfTop, lbl_805EE85C);
     }
 }
 
@@ -485,7 +490,7 @@ extern "C" void fn_800E0980(void) {}
 
 void CityLaserHolder::Instantiate(UnkPlacement_800C9CD0 *owner) {
     CityLaserHolder *holder = new CityLaserHolder(fn_801EB304(fn_8001C4F8(), 11), owner);
-    holder->CreateLaser(owner);
+    holder->fn_800E05D8(owner);
 }
 
 void CityLaserHolder::Behave(float dt) {
@@ -502,14 +507,15 @@ void CityLaserHolder::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     CityLaserParams previous = m_params;
     ReadPlacement(owner);
     if (previous.mode != m_params.mode) {
-        CreateLaser(owner);
+        fn_800E05D8(owner);
     }
     if (m_laser.get() != 0) {
         m_laser->Reload(owner);
     }
 }
 
-void CityLaserHolder::CreateLaser(UnkPlacement_800C9CD0 *owner) {
+// fn_800E05D8: create laser
+void CityLaserHolder::fn_800E05D8(UnkPlacement_800C9CD0 *owner) {
     m_laser = boost::shared_ptr<CityLaser>(new CityLaser(this, owner));
 }
 

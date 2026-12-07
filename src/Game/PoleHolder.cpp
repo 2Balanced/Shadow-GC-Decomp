@@ -278,15 +278,15 @@ class StonePole {
     void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
     void Reset();
     void UpdateMatrix();
-    void CreateStones();
+    void fn_800D8E1C();
     void RemoveBroken();
-    void RemoveStone(u32 index);
+    void fn_800D8D14(u32 index);
     void Fall();
     void SetupCollision();
     void OnAttack(AttackCallbackParam &param);
-    int IsPlayerNear();
+    int fn_800D8390();
     void DrawRange();
-    FallingStone *GetStone(u32 index);
+    FallingStone *fn_800D954C(u32 index);
     void AddBroken(u32 index);
     bool IsBroken(u32 index);
 
@@ -319,7 +319,7 @@ class PoleHolder : public Gadget {
     /* Copies the owner's parameters. */
     void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
     /* Makes the pole of the parameters' kind. */
-    void CreatePole(UnkPlacement_800C9CD0 *owner);
+    void fn_800D762C(UnkPlacement_800C9CD0 *owner);
     PoleHolderParams *GetParams() {
         return &m_params;
     }
@@ -336,8 +336,10 @@ SIZE_ASSERT(PoleHolder, 0x68);
 inline float DynamicFloat(float value) {
     return value;
 }
-static const float s_stoneRadius = DynamicFloat(30.0f);
-static const float s_poleHeight = DynamicFloat(30.0f);
+// lbl_805EE7DC: stone radius
+static const float lbl_805EE7DC = DynamicFloat(30.0f);
+// lbl_805EE7E0: pole height
+static const float lbl_805EE7E0 = DynamicFloat(30.0f);
 
 
 FallingStone::FallingStone(UnkPlacement_800C9CD0 *owner, StonePole *pole, u32 index)
@@ -381,7 +383,7 @@ void FallingStone::UpdatePosition(float dt, s32 state) {
         float length = fn_8040CF50(&move);
         m_distance += length;
         if (m_pole->m_holder->m_params.type == 1) {
-            float turn = 2.0f * (length / s_stoneRadius);
+            float turn = 2.0f * (length / lbl_805EE7DC);
             if (m_pole->m_holder->m_params.fallDir != 0) {
                 m_chara.px->m_rotation.y += turn;
             } else {
@@ -562,7 +564,8 @@ void FallingStoneSoft::OnAttack(AttackCallbackParam &param) {
 }
 
 /* Makes the stone of a step (name inferred). */
-static boost::shared_ptr<FallingStone> CreateFallingStone(UnkPlacement_800C9CD0 *owner,
+// fn_800D9ACC: create falling stone
+static boost::shared_ptr<FallingStone> fn_800D9ACC(UnkPlacement_800C9CD0 *owner,
                                                           StonePole *pole, u32 index, int hard) {
     if (hard == 1) {
         return boost::shared_ptr<FallingStone>(new FallingStoneHard(owner, pole, index));
@@ -591,7 +594,7 @@ StonePole::StonePole(PoleHolder *holder, UnkPlacement_800C9CD0 *owner)
     fn_80416DC8(work.get(), 0, 0.0f);
     LoadFromOwner(owner);
     UpdateMatrix();
-    CreateStones();
+    fn_800D8E1C();
 }
 
 StonePole::~StonePole() {
@@ -615,7 +618,8 @@ void StonePole::AddBroken(u32 index) {
     m_broken.push_back(index);
 }
 
-FallingStone *StonePole::GetStone(u32 index) {
+// fn_800D954C: get stone
+FallingStone *StonePole::fn_800D954C(u32 index) {
     for (std::list<boost::shared_ptr<FallingStone> >::iterator it = m_stones.begin();
          it != m_stones.end(); it++) {
         if (it->get()->m_index == index) {
@@ -642,7 +646,7 @@ void StonePole::Update(float dt) {
             fn_80160480(m_model.get(), m_holder->m_params.type);
             m_motionStopped = 1;
         }
-        if (IsPlayerNear()) {
+        if (fn_800D8390()) {
             Fall();
         }
     } else {
@@ -655,7 +659,7 @@ void StonePole::Update(float dt) {
             if (frames.m_frame > 70.0f) {
                 for (int i = 0; i < sizeof(m_holder->GetParams()->steps) / sizeof(m_holder->GetParams()->steps[0]); i++) {
                     if (m_holder->GetParams()->steps[i] == 0) {
-                        FallingStone *stone = GetStone(i);
+                        FallingStone *stone = fn_800D954C(i);
                         if (stone != 0) {
                             stone->Break();
                             AddBroken(i);
@@ -698,7 +702,7 @@ void StonePole::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     }
     if (m_state > 0) {
         Reset();
-        CreateStones();
+        fn_800D8E1C();
     }
     LoadFromOwner(owner);
     UpdateMatrix();
@@ -741,30 +745,32 @@ void StonePole::UpdateMatrix() {
     fn_8040B848(&matrix, m_chara.px->m_rotation.y);
     m_model->fn_801633DC(&matrix);
     if (m_collider.get() != 0) {
-        Vec3f center(0.0f, 0.5f * s_poleHeight, 0.0f);
+        Vec3f center(0.0f, 0.5f * lbl_805EE7E0, 0.0f);
         center += m_chara->m_position;
         m_collider->SetCharInfo((CharInfo *)&center);
         m_collider->SetRotation(&m_chara.px->m_rotation);
     }
 }
 
-void StonePole::CreateStones() {
+// fn_800D8E1C: create stones
+void StonePole::fn_800D8E1C() {
     m_stones.clear();
     for (int i = 0; i < sizeof(m_holder->GetParams()->steps) / sizeof(m_holder->GetParams()->steps[0]); i++) {
-        m_stones.push_back(CreateFallingStone(m_owner, this, i, m_holder->GetParams()->steps[i]));
+        m_stones.push_back(fn_800D9ACC(m_owner, this, i, m_holder->GetParams()->steps[i]));
     }
 }
 
 void StonePole::RemoveBroken() {
     if (!m_broken.empty()) {
         for (u32 *it = m_broken.begin(); it != m_broken.end(); it++) {
-            RemoveStone(*it);
+            fn_800D8D14(*it);
         }
         m_broken.clear();
     }
 }
 
-void StonePole::RemoveStone(u32 index) {
+// fn_800D8D14: remove stone
+void StonePole::fn_800D8D14(u32 index) {
     for (std::list<boost::shared_ptr<FallingStone> >::iterator it = m_stones.begin();
          it != m_stones.end(); it++) {
         if (it->get()->m_index == index) {
@@ -827,7 +833,8 @@ void StonePole::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-int StonePole::IsPlayerNear() {
+// fn_800D8390: is player near
+int StonePole::fn_800D8390() {
     boost::shared_ptr<CharInfo> player(fn_800A8A7C(fn_80074194(), &m_chara.px->m_position).lock());
     if (player.get() == 0) {
         return false;
@@ -857,9 +864,12 @@ void StonePole::DrawRange() {
 
 /* The motion node each stone follows, and the direction the stones roll off in, for each kind of
  * pole (names inferred). */
-static const int s_flatNodes[5] = {0xF90C5, 0xF90C6, 0xF90C7, 0xF90C8, 0xF90C9};
-static const int s_slopeNodes[5] = {0xF90D1, 0xF90D2, 0xF90D3, 0xF90D4, 0xF90D5};
-static const int s_airNodes[5] = {0xFDF49, 0xFDF4A, 0xFDF4B, 0xFDF4C, 0xFDF4D};
+// lbl_804B7918: flat nodes
+static const int lbl_804B7918[5] = {0xF90C5, 0xF90C6, 0xF90C7, 0xF90C8, 0xF90C9};
+// lbl_804B792C: slope nodes
+static const int lbl_804B792C[5] = {0xF90D1, 0xF90D2, 0xF90D3, 0xF90D4, 0xF90D5};
+// lbl_804B7940: air nodes
+static const int lbl_804B7940[5] = {0xFDF49, 0xFDF4A, 0xFDF4B, 0xFDF4C, 0xFDF4D};
 
 /* StonePoleFlat (class name from RTTI). */
 class StonePoleFlat : public StonePole {
@@ -867,7 +877,7 @@ class StonePoleFlat : public StonePole {
     StonePoleFlat(PoleHolder *holder, UnkPlacement_800C9CD0 *owner) : StonePole(holder, owner) {}
     virtual ~StonePoleFlat();
     virtual int GetNodeId(u32 index) {
-        return s_flatNodes[index];
+        return lbl_804B7918[index];
     }
     virtual const Vec3f *GetDirection() {
         return reinterpret_cast<const Vec3f *>(&s_direction);
@@ -890,7 +900,7 @@ class StonePoleSlope : public StonePole {
     }
     virtual ~StonePoleSlope();
     virtual int GetNodeId(u32 index) {
-        return s_slopeNodes[index];
+        return lbl_804B792C[index];
     }
     virtual const Vec3f *GetDirection() {
         return reinterpret_cast<const Vec3f *>(&s_direction);
@@ -910,7 +920,7 @@ class StonePoleAir : public StonePole {
     }
     virtual ~StonePoleAir();
     virtual int GetNodeId(u32 index) {
-        return s_airNodes[index];
+        return lbl_804B7940[index];
     }
     virtual const Vec3f *GetDirection() {
         return reinterpret_cast<const Vec3f *>(&s_direction);
@@ -922,7 +932,8 @@ class StonePoleAir : public StonePole {
 };
 
 /* Never used; it starts the unit's .bss (see Game/BlackBull0210.cpp). */
-static u8 s_unused[0x3C];
+// lbl_8057D840: unused
+static u8 lbl_8057D840[0x3C];
 Vector3 StonePoleFlat::s_direction = Vector3(0.0f, 0.0f, 0.0f);
 Vector3 StonePoleSlope::s_direction = Vector3(0.0f, -14.101201f, 68.6502f);
 Vector3 StonePoleAir::s_direction = Vector3(0.0f, -707.59344f, 0.0f);
@@ -1002,7 +1013,7 @@ extern "C" void fn_800D7E84(void) {}
 
 void PoleHolder::Instantiate(UnkPlacement_800C9CD0 *owner) {
     PoleHolder *holder = new PoleHolder(fn_801EB304(fn_8001C4F8(), 11), owner);
-    holder->CreatePole(owner);
+    holder->fn_800D762C(owner);
 }
 
 void PoleHolder::Behave(float dt) {
@@ -1018,11 +1029,11 @@ void PoleHolder::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     PoleHolderParams params = m_params;
     LoadFromOwner(owner);
     if (params.type != m_params.type || params.fallDir != m_params.fallDir) {
-        CreatePole(owner);
+        fn_800D762C(owner);
     } else {
         for (int i = 0; i < 5; i++) {
             if (params.steps[i] != m_params.steps[i]) {
-                m_pole->CreateStones();
+                m_pole->fn_800D8E1C();
                 break;
             }
         }
@@ -1038,7 +1049,8 @@ void PoleHolder::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_params.rollingDistance = 10.0f * m_params.rollingDistance;
 }
 
-void PoleHolder::CreatePole(UnkPlacement_800C9CD0 *owner) {
+// fn_800D762C: create pole
+void PoleHolder::fn_800D762C(UnkPlacement_800C9CD0 *owner) {
     if (m_params.type == 0) {
         m_pole = boost::shared_ptr<StonePole>(new StonePoleFlat(this, owner));
     } else if (m_params.type == 1) {

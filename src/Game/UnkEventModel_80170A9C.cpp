@@ -129,7 +129,7 @@ UnkEventModel_80170A9C::~UnkEventModel_80170A9C() {
         }
     }
     RemovePartsFromWorld();
-    ReleaseParts();
+    fn_8017079C();
     if (m_updater != 0) {
         delete m_updater;
     }
@@ -152,7 +152,8 @@ UnkEventModel_80170A9C::~UnkEventModel_80170A9C() {
     memset(&m_followTarget, 0, 0x10);
 }
 
-void UnkEventModel_80170A9C::ReleaseParts() {
+// fn_8017079C: release parts
+void UnkEventModel_80170A9C::fn_8017079C() {
     for (int i = 1; i < 20; i++) {
         if (m_parts[i].m_updater != 0) {
             delete m_parts[i].m_updater;
@@ -186,17 +187,18 @@ void UnkEventModel_80170A9C::ReleaseParts() {
 }
 
 bool UnkEventModel_80170A9C::LoadClump(UnkOneFile_8004CFB0 *archive, int index) {
-    fn_8004BB24(archive, index, (void (*)(void *, void *))OnClumpLoaded, this);
+    fn_8004BB24(archive, index, (void (*)(void *, void *))fn_8017066C, this);
     m_clumpState = 1;
-    SetLayer(fn_8004CA28(archive, index));
+    fn_8016F9E0(fn_8004CA28(archive, index));
     return true;
 }
 
-void UnkEventModel_80170A9C::OnClumpLoaded(RpClump *clump, UnkEventModel_80170A9C *model) {
+// fn_8017066C: on clump loaded
+void UnkEventModel_80170A9C::fn_8017066C(RpClump *clump, UnkEventModel_80170A9C *model) {
     RwRGBA color;
     model->m_clump = clump;
     model->m_clumpState = 2;
-    model->SetupUpdaters();
+    model->fn_8017000C();
     void *adb;
     TPjsEventActionScene *scene;
     scene = model->m_scene;
@@ -217,17 +219,19 @@ void UnkEventModel_80170A9C::OnClumpLoaded(RpClump *clump, UnkEventModel_80170A9
     fn_8003815C(clump);
 }
 
-bool UnkEventModel_80170A9C::LoadMorph(UnkOneFile_8004CFB0 *archive, int index) {
-    fn_8004ADB0(archive, index, OnMorphLoaded, this);
+// fn_8017061C: load morph
+bool UnkEventModel_80170A9C::fn_8017061C(UnkOneFile_8004CFB0 *archive, int index) {
+    fn_8004ADB0(archive, index, fn_801705EC, this);
     m_morphState = 1;
     return true;
 }
 
-void UnkEventModel_80170A9C::OnMorphLoaded(void *data, void *user) {
+// fn_801705EC: on morph loaded
+void UnkEventModel_80170A9C::fn_801705EC(void *data, void *user) {
     UnkEventModel_80170A9C *model = (UnkEventModel_80170A9C *)user;
     model->m_morph = data;
     model->m_morphState = 2;
-    model->SetupUpdaters();
+    model->fn_8017000C();
 }
 
 bool UnkEventModel_80170A9C::LoadMotion(UnkOneFile_8004CFB0 *archive, int index, int part,
@@ -237,14 +241,15 @@ bool UnkEventModel_80170A9C::LoadMotion(UnkOneFile_8004CFB0 *archive, int index,
     request->m_motion = motion;
     m_parts[part].m_owner = this;
     m_parts[part].m_index = part;
-    fn_8004C358(archive, index, OnMotionLoaded, request);
+    fn_8004C358(archive, index, fn_80170440, request);
     m_parts[part].m_clumpState = 1;
     m_parts[part].m_motionStates[motion] = 1;
     strcpy(m_parts[part].m_name, fn_8004CA28(archive, index));
     return true;
 }
 
-void UnkEventModel_80170A9C::OnMotionLoaded(void *data, void *user) {
+// fn_80170440: on motion loaded
+void UnkEventModel_80170A9C::fn_80170440(void *data, void *user) {
     UnkEventMotionRequest *request = (UnkEventMotionRequest *)user;
     UnkEventModelPart *part = request->m_part;
     UnkEventModel_80170A9C *model = part->m_owner;
@@ -253,7 +258,7 @@ void UnkEventModel_80170A9C::OnMotionLoaded(void *data, void *user) {
             if (model->m_pending[i].m_data == 0) {
                 model->m_pending[i].m_data = data;
                 model->m_pending[i].m_user = user;
-                model->m_pending[i].m_callback = OnMotionLoaded;
+                model->m_pending[i].m_callback = fn_80170440;
                 break;
             }
         }
@@ -268,11 +273,12 @@ void UnkEventModel_80170A9C::OnMotionLoaded(void *data, void *user) {
         model->m_parts[part->m_index].m_motionStates[request->m_motion] = 2;
     }
     fn_80049B34(request);
-    model->SetupMotions();
+    model->fn_8017014C();
 }
 
-bool UnkEventModel_80170A9C::LoadBones(UnkOneFile_8004CFB0 *archive, int index) {
-    fn_8004C358(archive, index, OnBonesLoaded, this);
+// fn_801703EC: load bones
+bool UnkEventModel_80170A9C::fn_801703EC(UnkOneFile_8004CFB0 *archive, int index) {
+    fn_8004C358(archive, index, fn_80170298, this);
     m_motionState = 1;
     m_bonesState = 1;
     return true;
@@ -304,12 +310,13 @@ extern "C" UnkNameTable_802DFC7C *fn_801702E4(void) {
     return lbl_805EF290;
 }
 
-void UnkEventModel_80170A9C::OnBonesLoaded(void *data, void *user) {
+// fn_80170298: on bones loaded
+void UnkEventModel_80170A9C::fn_80170298(void *data, void *user) {
     UnkEventModel_80170A9C *model = (UnkEventModel_80170A9C *)user;
     model->m_bonesData = data;
     model->m_bonesState = 2;
     model->m_bones = fn_802DFB04(fn_801702E4(), model->m_bonesData);
-    model->SetupMotions();
+    model->fn_8017014C();
 }
 
 /* The motion heap (name inferred; other units call it). */
@@ -329,7 +336,8 @@ extern "C" UnkMotionHeap_800151EC *fn_80170234(void) {
 
 u32 lbl_805801B8[4];
 
-void UnkEventModel_80170A9C::SetupMotions() {
+// fn_8017014C: setup motions
+void UnkEventModel_80170A9C::fn_8017014C() {
     if (m_bonesState == 2) {
         fn_800150FC(fn_80170234(), 1);
         if (m_motion == 0 && m_bonesState == 2) {
@@ -344,17 +352,18 @@ void UnkEventModel_80170A9C::SetupMotions() {
         }
         fn_800150FC(fn_80170234(), 2);
     }
-    SetupUpdaters();
+    fn_8017000C();
 }
 
 /* Resets the clump's atomics if it has a morph (name inferred). */
 inline void ResetAtomics(RpClump *clump, void *morph) {
     if (clump != 0 && morph != 0) {
-        fn_80456C54(clump, UnkEventModel_80170A9C::ResetAtomic, morph);
+        fn_80456C54(clump, UnkEventModel_80170A9C::fn_8016F70C, morph);
     }
 }
 
-void UnkEventModel_80170A9C::SetupUpdaters() {
+// fn_8017000C: setup updaters
+void UnkEventModel_80170A9C::fn_8017000C() {
     if (m_updater == 0 && m_clumpState == 2 && m_motion != 0) {
         m_updater = new UnkClumpUpdater_80015A7C(m_clump, m_motion);
     }
@@ -465,12 +474,12 @@ void UnkEventModel_80170A9C::Update(float previous, float time) {
         if (!m_first) {
             float alpha = (time - previous) / 30.0f;
             if (m_clump != 0) {
-                fn_80456C54(m_clump, SetAtomicAlpha, &alpha);
+                fn_80456C54(m_clump, fn_8016F6D8, &alpha);
             }
         } else {
             ResetAtomics(m_clump, m_morph);
         }
-        if (IsEventChara(m_name)) {
+        if (fn_80172EB8(m_name)) {
             if (m_motion != 0) {
                 void *node = GetFollowNode();
                 if (node != 0) {
@@ -478,7 +487,7 @@ void UnkEventModel_80170A9C::Update(float previous, float time) {
                 }
             } else {
                 RwMatrix matrix;
-                if (GetFollowMatrix(&matrix)) {
+                if (fn_8016F73C(&matrix)) {
                     fn_8047F72C(&((RwFrame *)m_clump->object.parent)->modelling, &matrix, 0);
                     fn_8048722C((RwFrame *)m_clump->object.parent);
                 }
@@ -507,8 +516,9 @@ void UnkEventModel_80170A9C::Update(float previous, float time) {
     m_first = 0;
 }
 
-void UnkEventModel_80170A9C::SetLayer(const char *name) {
-    if (IsEventChara(name)) {
+// fn_8016F9E0: set layer
+void UnkEventModel_80170A9C::fn_8016F9E0(const char *name) {
+    if (fn_80172EB8(name)) {
         m_layer = 6;
         return;
     }
@@ -557,16 +567,16 @@ inline void MoveClump(RpClump *clump, void *world) {
 bool UnkEventModel_80170A9C::Show() {
     bool shown = false;
     m_visible = 1;
-    RpClump *clump = GetClump();
+    RpClump *clump = fn_8027E4D8();
     if (clump != 0) {
-        MoveClump(clump, fn_8003A840()->GetWorld(m_layer));
+        MoveClump(clump, fn_8003A840()->fn_800593D0(m_layer));
         shown = true;
         fn_8016F990()->Attach(m_clump);
     }
     for (int i = 1; i < 20; i++) {
-        RpClump *partClump = m_parts[i].GetClump();
+        RpClump *partClump = m_parts[i].fn_8027E4D8();
         if (partClump != 0) {
-            MoveClump(partClump, fn_8003A840()->GetWorld(m_layer));
+            MoveClump(partClump, fn_8003A840()->fn_800593D0(m_layer));
             shown = true;
             fn_8016F990()->Attach(m_parts[i].m_clump);
         }
@@ -606,7 +616,8 @@ void UnkEventModel_80170A9C::Follow(UnkEventModel_80170A9C *target, int node) {
     m_following = 1;
 }
 
-bool UnkEventModel_80170A9C::GetFollowMatrix(RwMatrix *out) {
+// fn_8016F73C: get follow matrix
+bool UnkEventModel_80170A9C::fn_8016F73C(RwMatrix *out) {
     void *node = GetFollowNode();
     if (node != 0) {
         fn_80016390(out, node);
@@ -615,12 +626,14 @@ bool UnkEventModel_80170A9C::GetFollowMatrix(RwMatrix *out) {
     return false;
 }
 
-RpAtomic *UnkEventModel_80170A9C::ResetAtomic(RpAtomic *atomic, void *data) {
+// fn_8016F70C: reset atomic
+RpAtomic *UnkEventModel_80170A9C::fn_8016F70C(RpAtomic *atomic, void *data) {
     fn_804443A0(atomic, data);
     return atomic;
 }
 
-RpAtomic *UnkEventModel_80170A9C::SetAtomicAlpha(RpAtomic *atomic, void *data) {
+// fn_8016F6D8: set atomic alpha
+RpAtomic *UnkEventModel_80170A9C::fn_8016F6D8(RpAtomic *atomic, void *data) {
     fn_80444630(atomic, *(float *)data);
     return atomic;
 }

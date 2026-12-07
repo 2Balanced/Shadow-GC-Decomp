@@ -58,11 +58,13 @@ using SonicteamUSA::System::Camera::CameraModeStop;
  * 8 bytes; they end Game/CameraModeMtnViewer.cpp's .sbss, which defines them. */
 extern UnkCameraManager_80009548 *lbl_805EDF94;
 extern s8 lbl_805EDF98;
-static u32 s_cameraManagerRecord[3];
-static u32 s_cameraManagerObject[5];
+// lbl_8056EE08: camera manager record
+static u32 lbl_8056EE08[3];
+// lbl_8056EE14: camera manager object
+static u32 lbl_8056EE14[5];
 
 /* A camera mode starts with a placement. */
-inline UnkCameraState_8000AA70 *ModeState(CameraMode *mode) {
+inline UnkCameraState_8000AA70 *fn_8000DA1C(CameraMode *mode) {
     return reinterpret_cast<UnkCameraState_8000AA70 *>(mode);
 }
 
@@ -76,11 +78,11 @@ extern "C" {
 UnkCameraManager_80009548 *fn_80009548(void) {
     if (lbl_805EDF94 == 0) {
         if (!lbl_805EDF98) {
-            __register_global_object(__ct__25UnkCameraManager_80009548Fv(s_cameraManagerObject),
-                                     __dt__25UnkCameraManager_80009548Fv, s_cameraManagerRecord);
+            __register_global_object(__ct__25UnkCameraManager_80009548Fv(lbl_8056EE14),
+                                     __dt__25UnkCameraManager_80009548Fv, lbl_8056EE08);
             lbl_805EDF98 = 1;
         }
-        lbl_805EDF94 = (UnkCameraManager_80009548 *)s_cameraManagerObject;
+        lbl_805EDF94 = (UnkCameraManager_80009548 *)lbl_8056EE14;
     }
     return lbl_805EDF94;
 }
@@ -94,7 +96,7 @@ inline const UnkCameraState_8000AA70 *fn_80009370(UnkCameraManager_80009548 *man
 } // extern "C"
 
 void CameraModeStop::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
-    fn_8000A544(ModeState(this), fn_80009370(fn_80009548(), 0));
+    fn_8000A544(fn_8000DA1C(this), fn_80009370(fn_80009548(), 0));
 }
 
 void CameraModeStop::vf_0x14(UnkCameraArg_800098E4 *arg) {}

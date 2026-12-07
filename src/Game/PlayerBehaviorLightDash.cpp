@@ -133,7 +133,7 @@ typedef Vec3f (*VectorSubtract)(const Vec3f *lhs, const Vec3f *rhs);
 #define Subtract(lhs, rhs) (reinterpret_cast<VectorSubtract>(fn_8040CD74)(lhs, rhs))
 
 /* Degrees to radians (name inferred; as in Game/PlayerBehaviorGrind.cpp). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -173,7 +173,7 @@ class LightDash : public Behavior {
     static void Release();
 
     boost::weak_ptr<Target> FindTarget(const Vec3f &position, const Vec3f &direction);
-    bool CheckPath();
+    bool fn_80089764();
 
     static const char *s_name;
 
@@ -256,7 +256,7 @@ void LightDash::Update(float dt) {
     AddVector(m_player->field_0x24, fn_800091A4(&direction, 5000.0f));
     fn_800091D0(&m_player.px->field_0x18,
                 &(const Vec3f &)fn_8040CDA8(&direction, fn_8040CF50(&m_player.get()->field_0x18)));
-    if (!CheckPath()) {
+    if (!fn_80089764()) {
         fn_800A7F14(m_player.get()->m_behaviors, &(const InitializeArgs &)InitializeArgs(2));
         return;
     }
@@ -314,7 +314,7 @@ void LightDash::Update(float dt) {
 /* The next target of the line after position along direction, if it is near enough (name
  * inferred). */
 boost::weak_ptr<Target> LightDash::FindTarget(const Vec3f &position, const Vec3f &direction) {
-    float cosAngle = std::cos(DegToRad(45.0f));
+    float cosAngle = std::cos(fn_8000AB90(45.0f));
     Vec3f point;
     AssignVector(point, fn_8040CDD0(&position, &(const Vec3f &)fn_8040CDA8(&direction, 1.0f)));
     boost::weak_ptr<Target> found =
@@ -332,7 +332,8 @@ boost::weak_ptr<Target> LightDash::FindTarget(const Vec3f &position, const Vec3f
 
 /* Whether the way to the next target is clear: nothing in it, or only colliders of type 4 or 5
  * (name inferred). */
-bool LightDash::CheckPath() {
+// fn_80089764: check path
+bool LightDash::fn_80089764() {
     boost::weak_ptr<CharaColliBaseCharInfo> hit;
     UnkSegment_80020A20 segment;
     fn_80020A20(&segment, &m_player.get()->m_position, &m_point);
@@ -341,7 +342,7 @@ bool LightDash::CheckPath() {
     }
     if (!hit.expired()) {
         boost::shared_ptr<CharaColliBaseCharInfo> other = hit.lock();
-        if (other->IsType4Or5()) {
+        if (other->fn_80089884()) {
             return true;
         }
     }

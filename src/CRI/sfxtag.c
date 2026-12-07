@@ -8,5 +8,7 @@
  * are this project's. C, built with cflags_cri_adx. */
 #include "CRI/c3.h"
 
-const char sfx_tag_sfxz[] = "SFXZ";
-const char sfx_tag_sfxinfe[] = "SFXINFE";
+// lbl_80517DF8: sfx tag sfxz
+const char lbl_80517DF8[] = "SFXZ";
+// lbl_80517E00: sfx tag sfxinfe
+const char lbl_80517E00[] = "SFXINFE";

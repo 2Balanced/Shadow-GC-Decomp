@@ -195,12 +195,14 @@ extern "C" inline float fn_8005AE20(float metres) {
 }
 
 /* The attack collision of a collider attached to a character, at 0x38 (name inferred). */
-inline boost::weak_ptr<CharaColliAttack> AttackOf(CharaColliBaseCharInfo *collider) {
+// fn_8005AFC0: attack of
+inline boost::weak_ptr<CharaColliAttack> fn_8005AFC0(CharaColliBaseCharInfo *collider) {
     return *reinterpret_cast<boost::shared_ptr<CharaColliAttack> *>(reinterpret_cast<u8 *>(collider) + 0x38);
 }
 
 /* Whether attack ignores other (name inferred). */
-inline bool IsIgnoring(CharaColliAttack *attack, boost::weak_ptr<CharaColliAttack> other) {
+// fn_8005AEAC: is ignoring
+inline bool fn_8005AEAC(CharaColliAttack *attack, boost::weak_ptr<CharaColliAttack> other) {
     if (fn_80053538(&other)) {
         return true;
     }
@@ -216,7 +218,8 @@ inline bool IsIgnoring(CharaColliAttack *attack, boost::weak_ptr<CharaColliAttac
 
 /* The line test's filter: whether the test looks at object. It skips the kinds of colliders in
  * 0xC0018 and, given a player, that player's own colliders (name inferred). */
-static bool LineFilter(const UnkLineObject_8005B5A0 *object) {
+// fn_8005B5A0: line filter
+static bool fn_8005B5A0(const UnkLineObject_8005B5A0 *object) {
     UnkLineFilter_8005B5A0 *filter = static_cast<UnkLineFilter_8005B5A0 *>(object->m_data);
     if ((object->m_flags & 0xC0018) != 0) {
         return false;
@@ -263,7 +266,7 @@ extern "C" HitResult fn_8005B2F0(int kind, const Vec3f *from, const Vec3f *to, s
     fn_80020A20(&line, from, to);
     UnkLineFilter_8005B5A0 filter;
     filter.m_player = player;
-    UnkColliContacts_8001EE04 *contacts = fn_80021FE4(fn_80020D40(), &line, 3, kind, LineFilter, &filter);
+    UnkColliContacts_8001EE04 *contacts = fn_80021FE4(fn_80020D40(), &line, 3, kind, fn_8005B5A0, &filter);
     if (contacts != 0) {
         HitResult result(false);
         for (UnkColliContactIter_8001EDFC it(fn_8001EE04(contacts)); it.m_node != fn_8001EDEC(contacts);
@@ -323,7 +326,7 @@ extern "C" HitResult fn_8005AFE4(int kind, const Vec3f *from, const Vec3f *to,
     if (attack->get() != 0 && !(*attack)->m_owner.expired()) {
         filter.m_player = (*attack)->m_owner.lock()->field_0x54;
     }
-    UnkColliContacts_8001EE04 *contacts = fn_80021FE4(fn_80020D40(), &line, 3, kind, LineFilter, &filter);
+    UnkColliContacts_8001EE04 *contacts = fn_80021FE4(fn_80020D40(), &line, 3, kind, fn_8005B5A0, &filter);
     if (contacts != 0) {
         HitResult result(false);
         for (UnkColliContactIter_8001EDFC it(fn_8001EE04(contacts)); it.m_node != fn_8001EDEC(contacts); fn_80027374(&it, 0)) {
@@ -367,7 +370,7 @@ extern "C" HitResult fn_8005A9D0(int kind, const Vec3f *from, const Vec3f *to,
     }
     void *world = fn_80020D40();
     void *manager = fn_80021B08();
-    UnkColliContacts_8001EE04 *contacts = fn_80021FE4(world, &line, 3, kind, LineFilter, &filter);
+    UnkColliContacts_8001EE04 *contacts = fn_80021FE4(world, &line, 3, kind, fn_8005B5A0, &filter);
     if (contacts != 0) {
         HitResult result(false);
         for (UnkColliContactIter_8001EDFC it(fn_8001EE04(contacts)); it.m_node != fn_8001EDEC(contacts);
@@ -380,9 +383,9 @@ extern "C" HitResult fn_8005A9D0(int kind, const Vec3f *from, const Vec3f *to,
             if (collider.get() != 0) {
                 boost::shared_ptr<CharaColliBaseCharInfo> charCollider =
                     boost::dynamic_pointer_cast<CharaColliBaseCharInfo>(collider);
-                boost::weak_ptr<CharaColliAttack> other = AttackOf(charCollider.get());
+                boost::weak_ptr<CharaColliAttack> other = fn_8005AFC0(charCollider.get());
                 hit = fn_800586EC(charCollider.get()).lock();
-                if (attack->get() != 0 && !fn_80053538(&other) && IsIgnoring(attack->get(), other)) {
+                if (attack->get() != 0 && !fn_80053538(&other) && fn_8005AEAC(attack->get(), other)) {
                     continue;
                 }
                 if (fn_800C3ED4(manager, node)) {

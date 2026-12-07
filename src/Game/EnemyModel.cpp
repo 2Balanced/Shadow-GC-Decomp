@@ -168,7 +168,7 @@ class UnkModel_801A3E9C {
                 fn_804872E0(parent, m_frame);
             }
         }
-        void Detach() {
+        void fn_80365958() {
             if (m_frame != 0 && *reinterpret_cast<void **>(&m_frame->object[0x4]) != 0) {
                 fn_80487448(m_frame);
             }
@@ -285,7 +285,7 @@ void UnkModel_801A3E9C::Part::SetMatrix(const Mtx34f &matrix) {
 
 void UnkModel_801A3E9C::Part::Release() {
     SafeDelete(m_updater);
-    Detach();
+    fn_80365958();
     if (m_clump != 0) {
         LeaveWorld();
         fn_80457468(m_clump);
@@ -392,7 +392,7 @@ extern "C" void fn_801A3B58(UnkModel_801A3E9C *model) {
         SafeDelete(model->GetPart(i)->m_updater);
     }
     for (int i = model->m_frameCount - 1; i >= 0; i--) {
-        model->GetPart(i)->Detach();
+        model->GetPart(i)->fn_80365958();
     }
     model->m_frameCount = 0;
     model->m_parts.reset();
@@ -462,7 +462,7 @@ extern "C" void fn_801A3814(UnkModel_801A3E9C *model, RwFrame *parent) {
 
 extern "C" void fn_801A37C8(UnkModel_801A3E9C *model) {
     if (model->m_frameCount > 0) {
-        model->GetPart(0)->Detach();
+        model->GetPart(0)->fn_80365958();
     }
 }
 

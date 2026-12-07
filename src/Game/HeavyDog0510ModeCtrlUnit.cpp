@@ -97,7 +97,7 @@ Vec3f fn_8040CDA8(const Vec3f *vector, float scale);
 Vec3f fn_8040CEE8(const Vec3f *vector);
 }
 
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
 
@@ -114,7 +114,7 @@ inline Vec3f Sub(const Vec3f &a, const Vec3f &b) {
 
 /* Drops a bomb from the boss's hatch, thrown out from the centre with a random spread (name
  * inferred; written out where used). */
-#define DropBomb()                                                                                 \
+#define fn_80145A94()                                                                                 \
     do {                                                                                           \
         Mtx34f *node = fn_80415E70(m_owner->m_motion, 0x1194);                                     \
         Mtx34f matrix;                                                                             \
@@ -228,7 +228,7 @@ class HeavyDog0510ModeCtrlUnit_START : public HeavyDog0510CtrlUnit {
         fn_803358D0(m_owner, new BossCtrlUnit_PlayCameraMotion(m_owner, 0xA, &lbl_805E07A0,
                                                                 &lbl_805E07B8, 0.0f, 0.0f));
         m_owner->m_active = 0;
-        fn_801FAF00(GetHintManager(), 0xEC, 0, 0, 0);
+        fn_801FAF00(fn_80109D64(), 0xEC, 0, 0, 0);
         fn_8035367C("CsdFiles/BChara_BFalcon", "bchara", "open");
     }
     virtual ~HeavyDog0510ModeCtrlUnit_START();
@@ -246,7 +246,7 @@ class HeavyDog0510ModeCtrlUnit_BELOW_HALF : public HeavyDog0510CtrlUnit {
         m_owner->m_turnFixed = 1;
         fn_803358D0(m_owner, new BossCtrlUnit_PlayCameraMotion(m_owner, 8, 0.0f, 0.0f));
         m_owner->m_active = 0;
-        fn_801FAF00(GetHintManager(), 0xEE, 0, 0, 0);
+        fn_801FAF00(fn_80109D64(), 0xEE, 0, 0, 0);
         fn_8034DF48(0xC, -2);
     }
     virtual ~HeavyDog0510ModeCtrlUnit_BELOW_HALF();
@@ -268,7 +268,7 @@ class HeavyDog0510ModeCtrlUnit_DESTROY : public HeavyDog0510CtrlUnit {
         fn_803358D0(m_owner, new BossCtrlUnit_PlayCameraMotion(m_owner, 9, &lbl_805E07A0,
                                                                 &lbl_805E07B8, 0.0f, 0.0f));
         m_owner->m_active = 0;
-        fn_801FAF00(GetHintManager(), 0xEF, 0, 0, 0);
+        fn_801FAF00(fn_80109D64(), 0xEF, 0, 0, 0);
         fn_803358D0(m_owner, new HeavyDogCtrlUnit_DestroyEffect(m_owner));
         fn_8034DF48(7, -2);
     }
@@ -297,7 +297,7 @@ class HeavyDog0510ModeCtrlUnit_ATK_BARRIER : public HeavyDog0510CtrlUnit {
         m_owner->m_fixed = 0;
         m_owner->m_turnFixed = 1;
         m_time = 0.0f;
-        fn_801FAF00(GetHintManager(), 0xF2, 0, 0, 0);
+        fn_801FAF00(fn_80109D64(), 0xF2, 0, 0, 0);
         m_owner->m_energy = 1.0f + m_owner->m_energyFull;
         m_state = 0;
     }
@@ -313,7 +313,7 @@ class HeavyDog0510ModeCtrlUnit_ATK_MINE : public HeavyDog0510CtrlUnit {
   public:
     HeavyDog0510ModeCtrlUnit_ATK_MINE(HeavyDog0510VarParam *owner)
         : BossCtrlUnit(owner), HeavyDog0510CtrlUnit(owner) {
-        DropBomb();
+        fn_80145A94();
     }
     virtual ~HeavyDog0510ModeCtrlUnit_ATK_MINE();
     virtual int Tick(float dt);
@@ -372,7 +372,7 @@ inline int HeavyDog0510ModeCtrlUnit_ATK_BARRIER::Tick(float dt) {
         break;
     case 1:
         if (m_time > m_owner->m_barrierTime) {
-            fn_801FAF00(GetHintManager(), 0xF0, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0xF0, 0, 0, 0);
             m_owner->m_nextMode = 2;
         }
         break;
@@ -461,11 +461,11 @@ inline int HeavyDog0510ModeCtrlUnit_ESCAPE::Tick(float dt) {
     }
     if (m_owner->m_energy >= m_owner->m_energyFull) {
         m_owner->m_nextMode = 2;
-        fn_801FAF00(GetHintManager(), 0xF1, 0, 0, 0);
+        fn_801FAF00(fn_80109D64(), 0xF1, 0, 0, 0);
     }
     if (m_owner->m_aim.y < -52.0f) {
         if (m_time > m_owner->m_bombInterval) {
-            DropBomb();
+            fn_80145A94();
             if (++m_count >= m_owner->m_bombCount) {
                 m_count = 0;
                 m_time = 0.0f;
@@ -500,7 +500,7 @@ inline int HeavyDog0510ModeCtrlUnit_CHASE::Tick(float dt) {
     }
     if (m_owner->m_aim.y < -52.0f) {
         if (m_time > m_owner->m_bombInterval) {
-            DropBomb();
+            fn_80145A94();
             if (++m_count >= m_owner->m_bombCount) {
                 m_count = 0;
                 m_time = 0.0f;

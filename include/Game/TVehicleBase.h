@@ -97,15 +97,15 @@ class TVehicleBase : public CharInfo {
 
     /* The rider (0x801B67C4) and a second character (0x801B66EC; the shooter of the GunLift's
      * bullets) (names inferred). */
-    boost::weak_ptr<CharInfo> &GetRider();
-    boost::weak_ptr<CharInfo> &GetShooter();
+    boost::weak_ptr<CharInfo> &fn_801B67C4();
+    boost::weak_ptr<CharInfo> &fn_801B66EC();
     /* Set a float of the object at 0x98 (0x801B6504), and hand it a model clump (0x801B641C)
      * (names and meanings inferred). */
-    void SetField98Float(float value);
-    void SetClump(void *clump);
+    void fn_801B6504(float value);
+    void fn_801B641C(void *clump);
     /* The vehicle's weak pointer to itself (name inferred). An inline function: it calls the weak
      * pointer's inline copy constructor, so it stays out of line (weak, 0x800E8CD4). */
-    boost::weak_ptr<TVehicleBase> GetSelf() const {
+    boost::weak_ptr<TVehicleBase> fn_800E8CD4() const {
         return m_self;
     }
 

@@ -47,7 +47,7 @@ class Move : public BehaviorBase {
     virtual void Tick(float dt);
 
     /* How far the target lies along the boss's facing (name inferred). */
-    float GetFrontDistance();
+    float fn_8031BB70();
 
     static boost::shared_ptr<BehaviorBase> Instantiate(const boost::shared_ptr<Diablon> &owner);
     static void Setup(void *executer);
@@ -68,7 +68,7 @@ void Move::Begin(int previous, const InitializeArgs &args) {
     m_owner->m_flags.Set(3);
     m_owner->m_flags.Set(8);
     fn_800091D0(&m_target, &m_owner->m_target.lock()->m_position);
-    if (GetFrontDistance() > m_owner->m_params->m_moveBackLimit) {
+    if (fn_8031BB70() > m_owner->m_params->m_moveBackLimit) {
         m_direction = 1.0f;
         fn_802D9E4C(m_owner->m_executer, Parts::ActionMove(0));
     } else {
@@ -93,7 +93,7 @@ void Move::Tick(float dt) {
          * docs/matching-gadgets.md), and fn_800091D0 called directly evaluates the target first. */
         AssignVector(m_owner.px->field_0x24, fn_8040CDA8(&forward, m_owner.px->m_params->m_moveAccel));
         {
-            float distance = GetFrontDistance();
+            float distance = fn_8031BB70();
             if (m_direction > 0.0f) {
                 if (distance < m_owner->m_params->m_moveStopFront) {
                     m_state++;
@@ -116,7 +116,8 @@ void Move::Tick(float dt) {
     fn_8040CE60(&m_owner->field_0x24);
 }
 
-float Move::GetFrontDistance() {
+// fn_8031BB70: get front distance
+float Move::fn_8031BB70() {
     Vec3f offset;
     fn_800091EC(&offset, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
                              &m_target, &m_owner->m_position));
@@ -135,8 +136,9 @@ void Move::Setup(void *executer) {}
 void Move::Teardown(void *executer) {}
 
 /* The behavior table's entry (0x80558CA8; name inferred). */
-extern const Info g_moveInfo;
-const Info g_moveInfo = {Move::Instantiate, Move::Setup, Move::Teardown};
+// lbl_8050CCF0: move info
+extern const Info lbl_8050CCF0;
+const Info lbl_8050CCF0 = {Move::Instantiate, Move::Setup, Move::Teardown};
 
 } // namespace Behavior
 } // namespace Diablon

@@ -96,7 +96,7 @@ class UnkHintManager_801FB180 {
 };
 
 /* The out-of-line copy of the inline accessor HintRing.cpp defines (0x80109D64). */
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 /* The frame effects (class name unknown; see Game/ClumpFrameEffects.cpp). */
 class UnkFrameEffects_803284B4 {
@@ -271,7 +271,8 @@ extern "C" void fn_80174250(int level, const char *format, ...) {
 }
 
 /* Whether event is one of the short events below 1000 (name inferred). */
-bool IsShortEvent(int event) {
+// fn_80174234: is short event
+bool fn_80174234(int event) {
     return event < 1000;
 }
 
@@ -413,8 +414,8 @@ extern "C" bool fn_80173CD4(const UnkEventScript_80170D8C *script, float time, f
                 fn_801D5138(fn_80053164(), cues[i].m_soundName);
             }
             if (cues[i].m_sceneArg > 0) {
-                if (fn_801723E0()->GetTask() != 0) {
-                    TPjsEventActionScene *scene = GetScene((TPjsEventActionManager *)fn_801723E0()->GetTask());
+                if (fn_801723E0()->fn_80348F40() != 0) {
+                    TPjsEventActionScene *scene = GetScene((TPjsEventActionManager *)fn_801723E0()->fn_80348F40());
                     if (scene != 0) {
                         fn_80170C58(scene, cues[i].m_sceneArg, cues[i].m_sceneFlag != 0, cues[i].m_sceneArg2);
                     }
@@ -435,10 +436,10 @@ extern "C" bool fn_80173CD4(const UnkEventScript_80170D8C *script, float time, f
 
 /* Shows hint message id. */
 int UnkEventScript_80170D8C::ShowHint(int id) const {
-    if (GetHintManager()->field_0x24 != 0) {
-        fn_801FAAA4(GetHintManager());
-        fn_801FAF00(GetHintManager(), id, 0, 1, 0);
-        fn_801FAAB4(GetHintManager());
+    if (fn_80109D64()->field_0x24 != 0) {
+        fn_801FAAA4(fn_80109D64());
+        fn_801FAF00(fn_80109D64(), id, 0, 1, 0);
+        fn_801FAAB4(fn_80109D64());
     }
     return 0;
 }
@@ -451,7 +452,7 @@ TPjsEventActionManager::TPjsEventActionManager(Task *parent, int eventId) : Task
     fn_800CB4D8();
     fn_80172EE8(this);
     lbl_805EF2A0 = eventId;
-    FindScenes();
+    fn_80173908();
     fn_80170D8C()->Load();
     fn_8016F990()->End();
     fn_80328640();
@@ -507,7 +508,8 @@ TPjsEventActionManager::~TPjsEventActionManager() {
 /* Waves 38 to 51 had this in r31 instead of r29 (this had 29 interference neighbours, one too
  * many). The file system's check takes the path alone (as Game/TBGRead.h has it): passing the file
  * system as a second argument added the copy into r4 that kept this at 29 (wave 52). */
-void TPjsEventActionManager::FindScenes() {
+// fn_80173908: find scenes
+void TPjsEventActionManager::fn_80173908() {
     char fileName[0x40];
     m_sceneIndex = 0;
     m_state = 0;
@@ -531,7 +533,8 @@ void TPjsEventActionManager::Release() {
     fn_802DFBCC(fn_801702E4());
 }
 
-void TPjsEventActionManager::RequestSkip() {
+// fn_801738C4: request skip
+void TPjsEventActionManager::fn_801738C4() {
     if (lbl_8057D6A0.m_canSkipEvents) {
         m_skip = 1;
     }
@@ -553,13 +556,13 @@ void TPjsEventActionManager::Tick(float dt) {
         m_skip = 1;
     }
     if (m_skip && m_state == 5) {
-        if (IsShortEvent(lbl_805EF2A0)) {
+        if (fn_80174234(lbl_805EF2A0)) {
             m_flags |= 1;
             return;
         }
         fn_80328618();
         fn_80173878(0, 1, 1.0f);
-        if ((lbl_805EF2AC[(m_sceneIndex + 1) % 2] == 0 || lbl_805EF2AC[OtherIndex()]->m_state == 7) &&
+        if ((lbl_805EF2AC[(m_sceneIndex + 1) % 2] == 0 || lbl_805EF2AC[fn_80172F80()]->m_state == 7) &&
             fn_80044E10() == 1) {
             m_flags |= 1;
             return;
@@ -570,7 +573,7 @@ void TPjsEventActionManager::Tick(float dt) {
         if (lbl_805EF2AC[index] == 0 || m_scenes[i] != lbl_805EF2AC[index]->m_sceneNo) {
             TPjsEventActionScene *other = lbl_805EF2AC[(index + 1) % 2];
             if (other != 0 && m_scenes[i] == other->m_sceneNo) {
-                OtherIndex();
+                fn_80172F80();
             }
         }
     }
@@ -754,7 +757,8 @@ bool TPjsEventActionManager::CreateScene(int sceneNo, int slot) {
     return false;
 }
 
-int TPjsEventActionManager::OtherIndex() {
+// fn_80172F80: other index
+int TPjsEventActionManager::fn_80172F80() {
     return (m_sceneIndex + 1) % 2;
 }
 

@@ -230,7 +230,8 @@ SIZE_ASSERT(WarpSearch, 0x24);
 const u16 kWarpHoleType = 0x1F;
 
 /* Finds the other warp hole with the search owner's id (name inferred). */
-static void FindDestination(boost::shared_ptr<CharInfo> character, void *user) {
+// fn_8012A9BC: find destination
+static void fn_8012A9BC(boost::shared_ptr<CharInfo> character, void *user) {
     WarpSearch *search = static_cast<WarpSearch *>(user);
 
     if (search != 0 && search->m_owner != 0) {
@@ -327,7 +328,7 @@ void SetWarpHole::OnCommand(CharCommand &command) {
                 WarpSearch search;
                 search.m_chara = m_chara;
                 search.m_owner = m_owner;
-                FindDestination(user, &search);
+                fn_8012A9BC(user, &search);
                 if (search.m_found) {
                     boost::shared_ptr<Player::Player> player = boost::dynamic_pointer_cast<Player::Player>(user);
                     if (player.get() != 0) {
@@ -471,13 +472,14 @@ WarpTable &WarpTable::Instance() {
 }
 
 /* The table, cached (name inferred). */
-static WarpTable *s_cachedTable;
+// lbl_805EEE28: cached table
+static WarpTable *lbl_805EEE28;
 
 WarpTable *WarpTable::Get() {
-    if (s_cachedTable == 0) {
-        s_cachedTable = &Instance();
+    if (lbl_805EEE28 == 0) {
+        lbl_805EEE28 = &Instance();
     }
-    return s_cachedTable;
+    return lbl_805EEE28;
 }
 
 } // namespace WarpHole

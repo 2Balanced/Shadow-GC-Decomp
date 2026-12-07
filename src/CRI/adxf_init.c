@@ -8,77 +8,93 @@
  * cflags_cri_sf. */
 #include "CRI/c2.h"
 
-static const char adxf_build[] =
+// lbl_80515A40: adxf build
+static const char lbl_80515A40[] =
     "\nADXF/GC Ver.7.30 Build:Feb 28 2005 15:49:08\n\0Append: MW2407 GC20Apr2004Patch2\n";
 
-s32 adxf_init_cnt;
-s32 adxf_ld_stat;
-s32 adxf_ld_ptid;
-AdxfHn *adxf_ld_hn;
-s32 adxf_ld_idx;
-s32 adxf_trc_idx;
-u16 adxf_trc_cnt[16];
-AdxfTrc adxf_trc[16];
-s32 adxf_dcinv;
-AdxfPtInfo *adxf_ptinfo[256];
-AdxfHn adxf_hn[16];
-const char *adxf_build_ptr;
-void *adxf_ld_tmpbuf;
-s32 adxf_ld_tbsize;
-u8 adxf_ldbuf[0x2080];
+// lbl_805B3608: adxf init cnt
+s32 lbl_805B3608;
+// lbl_805B360C: adxf ld stat
+s32 lbl_805B360C;
+// lbl_805B3610: adxf ld ptid
+s32 lbl_805B3610;
+// lbl_805B3614: adxf ld hn
+AdxfHn *lbl_805B3614;
+// lbl_805B3618: adxf ld idx
+s32 lbl_805B3618;
+// lbl_805B361C: adxf trc idx
+s32 lbl_805B361C;
+// lbl_805B3620: adxf trc cnt
+u16 lbl_805B3620[16];
+// lbl_805B3640: adxf trc
+AdxfTrc lbl_805B3640[16];
+// lbl_805B3740: adxf dcinv
+s32 lbl_805B3740;
+// lbl_805B3744: adxf ptinfo
+AdxfPtInfo *lbl_805B3744[256];
+// lbl_805B3B44: adxf hn
+AdxfHn lbl_805B3B44[16];
+// lbl_805B3F84: adxf build ptr
+const char *lbl_805B3F84;
+// lbl_805B3F88: adxf ld tmpbuf
+void *lbl_805B3F88;
+// lbl_805B3F8C: adxf ld tbsize
+s32 lbl_805B3F8C;
+// lbl_805B3F90: adxf ldbuf
+u8 lbl_805B3F90[0x2080];
 
 /* Stand-in, not in the game (nothing calls it and the linker drops it). GC/2.7 lays .bss out in
  * the order the variables are first used (and puts the ones this file does not use behind them);
  * retail has them in the order they are defined, which ADXF_Finish does not use them in. */
 void adxf_bss_order(void) {
-    adxf_init_cnt = 0;
-    adxf_ld_stat = 0;
-    adxf_ld_ptid = 0;
-    adxf_ld_hn = NULL;
-    adxf_ld_idx = 0;
-    adxf_trc_idx = 0;
-    adxf_trc_cnt[0] = 0;
-    adxf_trc[0].type = 0;
-    adxf_dcinv = 0;
-    adxf_ptinfo[0] = NULL;
-    adxf_hn[0].used = 0;
-    adxf_build_ptr = NULL;
-    adxf_ld_tmpbuf = NULL;
-    adxf_ld_tbsize = 0;
-    adxf_ldbuf[0] = 0;
+    lbl_805B3608 = 0;
+    lbl_805B360C = 0;
+    lbl_805B3610 = 0;
+    lbl_805B3614 = NULL;
+    lbl_805B3618 = 0;
+    lbl_805B361C = 0;
+    lbl_805B3620[0] = 0;
+    lbl_805B3640[0].type = 0;
+    lbl_805B3740 = 0;
+    lbl_805B3744[0] = NULL;
+    lbl_805B3B44[0].used = 0;
+    lbl_805B3F84 = NULL;
+    lbl_805B3F88 = NULL;
+    lbl_805B3F8C = 0;
+    lbl_805B3F90[0] = 0;
 }
 
 /* ADXF_Finish. */
 void fn_803C5180(void) {
-    if (--adxf_init_cnt == 0) {
+    if (--lbl_805B3608 == 0) {
         fn_803C5AC0();
-        adxf_ld_stat = 1;
-        adxf_ld_ptid = -1;
-        adxf_ld_hn = NULL;
-        adxf_ld_idx = 0;
-        adxf_dcinv = 0;
-        adxf_trc_idx = 0;
-        memset(adxf_trc_cnt, 0, sizeof(adxf_trc_cnt));
-        memset(adxf_trc, 0xFF, sizeof(adxf_trc));
-        memset(adxf_ptinfo, 0, sizeof(adxf_ptinfo));
-        memset(adxf_hn, 0, sizeof(adxf_hn));
+        lbl_805B360C = 1;
+        lbl_805B3610 = -1;
+        lbl_805B3614 = NULL;
+        lbl_805B3618 = 0;
+        lbl_805B3740 = 0;
+        lbl_805B361C = 0;
+        memset(lbl_805B3620, 0, sizeof(lbl_805B3620));
+        memset(lbl_805B3640, 0xFF, sizeof(lbl_805B3640));
+        memset(lbl_805B3744, 0, sizeof(lbl_805B3744));
+        memset(lbl_805B3B44, 0, sizeof(lbl_805B3B44));
     }
 }
 
 /* ADXF_Init. */
 void fn_803C5224(void) {
-    adxf_build_ptr = adxf_build;
-    if (adxf_init_cnt == 0) {
-        memset(adxf_hn, 0, sizeof(adxf_hn));
-        memset(adxf_ptinfo, 0, sizeof(adxf_ptinfo));
-        memset(adxf_trc, 0xFF, sizeof(adxf_trc));
-        memset(adxf_trc_cnt, 0, sizeof(adxf_trc_cnt));
-        adxf_trc_idx = 0;
-        adxf_dcinv = 0;
-        adxf_ld_idx = 0;
-        adxf_ld_hn = NULL;
-        adxf_ld_ptid = -1;
-        adxf_ld_stat = 1;
+    lbl_805B3F84 = lbl_80515A40;
+    if (lbl_805B3608 == 0) {
+        memset(lbl_805B3B44, 0, sizeof(lbl_805B3B44));
+        memset(lbl_805B3744, 0, sizeof(lbl_805B3744));
+        memset(lbl_805B3640, 0xFF, sizeof(lbl_805B3640));
+        memset(lbl_805B3620, 0, sizeof(lbl_805B3620));
+        lbl_805B361C = 0;
+        lbl_805B3740 = 0;
+        lbl_805B3618 = 0;
+        lbl_805B3614 = NULL;
+        lbl_805B3610 = -1;
+        lbl_805B360C = 1;
     }
-    adxf_init_cnt++;
+    lbl_805B3608++;
 }

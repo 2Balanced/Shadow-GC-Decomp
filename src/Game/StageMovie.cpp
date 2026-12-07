@@ -79,7 +79,7 @@ class TMessageDisp : public UnkHintTarget_801FB180 {
     /* 0x68 */ u8 field_0x68[0x74 - 0x68];
 };
 
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 extern "C" {
 /* Reads values from text (behaviour inferred; sscanf's signature). */
@@ -148,7 +148,7 @@ StageMovieScript::StageMovieScript(const char *movieName) : m_script(0) {
     }
     m_message = boost::shared_ptr<UnkHintTarget_801FB180>(message);
     if (m_message) {
-        fn_801FB0BC(GetHintManager(), boost::weak_ptr<UnkHintTarget_801FB180>(m_message));
+        fn_801FB0BC(fn_80109D64(), boost::weak_ptr<UnkHintTarget_801FB180>(m_message));
         char path[0x40];
         int movieId;
         fn_803AB5B8(movieName, "E%04d.sfd", &movieId);
@@ -165,7 +165,7 @@ StageMovieScript::~StageMovieScript() {
         fn_80049B34(m_script);
         m_script = 0;
     }
-    fn_801FAFFC(GetHintManager());
+    fn_801FAFFC(fn_80109D64());
 }
 
 void StageMovieScript::Update(int from, int to) {
@@ -175,34 +175,35 @@ void StageMovieScript::Update(int from, int to) {
             if (m_script->m_entries[i].m_frame > from && m_script->m_entries[i].m_frame <= to) {
                 messageId = m_script->m_entries[i].m_messageId;
                 if (messageId >= 0) {
-                    fn_801FAF00(GetHintManager(), messageId, 0, 1, 0);
+                    fn_801FAF00(fn_80109D64(), messageId, 0, 1, 0);
                 }
             }
         }
     }
 }
 
-static UnkMovieStatus_805EE0B0 *GetMovieStatus();
+static UnkMovieStatus_805EE0B0 *fn_802D2D38();
 
 StageMovie::StageMovie(const char *fileName)
     : StageBase::Base(2), m_frame(0), m_prevFrame(0), m_firstView(1), m_delay(2), m_failures(0),
       m_ended(0), m_state(0), m_script(new StageMovieScript(fileName)) {
     fn_802BEB90();
     strcpy(m_fileName, fileName);
-    UnkHintManager_801FB180 *manager = GetHintManager();
+    UnkHintManager_801FB180 *manager = fn_80109D64();
     manager->m_altLayout = 1;
 }
 
 StageMovie::~StageMovie() {
     if (lbl_805EE0B0 != 0) {
-        GetMovieStatus()->m_flags |= 1;
+        fn_802D2D38()->m_flags |= 1;
     }
-    UnkHintManager_801FB180 *manager = GetHintManager();
+    UnkHintManager_801FB180 *manager = fn_80109D64();
     manager->m_altLayout = 0;
 }
 
 /* The movie playing (name inferred). */
-static UnkMovieStatus_805EE0B0 *GetMovieStatus() {
+// fn_802D2D38: get movie status
+static UnkMovieStatus_805EE0B0 *fn_802D2D38() {
     return lbl_805EE0B0;
 }
 
@@ -231,7 +232,7 @@ int StageMovie::Tick() {
     case 1:
         if (lbl_805EE0B0 != 0) {
             if ((!m_firstView && (fn_80051734()->m_pressed & 0x400) == 0x400) || m_ended) {
-                GetMovieStatus()->m_flags |= 1;
+                fn_802D2D38()->m_flags |= 1;
             }
             return 1;
         }

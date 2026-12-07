@@ -97,9 +97,9 @@ class DiablonSet : public Gadget {
 
     /* Names inferred. */
     static bool IsLoaded();
-    void SetOtherCharacter();
-    void CreateBoss();
-    void ReleaseBoss();
+    void fn_802D911C();
+    void fn_802D8F54();
+    void fn_802D8CAC();
 
     static void LoadFiles();
     static void DropFiles();
@@ -126,15 +126,15 @@ DiablonSet::~DiablonSet() {
     if (m_owner != 0) {
         fn_800C9BE8(m_owner);
     }
-    ReleaseBoss();
+    fn_802D8CAC();
 }
 
 void DiablonSet::Behave(float dt) {
     switch (m_state) {
     case 0:
         if (IsLoaded()) {
-            CreateBoss();
-            SetOtherCharacter();
+            fn_802D8F54();
+            fn_802D911C();
             m_state++;
         }
         break;
@@ -153,7 +153,8 @@ bool DiablonSet::IsLoaded() {
     return (bool)fn_801D2C64(1);
 }
 
-void DiablonSet::SetOtherCharacter() {
+// fn_802D911C: set other character
+void DiablonSet::fn_802D911C() {
     boost::weak_ptr<CharInfo> other = fn_8007488C(fn_8006F754(), 13);
     if (other.expired()) {
         boost::shared_ptr<CharInfo> chara = fn_80293C98(m_boss.lock()).lock();
@@ -162,19 +163,20 @@ void DiablonSet::SetOtherCharacter() {
     }
 }
 
-void DiablonSet::CreateBoss() {
+// fn_802D8F54: create boss
+void DiablonSet::fn_802D8F54() {
     if (m_boss.expired()) {
         Boss::Diablon::DiablonParams *params;
         switch (lbl_8057D6A0.m_stage) {
         case 0x263:
-            params = &Boss::Diablon::g_params611;
+            params = &Boss::Diablon::lbl_80558710;
             break;
         case 0x265:
-            params = &Boss::Diablon::g_params613;
+            params = &Boss::Diablon::lbl_805587F4;
             break;
         case 0x264:
         default:
-            params = &Boss::Diablon::g_paramsDefault;
+            params = &Boss::Diablon::lbl_805588D8;
             break;
         }
         boost::shared_ptr<Boss::Diablon::Diablon> boss;
@@ -192,7 +194,8 @@ void DiablonSet::CreateBoss() {
     }
 }
 
-void DiablonSet::ReleaseBoss() {
+// fn_802D8CAC: release boss
+void DiablonSet::fn_802D8CAC() {
     if (!m_boss.expired()) {
         boost::shared_ptr<Boss::Diablon::Diablon> boss = m_boss.lock();
         if (boss.get()->m_controller != 0) {

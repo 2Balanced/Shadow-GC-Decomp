@@ -283,14 +283,14 @@ class GadgetModelInfo {
     bool StartMotion(int index);
     bool AddCollider(int index, boost::weak_ptr<CharInfo> info);
     bool AddCollider(int index, boost::weak_ptr<CharInfo> info, _stMtnPlayWork *work);
-    bool LoadVariant(int index, int animated);
-    bool ApplyMaterial(int index);
-    void StopBlinking();
-    void DetachParts();
+    bool fn_80162AD0(int index, int animated);
+    bool fn_8016248C(int index);
+    void fn_80162644();
+    void fn_80163534();
     void RemoveFromWorld();
-    void AttachParts();
-    void MoveToArea(int area);
-    void MoveToWorld();
+    void fn_80163660();
+    void fn_80163770(int area);
+    void fn_80163830();
 
     /* 0x04 */ UnkModelCallback_800D0B64 m_onContact;
     /* 0x10 */ UnkModelCallback_800D0B64 m_onEnter;

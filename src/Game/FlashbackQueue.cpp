@@ -32,7 +32,8 @@ UnkFlashbackEntry_803546C0 *UnkFlashbackQueue_803546C0::Pop() {
     return 0;
 }
 
-UnkFlashbackEntry_803546C0 *UnkFlashbackQueue_803546C0::Front() {
+// fn_803546C0: front
+UnkFlashbackEntry_803546C0 *UnkFlashbackQueue_803546C0::fn_803546C0() {
     if (m_count != 0) {
         return &m_entries[0];
     }

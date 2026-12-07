@@ -91,7 +91,7 @@ class BkNinja : public EnemyWalkerCommon {
     virtual void vfMove_0x0C(float dt);
 
     /* Names below are inferred. Whether the ninja is in its attack motion with the target in its area. */
-    bool IsAttacking();
+    bool fn_802AC26C();
     /* Vanishes (fades out) and comes back (fades in). */
     void Disappear();
     void Appear();
@@ -99,14 +99,14 @@ class BkNinja : public EnemyWalkerCommon {
     void GetOffVehicle();
     void ReleaseVehicle();
     /* The motion of the current point's WaitType. */
-    int GetWaitMotion();
+    int fn_802AC9A4();
     /* A point on the floor about radius from center, inside the ninja's area if possible. */
-    Fn8040CopyVector3 FindWarpPoint(const Vec3f *center, float radius);
+    Fn8040CopyVector3 fn_802AD404(const Vec3f *center, float radius);
     /* Switches between the two points, and the current point's data. The getters are const:
      * retail schedules their loads of the ninja's members as GC/2.7 does only for const
      * members. */
-    void NextWarpPoint();
-    float GetDisappearTime();
+    void fn_802AD778();
+    float fn_802AD798();
     float GetWarpAngle() const;
     float GetWarpAngle(int index) const;
     Vec3f GetWarpPosition() const;
@@ -117,7 +117,7 @@ class BkNinja : public EnemyWalkerCommon {
         return m_params.ShootCount;
     }
     /* The time between attacks while it waits (weak copy in Game/BkNinjaAI.cpp). */
-    float GetWaitInterval() {
+    float fn_802AEB94() {
         return m_params.WaitInterval;
     }
 

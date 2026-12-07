@@ -136,12 +136,13 @@ static const char s_name[] = "BossSonic";
 
 /* The two ranges the constructor sets (names inferred). They are const: the constructor loads the
  * first before its store to 0x5C, as in retail. */
-static const float s_value274 = Value(5.0f);
+// lbl_805F0348: value 274
+static const float lbl_805F0348 = Value(5.0f);
 static const float s_range = Value(13000.0f);
 
 /* Sets the NPC's range at 0x274 and passes it on (meaning inferred; the value stays in the
  * argument register for both). */
-inline void SetRange(Npc *npc, float range) {
+inline void fn_80168798(Npc *npc, float range) {
     npc->field_0x274 = range;
     fn_80073820(npc, range);
 }
@@ -176,7 +177,7 @@ shared_ptr<Npc> BossSonic::Create(const shared_ptr<CharInfo> &player) {
 
 BossSonic::BossSonic() : Npc(3, 0xD, s_name, 2) {
     field_0x5C = 3;
-    SetRange(this, s_value274);
+    fn_80168798(this, lbl_805F0348);
     fn_80073838(this, s_range);
 }
 

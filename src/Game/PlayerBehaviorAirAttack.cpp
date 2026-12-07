@@ -88,18 +88,18 @@ void AirAttack::Enter(int prevId, const InitializeArgs &args) {
     fn_80014E1C(&m_player.get()->m_flags, 6);
     fn_80014E1C(&m_player.get()->m_flags, 7);
     if (fn_8006CD78(m_player.get()->m_stateBits, 0x1F)) {
-        switch (m_player.get()->m_weapon->GetWeaponKind()) {
+        switch (m_player.get()->m_weapon->fn_8023B178()) {
         case 1:
         case 2:
         case 6:
             m_player.get()->m_motion->vf_0x10(0x23, 0.0f);
-            m_player.get()->m_weapon->BeginUse();
+            m_player.get()->m_weapon->fn_8023B0E8();
             m_timer = 0.3f;
             m_state = 2;
             break;
         case 3:
             m_player.get()->m_motion->vf_0x10(0x23, 0.0f);
-            m_player.get()->m_weapon->BeginUse();
+            m_player.get()->m_weapon->fn_8023B0E8();
             m_state = 3;
             break;
         case 5:
@@ -107,7 +107,7 @@ void AirAttack::Enter(int prevId, const InitializeArgs &args) {
             break;
         case 4:
             m_player.get()->m_motion->vf_0x10(0x23, 0.0f);
-            m_player.get()->m_weapon->BeginUse();
+            m_player.get()->m_weapon->fn_8023B0E8();
             m_state = 6;
             break;
         }
@@ -148,7 +148,7 @@ void AirAttack::Update(float dt) {
         break;
     case 2:
         Turn(dt);
-        if (m_player.get()->m_weapon->IsFiring()) {
+        if (m_player.get()->m_weapon->fn_8023AEDC()) {
             fn_800AA7B8(m_player.get()->m_motion, 1.0f);
             m_timer = 0.3f;
         }
@@ -164,10 +164,10 @@ void AirAttack::Update(float dt) {
         break;
     case 4:
         fn_80093AF8(&m_player, 2.0f * dt);
-        if (m_player.get()->m_weapon->IsFiring()) {
+        if (m_player.get()->m_weapon->fn_8023AEDC()) {
             fn_800AA7B8(m_player.get()->m_motion, 1.0f);
         }
-        if (!m_player.get()->m_weapon->IsFlag2()) {
+        if (!m_player.get()->m_weapon->fn_8023AF04()) {
             m_timer = 0.125f;
             m_state = 5;
         }
@@ -185,7 +185,7 @@ void AirAttack::Update(float dt) {
         break;
     case 7:
         fn_80093AF8(&m_player, 2.0f * dt);
-        if (!m_player.get()->m_weapon->IsFlag2()) {
+        if (!m_player.get()->m_weapon->fn_8023AF04()) {
             m_timer = 0.125f;
             m_state = 5;
         }

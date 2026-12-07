@@ -127,7 +127,7 @@ class TStageInitalizeTask : public Task {
     virtual void Tick(float dt);
 
     /* Places the players once player's block is ready (name inferred). */
-    bool WaitBlock(bool first);
+    bool fn_80176FE8(bool first);
 
     static const char *s_taskName;
 
@@ -181,12 +181,12 @@ void TStageInitalizeTask::Tick(float dt) {
         }
     }
     if (m_waits & 1) {
-        if (WaitBlock(true)) {
+        if (fn_80176FE8(true)) {
             m_waits &= ~1;
         }
     }
     if (m_waits & 2) {
-        if (WaitBlock(false)) {
+        if (fn_80176FE8(false)) {
             m_waits &= ~2;
         }
     }
@@ -209,7 +209,8 @@ void TStageInitalizeTask::Tick(float dt) {
 /* Puts the players at their checkpoints, or out of the way (name inferred). */
 extern "C" void fn_80176E84(bool first);
 
-bool TStageInitalizeTask::WaitBlock(bool first) {
+// fn_80176FE8: wait block
+bool TStageInitalizeTask::fn_80176FE8(bool first) {
     TBlockManage *block = dynamic_cast<TBlockManage *>(fn_80045A98(fn_80021C80(0)));
     if (block != 0 && block->m_ready && !(block->m_loading | (block->field_0x40 != 0))) {
         if (first == true) {
@@ -272,7 +273,7 @@ void TStageKeyNoInput::Tick(float dt) {
                   0.0f != fn_80051734()->GetStickX() || 0.0f != fn_80051734()->GetStickY())) {
                 m_time += dt;
                 if (m_time >= m_limit) {
-                    fn_80074470()->SetResult(2);
+                    fn_80074470()->fn_802E477C(2);
                     fn_80175EEC(fn_80074470(), 16, false);
                     m_flags |= 1;
                 }

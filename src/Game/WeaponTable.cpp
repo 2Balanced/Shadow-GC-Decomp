@@ -101,7 +101,8 @@ struct UnkWeaponTypeEntry_8051DF38 {
 SIZE_ASSERT(UnkWeaponTypeEntry_8051DF38, 0x10);
 
 /* The table, by weapon type. */
-static UnkWeaponTypeEntry_8051DF38 s_types[0x48] = {
+// lbl_8051DF38: types
+static UnkWeaponTypeEntry_8051DF38 lbl_8051DF38[0x48] = {
     {0, false, -1, false},
     {&lbl_8051EB8C, false, 0, true},
     {&lbl_8051F834, false, 1, true},
@@ -177,18 +178,19 @@ static UnkWeaponTypeEntry_8051DF38 s_types[0x48] = {
 };
 
 /* The types without a record, which start enabled (meaning inferred). */
-static s32 s_specialTypes[4] = {0x44, 0x45, 0x46, 0x47};
+// lbl_8051E3B8: special types
+static s32 lbl_8051E3B8[4] = {0x44, 0x45, 0x46, 0x47};
 
 extern "C" {
 
 /* Whether type is enabled. */
 bool fn_8005BF14(int type) {
-    return s_types[type].m_enabled;
+    return lbl_8051DF38[type].m_enabled;
 }
 
 /* The type's name ("" for none; each type's static initializer stores it). */
 const char *fn_8005BEEC(int type) {
-    UnkWeaponTypeInfo *info = s_types[type].m_info;
+    UnkWeaponTypeInfo *info = lbl_8051DF38[type].m_info;
     if (info != 0) {
         return info->name;
     }
@@ -198,10 +200,10 @@ const char *fn_8005BEEC(int type) {
 /* A new weapon of type for owner, which keeps a weak pointer to itself; empty when the type is
  * disabled or has none. */
 boost::shared_ptr<WeaponBase> fn_8005BBF4(const boost::weak_ptr<CharInfo> &owner, int type) {
-    if (!s_types[type].m_enabled) {
+    if (!lbl_8051DF38[type].m_enabled) {
         return boost::shared_ptr<WeaponBase>();
     }
-    UnkWeaponTypeInfo *info = s_types[type].m_info;
+    UnkWeaponTypeInfo *info = lbl_8051DF38[type].m_info;
     if (info != 0 && info->create != 0) {
         boost::shared_ptr<WeaponBase> weapon(info->create(owner));
         weapon->m_self = weapon;
@@ -222,8 +224,8 @@ extern "C" {
 /* The pick-up item of type, with arg passed on to slot 0x0C; empty when the type is disabled or
  * has none. */
 boost::shared_ptr<Item> fn_8005B9D4(int type, int arg) {
-    if (s_types[type].m_enabled) {
-        UnkWeaponTypeInfo *info = s_types[type].m_info;
+    if (lbl_8051DF38[type].m_enabled) {
+        UnkWeaponTypeInfo *info = lbl_8051DF38[type].m_info;
         if (info != 0 && info->createItem != 0) {
             Item *item = info->createItem();
             item->m_type = type;
@@ -236,7 +238,7 @@ boost::shared_ptr<Item> fn_8005B9D4(int type, int arg) {
 
 /* The type's default ammo. */
 int fn_8005B9AC(int type) {
-    UnkWeaponTypeInfo *info = s_types[type].m_info;
+    UnkWeaponTypeInfo *info = lbl_8051DF38[type].m_info;
     if (info != 0) {
         return info->field_0x18;
     }
@@ -245,7 +247,7 @@ int fn_8005B9AC(int type) {
 
 /* The pose a character holds the type in. */
 int fn_8005B984(int type) {
-    UnkWeaponTypeInfo *info = s_types[type].m_info;
+    UnkWeaponTypeInfo *info = lbl_8051DF38[type].m_info;
     if (info != 0) {
         return info->field_0x1C;
     }
@@ -254,7 +256,7 @@ int fn_8005B984(int type) {
 
 /* The type's pick-up sound (0xFFFF for none). */
 u16 fn_8005B954(int type) {
-    UnkWeaponTypeInfo *info = s_types[type].m_info;
+    UnkWeaponTypeInfo *info = lbl_8051DF38[type].m_info;
     if (info != 0) {
         return info->field_0x20;
     }
@@ -263,7 +265,7 @@ u16 fn_8005B954(int type) {
 
 /* The type's sight angle (in quarter turns), recoil and the float at 0x2C (meaning unknown). */
 float fn_8005B92C(int type) {
-    UnkWeaponTypeInfo *info = s_types[type].m_info;
+    UnkWeaponTypeInfo *info = lbl_8051DF38[type].m_info;
     if (info != 0) {
         return info->field_0x24;
     }
@@ -271,7 +273,7 @@ float fn_8005B92C(int type) {
 }
 
 float fn_8005B904(int type) {
-    UnkWeaponTypeInfo *info = s_types[type].m_info;
+    UnkWeaponTypeInfo *info = lbl_8051DF38[type].m_info;
     if (info != 0) {
         return info->field_0x28;
     }
@@ -279,7 +281,7 @@ float fn_8005B904(int type) {
 }
 
 float fn_8005B8DC(int type) {
-    UnkWeaponTypeInfo *info = s_types[type].m_info;
+    UnkWeaponTypeInfo *info = lbl_8051DF38[type].m_info;
     if (info != 0) {
         /* A float, which the record's struct declares as a word. */
         return *reinterpret_cast<float *>(&info->field_0x2C);
@@ -289,7 +291,7 @@ float fn_8005B8DC(int type) {
 
 /* The type's pick-up size. */
 Vec2f fn_8005B898(int type) {
-    UnkWeaponTypeInfo *info = s_types[type].m_info;
+    UnkWeaponTypeInfo *info = lbl_8051DF38[type].m_info;
     if (info != 0) {
         return Vec2f(info->field_0x10, info->field_0x14);
     }
@@ -298,7 +300,7 @@ Vec2f fn_8005B898(int type) {
 
 /* The type's firing effect at a muzzle matrix. */
 void fn_8005B84C(int type, const Mtx34f *muzzle) {
-    UnkWeaponTypeInfo *info = s_types[type].m_info;
+    UnkWeaponTypeInfo *info = lbl_8051DF38[type].m_info;
     if (info != 0 && info->fireEffect != 0) {
         info->fireEffect(muzzle);
     }
@@ -306,11 +308,11 @@ void fn_8005B84C(int type, const Mtx34f *muzzle) {
 
 /* The type's rumble pattern while firing (-1 for none), and the flag at 0xC (meaning unknown). */
 int fn_8005B834(int type) {
-    return s_types[type].m_rumble;
+    return lbl_8051DF38[type].m_rumble;
 }
 
 bool fn_8005B81C(int type) {
-    return s_types[type].field_0xC;
+    return lbl_8051DF38[type].field_0xC;
 }
 
 /* Starts the weapon system (the weapon setup at 0x8005E300 calls it; meaning inferred). */
@@ -322,16 +324,16 @@ void fn_8005B7FC(void) {
 void fn_8005B77C(void) {
     fn_800690E0();
     for (int i = 0; i < 0x48; i++) {
-        s_types[i].m_enabled = false;
+        lbl_8051DF38[i].m_enabled = false;
     }
     for (int i = 0; i < 4; i++) {
-        s_types[s_specialTypes[i]].m_enabled = false;
+        lbl_8051DF38[lbl_8051E3B8[i]].m_enabled = false;
     }
 }
 
 /* Enables type (each type's Initialize calls it). */
 void fn_8005B760(int type) {
-    s_types[type].m_enabled = true;
+    lbl_8051DF38[type].m_enabled = true;
 }
 
 } // extern "C"

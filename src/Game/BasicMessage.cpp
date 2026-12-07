@@ -64,7 +64,8 @@ BasicMessage::~BasicMessage() {}
 
 /* Shows a message whose trigger is the new state (1 cleared, 2 failed; a hint for one player only
  * when that player is the current one); returns whether it was shown, to drop it. */
-static bool ShowOnState(boost::shared_ptr<BasicMessage> message, int player, MissionState state) {
+// fn_802EC130: show on state
+static bool fn_802EC130(boost::shared_ptr<BasicMessage> message, int player, MissionState state) {
     const MessageInfo *info = message->m_info;
     if (state == kMissionCleared && info->m_trigger == 0) {
         message->Show(player);
@@ -93,7 +94,7 @@ BasicMessageManage::~BasicMessageManage() {}
 
 void BasicMessageManage::Show(MissionState state) {
     std::vector<boost::shared_ptr<BasicMessage> >::iterator last = m_messages.end();
-    m_messages.erase(std::remove_if(m_messages.begin(), m_messages.end(), boost::bind(&ShowOnState, _1, m_player, state)),
+    m_messages.erase(std::remove_if(m_messages.begin(), m_messages.end(), boost::bind(&fn_802EC130, _1, m_player, state)),
                      last);
 }
 

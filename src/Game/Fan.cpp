@@ -225,14 +225,14 @@ class Fan : public Gadget {
 
     /* Instantiate a FAN and a FAN STAGE under task layer 11 (names inferred). */
     static void Instantiate(UnkPlacement_800C9CD0 *owner);
-    static void CreateStage(UnkPlacement_800C9CD0 *owner);
+    static void fn_80102218(UnkPlacement_800C9CD0 *owner);
 
     /* Method names are inferred. */
     void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
     void RebuildTransform();
     void OnColliDetect(ColliDetectArgs &args);
     void SetupCollision();
-    void UpdateFan(float dt);
+    void fn_801025A4(float dt);
     /* Whether target stands within the fan's collider, seen from above. It takes the character
      * infos rather than their positions: the original reads each position after storing the
      * previous one, which loads through Vec3f references would let the scheduler hoist. */
@@ -262,7 +262,8 @@ const char *s_fileName = "FAN.BIN";
 const char *Fan::s_taskName = "Fan";
 
 /* Pushes a character along the fan's axis, upward fans less the higher it is (name inferred). */
-static void PushCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
+// fn_80103D44: push character
+static void fn_80103D44(boost::shared_ptr<CharInfo> hit, void *user) {
     FanHitContext *context = static_cast<FanHitContext *>(user);
 
     boost::shared_ptr<GadgetCharInfo> fan = context->m_chara.lock();
@@ -291,7 +292,8 @@ static void PushCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
 }
 
 /* Stops a player and holds it in the stream (name inferred). */
-static void CatchCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
+// fn_80103C4C: catch character
+static void fn_80103C4C(boost::shared_ptr<CharInfo> hit, void *user) {
     FanHitContext *context = static_cast<FanHitContext *>(user);
 
     if (context != 0 && GetCharKind(hit.get()) == 1) {
@@ -340,7 +342,7 @@ void Fan::Behave(float dt) {
     if (m_handle.get() != 0) {
         fn_8015BE9C(m_handle.get(), dt);
     }
-    UpdateFan(dt);
+    fn_801025A4(dt);
 
     switch (m_state) {
     case 0:
@@ -473,7 +475,7 @@ void Fan::OnColliDetect(ColliDetectArgs &args) {
 
             context.m_chara = m_chara;
             context.m_params = &m_params;
-            fn_8015AA84(args, CatchCharacter, &context);
+            fn_8015AA84(args, fn_80103C4C, &context);
             if (context.m_hit) {
                 m_target = context.m_target;
             }
@@ -484,7 +486,7 @@ void Fan::OnColliDetect(ColliDetectArgs &args) {
 
         context.m_chara = m_chara;
         context.m_params = &m_params;
-        fn_8015AA84(args, PushCharacter, &context);
+        fn_8015AA84(args, fn_80103D44, &context);
         if (context.m_hit) {
             m_flags.Set(0);
         }
@@ -529,7 +531,8 @@ void Fan::SetupCollision() {
     fn_8015BDC4(m_handle.get(), 1, 2);
 }
 
-void Fan::UpdateFan(float dt) {
+// fn_801025A4: update fan
+void Fan::fn_801025A4(float dt) {
     if (m_params.id >= 0) {
         UnkSwitchBank_800CB69C *manager = fn_800CB69C();
         if (fn_8016904C(manager, m_params.id) == 1) {
@@ -682,7 +685,8 @@ extern "C" void fn_80102278(void) {
 
 extern "C" void fn_80102274(void) {}
 
-void Fan::Fan::CreateStage(UnkPlacement_800C9CD0 *owner) {
+// fn_80102218: create stage
+void Fan::Fan::fn_80102218(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new Fan(parent, owner, 1);
 }
@@ -706,6 +710,6 @@ GadgetClassDesc lbl_80525E24 = {
 };
 
 GadgetClassDesc lbl_80525E48 = {
-    "FAN STAGE", fn_80102278, fn_80102274, Fan::Fan::CreateStage, 0, 0, 0x2594, 1, 0, 10,
+    "FAN STAGE", fn_80102278, fn_80102274, Fan::Fan::fn_80102218, 0, 0, 0x2594, 1, 0, 10,
     lbl_80525C6C,
 };

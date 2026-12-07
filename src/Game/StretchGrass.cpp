@@ -204,7 +204,8 @@ class SetStretchGrass : public Gadget {
     /* Not called anywhere (see its definition). */
     void LaunchDirectionOutOfLine(Vec3f *direction);
 
-    static const char *s_renderName; /* (name inferred) */
+    // lbl_805E6368: render name
+    static const char *lbl_805E6368; /* (name inferred) */
     static const char *s_taskName;
 
     /* Member names are inferred. */
@@ -243,14 +244,16 @@ using StretchGrass::SetStretchGrass;
 using StretchGrass::StretchGrassHitContext;
 using StretchGrass::StretchGrassState;
 
-const char *SetStretchGrass::s_renderName = "SetStretchGrass";
+const char *SetStretchGrass::lbl_805E6368 = "SetStretchGrass";
 const char *SetStretchGrass::s_taskName = "SetStretchGrass";
 
 /* Half a turn, in radians (name inferred). */
-static const float s_halfTurn = 180.0f * (lbl_805FAD38 / 180.0f);
+// lbl_805EF0BC: half turn
+static const float lbl_805EF0BC = 180.0f * (lbl_805FAD38 / 180.0f);
 
 /* The grass that holds a character (name inferred). */
-static StretchGrassState *s_holder;
+// lbl_805EF0C0: holder
+static StretchGrassState *lbl_805EF0C0;
 
 /* Launch speed for each level. */
 static const float lbl_804C1268[8] = {
@@ -259,7 +262,8 @@ static const float lbl_804C1268[8] = {
 
 /* Sets the morph weights of an atomic to *data and the radius of its bounding sphere (name
  * inferred). */
-static RpAtomic *SetMorphWeights(RpAtomic *atomic, void *data) {
+// fn_8014D7F8: set morph weights
+static RpAtomic *fn_8014D7F8(RpAtomic *atomic, void *data) {
     if (atomic->geometry != 0) {
         int count = fn_80443A54(atomic->geometry);
         if (count > 0) {
@@ -299,7 +303,7 @@ static void HitCharacter(boost::shared_ptr<CharInfo> hit, void *user) {
         context->m_state->m_state = 2;
         context->m_state->m_speed = 0.063f;
         context->m_state->m_released = false;
-        s_holder = context->m_state;
+        lbl_805EF0C0 = context->m_state;
         hit->PushCommand(new Player::StartExternalControlCommand(
             boost::weak_ptr<CharInfo>(context->m_chara), context->m_holdPosition,
             context->m_holdRotation, 1, 4));
@@ -351,7 +355,7 @@ SetStretchGrass::SetStretchGrass(Task *parent, UnkPlacement_800C9CD0 *owner)
                 &(const CharCommandCallback &)CharCommandCallback(
                     boost::bind(&SetStretchGrass::OnCommand, this, _1)));
     m_collider = fn_800C7DEC(fn_80021B08(), m_chara, 0x40000, 10, 0, &lbl_805E07A0, 10.0f);
-    m_render = fn_8004DFB0(fn_80046178()->field_0x8, s_renderName);
+    m_render = fn_8004DFB0(fn_80046178()->field_0x8, lbl_805E6368);
     fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&SetStretchGrass::Draw, this, _1));
     m_clump = static_cast<RpClump *>(fn_80012700(fn_800122D4(), 1, "JG0404STRETCH.DFF"));
     m_clumpOne = static_cast<RpClump *>(fn_80012700(fn_800122D4(), 1, "JG0404STRETCHONE.DFF"));
@@ -442,7 +446,7 @@ void SetStretchGrass::Behave(float dt) {
         Vec3f hold(0.0f, 0.0f, -50.0f * m_state.m_stretch - 5.0f);
         AssignVector(m_holdPosition, fn_8040B67C(&matrix, &hold));
         m_holdRotation = m_state.m_rotation;
-        m_holdRotation.y += s_halfTurn;
+        m_holdRotation.y += lbl_805EF0BC;
     }
 
     if (m_collider.get() != 0) {
@@ -522,9 +526,9 @@ void SetStretchGrass::Draw(RednerDrawArgs &args) {
     sphere.center.y = m_drawState->m_position.y;
     sphere.center.z = m_drawState->m_position.z;
     if (fn_804856C8(lbl_805F15B4->curCamera, &sphere) != 0) {
-        if (m_drawState == s_holder && m_drawStretch != 0.0f) {
+        if (m_drawState == lbl_805EF0C0 && m_drawStretch != 0.0f) {
             float stretch = m_drawStretch;
-            fn_80456C54(m_clump, SetMorphWeights, &stretch);
+            fn_80456C54(m_clump, fn_8014D7F8, &stretch);
 
             RwFrame *frame = (RwFrame *)m_clump->object.parent;
             fn_80109AF8(frame, m_drawState->m_rotation.z, 0);
@@ -557,7 +561,7 @@ extern "C" void fn_8014BD6C(void) {
     fn_8006B474("JG0404STRETCH.DFF", 0);
     fn_8006B474("JG0404STRETCHONE.DFF", 0);
     fn_8006B474("JG0404STRETCH.DMA", 0);
-    s_holder = 0;
+    lbl_805EF0C0 = 0;
 }
 
 extern "C" void fn_8014BD68(void) {}

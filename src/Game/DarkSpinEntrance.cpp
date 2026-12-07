@@ -95,7 +95,7 @@ class DarkSpinEntrance : public Gadget {
     /* Queues a debug cylinder showing the collider (name inferred). */
     void DrawDebugShape();
     /* Passes the radius to the handle's shape (name inferred). */
-    void ApplyRadius();
+    void fn_802589F8();
 
     static const char *s_taskName;
 
@@ -135,14 +135,15 @@ void DarkSpinEntrance::Behave(float dt) {
 
 void DarkSpinEntrance::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     ReadPlacement(owner);
-    ApplyRadius();
+    fn_802589F8();
 }
 
 void DarkSpinEntrance::fn_800CBC1C() {
     DrawDebugShape();
 }
 
-void DarkSpinEntrance::ApplyRadius() {
+// fn_802589F8: apply radius
+void DarkSpinEntrance::fn_802589F8() {
     m_handle->m_shape->SetSize(-2, m_radius, 0.0f, 2.5f);
 }
 

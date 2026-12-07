@@ -57,12 +57,12 @@ typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
 extern const float lbl_805FAD38; /* pi */
 
 /* Degrees to radians. */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
 /* A camera mode starts with its placement. */
-inline UnkCameraState_8000AA70 *ModeState(CameraMode *mode) {
+inline UnkCameraState_8000AA70 *fn_8000DA1C(CameraMode *mode) {
     return reinterpret_cast<UnkCameraState_8000AA70 *>(mode);
 }
 
@@ -84,10 +84,10 @@ void CameraModeTestPlayer::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
         fn_800091EC(&offset, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&eye, &center));
         Vec3f angles(0.0f, 0.0f, 0.0f);
         fn_8003B9E8(&offset, &angles.x, &angles.y);
-        float pitch = angles.x + DegToRad(2.0f * turnY);
-        float yaw = angles.y + DegToRad(2.0f * turnX);
-        if (pitch < DegToRad(-89.9f)) {
-            pitch = DegToRad(-89.9f);
+        float pitch = angles.x + fn_8000AB90(2.0f * turnY);
+        float yaw = angles.y + fn_8000AB90(2.0f * turnX);
+        if (pitch < fn_8000AB90(-89.9f)) {
+            pitch = fn_8000AB90(-89.9f);
         }
         Vec3f arm(0.0f, 0.0f, fn_8040CF50(&offset));
         fn_800091D0(&arm, &(const Vec3f &)fn_8040D118(&arm, pitch));
@@ -129,7 +129,7 @@ void CameraModeTestPlayer::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
 
 void CameraModeTestPlayer::OnSwitch(UnkCameraSwitchArg_8000996C *arg) {
     if (arg->field_0xC != 0) {
-        fn_8000A544(ModeState(this), fn_80009370(fn_80009548(), 0));
+        fn_8000A544(fn_8000DA1C(this), fn_80009370(fn_80009548(), 0));
     }
 }
 

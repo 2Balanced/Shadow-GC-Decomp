@@ -70,7 +70,7 @@ class SatelliteLaser : public Task {
     virtual void Tick(float dt);
 
     /* Strikes the marked position (name inferred). */
-    void Strike();
+    void fn_8027AF24();
 
     /* 0x28 */ boost::weak_ptr<CharInfo> m_owner;
     /* 0x30 */ boost::weak_ptr<Effect::System::EffectElement> m_effect;
@@ -122,12 +122,13 @@ SatelliteLaser::~SatelliteLaser() {}
 void SatelliteLaser::Tick(float dt) {
     m_timer -= dt;
     if (m_timer <= 0.0f) {
-        Strike();
+        fn_8027AF24();
         m_flags |= 1;
     }
 }
 
-void SatelliteLaser::Strike() {
+// fn_8027AF24: strike
+void SatelliteLaser::fn_8027AF24() {
     int flags = 4;
     switch (m_side) {
     case 0:
@@ -156,13 +157,15 @@ void SatelliteLaser::Strike() {
 }
 
 /* The records' callbacks (names inferred). */
-static void CreateSmall(const ShotInfo &info) {
+// fn_8027AEE0: create small
+static void fn_8027AEE0(const ShotInfo &info) {
     new SatelliteLaser(info, 0);
 }
 
-static void CreateLarge(const ShotInfo &info) {
+// fn_8027AE9C: create large
+static void fn_8027AE9C(const ShotInfo &info) {
     new SatelliteLaser(info, 1);
 }
 
-UnkBulletType_80546018 lbl_8054DB28 = {0, 0, CreateSmall, 0, Plain(300.0f)};
-UnkBulletType_80546018 lbl_8054DB3C = {0, 0, CreateLarge, 0, Plain(300.0f)};
+UnkBulletType_80546018 lbl_8054DB28 = {0, 0, fn_8027AEE0, 0, Plain(300.0f)};
+UnkBulletType_80546018 lbl_8054DB3C = {0, 0, fn_8027AE9C, 0, Plain(300.0f)};

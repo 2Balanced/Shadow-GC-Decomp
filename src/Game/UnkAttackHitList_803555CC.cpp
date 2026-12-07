@@ -23,7 +23,7 @@ struct UnkAttackHit_803556FC {
     ~UnkAttackHit_803556FC();
 
     /* Whether this is the entry of attack. */
-    bool Is(const boost::weak_ptr<CharaColliAttack> &attack) const;
+    bool fn_8035562C(const boost::weak_ptr<CharaColliAttack> &attack) const;
 
     /* 0x0 */ boost::weak_ptr<CharaColliAttack> m_attack;
     /* 0x8 */ s32 m_frames;
@@ -41,7 +41,7 @@ UnkAttackHit_803556FC::UnkAttackHit_803556FC(const boost::weak_ptr<CharaColliAtt
 
 UnkAttackHit_803556FC::~UnkAttackHit_803556FC() {}
 
-bool UnkAttackHit_803556FC::Is(const boost::weak_ptr<CharaColliAttack> &attack) const {
+bool UnkAttackHit_803556FC::fn_8035562C(const boost::weak_ptr<CharaColliAttack> &attack) const {
     return m_attack.lock() == attack.lock();
 }
 
@@ -55,7 +55,7 @@ UnkAttackHitList_803555CC::~UnkAttackHitList_803555CC() {}
 /* Whether attack is in the list. */
 extern "C" bool fn_803553E8(UnkAttackHitList_803555CC *hits, const boost::weak_ptr<CharaColliAttack> &attack) {
     for (HitList::iterator it = hits->m_list.begin(); it != hits->m_list.end(); it++) {
-        if (it->Is(attack)) {
+        if (it->fn_8035562C(attack)) {
             return true;
         }
     }
@@ -65,7 +65,7 @@ extern "C" bool fn_803553E8(UnkAttackHitList_803555CC *hits, const boost::weak_p
 /* Remembers attack: counts another frame for it, or adds it for 5 frames. */
 extern "C" void fn_803552DC(UnkAttackHitList_803555CC *hits, const boost::weak_ptr<CharaColliAttack> &attack) {
     for (HitList::iterator it = hits->m_list.begin(); it != hits->m_list.end(); it++) {
-        if (it->Is(attack)) {
+        if (it->fn_8035562C(attack)) {
             it->m_frames++;
             return;
         }

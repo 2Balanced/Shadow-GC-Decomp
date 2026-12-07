@@ -340,7 +340,7 @@ extern "C" Mtx34f fn_8040B8FC(const Mtx34f *a, const Mtx34f *b);
 } // namespace ret
 
 /* Adds a joint to path in a list of joints (Game/PathData.cpp). */
-void AddJoint(UnkJointList_80016BB4 *list, const boost::weak_ptr<PathData> &path, bool atStart,
+void fn_8001AE40(UnkJointList_80016BB4 *list, const boost::weak_ptr<PathData> &path, bool atStart,
               bool flip);
 
 inline bool operator!=(const Vec3f &a, const Vec3f &b) {
@@ -348,9 +348,12 @@ inline bool operator!=(const Vec3f &a, const Vec3f &b) {
 }
 
 /* Integer constants (the flags of a segment that runs backwards along x, y and z). */
-const u32 kSegmentBackX = 1 << 0;
-const u32 kSegmentBackY = 1 << 1;
-const u32 kSegmentBackZ = 1 << 2;
+// lbl_805F18F4: k segment back x
+const u32 lbl_805F18F4 = 1 << 0;
+// lbl_805F18F8: k segment back y
+const u32 lbl_805F18F8 = 1 << 1;
+// lbl_805F18FC: k segment back z
+const u32 lbl_805F18FC = 1 << 2;
 
 /* ---- The path manager ---- */
 
@@ -388,9 +391,9 @@ extern "C" void fn_8001E20C(UnkPathManager_8001B494 *manager, PathPoints **paths
     for (it = manager->m_links.begin(); it != manager->m_links.end(); it++) {
         UnkPathLink_80017DBC *link = *it;
         if (!link->m_branched) {
-            link->UpdateOffsets();
+            link->fn_8001A058();
         }
-        link->UpdateJoints();
+        link->fn_80019E2C();
     }
 }
 
@@ -536,13 +539,13 @@ extern "C" void fn_8001DB08(UnkPathManager_8001B494 *manager, const PathPoints *
     for (int j = 0; j < (int)points->m_count - 1; j++, point++) {
         u32 flags = 0;
         if (point[0].m_position.x > point[1].m_position.x) {
-            flags |= kSegmentBackX;
+            flags |= lbl_805F18F4;
         }
         if (point[0].m_position.y > point[1].m_position.y) {
-            flags |= kSegmentBackY;
+            flags |= lbl_805F18F8;
         }
         if (point[0].m_position.z > point[1].m_position.z) {
-            flags |= kSegmentBackZ;
+            flags |= lbl_805F18FC;
         }
         point->field_0x1C = flags;
         if (point[1].m_position.x < min.x) {
@@ -587,9 +590,9 @@ extern "C" void fn_8001D9C0(UnkPathManager_8001B494 *manager, PathPoints **paths
     for (it = manager->m_links.begin(); it != manager->m_links.end(); it++) {
         UnkPathLink_80017DBC *link = *it;
         if (!link->m_branched) {
-            link->UpdateOffsets();
+            link->fn_8001A058();
         }
-        link->UpdateJoints();
+        link->fn_80019E2C();
     }
 }
 
@@ -603,7 +606,7 @@ extern "C" UnkPathLink_80017DBC *fn_8001D514(UnkPathManager_8001B494 *manager, P
         if (data->m_flags & 1) {
             PathLinkIterator it;
             for (it = manager->m_links.begin(); it != manager->m_links.end(); it++) {
-                if ((*it)->Connect(data)) {
+                if ((*it)->fn_8001AF0C(data)) {
                     link = *it;
                 }
                 if (fn_80016A34(&data->m_startJoints) != 0 && fn_80016A34(&data->m_endJoints) != 0) {
@@ -616,11 +619,11 @@ extern "C" UnkPathLink_80017DBC *fn_8001D514(UnkPathManager_8001B494 *manager, P
                 manager->m_links.push_back(link);
             }
             if (data->m_flags & 2) {
-                AddJoint(&data->m_startJoints, boost::weak_ptr<PathData>(data), false, false);
-                AddJoint(&data->m_endJoints, boost::weak_ptr<PathData>(data), true, false);
+                fn_8001AE40(&data->m_startJoints, boost::weak_ptr<PathData>(data), false, false);
+                fn_8001AE40(&data->m_endJoints, boost::weak_ptr<PathData>(data), true, false);
             }
         }
-        data->UpdateDistances();
+        data->fn_80019684();
         if (path != 0) {
             path->m_path = link->m_first;
             path->m_index = 0;
@@ -673,7 +676,7 @@ extern "C" bool fn_8001CDA0(UnkPathManager_8001B494 *manager, PathCtrl *path, co
                     PathPoint *b = &points->m_points[i + 1];
                     if (!anywhere) {
                         u32 flags = a->field_0x1C;
-                        if (flags & kSegmentBackX) {
+                        if (flags & lbl_805F18F4) {
                             if (!(b->m_position.x - radius <= position->x &&
                                   position->x <= a->m_position.x + radius)) {
                                 continue;
@@ -682,7 +685,7 @@ extern "C" bool fn_8001CDA0(UnkPathManager_8001B494 *manager, PathCtrl *path, co
                                      position->x <= b->m_position.x + radius)) {
                             continue;
                         }
-                        if (flags & kSegmentBackY) {
+                        if (flags & lbl_805F18F8) {
                             if (!(b->m_position.y - radius <= position->y &&
                                   position->y <= a->m_position.y + radius)) {
                                 continue;
@@ -691,7 +694,7 @@ extern "C" bool fn_8001CDA0(UnkPathManager_8001B494 *manager, PathCtrl *path, co
                                      position->y <= b->m_position.y + radius)) {
                             continue;
                         }
-                        if (flags & kSegmentBackZ) {
+                        if (flags & lbl_805F18FC) {
                             if (!(b->m_position.z - radius <= position->z &&
                                   position->z <= a->m_position.z + radius)) {
                                 continue;
@@ -885,9 +888,9 @@ void UpdatePathLinks(UnkPathManager_8001B494 *manager) {
     for (it = manager->m_links.begin(); it != manager->m_links.end(); it++) {
         UnkPathLink_80017DBC *link = *it;
         if (!link->m_branched) {
-            link->UpdateOffsets();
+            link->fn_8001A058();
         }
-        link->UpdateJoints();
+        link->fn_80019E2C();
     }
 }
 

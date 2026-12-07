@@ -108,17 +108,17 @@ class EggShadowAndroid : public EnemyWalkerCommon {
 
     /* Called by the AI (names inferred). */
     void Fall();
-    u8 WasHit();
-    void StopJetEffect();
-    void StartJetEffect();
-    void StopBoostEffect();
-    void StartBoostEffect();
-    void DeleteBelt();
-    void CreateBelt();
-    void ClearLockon();
+    u8 fn_8029C75C();
+    void fn_8029C870();
+    void fn_8029C8DC();
+    void fn_8029C764();
+    void fn_8029C7D0();
+    void fn_8029C97C();
+    void fn_8029C9BC();
+    void fn_8029CDD0();
     /* Called by the motion events (names inferred). */
     void FireMissile();
-    void Lockon();
+    void fn_8029CE00();
 
     /* 0x270 */ EggShadowAndroidParam m_params;
     /* 0x29C */ u32 m_tube;          /* the launcher the next missile leaves from (0 to 7) */

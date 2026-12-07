@@ -70,7 +70,7 @@ class GunBeetleBase : public FlyerCommonBase {
     virtual void vfDisp_0x10(float dt);
 
     /* Enemy::field_0xEC, read out of line (name inferred). */
-    float GetFieldEC();
+    float fn_80194484();
 
     /* 0x310 */ GunBeetleParam m_params;
     /* 0x358 */ GunBeetleGun *m_gun;

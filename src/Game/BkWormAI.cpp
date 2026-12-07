@@ -113,17 +113,20 @@ class EnemyAIState_BkWormAI_WaitAppear : public TEnemyAIState {
 
 /* The states' objects (names inferred). They are inline, and the AI switches to them through
  * EnemyBaseAI::ChangeState, so they are called out of line (see Game/EnemyAI.h). */
-static inline TEnemyAIState *GetWaitAppearState() {
+// fn_80182790: get wait appear state
+static inline TEnemyAIState *fn_80182790() {
     static EnemyAIState_BkWormAI_WaitAppear s_state;
     return &s_state;
 }
 
-static inline TEnemyAIState *GetAppearState() {
+// fn_8018318C: get appear state
+static inline TEnemyAIState *fn_8018318C() {
     static EnemyAIState_BkWormAI_Appear s_state;
     return &s_state;
 }
 
-static inline TEnemyAIState *GetWaitStandingState() {
+// fn_80182E9C: get wait standing state
+static inline TEnemyAIState *fn_80182E9C() {
     static EnemyAIState_BkWormAI_WaitStanding s_state;
     return &s_state;
 }
@@ -133,12 +136,14 @@ static inline TEnemyAIState *GetAttackState() {
     return &s_state;
 }
 
-static inline TEnemyAIState *GetAfterAttackState() {
+// fn_80182C14: get after attack state
+static inline TEnemyAIState *fn_80182C14() {
     static EnemyAIState_BkWormAI_AfterAttack s_state;
     return &s_state;
 }
 
-static inline TEnemyAIState *GetMoveState() {
+// fn_80182A5C: get move state
+static inline TEnemyAIState *fn_80182A5C() {
     static EnemyAIState_BkWormAI_Move s_state;
     return &s_state;
 }
@@ -204,14 +209,14 @@ BkWormAI::BkWormAI() {
 
 void BkWormAI::vfAI_0x38() {
     m_enemy->m_status->vfStat_0x20(2, true);
-    ChangeState(GetWaitAppearState());
+    ChangeState(fn_80182790());
 }
 
 void BkWormAI::vfAI_0x3C() {
     if (m_underground) {
-        ChangeState(GetWaitAppearState());
+        ChangeState(fn_80182790());
     } else {
-        ChangeState(GetWaitStandingState());
+        ChangeState(fn_80182E9C());
     }
 }
 
@@ -220,7 +225,8 @@ void BkWormAI::vfAI_0x58() {
     m_enemy->m_set->vfSet_0x10();
 }
 
-void BkWormAI::GetMovePoint(Vec3f *point) {
+// fn_80183300: get move point
+void BkWormAI::fn_80183300(Vec3f *point) {
     Vec3f offset;
     fn_800091EC(&offset, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&m_enemy->field_0x48,
                                                                          m_enemy->GetPosition()));
@@ -247,7 +253,7 @@ void BkWormAI::GetMovePoint(Vec3f *point) {
 void EnemyAIState_BkWormAI_WaitAppear::Enter() {
     m_ai->SetAppeared(false);
     m_ai->m_underground = 1;
-    m_ai->SetTimer(m_ai->m_worm->GetInterval());
+    m_ai->SetTimer(m_ai->m_worm->fn_801832F8());
     m_ai->m_step = 0;
 }
 
@@ -264,7 +270,7 @@ void EnemyAIState_BkWormAI_WaitAppear::Update() {
     }
     case 1:
         if (m_ai->IsTimeUp()) {
-            m_ai->ChangeState(GetAppearState());
+            m_ai->ChangeState(fn_8018318C());
         }
         break;
     }
@@ -285,7 +291,7 @@ void EnemyAIState_BkWormAI_Appear::Enter() {
 void EnemyAIState_BkWormAI_Appear::Update() {
     fn_8019F53C(&m_ai->m_turn, (const Vec3f *)fn_8019F65C(&m_ai->m_target));
     if (m_ai->m_enemy->m_status->vfStat_0x2C()) {
-        m_ai->ChangeState(GetWaitStandingState());
+        m_ai->ChangeState(fn_80182E9C());
     }
 }
 
@@ -313,7 +319,7 @@ void EnemyAIState_BkWormAI_Attack::Enter() {
 void EnemyAIState_BkWormAI_Attack::Update() {
     fn_8019F53C(&m_ai->m_turn, (const Vec3f *)fn_8019F65C(&m_ai->m_target));
     if (m_ai->m_enemy->m_status->vfStat_0x2C()) {
-        m_ai->ChangeState(GetAfterAttackState());
+        m_ai->ChangeState(fn_80182C14());
     }
 }
 
@@ -328,7 +334,7 @@ void EnemyAIState_BkWormAI_AfterAttack::Update() {
     fn_8019F53C(&m_ai->m_turn, (const Vec3f *)fn_8019F65C(&m_ai->m_target));
     if (m_ai->IsTimeUp()) {
         if (--m_ai->m_shots < 1) {
-            m_ai->ChangeState(GetMoveState());
+            m_ai->ChangeState(fn_80182A5C());
         } else {
             m_ai->ChangeState(GetAttackState());
         }
@@ -342,7 +348,7 @@ void EnemyAIState_BkWormAI_Move::Enter() {
     m_ai->SetTimer(fn_8040EC80(0.8f, 1.2f));
     m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x48(), true);
     Vec3f point;
-    m_ai->GetMovePoint(&point);
+    m_ai->fn_80183300(&point);
     fn_8017DE10(m_ai->m_enemy, &point);
     m_ai->m_step = 0;
 }
@@ -370,7 +376,7 @@ void EnemyAIState_BkWormAI_Move::Update() {
             AssignVector(m_ai->m_enemy->GetPosition(), &m_ai->m_enemy->field_0x6C);
             m_ai->m_worm->StopEffect(0);
             fn_8019F9F0(&m_ai->m_stateMachine);
-            m_ai->ChangeState(GetWaitAppearState());
+            m_ai->ChangeState(fn_80182790());
         }
         break;
     }

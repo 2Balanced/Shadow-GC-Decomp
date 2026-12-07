@@ -8,7 +8,8 @@
 
 /* The unreferenced constant block of the original headers before the CharaColliBase names (as in
  * Gong.cpp; the bytes are reproduced). */
-static const float s_zeros[7] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+// lbl_804CF480: zeros
+static const float lbl_804CF480[7] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
 #include "Game/CharaColliBaseCharInfo.h"
 
 #include "Game/PJSCameraFactory.h"
@@ -48,16 +49,17 @@ PJSCameraFactory::PJSCameraFactory() {
     AddMode(12, "FixEye2", PJSCamera::CameraModeFixEye2::Create, 3);
     AddMode(13, "FixLook2", PJSCamera::CameraModeFixLook2::Create, 1);
     AddMode(14, "FixLookChar", PJSCamera::CameraModeFixLookChar::Create, 0);
-    AddAdjust(-1, "Void", 0);
-    AddAdjust(0, "None", 0);
-    AddAdjust(1, "LinerWorld", PJSCamera::AdjustLinerWorld::Create);
-    AddAdjust(2, "LinerLocal", PJSCamera::AdjustLinerLocal::Create);
-    AddAdjust(3, "OnlyAov", PJSCamera::AdjustOnlyAov::Create);
-    AddAdjust(4, "CosRot", PJSCamera::AdjustCosRot::Create);
+    fn_8000B76C(-1, "Void", 0);
+    fn_8000B76C(0, "None", 0);
+    fn_8000B76C(1, "LinerWorld", PJSCamera::AdjustLinerWorld::Create);
+    fn_8000B76C(2, "LinerLocal", PJSCamera::AdjustLinerLocal::Create);
+    fn_8000B76C(3, "OnlyAov", PJSCamera::AdjustOnlyAov::Create);
+    fn_8000B76C(4, "CosRot", PJSCamera::AdjustCosRot::Create);
 }
 
 PJSCameraFactory::~PJSCameraFactory() {}
 
-CameraTargetInfo *PJSCameraFactory::CreateTarget() {
+// fn_801D03FC: create target
+CameraTargetInfo *PJSCameraFactory::fn_801D03FC() {
     return new PJSCamera::PJSCameraTargetInfo();
 }

@@ -110,14 +110,14 @@ class Controller::Impl {
     ~Impl();
 
     void Update(float dt);
-    void SetFactory(const boost::shared_ptr<Control::Factory> &factory);
-    bool SwitchControl(const InitializeArgs &args);
+    void fn_8009F574(const boost::shared_ptr<Control::Factory> &factory);
+    bool fn_8009F398(const InitializeArgs &args);
     boost::shared_ptr<ControlBase> GetControl() const;
-    bool OnPath();
-    bool IsUsingWeapon();
-    void UpdateTimers(float dt);
-    void CheckDamage();
-    void CheckDead();
+    bool fn_8009F29C();
+    bool fn_8009F234();
+    void fn_8009EF64(float dt);
+    void fn_8009EED0();
+    void fn_8009EDB0();
 
     UnkCircuitTarget_800ABCE8 *GetPath() {
         return &m_path;
@@ -169,10 +169,10 @@ Controller::Impl::~Impl() {}
 void Controller::Impl::Update(float dt) {
     float time = **reinterpret_cast<float **>(m_player->field_0x60);
     fn_8006F8D0(m_player.get())->Update(dt);
-    UpdateTimers(time);
-    CheckDamage();
-    CheckDead();
-    if (OnPath()) {
+    fn_8009EF64(time);
+    fn_8009EED0();
+    fn_8009EDB0();
+    if (fn_8009F29C()) {
         switch (fn_800ABB48(&m_path)) {
         case 1:
             m_player->PushCommand(new SetLoopPathCommand(m_path, 2));
@@ -184,7 +184,7 @@ void Controller::Impl::Update(float dt) {
         }
     }
     if (!fn_80014E34(&Fields(m_player.get())->m_flags, 7) && fn_8006CD78(Fields(m_player.get())->m_stateBits, 0x19) &&
-        IsUsingWeapon()) {
+        fn_8009F234()) {
         m_player->PushCommand(new CancelUseWeaponCommand(2));
     }
     if (m_control.get() != 0) {
@@ -193,12 +193,14 @@ void Controller::Impl::Update(float dt) {
     }
 }
 
-void Controller::Impl::SetFactory(const boost::shared_ptr<Control::Factory> &factory) {
+// fn_8009F574: set factory
+void Controller::Impl::fn_8009F574(const boost::shared_ptr<Control::Factory> &factory) {
     m_factory = factory;
 }
 
 /* Leaves the current control and enters the one args names (name inferred). */
-bool Controller::Impl::SwitchControl(const InitializeArgs &args) {
+// fn_8009F398: switch control
+bool Controller::Impl::fn_8009F398(const InitializeArgs &args) {
     int previous = 0;
     boost::shared_ptr<ControlBase> control = m_factory->Create(args.m_id);
     if (m_control.get() != 0) {
@@ -220,7 +222,8 @@ boost::shared_ptr<ControlBase> Controller::Impl::GetControl() const {
 }
 
 /* Whether the player has reached a circuit path it should take (name inferred). */
-bool Controller::Impl::OnPath() {
+// fn_8009F29C: on path
+bool Controller::Impl::fn_8009F29C() {
     if (fn_8006CD78(Fields(m_player.get())->m_stateBits, 0x32)) {
         if (fn_800ABBD8(&m_path, &m_player) == 0) {
             fn_80076CC8(Fields(m_player.get())->m_stateBits, 0x32);
@@ -242,10 +245,11 @@ bool Controller::Impl::OnPath() {
 }
 
 /* Whether the player holds a weapon of a kind it uses (name inferred). */
-bool Controller::Impl::IsUsingWeapon() {
+// fn_8009F234: is using weapon
+bool Controller::Impl::fn_8009F234() {
     WeaponBase *weapon = m_player.get()->m_weapon;
     if (weapon != 0) {
-        switch (weapon->GetWeaponKind()) {
+        switch (weapon->fn_8023B178()) {
         case 1:
         case 2:
         case 3:
@@ -258,7 +262,8 @@ bool Controller::Impl::IsUsingWeapon() {
 }
 
 /* Counts the player's timers down by dt and ends the states they ran (names inferred). */
-void Controller::Impl::UpdateTimers(float dt) {
+// fn_8009EF64: update timers
+void Controller::Impl::fn_8009EF64(float dt) {
     if (Fields(m_player.get())->m_timer8C > 0.0f) {
         Fields(m_player.get())->m_timer8C -= dt;
         if (Fields(m_player.get())->m_timer8C < 0.0f) {
@@ -300,7 +305,7 @@ void Controller::Impl::UpdateTimers(float dt) {
         s32 kind = 0;
         boost::shared_ptr<CharInfo> nearest = fn_80095A10(Fields(m_player.get())->m_colli).lock();
         if (nearest.get() != 0) {
-            kind = nearest.get()->GetKind();
+            kind = nearest.get()->fn_802380AC();
         }
         if (kind != 0x34 && Fields(m_player.get())->m_timer98 > 0.0f) {
             Fields(m_player.get())->m_timer98 -= dt;
@@ -318,7 +323,8 @@ void Controller::Impl::UpdateTimers(float dt) {
 }
 
 /* Hurts the player when its collision recorded a hit (name inferred). */
-void Controller::Impl::CheckDamage() {
+// fn_8009EED0: check damage
+void Controller::Impl::fn_8009EED0() {
     bool hit = false;
     if (fn_80014E34(&Fields(m_player.get())->m_touched, 1)) {
         fn_8006127C(&Fields(m_player.get())->m_touched, 1);
@@ -330,7 +336,8 @@ void Controller::Impl::CheckDamage() {
 }
 
 /* Tells the player it died when its collision recorded a fall or a crush (name inferred). */
-void Controller::Impl::CheckDead() {
+// fn_8009EDB0: check dead
+void Controller::Impl::fn_8009EDB0() {
     bool dead = false;
     if (fn_80014E34(&Fields(m_player.get())->m_touched, 2)) {
         fn_8006127C(&Fields(m_player.get())->m_touched, 2);
@@ -374,17 +381,17 @@ void fn_8009EBEC(Controller *controller) {
 
 /* Gives the controller the factory of its controls (behaviour inferred). */
 void fn_8009EBC8(Controller *controller, const boost::shared_ptr<Player::Control::Factory> &factory) {
-    controller->m_impl->SetFactory(factory);
+    controller->m_impl->fn_8009F574(factory);
 }
 
 /* Switches the player's control (behaviour inferred). */
 bool fn_8009EBA4(Controller *controller, const InitializeArgs *args) {
-    return controller->m_impl->SwitchControl(*args);
+    return controller->m_impl->fn_8009F398(*args);
 }
 
 /* Whether the player holds a weapon of a kind it uses (behaviour inferred). */
 bool fn_8009EB80(Controller *controller) {
-    return controller->m_impl->IsUsingWeapon();
+    return controller->m_impl->fn_8009F234();
 }
 
 /* The circuit path the player reached (behaviour inferred). */

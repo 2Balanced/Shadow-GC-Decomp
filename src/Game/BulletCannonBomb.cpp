@@ -216,7 +216,8 @@ void CannonBomb::OnAttackEnd(AttackCallbackParam &param) {
     }
 }
 
-void StartCannonBomb(const BulletBase &bullet, int type, const boost::weak_ptr<CharaColliAttack> &attack) {
+// fn_800544A8: start cannon bomb
+void fn_800544A8(const BulletBase &bullet, int type, const boost::weak_ptr<CharaColliAttack> &attack) {
     new CannonBomb(bullet, type, attack);
 }
 

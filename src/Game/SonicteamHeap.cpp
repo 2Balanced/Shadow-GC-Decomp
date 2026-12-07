@@ -30,12 +30,12 @@ class Heap : public IHeap {
     Heap(void *memory, u32 size);
     virtual void *Allocate(u32 size);
     virtual void *Allocate(u32 alignment, u32 size);
-    virtual void *AllocateZeroed(u32 size);
+    virtual void *fn_8040AE10(u32 size);
     virtual void Virtual14();
     virtual void Free(void *memory);
-    virtual u32 GetLargestFreeSize();
-    virtual void *Reallocate(void *memory, u32 size);
-    virtual u32 GetFreeSize();
+    virtual u32 fn_8040AD38();
+    virtual void *fn_8040AC68(void *memory, u32 size);
+    virtual u32 fn_8040AC40();
 
     /* 0x4 */ Block *m_head;
 };
@@ -122,7 +122,8 @@ void *Heap::Allocate(u32 alignment, u32 size) {
     return 0;
 }
 
-void *Heap::AllocateZeroed(u32 size) {
+// fn_8040AE10: allocate zeroed
+void *Heap::fn_8040AE10(u32 size) {
     void *memory = Allocate(size);
     if (memory) {
         memset(memory, 0, size);
@@ -160,7 +161,8 @@ void Heap::Free(void *memory) {
     }
 }
 
-u32 Heap::GetLargestFreeSize() {
+// fn_8040AD38: get largest free size
+u32 Heap::fn_8040AD38() {
     u32 largest = 0;
     for (Block *block = m_head->next; block != 0; block = block->next) {
         if (largest < block->size) {
@@ -170,7 +172,8 @@ u32 Heap::GetLargestFreeSize() {
     return largest;
 }
 
-void *Heap::Reallocate(void *memory, u32 size) {
+// fn_8040AC68: reallocate
+void *Heap::fn_8040AC68(void *memory, u32 size) {
     if (memory == 0) {
         return Allocate(size);
     }
@@ -187,7 +190,8 @@ void *Heap::Reallocate(void *memory, u32 size) {
     return moved;
 }
 
-u32 Heap::GetFreeSize() {
+// fn_8040AC40: get free size
+u32 Heap::fn_8040AC40() {
     u32 total = 0;
     for (Block *block = m_head->next; block != 0; block = block->next) {
         total = total + block->size;

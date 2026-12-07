@@ -14,29 +14,31 @@
 namespace Chao {
 namespace CSD {
 
-s32 GetSceneStateSize(const SSceneInfo *info);
-void InitScene(SSceneState *state, const SSceneInfo *info, void *fontList);
-void DestroyScene(SSceneState *state);
-s32 CountMatrices(SSceneState *state, const SSceneInfo *info);
-void SetMatrixPool(f32 *pool, s32 size);
-void ResetMatrixPool();
+s32 fn_80361674(const SSceneInfo *info);
+void fn_803614D8(SSceneState *state, const SSceneInfo *info, void *fontList);
+void fn_80360ADC(SSceneState *state);
+s32 fn_80360838(SSceneState *state, const SSceneInfo *info);
+void fn_803605F8(f32 *pool, s32 size);
+void fn_803605E8();
 
 /* Frees a run-time state (its data block's deallocation). */
-static void DeleteState(unsigned char *state) {
-    DestroyScene((SSceneState *)state);
+// fn_80368C34: delete state
+static void fn_80368C34(unsigned char *state) {
+    fn_80360ADC((SSceneState *)state);
     if (state != 0) {
         fn_80360528(state);
     }
 }
 
 CMotionPalette::CMotionPalette(const SSceneInfo *info, void *fontList) {
-    m_resource = (SSceneState *)fn_80360564(GetSceneStateSize(info), "csdmMotionPalette.cpp", 0x37);
-    m_data.Reset((unsigned char *)m_resource, RCFreeFunc<unsigned char>(DeleteState));
-    InitScene(m_resource, info, fontList);
+    m_resource = (SSceneState *)fn_80360564(fn_80361674(info), "csdmMotionPalette.cpp", 0x37);
+    m_data.Reset((unsigned char *)m_resource, RCFreeFunc<unsigned char>(fn_80368C34));
+    fn_803614D8(m_resource, info, fontList);
 }
 
 /* The pattern of the cast entry names, made in memory. */
-CMotionPattern *CMotionPalette::CreatePattern(void *memory, const SNameIndex2 *entry) {
+// fn_803687C0: create pattern
+CMotionPattern *CMotionPalette::fn_803687C0(void *memory, const SNameIndex2 *entry) {
     SCast *cast = &m_resource->m_layers[entry->m_index].m_casts[entry->m_value];
     return new (memory) CMotionPattern(cast, m_data);
 }
@@ -47,13 +49,13 @@ void CMotionPalette::Rebuild(CScene *scene, CFontList *fontList) {
         fn_80360528(state->m_matrices);
         state->m_matrices = 0;
     }
-    s32 count = CountMatrices(state, scene->m_resource);
+    s32 count = fn_80360838(state, scene->m_resource);
     if (count > 0) {
         state->m_matrices = fn_80360564(count * 0x18, "csdmMotionPalette.cpp", 100);
     }
-    SetMatrixPool((f32 *)state->m_matrices, count);
-    InitLayers(state, scene->m_resource, fontList->m_resource);
-    ResetMatrixPool();
+    fn_803605F8((f32 *)state->m_matrices, count);
+    fn_80361418(state, scene->m_resource, fontList->m_resource);
+    fn_803605E8();
 }
 
 } // namespace CSD

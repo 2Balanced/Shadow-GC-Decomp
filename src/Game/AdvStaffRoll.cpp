@@ -92,7 +92,7 @@ class StaffRollTask : public Task {
     virtual ~StaffRollTask();
     virtual void Tick(float dt);
 
-    s32 Scroll(float dt);
+    s32 fn_80341E00(float dt);
     static void OnLoaded(FogRequest *request);
 
     /* Member names are inferred. */
@@ -119,11 +119,13 @@ using namespace AdvReal::StaffRoll;
 static const RwRGBA s_black = {0, 0, 0, 0};
 
 /* The song of each staff roll, and its length. */
-static const char *s_songs[5] = {
+// lbl_8055ED88: songs
+static const char *lbl_8055ED88[5] = {
     "sng_vox02.adx", "sng_vox05.adx", "sng_vox04.adx", "sng_vox03.adx", "sng_EV_music3.adx",
 };
 
-static const float s_songLengths[5] = {205.0f, 203.75f, 208.5f, 200.5f, 280.0f};
+// lbl_80510EEC: song lengths
+static const float lbl_80510EEC[5] = {205.0f, 203.75f, 208.5f, 200.5f, 280.0f};
 
 /* The staff roll task while it exists. */
 static StaffRollTask *s_instance;
@@ -172,7 +174,7 @@ StaffRollTask::StaffRollTask(Task *parent, s32 type, s32 noSkip)
       m_noSkip(noSkip), m_end(0) {
     memset(&m_context, 0, sizeof(m_context));
     m_context.m_type = type;
-    m_context.m_length = s_songLengths[type];
+    m_context.m_length = lbl_80510EEC[type];
     m_context.m_fadeTime = 0.75f;
     m_context.m_gapTime = 0.1f;
     m_context.m_alpha = 1.0f;
@@ -233,12 +235,12 @@ void StaffRollTask::Tick(float dt) {
                 m_drawTask->m_text = m_text;
                 m_state = 1;
                 fn_80173834(1, 0.0f);
-                fn_801D524C(fn_80053164(), s_songs[m_type]);
+                fn_801D524C(fn_80053164(), lbl_8055ED88[m_type]);
             }
         }
         break;
     case 1:
-        if (Scroll(dt)) {
+        if (fn_80341E00(dt)) {
             m_movie->Update(&m_context);
             m_text->Tick(&m_context);
         } else {
@@ -252,7 +254,8 @@ void StaffRollTask::Tick(float dt) {
     }
 }
 
-s32 StaffRollTask::Scroll(float dt) {
+// fn_80341E00: scroll
+s32 StaffRollTask::fn_80341E00(float dt) {
     if ((m_noSkip == 0 && (fn_80051734()->m_buttons & 0x400) == 0x400) || m_end != 0) {
         return false;
     }

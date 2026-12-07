@@ -23,7 +23,7 @@ class UnkSoundSetting_80305B34 {
 
 class UnkVibrationSetting_80305AD8 {
   public:
-    void SetEnabled(bool enabled);
+    void fn_80305AF0(bool enabled);
 
     /* 0x0 */ u8 m_enabled;
 };
@@ -360,10 +360,10 @@ bool Impl::Update() {
         break;
     case 18:
         lbl_8057D6A0.m_cardUsable = 1;
-        UnkMemoryCard_802E472C::SetCardUsable(1);
+        UnkMemoryCard_802E472C::fn_802E478C(1);
         return false;
     case 19:
-        UnkMemoryCard_802E472C::SetCardUsable(0);
+        UnkMemoryCard_802E472C::fn_802E478C(0);
         return false;
     }
     return true;
@@ -381,7 +381,7 @@ void Impl::ApplySettings() {
         }
         lbl_8057D6A0.field_0x8C = save->field_0x28;
         lbl_805EE180 = lbl_8057D6A0.m_language = save->m_language;
-        lbl_8057D6A0.m_vibration.SetEnabled(save->m_vibration);
+        lbl_8057D6A0.m_vibration.fn_80305AF0(save->m_vibration);
         if (fn_80376F58() == 1) {
             if (save->m_soundMode == 2) {
                 lbl_8057D6A0.m_sound.Set(2);

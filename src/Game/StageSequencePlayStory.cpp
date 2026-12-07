@@ -161,20 +161,20 @@ class phaseImpl {
     void Skip();
 
     /* The states (names inferred). */
-    void ShowRoute();
-    bool PlayRouteEvents();
+    void fn_802D1F60();
+    bool fn_802D1C5C();
     bool StartStage();
     bool PlayStage();
-    bool PlayEvents();
+    bool fn_802D13A8();
     void PlayStaffroll();
     bool WaitSave();
 
     /* Works out the next stage from the way the stage ended (name inferred). */
-    bool ChooseNext(int result);
+    bool fn_802D1970(int result);
     /* Records the ending and starts saving (name inferred). */
-    bool StartSave();
+    bool fn_802D1118();
     /* The staff roll to play, and in arg whether the ending is new (names inferred). */
-    int GetEnding(int *arg);
+    int fn_802D0F70(int *arg);
 
     /* 0x00 */ s32 m_state;
     /* 0x04 */ boost::shared_ptr<StageBase::Base> m_stage;
@@ -253,17 +253,17 @@ phaseImpl::~phaseImpl() {
 bool phaseImpl::Tick() {
     switch (m_state) {
     case 0:
-        ShowRoute();
+        fn_802D1F60();
         m_state = 1;
         return true;
     case 1:
-        return PlayRouteEvents();
+        return fn_802D1C5C();
     case 2:
         return StartStage();
     case 3:
         return PlayStage();
     case 4:
-        return PlayEvents();
+        return fn_802D13A8();
     case 5:
         PlayStaffroll();
         return true;
@@ -273,12 +273,14 @@ bool phaseImpl::Tick() {
     return false;
 }
 
-void phaseImpl::ShowRoute() {
+// fn_802D1F60: show route
+void phaseImpl::fn_802D1F60() {
     fn_8025D38C(fn_801D3140(), 0);
     fn_8025D504(fn_801D3140(), fn_80176C04(fn_800B74B4(), m_prevStageId), fn_80176C04(fn_800B74B4(), m_stageId));
 }
 
-bool phaseImpl::PlayRouteEvents() {
+// fn_802D1C5C: play route events
+bool phaseImpl::fn_802D1C5C() {
     if (!m_stage) {
         UnkEvent_8025D41C event;
         char name[0x20];
@@ -332,7 +334,7 @@ bool phaseImpl::PlayStage() {
     case 5:
     case 6:
         m_state = 4;
-        return ChooseNext(result);
+        return fn_802D1970(result);
     case 9:
         return false;
     }
@@ -343,7 +345,8 @@ void phaseImpl::Skip() {
     m_stage->vf_0x10();
 }
 
-bool phaseImpl::ChooseNext(int result) {
+// fn_802D1970: choose next
+bool phaseImpl::fn_802D1970(int result) {
     UnkSaveData_800BB74C *save = fn_800BB74C();
     StageManager *manager = dynamic_cast<StageManager *>(m_stage.get());
     int index = lbl_8057D6A0.m_stageIndex;
@@ -395,7 +398,8 @@ bool phaseImpl::ChooseNext(int result) {
     return true;
 }
 
-bool phaseImpl::PlayEvents() {
+// fn_802D13A8: play events
+bool phaseImpl::fn_802D13A8() {
     if (!m_stage) {
         UnkEvent_8025D41C event;
         char name[0x20];
@@ -418,7 +422,7 @@ bool phaseImpl::PlayEvents() {
             m_stage.reset();
             if (m_stageId < 0) {
                 int arg;
-                int ending = GetEnding(&arg);
+                int ending = fn_802D0F70(&arg);
                 m_stage = boost::shared_ptr<StageBase::Base>(new StageStaffroll(ending, arg));
                 m_state = 5;
             } else {
@@ -439,7 +443,8 @@ bool phaseImpl::PlayEvents() {
     return true;
 }
 
-bool phaseImpl::StartSave() {
+// fn_802D1118: start save
+bool phaseImpl::fn_802D1118() {
     bool started = false;
     UnkSaveData_800BB74C *save = fn_800BB74C();
     if (save != 0) {
@@ -474,7 +479,7 @@ bool phaseImpl::StartSave() {
 
 void phaseImpl::PlayStaffroll() {
     if (m_stage->Tick() == 8) {
-        StartSave();
+        fn_802D1118();
         m_state = 6;
     }
 }
@@ -491,7 +496,8 @@ bool phaseImpl::WaitSave() {
     return true;
 }
 
-int phaseImpl::GetEnding(int *arg) {
+// fn_802D0F70: get ending
+int phaseImpl::fn_802D0F70(int *arg) {
     if (lbl_80584720.m_storyMode != 2) {
         UnkSaveData_800BB74C *save = fn_800BB74C();
         UnkRouteInfo_801E515C info;

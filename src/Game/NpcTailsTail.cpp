@@ -80,7 +80,8 @@ template<> inline void checked_delete<Player::Npc::Tails::UnkTail_8032D0FC>(
 SIZE_ASSERT(Player::Npc::Tails::UnkTail_8032D0FC, 0x10);
 SIZE_ASSERT(Player::Npc::Tails::Tail, 0x30);
 
-static const UnkWeaponEffectSub_80063428 s_effectSubs[] = {
+// lbl_8050E8E0: effect subs
+static const UnkWeaponEffectSub_80063428 lbl_8050E8E0[] = {
     {0xB, 0x1F, 0x0},  {0xB, 0x16, 0x1},  {0xB, 0x17, 0x2},  {0xB, 0x18, 0x3},  {0xB, 0x19, 0x4},
     {0xB, 0x1A, 0x5},  {0xB, 0x1B, 0x6},  {0xB, 0x1C, 0x7},  {0xB, 0x1D, 0x8},  {0xB, 0x1E, 0x9},
     {0xB, 0x20, 0xA},  {0xB, 0x21, 0xB},  {0xB, 0x22, 0xC},  {0xB, 0x23, 0xD},  {0xB, 0x24, 0xE},
@@ -89,10 +90,11 @@ static const UnkWeaponEffectSub_80063428 s_effectSubs[] = {
 };
 
 static const UnkWeaponEffect_80063428 s_effects[] = {
-    {-1, -1, 3, 10, s_effectSubs, 21},
+    {-1, -1, 3, 10, lbl_8050E8E0, 21},
 };
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 1, 0, 0};
+// lbl_8050E9F4: effect set
+static const UnkWeaponEffectSet_80063428 lbl_8050E9F4 = {s_effects, 1, 0, 0};
 
 namespace Player {
 namespace Npc {
@@ -116,7 +118,7 @@ void UnkTail_8032D0FC::Tick(float dt) {
 }
 
 void UnkTail_8032D0FC::CreateModel(void *arg) {
-    m_model = new UnkWeaponModel_80063428(fn_80078C4C(m_npc.get()), &s_effectSet);
+    m_model = new UnkWeaponModel_80063428(fn_80078C4C(m_npc.get()), &lbl_8050E9F4);
     if (m_model) {
         m_model->fn_8006310C(arg);
     }

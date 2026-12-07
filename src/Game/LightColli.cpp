@@ -239,17 +239,17 @@ void LightColli::Behave(float dt) {
         if (boost::shared_ptr<CharaColliBase> hit = collider.lock()) {
             owner = fn_800C4568(fn_80021B08(), hit);
             if (boost::shared_ptr<CharInfo> chara = owner.lock()) {
-                if (chara->field_0x5C == 1 && chara->GetKind() == 1) {
+                if (chara->field_0x5C == 1 && chara->fn_802380AC() == 1) {
                     switch (m_params.type) {
                     case 0:
                     case 3:
                         m_inside.insert(chara);
-                        state->SetDefaultLight(chara, -1);
+                        state->fn_801EDA60(chara, -1);
                         break;
                     case 1:
                         state->Leave(chara);
                         m_inside.insert(chara);
-                        state->SetDefaultLight(chara, -1);
+                        state->fn_801EDA60(chara, -1);
                         break;
                     case 2:
                         state->Leave(chara);
@@ -456,7 +456,7 @@ LightColliMasterTask::~LightColliMasterTask() {
     UnkLightColliState_801E6500 *state = fn_801E6500();
     UnkLightColliState_801E6500::LightMap::iterator it;
     for (it = state->m_lights.begin(); it != state->m_lights.end(); it++) {
-        fn_80047DD4(fn_800289B0(), 0, state->GetDefaultLight((*it).first));
+        fn_80047DD4(fn_800289B0(), 0, state->fn_801EDA0C((*it).first));
     }
     fn_801E6500()->m_task = 0;
     state->m_effects.clear();
@@ -485,7 +485,7 @@ void LightColliMasterTask::Tick(float dt) {
             if ((*it)->m_params.lightFlag != 0) {
                 if (lights.count(*inside) == 0) {
                     if ((*it)->m_params.type == 3) {
-                        lights[*inside] = state->GetDefaultLight(*inside);
+                        lights[*inside] = state->fn_801EDA0C(*inside);
                     } else {
                         lights[*inside] = (*it)->m_params.lightNumber;
                     }
@@ -505,16 +505,16 @@ void LightColliMasterTask::Tick(float dt) {
     UnkLightColliState_801E6500::LightMap::iterator light;
     for (light = state->m_defaultLights.begin(); light != state->m_defaultLights.end(); light++) {
         boost::weak_ptr<CharInfo> chara((*light).first);
-        int defaultLight = state->GetDefaultLight(chara);
+        int defaultLight = state->fn_801EDA0C(chara);
         if (lights.count(chara) == 0 || defaultLight == lights[chara]) {
-            if (state->GetLight(chara) != defaultLight) {
+            if (state->fn_801ED890(chara) != defaultLight) {
                 if (!chara.expired()) {
                     chara.lock()->PushCommand(new SetLightCommand(defaultLight));
                 }
                 state->SetLight(chara, defaultLight);
             }
         } else {
-            if (state->GetLight(chara) != lights[chara]) {
+            if (state->fn_801ED890(chara) != lights[chara]) {
                 if (!chara.expired()) {
                     chara.lock()->PushCommand(new SetLightCommand(lights[chara]));
                 }
@@ -557,7 +557,8 @@ void UnkLightColliState_801E6500::Leave(boost::weak_ptr<CharInfo> chara) {
     }
 }
 
-void UnkLightColliState_801E6500::SetDefaultLight(boost::weak_ptr<CharInfo> chara, int light) {
+// fn_801EDA60: set default light
+void UnkLightColliState_801E6500::fn_801EDA60(boost::weak_ptr<CharInfo> chara, int light) {
     if (light == -1) {
         if (m_defaultLights.count(chara) == 0) {
             m_defaultLights[chara] = 0;
@@ -567,7 +568,8 @@ void UnkLightColliState_801E6500::SetDefaultLight(boost::weak_ptr<CharInfo> char
     }
 }
 
-int UnkLightColliState_801E6500::GetDefaultLight(boost::weak_ptr<CharInfo> chara) {
+// fn_801EDA0C: get default light
+int UnkLightColliState_801E6500::fn_801EDA0C(boost::weak_ptr<CharInfo> chara) {
     if (m_defaultLights.count(chara) == 0) {
         return 0;
     }
@@ -578,7 +580,8 @@ void UnkLightColliState_801E6500::SetLight(boost::weak_ptr<CharInfo> chara, int 
     m_lights[chara] = light;
 }
 
-int UnkLightColliState_801E6500::GetLight(boost::weak_ptr<CharInfo> chara) {
+// fn_801ED890: get light
+int UnkLightColliState_801E6500::fn_801ED890(boost::weak_ptr<CharInfo> chara) {
     if (m_lights.count(chara) == 0) {
         return -1;
     }

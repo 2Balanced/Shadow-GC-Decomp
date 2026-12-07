@@ -56,17 +56,18 @@ void CFileSystem::SetDirectory(const char *path) {
 
 bool CFileSystem::LoadFile(void *out, const char *name) {
     char path[0x200];
-    MakePath(path, name);
+    fn_803618F0(path, name);
     return Load(out, path);
 }
 
 u32 CFileSystem::LoadFile(const char *name) {
     char path[0x200];
-    MakePath(path, name);
+    fn_803618F0(path, name);
     return Load(path);
 }
 
-void CFileSystem::MakePath(char *out, const char *name) {
+// fn_803618F0: make path
+void CFileSystem::fn_803618F0(char *out, const char *name) {
     if (m_directory != "") {
         const char *directory = m_directory.c_str();
         sprintf(out, "%s/%s", directory, name);
@@ -84,7 +85,8 @@ u32 LoadFile(const char *name) {
 }
 
 /* Installs fileSystem unless it is zero; returns the one installed before (or the current one). */
-CFileSystem *SetFileSystem(CFileSystem *fileSystem) {
+// fn_803619F8: set file system
+CFileSystem *fn_803619F8(CFileSystem *fileSystem) {
     if (fileSystem != 0) {
         CFileSystem *old = s_fileSystem;
         s_fileSystem = fileSystem;

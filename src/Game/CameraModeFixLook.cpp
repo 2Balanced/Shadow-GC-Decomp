@@ -62,7 +62,7 @@ Vec3f fn_80093204(const Vec3f *a, const Vec3f *b);
 typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
 
 /* A camera mode starts with a placement and keeps its arguments at 0x34. */
-inline UnkCameraState_8000AA70 *ModeState(CameraMode *mode) {
+inline UnkCameraState_8000AA70 *fn_8000DA1C(CameraMode *mode) {
     return reinterpret_cast<UnkCameraState_8000AA70 *>(mode);
 }
 
@@ -74,7 +74,7 @@ namespace PJSCamera {
 
 CameraModeFixLook::CameraModeFixLook(UnkCameraOwner_8000E9BC *owner, int number)
     : PJSCameraMode(owner, number), m_distance(60.0f), m_height(0.0f) {
-    *ModeState(this) = fn_8000B3B4(ModeArgs(this));
+    *fn_8000DA1C(this) = fn_8000B3B4(ModeArgs(this));
     m_distance = field_0x80;
     m_height = field_0x84;
 }

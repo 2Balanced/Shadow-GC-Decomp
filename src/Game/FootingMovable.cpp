@@ -47,7 +47,7 @@ struct UnkFloat_8014BD08 {
 };
 
 /* The speed above which the footing plays its sound (name inferred). */
-static UnkFloat_8014BD08 s_soundSpeed(0.5f);
+static UnkFloat_8014BD08 lbl_805EF094(0.5f);
 
 /* The cursor handed to a parameter's label callback (layout from fn_800CBC20 and fn_80149744;
  * names inferred). */
@@ -150,7 +150,7 @@ inline float Pi() {
     return lbl_805FAD38;
 }
 
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (Pi() / 180.0f);
 }
 
@@ -201,22 +201,22 @@ class FootingMovable : public Gadget {
 
     /* The states (names inferred): 0 waits for the switch; 1, 2, 3, 10, 12 and 14 start the
      * movements 4, 5, 6, 11, 13 and 15; 7 is the pause after an attack; 9 is the one-way move. */
-    void UpdateWaitSwitch(float dt);
-    void StartNormal(float dt);
-    void StartPath(float dt);
-    void StartLoopPath(float dt);
-    void UpdateNormal(float dt);
-    void UpdatePath(float dt);
-    void UpdateLoopPath(float dt);
-    void UpdateOneWay(float dt);
-    void StartNormalSync(float dt);
-    void UpdateNormalSync(float dt);
-    void StartPathSync(float dt);
-    void UpdatePathSync(float dt);
-    void StartNormalPause(float dt);
-    void UpdateNormalPause(float dt);
+    void fn_8014B3B8(float dt);
+    void fn_8014B328(float dt);
+    void fn_8014B21C(float dt);
+    void fn_8014B148(float dt);
+    void fn_8014B05C(float dt);
+    void fn_8014AFA0(float dt);
+    void fn_8014AF04(float dt);
+    void fn_8014AE68(float dt);
+    void fn_8014AE10(float dt);
+    void fn_8014ADC0(float dt);
+    void fn_8014ACF4(float dt);
+    void fn_8014AC0C(float dt);
+    void fn_8014ABBC(float dt);
+    void fn_8014AB28(float dt);
     /* Places the footing for the stage time t (name inferred). */
-    void SetNormalSyncPosition(float t);
+    void fn_8014AA34(float t);
     /* Copies the owner's placement, parameters and switch id and picks the first state (name
      * inferred). */
     void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
@@ -231,7 +231,7 @@ class FootingMovable : public Gadget {
     /* The command unit's callback (name inferred). */
     void OnCommand(CharCommand &command);
     /* Creates the particle controller and starts it (name inferred). */
-    void StartParticle();
+    void fn_801498E0();
 
     static const char *s_taskName;
 
@@ -300,7 +300,8 @@ FootingMovable::~FootingMovable() {
     m_sound.fn_801D455C();
 }
 
-void FootingMovable::UpdateWaitSwitch(float dt) {
+// fn_8014B3B8: update wait switch
+void FootingMovable::fn_8014B3B8(float dt) {
     if (fn_8016904C(fn_800CB69C(), m_switchId) == 1) {
         if (m_type == 0) {
             m_state = 1;
@@ -315,15 +316,17 @@ void FootingMovable::UpdateWaitSwitch(float dt) {
     }
 }
 
-void FootingMovable::StartNormal(float dt) {
+// fn_8014B328: start normal
+void FootingMovable::fn_8014B328(float dt) {
     u32 frame = lbl_8057D6A0.m_frameCount;
 
     m_phase = m_params.speed >= 0.5f ? frame % (u32)(0.5f + m_params.speed) : 0;
     m_state = 4;
-    StartParticle();
+    fn_801498E0();
 }
 
-void FootingMovable::StartPath(float dt) {
+// fn_8014B21C: start path
+void FootingMovable::fn_8014B21C(float dt) {
     if (fn_8001C7B4(fn_8001B494(), &m_path, m_params.param0)) {
         fn_80018304(&m_path);
         fn_800091D0(&m_chara->m_position, &(const Vec3f &)fn_80018634(&m_path));
@@ -332,10 +335,11 @@ void FootingMovable::StartPath(float dt) {
         m_phase = m_params.speed >= 0.5f ? frame % (u32)(0.5f + m_params.speed) : 0;
         m_state = 5;
     }
-    StartParticle();
+    fn_801498E0();
 }
 
-void FootingMovable::StartLoopPath(float dt) {
+// fn_8014B148: start loop path
+void FootingMovable::fn_8014B148(float dt) {
     if (fn_8001C7B4(fn_8001B494(), &m_path, m_params.param0)) {
         fn_80018304(&m_path);
         fn_800091D0(&m_chara->m_position, &(const Vec3f &)fn_80018634(&m_path));
@@ -346,10 +350,11 @@ void FootingMovable::StartLoopPath(float dt) {
         m_chara->m_rotation.z = 0.0f;
         RebuildTransform();
     }
-    StartParticle();
+    fn_801498E0();
 }
 
-void FootingMovable::UpdateNormal(float dt) {
+// fn_8014B05C: update normal
+void FootingMovable::fn_8014B05C(float dt) {
     Vec3f end(m_params.param0, m_params.param1, m_params.param2);
     Vec3f direction;
     Vec3f difference;
@@ -360,13 +365,14 @@ void FootingMovable::UpdateNormal(float dt) {
     float halfLength = 0.5f * fn_8040CF50(&direction);
     AssignVector(direction, fn_8040CEE8(direction));
     m_phase += m_params.acc;
-    fn_8040CE38(&direction, halfLength - halfLength * std::cos(DegToRad(m_phase)));
+    fn_8040CE38(&direction, halfLength - halfLength * std::cos(fn_8000AB90(m_phase)));
     const Vec3f &position = fn_8040CDD0(&direction, &m_origin);
     fn_800091D0(&m_chara->m_position, &position);
     RebuildTransform();
 }
 
-void FootingMovable::UpdatePath(float dt) {
+// fn_8014AFA0: update path
+void FootingMovable::fn_8014AFA0(float dt) {
     m_phase += m_params.acc;
     float halfLength = 0.5f * fn_800183D8(&m_path);
     float distance = halfLength - halfLength * std::cos(m_phase * (Pi() / 180.0f));
@@ -378,7 +384,8 @@ void FootingMovable::UpdatePath(float dt) {
     RebuildTransform();
 }
 
-void FootingMovable::UpdateLoopPath(float dt) {
+// fn_8014AF04: update loop path
+void FootingMovable::fn_8014AF04(float dt) {
     m_phase += m_params.acc * dt;
     fn_80018304(&m_path);
     if (fn_8001C91C(fn_8001B494(), &m_path, 0, m_chara.get(), &m_chara->m_rotation, 1,
@@ -390,7 +397,8 @@ void FootingMovable::UpdateLoopPath(float dt) {
     RebuildTransform();
 }
 
-void FootingMovable::UpdateOneWay(float dt) {
+// fn_8014AE68: update one way
+void FootingMovable::fn_8014AE68(float dt) {
     m_phase += 0.001f * m_params.speed * dt;
     if (m_phase > 1.0f) {
         m_phase = 1.0f;
@@ -402,21 +410,24 @@ void FootingMovable::UpdateOneWay(float dt) {
     RebuildTransform();
 }
 
-void FootingMovable::StartNormalSync(float dt) {
+// fn_8014AE10: start normal sync
+void FootingMovable::fn_8014AE10(float dt) {
     m_time = lbl_8057D6A0.m_time;
-    SetNormalSyncPosition(m_time);
+    fn_8014AA34(m_time);
     RebuildTransform();
     m_state = 11;
-    StartParticle();
+    fn_801498E0();
 }
 
-void FootingMovable::UpdateNormalSync(float dt) {
+// fn_8014ADC0: update normal sync
+void FootingMovable::fn_8014ADC0(float dt) {
     m_time += **reinterpret_cast<float **>(m_chara->field_0x3C + (0x60 - 0x3C));
-    SetNormalSyncPosition(m_time);
+    fn_8014AA34(m_time);
     RebuildTransform();
 }
 
-void FootingMovable::StartPathSync(float dt) {
+// fn_8014ACF4: start path sync
+void FootingMovable::fn_8014ACF4(float dt) {
     if (fn_8001C7B4(fn_8001B494(), &m_path, m_params.param0)) {
         fn_80018304(&m_path);
         fn_800091D0(&m_chara->m_position, &(const Vec3f &)fn_80018634(&m_path));
@@ -425,10 +436,11 @@ void FootingMovable::StartPathSync(float dt) {
         RebuildTransform();
     }
     m_time = lbl_8057D6A0.m_time;
-    StartParticle();
+    fn_801498E0();
 }
 
-void FootingMovable::UpdatePathSync(float dt) {
+// fn_8014AC0C: update path sync
+void FootingMovable::fn_8014AC0C(float dt) {
     m_time += **reinterpret_cast<float **>(m_chara->field_0x3C + (0x60 - 0x3C));
     m_phase = 0.05f * (m_params.speed * (20.0f * m_time)) + m_startPhase;
     float halfLength = 0.5f * fn_800183D8(&m_path);
@@ -441,15 +453,17 @@ void FootingMovable::UpdatePathSync(float dt) {
     RebuildTransform();
 }
 
-void FootingMovable::StartNormalPause(float dt) {
+// fn_8014ABBC: start normal pause
+void FootingMovable::fn_8014ABBC(float dt) {
     Swing(dt);
     RebuildTransform();
     fn_80014E1C(&m_flags, 2);
     m_state = 15;
-    StartParticle();
+    fn_801498E0();
 }
 
-void FootingMovable::UpdateNormalPause(float dt) {
+// fn_8014AB28: update normal pause
+void FootingMovable::fn_8014AB28(float dt) {
     if (fn_80014E34(&m_flags, 1)) {
         m_pauseTime -= dt;
         if (m_pauseTime <= 0.0f) {
@@ -461,7 +475,8 @@ void FootingMovable::UpdateNormalPause(float dt) {
     RebuildTransform();
 }
 
-void FootingMovable::SetNormalSyncPosition(float t) {
+// fn_8014AA34: set normal sync position
+void FootingMovable::fn_8014AA34(float t) {
     m_phase = 0.05f * (m_params.speed * (20.0f * t)) + m_startPhase;
     Vec3f end(m_params.param0, m_params.param1, m_params.param2);
     Vec3f direction;
@@ -472,7 +487,7 @@ void FootingMovable::SetNormalSyncPosition(float t) {
     fn_800091EC(&direction, &difference);
     float halfLength = 0.5f * fn_8040CF50(&direction);
     AssignVector(direction, fn_8040CEE8(direction));
-    fn_8040CE38(&direction, halfLength - halfLength * std::cos(DegToRad(m_phase)));
+    fn_8040CE38(&direction, halfLength - halfLength * std::cos(fn_8000AB90(m_phase)));
     const Vec3f &position = fn_8040CDD0(&direction, &m_origin);
     fn_800091D0(&m_chara->m_position, &position);
 }
@@ -487,25 +502,25 @@ void FootingMovable::Behave(float dt) {
 
     switch (m_state) {
     case 0:
-        UpdateWaitSwitch(dt);
+        fn_8014B3B8(dt);
         break;
     case 1:
-        StartNormal(dt);
+        fn_8014B328(dt);
         break;
     case 2:
-        StartPath(dt);
+        fn_8014B21C(dt);
         break;
     case 3:
-        StartLoopPath(dt);
+        fn_8014B148(dt);
         break;
     case 4:
-        UpdateNormal(dt);
+        fn_8014B05C(dt);
         break;
     case 5:
-        UpdatePath(dt);
+        fn_8014AFA0(dt);
         break;
     case 6:
-        UpdateLoopPath(dt);
+        fn_8014AF04(dt);
         break;
     case 7:
         m_pauseTime -= dt;
@@ -516,25 +531,25 @@ void FootingMovable::Behave(float dt) {
         }
         break;
     case 9:
-        UpdateOneWay(dt);
+        fn_8014AE68(dt);
         break;
     case 10:
-        StartNormalSync(dt);
+        fn_8014AE10(dt);
         break;
     case 11:
-        UpdateNormalSync(dt);
+        fn_8014ADC0(dt);
         break;
     case 12:
-        StartPathSync(dt);
+        fn_8014ACF4(dt);
         break;
     case 13:
-        UpdatePathSync(dt);
+        fn_8014AC0C(dt);
         break;
     case 14:
-        StartNormalPause(dt);
+        fn_8014ABBC(dt);
         break;
     case 15:
-        UpdateNormalPause(dt);
+        fn_8014AB28(dt);
         break;
     }
     UpdateSound(dt);
@@ -671,7 +686,7 @@ void FootingMovable::Swing(float dt) {
             m_pauseTime = m_params.pause;
         }
     }
-    fn_8040CE38(&direction, halfLength - halfLength * std::cos(DegToRad(m_phase)));
+    fn_8040CE38(&direction, halfLength - halfLength * std::cos(fn_8000AB90(m_phase)));
     const Vec3f &position = fn_8040CDD0(&direction, &m_origin);
     fn_800091D0(&m_chara->m_position, &position);
 }
@@ -693,7 +708,7 @@ void FootingMovable::UpdateSound(float dt) {
                     1.0f / dt);
             fn_800091D0(&m_chara->field_0x18, &velocity);
         }
-        if (fn_8040CF50(&m_chara->field_0x18) > s_soundSpeed.m_value) {
+        if (fn_8040CF50(&m_chara->field_0x18) > lbl_805EF094.m_value) {
             if (m_sound.m_id == 0) {
                 m_sound = fn_801D3C38(m_soundId, m_chara.get(), this);
             }
@@ -764,7 +779,8 @@ void FootingMovable::OnCommand(CharCommand &command) {
     command.field_0x4[3] |= 2;
 }
 
-void FootingMovable::StartParticle() {
+// fn_801498E0: start particle
+void FootingMovable::fn_801498E0() {
     if (m_particle.get() == 0 && m_model.get() != 0) {
         m_particle = fn_80166AF4();
 

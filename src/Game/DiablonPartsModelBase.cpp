@@ -33,7 +33,7 @@ class UnkClumpUpdater_80015A7C {
  * Game/BossCtrlUnit.cpp). */
 class UnkStage_8003A840 {
   public:
-    void *GetWorld(int area);
+    void *fn_800593D0(int area);
 };
 
 /* What CharInfo's word at 0x60 points to (struct name unknown; see Game/DiablonPartsBody.cpp). */
@@ -136,10 +136,10 @@ class UnkModel_802DB4D0 {
     void SetMotionNode(int node, int motion);
     void PlayMotions(int motion, int next, float blend);
     void UpdateFrame();
-    void SetupMotion(const ModelDesc *desc);
+    void fn_802DAE5C(const ModelDesc *desc);
     void UpdateNodes();
     void SetupNodes(const ModelDesc *desc);
-    void StoreNodes();
+    void fn_802DABEC();
 
     void PlayMotion(int motion, float blend) {
         if (motion < m_motionCount && m_motion != 0) {
@@ -236,13 +236,13 @@ UnkModel_802DB4D0::UnkModel_802DB4D0(const boost::shared_ptr<Diablon> &owner,
     m_motions = 0;
     m_nodeCount = 0;
     LoadClump(desc);
-    SetupMotion(desc);
+    fn_802DAE5C(desc);
     SetupNodes(desc);
     PlayMotion(0, 0.0f);
 }
 
 UnkModel_802DB4D0::~UnkModel_802DB4D0() {
-    StoreNodes();
+    fn_802DABEC();
     if (m_updater != 0) {
         delete m_updater;
     }
@@ -281,7 +281,7 @@ void UnkModel_802DB4D0::LoadClump(const ModelDesc *desc) {
         fn_80038C84(m_clump);
         int area = fn_80169350(fn_80169364(m_clump));
         RpClump *clump = m_clump;
-        SetClumpWorld(clump, stage->GetWorld(area));
+        SetClumpWorld(clump, stage->fn_800593D0(area));
         fn_80038198(m_clump, &m_owner->m_fade);
     }
 }
@@ -330,7 +330,8 @@ void UnkModel_802DB4D0::UpdateFrame() {
     }
 }
 
-void UnkModel_802DB4D0::SetupMotion(const ModelDesc *desc) {
+// fn_802DAE5C: setup motion
+void UnkModel_802DB4D0::fn_802DAE5C(const ModelDesc *desc) {
     void *manager = fn_800122D4();
     m_motionBase = fn_80012608(manager, m_owner->m_cameraSlot, 0xC) - 1;
 
@@ -357,7 +358,8 @@ void UnkModel_802DB4D0::SetupNodes(const ModelDesc *desc) {
     }
 }
 
-void UnkModel_802DB4D0::StoreNodes() {
+// fn_802DABEC: store nodes
+void UnkModel_802DB4D0::fn_802DABEC() {
     for (int i = 0; i < m_nodeCount; i++) {
         AssignMatrix(m_nodes[i].m_matrix, fn_802C8068(m_nodes[i].m_frame));
     }
@@ -367,7 +369,7 @@ ModelBase::ModelBase(PartsBase *parent, const char *name, const boost::shared_pt
                      const ModelDesc *desc, const Mtx34f *parentMatrix)
     : PartsBase(parent, name, owner), m_model(new UnkModel_802DB4D0(owner, desc)) {
     if (parentMatrix != 0) {
-        SetParentMatrix(parentMatrix);
+        fn_802DA7DC(parentMatrix);
     }
 }
 
@@ -390,11 +392,13 @@ void ModelBase::PlayMotions(int motion, int next, float blend) {
     m_model->PlayMotions(motion, next, blend);
 }
 
-void ModelBase::SetMotionSpeed(float speed) {
+// fn_802DA80C: set motion speed
+void ModelBase::fn_802DA80C(float speed) {
     fn_80416014(m_model->m_motion, 0, speed);
 }
 
-int ModelBase::GetMotionIndex() {
+// fn_802DA800: get motion index
+int ModelBase::fn_802DA800() {
     return m_model->m_motionIndex;
 }
 
@@ -402,11 +406,13 @@ void *ModelBase::GetMotion() {
     return m_model->m_motion;
 }
 
-const Mtx34f *ModelBase::GetParentMatrix() {
+// fn_802DA7E8: get parent matrix
+const Mtx34f *ModelBase::fn_802DA7E8() {
     return m_model->m_parentMatrix;
 }
 
-void ModelBase::SetParentMatrix(const Mtx34f *matrix) {
+// fn_802DA7DC: set parent matrix
+void ModelBase::fn_802DA7DC(const Mtx34f *matrix) {
     m_model->m_parentMatrix = matrix;
 }
 
@@ -414,7 +420,8 @@ const Mtx34f *ModelBase::GetNodeMatrix(int index) {
     return m_model->GetNodeMatrix(index);
 }
 
-u32 *ModelBase::GetModelFlags() {
+// fn_802DA7AC: get model flags
+u32 *ModelBase::fn_802DA7AC() {
     return &m_model->m_flags;
 }
 

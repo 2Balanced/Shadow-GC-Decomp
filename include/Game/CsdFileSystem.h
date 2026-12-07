@@ -14,12 +14,12 @@ namespace CSD {
 
 /* The empty directory a file system starts with (Game/csdRW.cpp, which constructs the file system):
  * retail passes an eight-byte block of zeros there, not a one-byte string. */
-extern const char g_noDirectory[8];
+extern const char lbl_80513038[8];
 
 class CFileSystem {
   public:
     /* (The empty inline call keeps the constructor out of line; see CPlatform in Game/CsdLib.h.) */
-    CFileSystem() : m_directory(g_noDirectory) {
+    CFileSystem() : m_directory(lbl_80513038) {
         __csd_nothing();
     }
 
@@ -32,7 +32,7 @@ class CFileSystem {
     void SetDirectory(const char *path);
     bool LoadFile(void *out, const char *name);
     u32 LoadFile(const char *name);
-    void MakePath(char *out, const char *name);
+    void fn_803618F0(char *out, const char *name);
 
     /* 0x4 */ std::string m_directory;
 };

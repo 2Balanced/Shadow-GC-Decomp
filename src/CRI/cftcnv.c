@@ -127,7 +127,8 @@ void fn_80409C84(const CftFrm *frm, const CftSrc *src, const Uint32 *mode);
 void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl);
 void fn_8040977C(CftDst *dst, CftArg *arg);
 
-static CftCoef cft_coef;
+// lbl_805DEFA0: cft coef
+static CftCoef lbl_805DEFA0;
 
 /* Clamps x into [lo, hi]. */
 static inline Float32 cft_clip(Float32 x, Float32 lo, Float32 hi) {
@@ -303,9 +304,9 @@ void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl) {
     asm {
         mfspr r0, GQR4
         li r7, 4
-        lis r6, cft_coef@ha
+        lis r6, lbl_805DEFA0@ha
         oris r7, r7, 4
-        stw r0, cft_coef@l(r6)
+        stw r0, lbl_805DEFA0@l(r6)
         mtspr GQR4, r7
     }
     zero = 0;
@@ -574,8 +575,8 @@ void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl) {
         out1 += skip * 16;
     }
     asm {
-        lis r3, cft_coef@ha
-        lwz r0, cft_coef@l(r3)
+        lis r3, lbl_805DEFA0@ha
+        lwz r0, lbl_805DEFA0@l(r3)
         mtspr GQR4, r0
     }
 }
@@ -607,7 +608,7 @@ void fn_8040977C(CftDst *dst, CftArg *arg) {
     CftCoef *c;
     Sint32 bw, bh, x, skip;
     Uint32 ypw, cpw;
-    c = &cft_coef;
+    c = &lbl_805DEFA0;
     alpha = 255.0f;
     asm {
         mfspr r0, GQR4
@@ -896,11 +897,11 @@ void fn_80409C84(const CftFrm *frm, const CftSrc *src, const Uint32 *mode) {
 #pragma opt_unroll_loops off
 void fn_80409D20(void) {
     Sint32 i;
-    Float32 *y = cft_coef.y;
-    Float32 *cbg = cft_coef.cb_g;
-    Float32 *cbb = cft_coef.cb_b;
-    Float32 *crr = cft_coef.cr_r;
-    Float32 *crg = cft_coef.cr_g;
+    Float32 *y = lbl_805DEFA0.y;
+    Float32 *cbg = lbl_805DEFA0.cb_g;
+    Float32 *cbb = lbl_805DEFA0.cb_b;
+    Float32 *crr = lbl_805DEFA0.cr_r;
+    Float32 *crg = lbl_805DEFA0.cr_g;
     for (i = 0; i < 256; i++) {
         *y++ = 1.164f * (Float32)(i - 16);
         *cbg++ = -0.392f * (Float32)(i - 128);

@@ -155,7 +155,8 @@ extern "C" bool fn_8000EF58(CameraShake *shake) {
 }
 
 /* The kinds of shake. */
-static const CameraShake::Kind s_kinds[3] = {
+// lbl_804AA5C0: kinds
+static const CameraShake::Kind lbl_804AA5C0[3] = {
     {0.6f, 7.0f},
     {1.5f, 7.0f},
     {3.0f, 7.0f},
@@ -163,7 +164,7 @@ static const CameraShake::Kind s_kinds[3] = {
 
 /* A shake of a kind for duration. */
 extern "C" boost::shared_ptr<CameraShake> fn_8000EDD0(int kind, float duration) {
-    return boost::shared_ptr<CameraShake>(new CameraShake(duration, s_kinds[kind]));
+    return boost::shared_ptr<CameraShake>(new CameraShake(duration, lbl_804AA5C0[kind]));
 }
 
 /* Not called anywhere: the linker strips it from the game. Retail emits the shared pointer's

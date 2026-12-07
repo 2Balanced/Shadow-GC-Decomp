@@ -112,7 +112,7 @@ class UnkSlotLine_803141C4 {
   public:
     UnkSlotLine_803141C4();
     /* Whether the three symbols all differ (0x80314190; name inferred). */
-    bool IsAllDifferent();
+    bool fn_80314190();
 
     /* Clears the symbols (name inferred; defined in Game/EggLastMechSlot.cpp, as are the inline
      * functions below whose bodies would renumber the compiler's @N labels of every unit). */
@@ -137,8 +137,8 @@ class UnkSlot_803142C0 {
         return m_spinMask;
     }
     /* Whether the stopped symbols all differ (name inferred). */
-    bool IsAllDifferent() {
-        return m_line.IsAllDifferent();
+    bool fn_80314190() {
+        return m_line.fn_80314190();
     }
 
     /* 0x00 */ EggLastMech *m_mech;
@@ -175,7 +175,7 @@ class UnkCameraCtrl_8031A268 {
     UnkCameraCtrl_8031A268(const boost::weak_ptr<CharInfo> &player, const boost::weak_ptr<CharInfo> &owner);
 
     /* Sets the pitch limits (name inferred). */
-    void SetPitchLimits(float min, float max);
+    void fn_8031A058(float min, float max);
 
     /* 0x0 */ u32 field_0x0;
 };
@@ -191,7 +191,7 @@ class EggLastMechCamera {
 
     /* The time left of the current mode, whether it finished, ending it, and starting mode at
      * position and rotation. */
-    float GetTimeLeft();
+    float fn_803127CC();
     bool HasEnded();
     void End();
     void Start(int mode, const Vec3f *position, const Vec3f *rotation);
@@ -235,7 +235,7 @@ class UnkPart_80334C78 {
     ~UnkPart_80334C78();
 
     /* The object at 0x14 (name inferred). */
-    UnkObject_801ED5A8 *GetObject14() {
+    UnkObject_801ED5A8 *fn_803102A8() {
         return m_object14;
     }
 
@@ -267,7 +267,7 @@ SIZE_ASSERT(UnkSound_80336F48, 0x54);
  * inferred). */
 struct EggLastMechTimer {
     /* (Defined in Game/EggLastMechAIState.cpp.) */
-    inline bool IsExpired();
+    inline bool fn_800E19F0();
     inline void Set(float time);
 
     /* 0x0 */ float m_time;
@@ -284,11 +284,11 @@ class EggLastMech : public EnemyCharInfo, public boost::enable_shared_from_this<
     static boost::shared_ptr<EggLastMech> Instantiate(Task *task);
 
     /* A weak pointer to this boss (name inferred). */
-    boost::weak_ptr<EggLastMech> GetWeakPtr() {
+    boost::weak_ptr<EggLastMech> fn_802FB430() {
         return shared_from_this();
     }
     /* A shared pointer to this boss (name inferred). */
-    boost::shared_ptr<EggLastMech> GetSharedPtr() {
+    boost::shared_ptr<EggLastMech> fn_802FCE30() {
         return shared_from_this();
     }
     /* The player character (name inferred). */
@@ -297,43 +297,43 @@ class EggLastMech : public EnemyCharInfo, public boost::enable_shared_from_this<
     }
 
     /* The countdown at 0x118 (name inferred). */
-    EggLastMechTimer *GetTimer() {
+    EggLastMechTimer *fn_803102B8() {
         return reinterpret_cast<EggLastMechTimer *>(&field_0x118);
     }
     /* The helper objects (names inferred). */
-    UnkPart_80334C78 *GetPartF8() {
+    UnkPart_80334C78 *fn_803102B0() {
         return m_partF8;
     }
-    UnkSlot_803142C0 *GetSlot() {
+    UnkSlot_803142C0 *fn_80311710() {
         return m_slot;
     }
 
     void Init(UnkPlacement_800C9CD0 *owner);
-    void OnSlotStop();
-    void CheckDeath();
+    void fn_802FD384();
+    void fn_802FD2F8();
     void Tick(float dt);
     void ChangeState(EggLastMechAIStateBase *state, int arg);
-    void LockState();
-    void UnlockState();
-    void StartFever(int result);
-    bool IsReady();
+    void fn_802FCFD0();
+    void fn_802FCFBC();
+    void fn_802FCEDC(int result);
+    bool fn_802FCE60();
     void OnCommand(CharCommand &command);
-    void SetupCommand();
-    void SetupRender();
-    void SetupCollider();
+    void fn_802FCB10();
+    void fn_802FC574();
+    void fn_802FBDE4();
     void OnAttackHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
     void OnAttackEnd(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
     void OnAttacked(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
     void OnDamage(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    void OnMotionEvent(EnemyMotionEventArg &arg);
+    void fn_802FB670(EnemyMotionEventArg &arg);
     void PlaySound(int arg);
-    void StopSound(int arg);
+    void fn_802FB644(int arg);
     void *GetMotion();
     void SetMotion(int arg);
-    Fn8040CopyVector3 GetPlayerOffset();
+    Fn8040CopyVector3 fn_802FB504();
     void Fire(int type, int index);
-    void SpawnEffect(int arg);
-    bool IsStopped();
+    void fn_802FACE8(int arg);
+    bool fn_802FAC7C();
 
     /* 0xBC: the enable_shared_from_this base */
     /* 0xC4 */ EggLastMechFlags m_flags; /* bit 0: dead */

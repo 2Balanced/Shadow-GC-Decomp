@@ -25,8 +25,8 @@ class CRasterArray {
     }
 
     /* RwTexDictionaryForAllTextures callbacks: count the textures, and collect their rasters. */
-    static RwTexture *CountTexture(RwTexture *texture, void *data);
-    static RwTexture *CollectRaster(RwTexture *texture, void *data);
+    static RwTexture *fn_80363B70(RwTexture *texture, void *data);
+    static RwTexture *fn_80363B54(RwTexture *texture, void *data);
 
     /* 0x0 */ RwRaster **m_rasters;
     /* 0x4 */ s32 m_count;

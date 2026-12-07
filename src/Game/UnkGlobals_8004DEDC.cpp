@@ -20,6 +20,8 @@ SIZE_ASSERT(UnkTimer_80573B78, 0x20);
 float lbl_805EE1A8;
 UnkTimer_80573B78 lbl_80573B78[2];
 
-static ScreenPoint s_position = ScreenPoint(366, 0);
+// lbl_805EE1AC: position
+static ScreenPoint lbl_805EE1AC = ScreenPoint(366, 0);
 static ScreenSize s_size = ScreenSize(268, 48);
-static UnkColor_8040D2EC s_colors[2] = {UnkColor_8040D2EC(255, 255, 0), UnkColor_8040D2EC(255, 0, 255)};
+// lbl_805EE1BC: colors
+static UnkColor_8040D2EC lbl_805EE1BC[2] = {UnkColor_8040D2EC(255, 255, 0), UnkColor_8040D2EC(255, 0, 255)};

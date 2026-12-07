@@ -129,7 +129,8 @@ static const char *s_rodataPool[] = {
 };
 
 /* The position and size of the mission's text (meaning inferred). */
-static float s_textLayout[3] = {0.63f, 0.25f, 0.036f};
+// lbl_805224C8: text layout
+static float lbl_805224C8[3] = {0.63f, 0.25f, 0.036f};
 
 extern "C" TPauseManager *fn_800BADE8(void) {
     return lbl_805EF9F4;
@@ -165,22 +166,23 @@ folderPause::~folderPause() {}
  * the scene control's header whose body called other inline functions (so it stayed out of line);
  * outside the CSD library this unit sees RCPtr's assignment only as a declaration, so a plain
  * definition stands in for it. */
-void TPjsSceneTour::SetScene(const RCPtr<CScene> &scene) {
+// fn_800BAC10: set scene
+void TPjsSceneTour::fn_800BAC10(const RCPtr<CScene> &scene) {
     m_scene = scene;
 }
 
 void folderPause::InitScenes(Chao::CSD::CProject *project, s32) {
     m_sceneList = fn_8036D2FC(project, "Root/Pause", 0);
     if (m_sceneList != UnkCsdHandle_80042DF0(0)) {
-        m_mission.SetScene(fn_8036F470(m_sceneList.Get(), "Mission"));
-        m_heroIcon.SetScene(fn_8036F470(m_sceneList.Get(), "MIconHero"));
-        m_normalIcon.SetScene(fn_8036F470(m_sceneList.Get(), "MIconNormal"));
-        m_darkIcon.SetScene(fn_8036F470(m_sceneList.Get(), "MIconDark"));
-        m_missionBoard.SetScene(fn_8036F470(m_sceneList.Get(), "Mission_Board"));
-        m_changeMission.SetScene(fn_8036F470(m_sceneList.Get(), "ChangeMission"));
-        m_pause.SetScene(fn_8036F470(m_sceneList.Get(), "Pause"));
-        m_text.SetScene(fn_8036F470(m_sceneList.Get(), "PauseText"));
-        m_storyRouteText.SetScene(fn_8036F470(m_sceneList.Get(), "SRText"));
+        m_mission.fn_800BAC10(fn_8036F470(m_sceneList.Get(), "Mission"));
+        m_heroIcon.fn_800BAC10(fn_8036F470(m_sceneList.Get(), "MIconHero"));
+        m_normalIcon.fn_800BAC10(fn_8036F470(m_sceneList.Get(), "MIconNormal"));
+        m_darkIcon.fn_800BAC10(fn_8036F470(m_sceneList.Get(), "MIconDark"));
+        m_missionBoard.fn_800BAC10(fn_8036F470(m_sceneList.Get(), "Mission_Board"));
+        m_changeMission.fn_800BAC10(fn_8036F470(m_sceneList.Get(), "ChangeMission"));
+        m_pause.fn_800BAC10(fn_8036F470(m_sceneList.Get(), "Pause"));
+        m_text.fn_800BAC10(fn_8036F470(m_sceneList.Get(), "PauseText"));
+        m_storyRouteText.fn_800BAC10(fn_8036F470(m_sceneList.Get(), "SRText"));
     }
     if (lbl_8057D6A0.field_0xCC != 1 || (fn_80176C3C(fn_800B74B4(), -1)->m_flags & 0x10)) {
         m_showStoryRoute = 0;
@@ -248,12 +250,13 @@ void folderPause::Open() {
     if (m_showStoryRoute) {
         m_storyRouteText.Play("SROpen", 1);
     }
-    UpdateCursor();
-    UpdatePlayer();
+    fn_800BA110();
+    fn_800B9FAC();
     m_state = 1;
 }
 
-void folderPause::UpdateCursor() {
+// fn_800BA110: update cursor
+void folderPause::fn_800BA110() {
     switch (lbl_805EF9F4->m_cursor) {
     case 0:
         m_text.Play("Resume", 1);
@@ -268,7 +271,8 @@ void folderPause::UpdateCursor() {
     m_cursor = lbl_805EF9F4->m_cursor;
 }
 
-void folderPause::UpdatePlayer() {
+// fn_800B9FAC: update player
+void folderPause::fn_800B9FAC() {
     switch (lbl_805EF9F4->m_player) {
     case 0:
         m_changeMission.Play("arrowLend", 1);
@@ -321,10 +325,10 @@ bool folderPause::Update() {
             } else if (player > m_player) {
                 m_changeMission.Play("arrowR", 1);
             }
-            UpdatePlayer();
+            fn_800B9FAC();
         }
         if (m_cursor != lbl_805EF9F4->m_cursor) {
-            UpdateCursor();
+            fn_800BA110();
         }
         if (lbl_805EF9F4->m_state != 2 && lbl_805EF9F4->m_state != 3) {
             m_mission.Play("MissionClose", 1);
@@ -369,13 +373,13 @@ void folderPause::Draw() {
             if (id > 0) {
                 boost::shared_ptr<UnkHintTarget_801FB180> target = fn_80177C80();
                 if (target.get() != 0) {
-                    target->m_scale = s_textLayout[2];
+                    target->m_scale = lbl_805224C8[2];
                     if (fn_80305BE8()) {
-                        fn_80049BC0(target.get(), id, lbl_805EF9F4->m_player, 0, s_textLayout[0],
-                                    1.24f * s_textLayout[1], 0, 0);
+                        fn_80049BC0(target.get(), id, lbl_805EF9F4->m_player, 0, lbl_805224C8[0],
+                                    1.24f * lbl_805224C8[1], 0, 0);
                     } else {
-                        fn_80049BC0(target.get(), id, lbl_805EF9F4->m_player, 0, s_textLayout[0],
-                                    s_textLayout[1], 0, 0);
+                        fn_80049BC0(target.get(), id, lbl_805EF9F4->m_player, 0, lbl_805224C8[0],
+                                    lbl_805224C8[1], 0, 0);
                     }
                 }
             }

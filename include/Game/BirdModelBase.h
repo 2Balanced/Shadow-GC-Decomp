@@ -26,11 +26,11 @@ class BirdModelBase {
     virtual ~BirdModelBase();
 
     /* Passes arg on to the motion object (0x8022EC24; meaning unknown). */
-    void SetMotionArg(void *arg);
+    void fn_802C8F14(void *arg);
     /* Pauses the motion and drops a pending pause request. */
     void Stop();
     /* Asks the motion to pause or resume on the next Update. */
-    void RequestPause();
+    void fn_802C8F60();
     /* The motion's current time (meaning inferred). */
     float GetMotionTime();
     /* The model's frame number index (meaning inferred). */

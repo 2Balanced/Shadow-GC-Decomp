@@ -48,7 +48,7 @@ class UnkPathMoverImpl_803348C8 {
 
     bool Start(const Vec3f *start, const Vec3f *direction);
     bool Propagate(float distance);
-    void GetPlacement(Vec3f *position, Vec3f *forward, Vec3f *up);
+    void fn_80334734(Vec3f *position, Vec3f *forward, Vec3f *up);
     void SetRotation(const Vec3f *rotation);
 
     /* 0x00 */ Vec3f m_position;
@@ -70,14 +70,15 @@ class UnkPathMover_803345C4 {
 SIZE_ASSERT(UnkPathMover_803345C4, 0x4);
 
 /* The paths a follower may take: those with flag 0x200 or 0x80000 (name and meanings inferred). */
-static bool IsVehiclePath(const u32 *flags) {
+// fn_803348FC: is vehicle path
+static bool fn_803348FC(const u32 *flags) {
     return (*flags & 0x80200) != 0;
 }
 
 UnkPathMoverImpl_803348C8::UnkPathMoverImpl_803348C8() {}
 
 bool UnkPathMoverImpl_803348C8::Start(const Vec3f *start, const Vec3f *direction) {
-    if (fn_8001CDA0(fn_8001B494(), &m_path, start, direction, &m_mode, IsVehiclePath, 0, 0.0f)) {
+    if (fn_8001CDA0(fn_8001B494(), &m_path, start, direction, &m_mode, fn_803348FC, 0, 0.0f)) {
         return Propagate(0.0f);
     }
     return false;
@@ -94,7 +95,8 @@ bool UnkPathMoverImpl_803348C8::Propagate(float distance) {
     return ended;
 }
 
-void UnkPathMoverImpl_803348C8::GetPlacement(Vec3f *position, Vec3f *forward, Vec3f *up) {
+// fn_80334734: get placement
+void UnkPathMoverImpl_803348C8::fn_80334734(Vec3f *position, Vec3f *forward, Vec3f *up) {
     if (fn_800ABDCC(&m_path)) {
         if (position != 0) {
             fn_800091D0(position, &m_position);
@@ -139,5 +141,5 @@ extern "C" bool fn_803344A4(UnkPathMover_803345C4 *mover, float distance) {
  * mover->m_impl above the store of the link register, the way retail does. */
 extern "C" void fn_80334480(const UnkPathMover_803345C4 *mover, Vec3f *position, Vec3f *forward,
                             Vec3f *up) {
-    mover->m_impl->GetPlacement(position, forward, up);
+    mover->m_impl->fn_80334734(position, forward, up);
 }

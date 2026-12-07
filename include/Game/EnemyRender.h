@@ -18,13 +18,13 @@ class EnemyRender;
  * motion passes to its event callback. Layout from EggLastMech's callback (names inferred). */
 struct EnemyMotionEventArg {
     /* The data of an event (names inferred). */
-    struct Data {
+    struct fn_8010B27C {
         /* 0x0 */ s32 kind;
         /* 0x4 */ s32 value;
     };
 
     /* 0x0 */ u16 m_type;
-    /* 0x4 */ Data *m_data;
+    /* 0x4 */ fn_8010B27C *m_data;
 };
 SIZE_ASSERT(EnemyMotionEventArg, 0x8);
 

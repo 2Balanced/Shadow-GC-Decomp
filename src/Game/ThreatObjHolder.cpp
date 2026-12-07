@@ -156,9 +156,11 @@ template <class T> const T &Max(const T &a, const T &b) {
 }
 
 /* The sizes of the two sets, and the larger one, which bounds "MODEL_TYPE" (names inferred). */
-const u32 kHorrorModelCount = sizeof(lbl_804C021C) / sizeof(lbl_804C021C[0]);
-const u32 kCircusModelCount = sizeof(lbl_804C0264) / sizeof(lbl_804C0264[0]);
-static const u32 lbl_805EEFDC = Max(kHorrorModelCount, kCircusModelCount);
+// lbl_805F4498: k horror model count
+const u32 lbl_805F4498 = sizeof(lbl_804C021C) / sizeof(lbl_804C021C[0]);
+// lbl_805F449C: k circus model count
+const u32 lbl_805F449C = sizeof(lbl_804C0264) / sizeof(lbl_804C0264[0]);
+static const u32 lbl_805EEFDC = Max(lbl_805F4498, lbl_805F449C);
 
 /* The parameters the owner supplies (names from the parameter table). */
 struct ThreatObjParams {
@@ -182,7 +184,7 @@ class ThreatObj {
     /* Places the model (name inferred). */
     void RebuildTransform();
     /* True when the nearest player is within the range (name inferred). */
-    bool IsPlayerInRange();
+    bool fn_8013F54C();
     /* The attack callback of the model's collision (name inferred). */
     void OnAttack(AttackCallbackParam &param);
 
@@ -233,7 +235,8 @@ class ThreatObjHolder : public Gadget {
 
     static const char *s_taskName;
     /* The model types of the loaded stage (name inferred). */
-    static const ThreatObjModelSet *s_modelSet;
+    // lbl_805EEFEC: model set
+    static const ThreatObjModelSet *lbl_805EEFEC;
 
     /* Member names are inferred. */
     /* 0x30 */ boost::shared_ptr<ThreatObj> m_object;
@@ -243,7 +246,7 @@ SIZE_ASSERT(ThreatObjHolder, 0x40);
 
 ThreatObj::ThreatObj(ThreatObjHolder *holder, UnkPlacement_800C9CD0 *owner)
     : m_holder(holder), m_state(0), m_health(2.0f), m_soundId(-1) {
-    m_type = &ThreatObjHolder::s_modelSet->m_models[m_holder->GetParams().modelType];
+    m_type = &ThreatObjHolder::lbl_805EEFEC->m_models[m_holder->GetParams().modelType];
     m_chara = fn_8015CD90(0x44, 4);
     m_model = fn_8015F800(1, "THREATOBJ.BIN");
     m_model->fn_80162A68(m_holder->GetParams().modelType, 0);
@@ -262,7 +265,7 @@ ThreatObj::~ThreatObj() {}
 void ThreatObj::Tick(float dt) {
     switch (m_state) {
     case 0:
-        if (IsPlayerInRange()) {
+        if (fn_8013F54C()) {
             fn_8016271C(m_model.get());
             m_model->fn_80160C28(m_holder->GetParams().modelType);
             m_model->fn_8015FF60();
@@ -333,7 +336,8 @@ void ThreatObj::RebuildTransform() {
     m_model->fn_801633DC(&matrix);
 }
 
-bool ThreatObj::IsPlayerInRange() {
+// fn_8013F54C: is player in range
+bool ThreatObj::fn_8013F54C() {
     boost::shared_ptr<CharInfo> player = fn_800A8B74(fn_80074194(), lbl_805EE588).lock();
     if (player.get() != 0) {
         Vec3f offset;
@@ -381,7 +385,7 @@ void ThreatObj::OnAttack(AttackCallbackParam &param) {
 }
 
 const char *ThreatObjHolder::s_taskName = "ThreatObjHolder";
-const ThreatObjModelSet *ThreatObjHolder::s_modelSet;
+const ThreatObjModelSet *ThreatObjHolder::lbl_805EEFEC;
 
 ThreatObjHolder::ThreatObjHolder(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
     m_name = s_taskName;
@@ -392,11 +396,11 @@ ThreatObjHolder::~ThreatObjHolder() {}
 
 extern "C" void fn_8013F274(void) {
     fn_8006B474("THREATOBJ.BIN", 1);
-    ThreatObjHolder::s_modelSet = &lbl_804C027C[lbl_8057D6A0.m_stage != 9 ? 1 : 0];
+    ThreatObjHolder::lbl_805EEFEC = &lbl_804C027C[lbl_8057D6A0.m_stage != 9 ? 1 : 0];
 }
 
 extern "C" void fn_8013F268(void) {
-    ThreatObjHolder::s_modelSet = 0;
+    ThreatObjHolder::lbl_805EEFEC = 0;
 }
 
 void ThreatObjHolder::Instantiate(UnkPlacement_800C9CD0 *owner) {
@@ -427,8 +431,8 @@ void ThreatObjHolder::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
 
 void ThreatObjHolder::LoadParams(UnkPlacement_800C9CD0 *owner) {
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
-    if (s_modelSet != 0 && m_params.modelType >= s_modelSet->m_count) {
-        m_params.modelType = s_modelSet->m_count - 1;
+    if (lbl_805EEFEC != 0 && m_params.modelType >= lbl_805EEFEC->m_count) {
+        m_params.modelType = lbl_805EEFEC->m_count - 1;
         fn_800C9D68(owner, &m_params, sizeof(m_params));
     }
     m_params.rangeRadius = 10.0f * m_params.rangeRadius;

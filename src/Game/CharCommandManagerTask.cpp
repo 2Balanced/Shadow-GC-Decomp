@@ -35,7 +35,7 @@ UnkSwitch_800CB560 *fn_800CB560(void *switches, u8 index);
 
 /* Calls callback with command unless it is empty: an inline function of Game/EnemyCharInfo.cpp,
  * whose out-of-line copy (0x8019FEF8) this unit calls. */
-void CallCommandCallback(const CharCommandCallback &callback, CharCommand &command);
+void fn_8019FEF8(const CharCommandCallback &callback, CharCommand &command);
 
 /* The parts of the MSL <vector> the queues use: vector<T *> is built on vector<void *>, whose
  * out-of-line functions the game shares, through a layer of its own (as in Game/csdMatrix.cpp; the
@@ -158,12 +158,12 @@ class UnkCharCommandManager_8009978C {
     UnkCharCommandManager_8009978C();
     ~UnkCharCommandManager_8009978C();
     /* Delivers and deletes the commands of the current bank (name inferred). */
-    void Dispatch(float dt);
+    void fn_801DA204(float dt);
     /* Deletes the commands of level in the current bank (name inferred). */
     void Clear(int level);
     /* Files command for unit at its level, or deletes it while the task does not run (name
      * inferred). */
-    bool Send(CharCommand *command, boost::shared_ptr<CharCommandUnit> unit, u8 set, u8 mask);
+    bool fn_801D9F3C(CharCommand *command, boost::shared_ptr<CharCommandUnit> unit, u8 set, u8 mask);
 
     /* 0x00 */ bool m_dispatching;
     /* 0x04 */ s32 m_bank;
@@ -197,7 +197,8 @@ UnkCharCommandManager_8009978C::UnkCharCommandManager_8009978C() {
 
 UnkCharCommandManager_8009978C::~UnkCharCommandManager_8009978C() {}
 
-void UnkCharCommandManager_8009978C::Dispatch(float dt) {
+// fn_801DA204: dispatch
+void UnkCharCommandManager_8009978C::fn_801DA204(float dt) {
     m_dispatching = true;
     for (int level = 0; level < 7; level++) {
         m_level = level;
@@ -208,7 +209,7 @@ void UnkCharCommandManager_8009978C::Dispatch(float dt) {
                 if (!(command->m_flags & 1)) {
                     if (command->m_flags & 4) {
                         if (boost::shared_ptr<CharCommandUnit> unit = command->m_receiver.lock()) {
-                            CallCommandCallback(unit->m_callback.m_function, *command);
+                            fn_8019FEF8(unit->m_callback.m_function, *command);
                         }
                     } else {
                         for (UnkSwitch_800CB560 *node =
@@ -237,7 +238,8 @@ void UnkCharCommandManager_8009978C::Clear(int level) {
     m_queues[m_bank][level].clear();
 }
 
-bool UnkCharCommandManager_8009978C::Send(CharCommand *command,
+// fn_801D9F3C: send
+bool UnkCharCommandManager_8009978C::fn_801D9F3C(CharCommand *command,
                                           boost::shared_ptr<CharCommandUnit> unit, u8 set,
                                           u8 mask) {
     if (!m_flags.Test(0)) {
@@ -305,5 +307,5 @@ CharCommandManagerTask::~CharCommandManagerTask() {
 }
 
 void CharCommandManagerTask::Tick(float dt) {
-    fn_8009978C()->Dispatch(dt);
+    fn_8009978C()->fn_801DA204(dt);
 }

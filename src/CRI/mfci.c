@@ -29,17 +29,21 @@ typedef struct MfciHn {
 void fn_803CBC9C(void);     /* SVM: lock */
 void fn_803CBC0C(void);     /* SVM: unlock */
 
-static const char mfci_build[] = "\nMFCI/GC Ver.1.10 Build:Feb 28 2005 15:49:14\n";
-static const char *const volatile mfci_build_ptr = mfci_build;
+// lbl_80517690: mfci build
+static const char lbl_80517690[] = "\nMFCI/GC Ver.1.10 Build:Feb 28 2005 15:49:14\n";
+// lbl_805176C0: mfci build ptr
+static const char *const volatile lbl_805176C0 = lbl_80517690;
 
-static MfciErrFunc mfci_err_func;
-static void *mfci_err_obj;
+// lbl_805C00F8: mfci err func
+static MfciErrFunc lbl_805C00F8;
+// lbl_805C00FC: mfci err obj
+static void *lbl_805C00FC;
 static char mfci_err_msg[300];
 static MfciHn mfci_hn[40];
 
 #define MFCI_ERR(msg, hn)                                                                       \
-    if (mfci_err_func != 0) {                                                                   \
-        mfci_err_func(mfci_err_obj, (msg), (hn));                                               \
+    if (lbl_805C00F8 != 0) {                                                                   \
+        lbl_805C00F8(lbl_805C00FC, (msg), (hn));                                               \
     }
 
 static inline int mfci_get_num_tr(MfciHn *hn) {
@@ -320,8 +324,8 @@ long fn_803CC890(const char *fname) {
 
 /* Sets the error callback. */
 void fn_803CC99C(MfciErrFunc func, void *obj) {
-    mfci_err_func = func;
-    mfci_err_obj = obj;
+    lbl_805C00F8 = func;
+    lbl_805C00FC = obj;
 }
 
 /* Server function: nothing to do for memory files. */
@@ -333,7 +337,8 @@ void fn_803CC9B0(void) {
 }
 #pragma opt_propagation reset
 
-static void *mfci_vtbl[26] = {
+// lbl_80568EA0: mfci vtbl
+static void *lbl_80568EA0[26] = {
     fn_803CC9B0, fn_803CC99C, fn_803CC890, 0, mfCiOpen, fn_803CC5C8, fn_803CC4D4, fn_803CC474,
     mfCiReqRd, 0, fn_803CC15C, fn_803CC0F8, fn_803CC098, fn_803CC000, fn_803CBFA0, 0,
     0, 0, 0, 0, 0, 0, 0, 0,
@@ -342,6 +347,6 @@ static void *mfci_vtbl[26] = {
 
 /* The device's interface table. */
 void **fn_803CC9BC(void) {
-    (void)mfci_build_ptr;
-    return mfci_vtbl;
+    (void)lbl_805176C0;
+    return lbl_80568EA0;
 }

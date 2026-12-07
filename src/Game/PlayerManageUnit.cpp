@@ -34,7 +34,7 @@ float fn_8040D180(const Vec3f *a, const Vec3f *b); /* the squared distance */
 float fn_8003C660(const Vec3f *point, const Line *line, int arg2);
 
 /* The player (behaviour inferred). */
-void SetField298__Q26Player6PlayerFl(Player::Player *player, int number); /* Player::SetField298 (Game/Player.cpp) */
+void fn_80077294__Q26Player6PlayerFl(Player::Player *player, int number); /* Player::SetField298 (Game/Player.cpp) */
 void fn_80078B54(Player::Player *player);
 void fn_80079404(Player::Player *player);
 void fn_800794C8(Player::Player *player);
@@ -118,7 +118,7 @@ extern "C" void fn_800A8F08(UnkCharaList_80074194 *list, const boost::shared_ptr
             }
         }
     } while (used);
-    SetField298__Q26Player6PlayerFl(player.get(), number);
+    fn_80077294__Q26Player6PlayerFl(player.get(), number);
     boost::shared_ptr<Player::PlayerManageUnit> unit(new Player::PlayerManageUnit(player));
     list->m_units.push_back(unit);
 }

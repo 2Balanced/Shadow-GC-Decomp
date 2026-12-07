@@ -65,13 +65,15 @@ inline float Span(float length) {
 }
 
 /* The debug colors of the dark, normal and hero sides (names inferred). */
-static UnkColor_8040D2D8 s_darkColor(0x80, 0xE0, 0x10, 0x00);
-static UnkColor_8040D2D8 s_normalColor(0x80, 0xFF, 0xFF, 0x10);
-static UnkColor_8040D2D8 s_heroColor(0x80, 0x35, 0xAD, 0xFF);
+static UnkColor_8040D2D8 lbl_805EFEB8(0x80, 0xE0, 0x10, 0x00);
+static UnkColor_8040D2D8 lbl_805EFEBC(0x80, 0xFF, 0xFF, 0x10);
+static UnkColor_8040D2D8 lbl_805EFEC0(0x80, 0x35, 0xAD, 0xFF);
 /* How high above the sphere the positioned object sits (name inferred). */
-static const float s_soundHeight = Span(40.0f);
+// lbl_805EFEC4: sound height
+static const float lbl_805EFEC4 = Span(40.0f);
 
-static UnkColor_8040D2D8 *s_colors[] = {&s_darkColor, &s_normalColor, &s_heroColor};
+// lbl_80547068: colors
+static UnkColor_8040D2D8 *lbl_80547068[] = {&lbl_805EFEB8, &lbl_805EFEBC, &lbl_805EFEC0};
 
 class MissionClearCollision : public Gadget {
   public:
@@ -109,7 +111,7 @@ MissionClearCollision::MissionClearCollision(Task *parent, UnkPlacement_800C9CD0
     if (m_params.side != 1) {
         m_sound = fn_802B4254(m_params.side, 0);
         fn_802B4510(m_sound.get(), 1);
-        Vec3f offset(0.0f, s_soundHeight, 0.0f);
+        Vec3f offset(0.0f, lbl_805EFEC4, 0.0f);
         fn_802B44C8(m_sound.px, &(const Vec3f &)((VectorAddFn)fn_8040CDD0)(
                                     &m_chara->m_position, &offset));
     }
@@ -157,7 +159,7 @@ void MissionClearCollision::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
 }
 
 void MissionClearCollision::DebugDraw() {
-    fn_802E0E84(&m_chara->m_position, (const UnkDrawColor_802E0E84 *)s_colors[m_params.side],
+    fn_802E0E84(&m_chara->m_position, (const UnkDrawColor_802E0E84 *)lbl_80547068[m_params.side],
                 m_params.radius);
 }
 

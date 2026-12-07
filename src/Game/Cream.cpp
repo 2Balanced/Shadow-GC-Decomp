@@ -127,7 +127,7 @@ void fn_8040CDD0(Vec3f *destination, const Vec3f *a, const Vec3f *b);
 }
 
 /* The hint manager (see HintRing.cpp, which emits the copy the game keeps). */
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 /* A length (name inferred). As a call it is not a constant expression, so the constants below are
  * stored by a static initializer, as in retail. */
@@ -241,9 +241,9 @@ void Cream::Behave(float dt) {
                             s32 kind;
                             player->GetState(&kind);
                             if (kind == 1) {
-                                fn_801FAF00(GetHintManager(), 0x3D1, 0, 0, 0);
+                                fn_801FAF00(fn_80109D64(), 0x3D1, 0, 0, 0);
                             } else {
-                                fn_801FAF00(GetHintManager(), 0x3D0, 0, 0, 0);
+                                fn_801FAF00(fn_80109D64(), 0x3D0, 0, 0, 0);
                             }
                         }
                     }

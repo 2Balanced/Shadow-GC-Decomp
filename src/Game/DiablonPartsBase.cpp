@@ -48,11 +48,12 @@ PartsBase::~PartsBase() {
     }
 }
 
-inline void PartsBase::TickChildren(float dt) {
+// fn_802D5FB0: tick children
+inline void PartsBase::fn_802D5FB0(float dt) {
     PartsBase *child = m_child;
     while (child != 0) {
         child->Tick(dt);
-        child->TickChildren(dt);
+        child->fn_802D5FB0(dt);
         if (child->m_finished) {
             PartsBase *next = child->m_next;
             delete child;
@@ -63,18 +64,19 @@ inline void PartsBase::TickChildren(float dt) {
     }
 }
 
-inline void PartsBase::SendAction(const Action &action) {
+// fn_802D5F24: send action
+inline void PartsBase::fn_802D5F24(const Action &action) {
     for (PartsBase *child = m_child; child != 0; child = child->m_next) {
         child->OnAction(action);
-        child->SendAction(action);
+        child->fn_802D5F24(action);
     }
 }
 
 /* Not original: the two functions above are inline, and retail emits its copies of them here, after
  * OnAction. This unused function makes GC/2.7 emit them in that place (the linker drops it). */
 static void EmitTreeFunctions(PartsBase *part, const Action &action, float dt) {
-    part->TickChildren(dt);
-    part->SendAction(action);
+    part->fn_802D5FB0(dt);
+    part->fn_802D5F24(action);
 }
 
 void PartsBase::OnAction(const Action &action) {}

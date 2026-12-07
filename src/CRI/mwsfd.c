@@ -126,26 +126,37 @@ typedef struct MwsfdSfdCfg {
     Sint32 plySize;
 } MwsfdSfdCfg;
 
-static const char mwsfd_build[] =
+// lbl_80519950: mwsfd build
+static const char lbl_80519950[] =
     "\nMWSFD/GC Ver.3.50 Build:Feb 28 2005 19:36:03\n\0Append: MW2407 GC20Apr2004Patch2\n";
 
-static const struct SfdTrnIf *const mwsfd_trn[15] = {
+// lbl_805199A4: mwsfd trn
+static const struct SfdTrnIf *const lbl_805199A4[15] = {
     &lbl_80518650, &lbl_80518688, &lbl_805186D0, &lbl_805189C0,
     &lbl_80518560, &lbl_805185C0, &lbl_80518988,
 };
 
-static const MwsfdSfdCfg mwsfd_sfdcfg = {{mwsfd_trn, 0xEA24}, sizeof(MwPly)};
+// lbl_805199E0: mwsfd sfdcfg
+static const MwsfdSfdCfg lbl_805199E0 = {{lbl_805199A4, 0xEA24}, sizeof(MwPly)};
 
-static Sint32 mwsfd_init_cnt = 0;
+// lbl_805DD878: mwsfd init cnt
+static Sint32 lbl_805DD878 = 0;
 Sint32 lbl_805DD87C = 0;
 /* The last SFD error: the handles, the message and the codes. */
-static void *mwsfd_err_sfd;
-static MwPly *mwsfd_err_ply;
-static char mwsfd_err_msg[0x100];
-static Sint32 mwsfd_err_n;
-static Sint32 mwsfd_err_code[16];
-static MwsfdWork mwsfd_work;
-static const char *mwsfd_version;
+// lbl_805DD880: mwsfd err sfd
+static void *lbl_805DD880;
+// lbl_805DD884: mwsfd err ply
+static MwPly *lbl_805DD884;
+// lbl_805DD888: mwsfd err msg
+static char lbl_805DD888[0x100];
+// lbl_805DD988: mwsfd err n
+static Sint32 lbl_805DD988;
+// lbl_805DD98C: mwsfd err code
+static Sint32 lbl_805DD98C[16];
+// lbl_805DD9CC: mwsfd work
+static MwsfdWork lbl_805DD9CC;
+// lbl_805DEF78: mwsfd version
+static const char *lbl_805DEF78;
 extern Sint32 lbl_805DEF84; /* the vsync counter (mwsfply.c) */
 
 Sint32 fn_80406B70(void);
@@ -160,80 +171,80 @@ MwsfdWork *fn_80406EB0(void);
 /* Uncalled stand-in: retail lays the error record out as handles, message, count, codes, which
  * is the order a reader of the record (not linked by the game) first uses them in. */
 static void mwsfd_GetErrRec(void **sfd, MwPly **ply, char **msg, Sint32 *n, Sint32 **code) {
-    *sfd = mwsfd_err_sfd;
-    *ply = mwsfd_err_ply;
-    *msg = mwsfd_err_msg;
-    *n = mwsfd_err_n;
-    *code = mwsfd_err_code;
+    *sfd = lbl_805DD880;
+    *ply = lbl_805DD884;
+    *msg = lbl_805DD888;
+    *n = lbl_805DD988;
+    *code = lbl_805DD98C;
 }
 
 /* The SFD error callback: records the error and prints its message. */
 void fn_80406894(MwPly *ply, Sint32 err) {
     if (ply != NULL) {
         void *sfd = mwPlyGetSfdHn(ply);
-        mwsfd_err_ply = ply;
-        mwsfd_err_sfd = sfd;
+        lbl_805DD884 = ply;
+        lbl_805DD880 = sfd;
     } else {
-        mwsfd_err_ply = NULL;
-        mwsfd_err_sfd = NULL;
+        lbl_805DD884 = NULL;
+        lbl_805DD880 = NULL;
     }
     if (err != 0) {
-        mwsfd_err_code[mwsfd_err_n] = err;
-        if (mwsfd_err_n < 15) {
-            mwsfd_err_n++;
+        lbl_805DD98C[lbl_805DD988] = err;
+        if (lbl_805DD988 < 15) {
+            lbl_805DD988++;
         }
     }
     switch (err) {
     case -3:
     case -2:
-        sprintf(mwsfd_err_msg, "DATA ERROR(%08X)", err);
+        sprintf(lbl_805DD888, "DATA ERROR(%08X)", err);
         break;
     case (Sint32)0xFF000F17:
     case (Sint32)0xFF000F18:
-        sprintf(mwsfd_err_msg,
+        sprintf(lbl_805DD888,
                 "SFD ERROR(%08X): 'max_width, max_height' of creation parameter is small. Increase this value.",
                 err);
         break;
     case (Sint32)0xFF000408:
     case (Sint32)0xFF00040C:
     case (Sint32)0xFF000F1C:
-        sprintf(mwsfd_err_msg,
+        sprintf(lbl_805DD888,
                 "SFD ERROR(%08X): Read buffer is small. Increase 'max_bps' of creation parameter.", err);
         break;
     case (Sint32)0xFF000F15:
-        sprintf(mwsfd_err_msg,
+        sprintf(lbl_805DD888,
                 "SFD ERROR(%08X): Frame pool size is incorrect. Set positive integer to 'nfrm_pool_wk' of creation parameter.",
                 err);
         break;
     case (Sint32)0xFF000C04:
-        sprintf(mwsfd_err_msg,
+        sprintf(lbl_805DD888,
                 "SFD ERROR(%08X): Number of ADXT handles exceeds its maximum number. MWPLY handle uses one ADXT handle(stereo) for MWSFD_FTYPE_SFD.",
                 err);
         break;
     case (Sint32)0xFF000F1F:
-        sprintf(mwsfd_err_msg, "SFD ERROR(%08X): mwPlyRelFrm() was called twice to the same frame ID.", err);
+        sprintf(lbl_805DD888, "SFD ERROR(%08X): mwPlyRelFrm() was called twice to the same frame ID.", err);
         break;
     case (Sint32)0xFF000F16:
     default:
-        sprintf(mwsfd_err_msg, "SFD ERROR(%08X)", err);
+        sprintf(lbl_805DD888, "SFD ERROR(%08X)", err);
         break;
     }
-    fn_804030F8(mwsfd_err_msg);
+    fn_804030F8(lbl_805DD888);
 }
 
 /* Records the last error code; returns it, or 0 when it is 0. */
 Sint32 fn_80406A78(Sint32 err) {
-    mwsfd_work.err = err;
+    lbl_805DD9CC.err = err;
     return (err == 0) ? 0 : err;
 }
 
 /* Finish: destroys the handles still open and finishes the libraries under MWSFD. */
 void fn_80406A98(void) {
-    MwsfdWork *work = &mwsfd_work;
+    MwsfdWork *work = &lbl_805DD9CC;
     MwPly *ply;
     Sint32 i;
     Sint32 n;
-    if (--mwsfd_init_cnt != 0) {
+    if (--lbl_805DD878 != 0) {
         return;
     }
     n = 0;
@@ -264,11 +275,11 @@ void fn_80406A98(void) {
 }
 
 Sint32 fn_80406B70(void) {
-    return mwsfd_work.f03C;
+    return lbl_805DD9CC.f03C;
 }
 
 Sint32 fn_80406B80(void) {
-    return mwsfd_work.f038;
+    return lbl_805DD9CC.f038;
 }
 
 /* Uncalled stand-in (retail does not link mwPlySfdInit); it keeps its messages in the pool. */
@@ -289,7 +300,7 @@ static void mwsfd_SetNames(void) {
 }
 
 static inline MwsfdWork *mwsfd_Work(void) {
-    return &mwsfd_work;
+    return &lbl_805DD9CC;
 }
 
 static inline void mwsfd_SetPrm(MwsfdWork *work, MwsfdInitPrm *ip) {
@@ -308,7 +319,7 @@ static inline void mwsfd_SetPrm(MwsfdWork *work, MwsfdInitPrm *ip) {
 
 static inline Sint32 mwsfd_InitSfd(MwsfdInitPrm *ip) {
     MwsfdSfdPrm prm;
-    prm = mwsfd_sfdcfg.prm;
+    prm = lbl_805199E0.prm;
     prm.f04 = (Sint32)(1000.0f * ip->rate + 0.5f);
     if (fn_803F1758("1.958", 0x3640) != 1) {
         fn_804030F8("E011081 mwPlySfdInit: Not compatible SFD Version.");
@@ -343,12 +354,12 @@ void mwPlyInitSfdFx(MwsfdInitPrm *iprm) {
     ip.f14 = iprm->f14;
     ip.f18 = iprm->f18;
     ip.f1C = iprm->f1C;
-    mwsfd_version = mwsfd_build;
+    lbl_805DEF78 = lbl_80519950;
     fn_80403354();
     if ((ip.f08 -= 2) < 0) {
         ip.f08 = 0;
     }
-    if (mwsfd_init_cnt == 0) {
+    if (lbl_805DD878 == 0) {
         fn_803B6288();
         fn_803CAB94();
         fn_803C99F4();
@@ -378,7 +389,7 @@ void mwPlyInitSfdFx(MwsfdInitPrm *iprm) {
         fn_80403204(MWSFSVR_MainThrdProc, NULL, "MWSFSVR_MainThrdProc");
         fn_80403274(MWSFSVR_IdleThrdProc, NULL, "MWSFSVR_IdleThrdProc");
     }
-    mwsfd_init_cnt++;
+    lbl_805DD878++;
 }
 
 void fn_80406E88(void *obj, const char *msg) {
@@ -386,6 +397,6 @@ void fn_80406E88(void *obj, const char *msg) {
 }
 
 MwsfdWork *fn_80406EB0(void) {
-    return &mwsfd_work;
+    return &lbl_805DD9CC;
 }
 

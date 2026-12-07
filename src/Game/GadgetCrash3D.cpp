@@ -365,22 +365,30 @@ const char *TObjEffCrash3DRChildObj::s_taskName = "TObjEffCrash3DRChildObj";
 /* The random generator, the life of a piece (a base plus a random part), the time a settled piece
  * blinks, two objects released at shutdown, the parameter tables, and the atomic FindAtomic
  * found. */
-UnkRandom_8040CB2C *s_random;
-s32 s_lifeBase;
-s32 s_blinkTime;
-float s_lifeRandom;
-UnkObject *s_object0;
-UnkObject *s_object1;
+// lbl_805EF1E0: random
+UnkRandom_8040CB2C *lbl_805EF1E0;
+// lbl_805EF1E4: life base
+s32 lbl_805EF1E4;
+// lbl_805EF1E8: blink time
+s32 lbl_805EF1E8;
+// lbl_805EF1EC: life random
+float lbl_805EF1EC;
+// lbl_805EF1F0: object 0
+UnkObject *lbl_805EF1F0;
+// lbl_805EF1F4: object 1
+UnkObject *lbl_805EF1F4;
 UnkCrash3DParam_8015F4AC *s_params;
-UnkDebrisParam_8015F0B8 *s_debrisParams;
-RpAtomic *s_foundAtomic;
+// lbl_805EF1FC: debris params
+UnkDebrisParam_8015F0B8 *lbl_805EF1FC;
+// lbl_805EF200: found atomic
+RpAtomic *lbl_805EF200;
 
 /* A random float in [0, 1). */
 inline float Random() {
-    return fn_8040CB58(s_random);
+    return fn_8040CB58(lbl_805EF1E0);
 }
 
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -533,7 +541,7 @@ UnkDebrisParam_8015F0B8 &UnkDebrisParam_8015F0B8::operator=(const UnkDebrisParam
 UnkDebrisParam_8015F0B8::UnkDebrisParam_8015F0B8(const boost::shared_ptr<CharInfo> &info,
                                                  int index) {
     if (index < 32) {
-        *this = s_debrisParams[index];
+        *this = lbl_805EF1FC[index];
     }
     parent = fn_801EB304(fn_8001C4F8(), 11);
     fn_800091D0(&position, &info->m_position);
@@ -545,31 +553,31 @@ UnkDebrisParam_8015F0B8::UnkDebrisParam_8015F0B8(const boost::shared_ptr<CharInf
 
 /* Sets up the random generator and the parameter tables (the common gadget data's load hook). */
 extern "C" void fn_8015F018(void) {
-    s_random = new UnkRandom_8040CB2C(0);
-    s_lifeBase = 160;
-    s_blinkTime = 45;
-    s_lifeRandom = 55.0f;
+    lbl_805EF1E0 = new UnkRandom_8040CB2C(0);
+    lbl_805EF1E4 = 160;
+    lbl_805EF1E8 = 45;
+    lbl_805EF1EC = 55.0f;
     s_params = new UnkCrash3DParam_8015F4AC[32];
-    s_debrisParams = new UnkDebrisParam_8015F0B8[32];
+    lbl_805EF1FC = new UnkDebrisParam_8015F0B8[32];
 }
 
 /* Releases what fn_8015F018 set up (the common gadget data's unload hook). */
 extern "C" void fn_8015EF54(void) {
-    if (s_object1 != 0) {
-        delete s_object1;
-        s_object1 = 0;
+    if (lbl_805EF1F4 != 0) {
+        delete lbl_805EF1F4;
+        lbl_805EF1F4 = 0;
     }
-    delete[] s_debrisParams;
-    s_debrisParams = 0;
-    if (s_object0 != 0) {
-        delete s_object0;
-        s_object0 = 0;
+    delete[] lbl_805EF1FC;
+    lbl_805EF1FC = 0;
+    if (lbl_805EF1F0 != 0) {
+        delete lbl_805EF1F0;
+        lbl_805EF1F0 = 0;
     }
     delete[] s_params;
     s_params = 0;
-    if (s_random != 0) {
-        delete s_random;
-        s_random = 0;
+    if (lbl_805EF1E0 != 0) {
+        delete lbl_805EF1E0;
+        lbl_805EF1E0 = 0;
     }
 }
 
@@ -606,40 +614,40 @@ TObjEffCrash3DChildObj::TObjEffCrash3DChildObj(Task *parent, const Vec3f *positi
     fn_800091D0(&m_rotation, rotation);
     m_order = order;
     float random = Random();
-    m_life = s_lifeBase + (int)(random * s_lifeRandom);
+    m_life = lbl_805EF1E4 + (int)(random * lbl_805EF1EC);
     m_health = 1.0f;
     m_ground = ground;
-    m_spin.x = DegToRad(0.1f * (Random() - 0.5f));
-    m_spin.y = DegToRad(0.06f * (Random() - 0.5f));
-    m_spin.z = DegToRad(0.05f * (Random() - 0.5f));
+    m_spin.x = fn_8000AB90(0.1f * (Random() - 0.5f));
+    m_spin.y = fn_8000AB90(0.06f * (Random() - 0.5f));
+    m_spin.z = fn_8000AB90(0.05f * (Random() - 0.5f));
     switch (type) {
     case 1: {
-        m_rotation.x = DegToRad(90.0f * (36.0f * (2.0f * (Random() - 0.5f))));
-        m_rotation.y = rotation->y + DegToRad(90.0f * (36.0f * (2.0f * (Random() - 0.5f))));
+        m_rotation.x = fn_8000AB90(90.0f * (36.0f * (2.0f * (Random() - 0.5f))));
+        m_rotation.y = rotation->y + fn_8000AB90(90.0f * (36.0f * (2.0f * (Random() - 0.5f))));
         m_rotation.z = 0.0f;
         Mtx34f matrix;
         fn_8040B6F8(&matrix);
         fn_8040B59C(&matrix, &m_position);
         fn_8040B848(&matrix, rotation->y);
-        float angle = DegToRad(30.0f * (2.0f * (Random() - 0.5f)));
+        float angle = fn_8000AB90(30.0f * (2.0f * (Random() - 0.5f)));
         fn_8040B848(&matrix, angle + 16384.0f * (180.0f * (Random() - 0.5f)));
-        angle = DegToRad(30.0f * (2.0f * (Random() - 0.5f)));
+        angle = fn_8000AB90(30.0f * (2.0f * (Random() - 0.5f)));
         fn_8040B884(&matrix, angle + 16384.0f * (180.0f * (Random() - 0.5f)));
         Vec3f offset(0.0f, height, 0.0f);
         fn_800091D0(&m_position, &(const Vec3f &)fn_8040B67C(&matrix, &offset));
         break;
     }
     case 0: {
-        m_rotation.x = DegToRad(360.0f * (2.0f * (Random() - 0.5f)));
-        m_rotation.y = DegToRad(360.0f * (2.0f * (Random() - 0.5f)));
+        m_rotation.x = fn_8000AB90(360.0f * (2.0f * (Random() - 0.5f)));
+        m_rotation.y = fn_8000AB90(360.0f * (2.0f * (Random() - 0.5f)));
         m_rotation.z = 0.0f;
         Mtx34f matrix;
         Mtx34f translation;
         fn_8040B034(&translation, &m_position);
         fn_8040C148(&matrix, &translation);
         fn_8040B848(&matrix, rotation->y);
-        fn_8040B848(&matrix, DegToRad(360.0f * (2.0f * (Random() - 0.5f))));
-        fn_8040B884(&matrix, DegToRad(360.0f * (2.0f * (Random() - 0.5f))));
+        fn_8040B848(&matrix, fn_8000AB90(360.0f * (2.0f * (Random() - 0.5f))));
+        fn_8040B884(&matrix, fn_8000AB90(360.0f * (2.0f * (Random() - 0.5f))));
         Vec3f offset(0.0f, height, 0.0f);
         fn_800091D0(&m_position, &(const Vec3f &)fn_8040B67C(&matrix, &offset));
         break;
@@ -728,8 +736,8 @@ void TObjEffCrash3DChildObj::Tick(float dt) {
         m_life--;
         if (m_state != 2 && std::fabs(fn_8040CF50(&m_velocity)) < 0.01f) {
             m_state = 2;
-            if (m_life >= s_blinkTime) {
-                m_life = s_blinkTime;
+            if (m_life >= lbl_805EF1E8) {
+                m_life = lbl_805EF1E8;
             }
         }
         if (m_health <= 0.0f || m_life <= 0) {
@@ -744,13 +752,13 @@ void TObjEffCrash3DChildObj::Tick(float dt) {
     }
 }
 
-static RpAtomic *FindAtomic(RpAtomic *atomic, void *data);
-static RwFrame *FindHierarchy(RwFrame *frame, void *data);
+static RpAtomic *fn_8015E17C(RpAtomic *atomic, void *data);
+static RwFrame *fn_8015D9BC(RwFrame *frame, void *data);
 
 inline RpAtomic *TObjEffCrash3DR::GetFrameAtomic(RwFrame *frame) {
-    s_foundAtomic = 0;
-    fn_80456C54(m_clump, FindAtomic, frame);
-    return s_foundAtomic;
+    lbl_805EF200 = 0;
+    fn_80456C54(m_clump, fn_8015E17C, frame);
+    return lbl_805EF200;
 }
 
 /* The skeleton of a clump: the one on its frame, or the first found among the frame's children. */
@@ -758,7 +766,7 @@ inline RpHAnimHierarchy *GetHierarchy(RpClump *clump) {
     RpHAnimHierarchy *hierarchy = 0;
     hierarchy = fn_8044757C((RwFrame *)clump->object.parent);
     if (hierarchy == 0) {
-        fn_8048752C((RwFrame *)clump->object.parent, FindHierarchy, &hierarchy);
+        fn_8048752C((RwFrame *)clump->object.parent, fn_8015D9BC, &hierarchy);
     }
     return hierarchy;
 }
@@ -822,9 +830,10 @@ void TObjEffCrash3DR::Tick(float dt) {
 }
 
 /* Stops at the atomic hanging from frame data (an RpClumpForAllAtomics callback). */
-static RpAtomic *FindAtomic(RpAtomic *atomic, void *data) {
+// fn_8015E17C: find atomic
+static RpAtomic *fn_8015E17C(RpAtomic *atomic, void *data) {
     if (atomic->object.parent == data) {
-        s_foundAtomic = atomic;
+        lbl_805EF200 = atomic;
         return 0;
     }
     return atomic;
@@ -844,20 +853,20 @@ TObjEffCrash3DRChildObj::TObjEffCrash3DRChildObj(Task *parent, const Vec3f *posi
     m_state = 1;
     if (life == 0) {
         float random = Random();
-        m_life = s_lifeBase + (int)(random * s_lifeRandom);
+        m_life = lbl_805EF1E4 + (int)(random * lbl_805EF1EC);
     } else {
         m_life = life;
     }
-    if (m_life >= s_blinkTime * 4) {
-        m_blinkTime = s_blinkTime;
+    if (m_life >= lbl_805EF1E8 * 4) {
+        m_blinkTime = lbl_805EF1E8;
     } else {
         m_blinkTime = 0.25f * m_life;
     }
     m_health = 1.0f;
     m_ground = ground;
-    m_spin.x = DegToRad(2.0f * Random() - 1.0f);
-    m_spin.y = DegToRad(2.0f * Random() - 1.0f);
-    m_spin.z = DegToRad(2.0f * Random() - 1.0f);
+    m_spin.x = fn_8000AB90(2.0f * Random() - 1.0f);
+    m_spin.y = fn_8000AB90(2.0f * Random() - 1.0f);
+    m_spin.z = fn_8000AB90(2.0f * Random() - 1.0f);
     Mtx34f matrix;
     Mtx34f translation;
     fn_8040B034(&translation, position);
@@ -997,10 +1006,11 @@ void TObjEffCrash3DRChildObj::Tick(float dt) {
 }
 
 /* Finds the skeleton among the children of frame (an RwFrameForAllChildren callback). */
-static RwFrame *FindHierarchy(RwFrame *frame, void *data) {
+// fn_8015D9BC: find hierarchy
+static RwFrame *fn_8015D9BC(RwFrame *frame, void *data) {
     RpHAnimHierarchy *hierarchy = fn_8044757C(frame);
     if (hierarchy == 0) {
-        fn_8048752C(frame, FindHierarchy, data);
+        fn_8048752C(frame, fn_8015D9BC, data);
         return frame;
     }
     *(RpHAnimHierarchy **)data = hierarchy;

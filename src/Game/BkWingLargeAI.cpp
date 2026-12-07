@@ -107,7 +107,8 @@ class EnemyAIState_BkWingLargeAI_ResistVacuum : public TEnemyAIState {
 
 /* The states' objects (names inferred). They are inline, and the AI switches to them through
  * EnemyBaseAI::ChangeState, so they are called out of line (see Game/EnemyAI.h). */
-static inline TEnemyAIState *GetResistVacuumState() {
+// fn_80181640: get resist vacuum state
+static inline TEnemyAIState *fn_80181640() {
     static EnemyAIState_BkWingLargeAI_ResistVacuum s_state;
     return &s_state;
 }
@@ -122,7 +123,8 @@ static inline TEnemyAIState *GetAttackState() {
     return &s_state;
 }
 
-static inline TEnemyAIState *GetDeadToAirWingState() {
+// fn_8018131C: get dead to air wing state
+static inline TEnemyAIState *fn_8018131C() {
     static EnemyAIState_BkWingLargeAI_DeadToAirWing s_state;
     return &s_state;
 }
@@ -178,7 +180,7 @@ extern "C" void vfAI_0x28__13BkWingLargeAIFv(BkWingLargeAI *ai, UnkEnemyMessage_
     switch (message->m_id) {
     case 0x14:
         if (!ai->m_body->vf_0x238()) {
-            ai->ChangeState(GetResistVacuumState());
+            ai->ChangeState(fn_80181640());
             message->m_flags |= 2;
             break;
         }
@@ -204,13 +206,14 @@ void BkWingLargeAI::vfAI_0x44() {
 
 void BkWingLargeAI::vfAI_0x58() {
     if (m_body->m_params.Type & 0xF) {
-        ChangeState(GetDeadToAirWingState());
+        ChangeState(fn_8018131C());
     } else {
         FlyerCommonAI::vfAI_0x58();
     }
 }
 
-void BkWingLargeAI::SpawnAirWing() {
+// fn_801811C4: spawn air wing
+void BkWingLargeAI::fn_801811C4() {
     int kind = 8;
     if ((m_body->m_params.Type >> 4) & 0xF) {
         kind = 9;
@@ -300,7 +303,7 @@ void EnemyAIState_BkWingLargeAI_DeadToAirWing::Update() {
     m_ai->m_enemy->GetRotation()->x = fn_8040F314(m_ai->m_enemy->GetRotation()->x, 0.0f, 0.5f);
     m_ai->m_enemy->GetRotation()->z = fn_8040F314(m_ai->m_enemy->GetRotation()->z, 0.0f, 0.5f);
     if (m_ai->m_enemy->m_status->vfStat_0x2C()) {
-        m_ai->SpawnAirWing();
+        m_ai->fn_801811C4();
         m_ai->m_enemy->m_set->vfSet_0x10();
     }
 }

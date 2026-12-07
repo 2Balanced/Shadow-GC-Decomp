@@ -39,7 +39,7 @@ inline CameraTargetInfo *fn_801C0B98(UnkCameraManager_80009548 *manager, int ind
 }
 
 /* A camera mode starts with a placement and keeps its arguments at 0x34. */
-inline UnkCameraState_8000AA70 *ModeState(CameraMode *mode) {
+inline UnkCameraState_8000AA70 *fn_8000DA1C(CameraMode *mode) {
     return reinterpret_cast<UnkCameraState_8000AA70 *>(mode);
 }
 
@@ -51,7 +51,7 @@ namespace PJSCamera {
 
 CameraModeFixEye::CameraModeFixEye(UnkCameraOwner_8000E9BC *owner, int number)
     : PJSCameraMode(owner, number) {
-    *ModeState(this) = fn_8000B3B4(ModeArgs(this));
+    *fn_8000DA1C(this) = fn_8000B3B4(ModeArgs(this));
 }
 
 CameraModeFixEye::~CameraModeFixEye() {}

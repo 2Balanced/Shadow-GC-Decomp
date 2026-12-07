@@ -134,7 +134,8 @@ static TEnemyAIState *GetDashAttackState() {
     return &s_state;
 }
 
-static TEnemyAIState *GetTukiAttackState() {
+// fn_8017E64C: get tuki attack state
+static TEnemyAIState *fn_8017E64C() {
     static EnemyAIState_EggPawnAI_TukiAttack s_state;
     return &s_state;
 }
@@ -150,7 +151,7 @@ void EggPawnAI::vfAI_0x48() {
         fn_8019F944(&m_stateMachine, GetDashAttackState());
         break;
     case 3:
-        fn_8019F944(&m_stateMachine, GetTukiAttackState());
+        fn_8019F944(&m_stateMachine, fn_8017E64C());
         break;
     default:
         fn_8019F944(&m_stateMachine, GetWeaponAttackState());
@@ -159,7 +160,7 @@ void EggPawnAI::vfAI_0x48() {
 }
 
 void EnemyAIState_EggPawnAI_DashAttack::Enter() {
-    if (m_ai->m_body->HasShield()) {
+    if (m_ai->m_body->fn_8017C8B4()) {
         m_ai->m_enemy->m_status->vfStat_0x20(13, true);
     } else {
         m_ai->m_enemy->m_status->vfStat_0x20(12, true);
@@ -185,7 +186,7 @@ void EnemyAIState_EggPawnAI_DashAttack::Update() {
         } else if (m_ai->IsTimeUp()) {
             m_ai->SetTimer(3.0f);
             fn_8017DE10(m_ai->m_enemy, &(const Vec3f &)m_ai->vfCtrl_0x1C(-1.0f));
-            if (m_ai->m_body->HasShield()) {
+            if (m_ai->m_body->fn_8017C8B4()) {
                 m_ai->m_enemy->m_status->vfStat_0x20(13, true);
             } else {
                 m_ai->m_enemy->m_status->vfStat_0x20(12, true);
@@ -199,7 +200,7 @@ void EnemyAIState_EggPawnAI_DashAttack::Update() {
 void EnemyAIState_EggPawnAI_DashAttack::Exit() {}
 
 void EnemyAIState_EggPawnAI_TukiAttack::Enter() {
-    if (m_ai->m_body->HasShield()) {
+    if (m_ai->m_body->fn_8017C8B4()) {
         m_ai->m_enemy->m_status->vfStat_0x20(13, true);
     } else {
         m_ai->m_enemy->m_status->vfStat_0x20(12, true);
@@ -232,7 +233,7 @@ void EnemyAIState_EggPawnAI_TukiAttack::Update() {
         } else if (m_ai->IsTimeUp()) {
             m_ai->SetTimer(3.0f);
             fn_8017DE10(m_ai->m_enemy, &(const Vec3f &)m_ai->vfCtrl_0x1C(-1.0f));
-            if (m_ai->m_body->HasShield()) {
+            if (m_ai->m_body->fn_8017C8B4()) {
                 m_ai->m_enemy->m_status->vfStat_0x20(13, true);
             } else {
                 m_ai->m_enemy->m_status->vfStat_0x20(12, true);

@@ -71,19 +71,21 @@ class PostManageTask : public Task {
 
 PostManageTask::~PostManageTask() {}
 
-static void PostManage();
+static void fn_80297798();
 
 void PostManageTask::Tick(float dt) {
-    PostManage();
+    fn_80297798();
 }
 
 /* Hands the target to the camera of a screen. */
-static void SetCameraTarget(UnkCameraManager_80009548 *manager, int index,
+// fn_802979D0: set camera target
+static void fn_802979D0(UnkCameraManager_80009548 *manager, int index,
                             PJSCamera::PJSCameraTargetInfo *info) {
     fn_8000D0F0(manager, index)->m_target->Assign(*info);
 }
 
-static void PostManage() {
+// fn_80297798: post manage
+static void fn_80297798() {
     UnkCharaList_80074194 *list = fn_80074194();
     int i;
     for (i = 0; i != 2; i++) {
@@ -109,7 +111,7 @@ static void PostManage() {
                 SetAim(&info, player.operator->());
             }
             UnkCameraManager_80009548 *manager = fn_80009548();
-            SetCameraTarget(manager, player->field_0x54, &info);
+            fn_802979D0(manager, player->field_0x54, &info);
         }
     }
 }

@@ -34,7 +34,7 @@ using Player::Npc::Npc;
 using Player::Npc::BossSonic::BossSonicWork;
 
 /* The player's weak pointer to itself (at 0x260; as in Game/BossSonicExecuter.cpp). */
-inline const boost::weak_ptr<Player::PlayerBase> &GetSelf(Player::PlayerBase *player) {
+inline const boost::weak_ptr<Player::PlayerBase> &fn_800E8CD4(Player::PlayerBase *player) {
     return *reinterpret_cast<boost::weak_ptr<Player::PlayerBase> *>(reinterpret_cast<u8 *>(player) +
                                                                      0x260);
 }
@@ -103,21 +103,22 @@ void ControlRestart::vf_0x10() {}
 
 /* The point farthest from the boss's target, or the first when there is none (returned through
  * out; name inferred). */
-static void GetRestartPoint(Vec3f *out, ControlRestart *control);
+static void fn_8033D7E4(Vec3f *out, ControlRestart *control);
 /* GetRestartPoint called as returning the point by value. */
 typedef Vec3f (*RestartPointFn)(ControlRestart *control);
 
 void ControlRestart::vf_0x14(float dt) {
     shared_ptr<Npc> npc = m_work->m_npc.lock();
     if (fn_80073908(npc.get()) >= 1.0f) {
-        fn_800B8000(GetSelf(npc.get()), ((RestartPointFn)GetRestartPoint)(this),
+        fn_800B8000(fn_800E8CD4(npc.get()), ((RestartPointFn)fn_8033D7E4)(this),
                     Vec3f(0.0f, 0.0f, 0.0f));
         fn_8007393C(npc.get());
         fn_8009EBA4(npc->m_task, &Player::Control::InitializeArgs(2));
     }
 }
 
-static void GetRestartPoint(Vec3f *out, ControlRestart *control) {
+// fn_8033D7E4: get restart point
+static void fn_8033D7E4(Vec3f *out, ControlRestart *control) {
     if (control->m_work->m_target.expired()) {
         fn_800091EC(out, reinterpret_cast<Vec3f *>(lbl_80585788.m_points[0]));
         return;

@@ -127,7 +127,7 @@ class UnkPlayerManager_8006D6A8 {
 
 /* The hint manager (see BDHologram.cpp). */
 class UnkHintManager_801FB180;
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 extern "C" {
 RwMatrix *RwFrameGetLTM(RwFrame *frame);
@@ -199,7 +199,8 @@ inline float ToRadians(float degrees) {
 }
 
 /* Never read in this unit (meaning unknown); set up by a static initializer. */
-static float s_unused = ToRadians(180.0f);
+// lbl_805EF054: unused
+static float lbl_805EF054 = ToRadians(180.0f);
 
 namespace EggBalloon {
 
@@ -243,7 +244,7 @@ class SetEggBalloon : public PathObject {
     virtual void OnMessage(UnkPathObjectMessage *message);
 
     /* Forgets the frames and removes the targets. */
-    void ClearFrames() {
+    void fn_802552A4() {
         for (int i = 0; i < 2; i++) {
             m_hatches[i] = 0;
         }
@@ -263,13 +264,13 @@ class SetEggBalloon : public PathObject {
     /* Turns the cannons. */
     void UpdateAim();
     /* Turns cannons start to end toward the nearest character. */
-    void AimCannons(int start, int end);
+    void fn_80146080(int start, int end);
     /* Fires when the attack timer has run out. */
     void UpdateAttack();
     /* Finds the cannon frames of model variant set. */
-    void FindCannons(int set);
+    void fn_80145E84(int set);
     /* Drops a bomb; returns the time to the next one. */
-    float DropBomb();
+    float fn_80145A94();
     /* Fires the running group of cannons; returns the time to the next shot. */
     float Shoot();
 
@@ -301,7 +302,8 @@ SIZE_ASSERT(SetEggBalloon, 0x294);
 const char *SetEggBalloon::s_fileName = "EGGBALLOON.BIN";
 
 /* fn_8015FA78's callback: finds frame frameId in the model part numbered part. */
-static void *FindPartFrame(void *part_, void *data) {
+// fn_8014788C: find part frame
+static void *fn_8014788C(void *part_, void *data) {
     /* Kept in its own variable: it gives retail's register assignment. */
     void *result = part_;
     UnkModelPart_8014788C *part = (UnkModelPart_8014788C *)part_;
@@ -319,7 +321,7 @@ static void *FindPartFrame(void *part_, void *data) {
 SetEggBalloon::SetEggBalloon() : m_health(400.0f) {}
 
 SetEggBalloon::~SetEggBalloon() {
-    ClearFrames();
+    fn_802552A4();
 }
 
 void SetEggBalloon::Init() {
@@ -340,7 +342,7 @@ void SetEggBalloon::Init() {
     m_sound = fn_802B4254(2, 0);
     fn_802B4510(m_sound.get(), 1);
     fn_802B4498(m_sound.get(), 300.0f);
-    FindCannons(0);
+    fn_80145E84(0);
     UpdateMatrix();
     m_hitCooldown = 0.0f;
     m_attackTime = 0.0f;
@@ -404,7 +406,7 @@ void SetEggBalloon::Tick(float dt) {
             m_state = 3;
             s32 branch = fn_801FAAC4(fn_8006D6A8()->field_0x20);
             if (branch != -1) {
-                fn_801FAF00(GetHintManager(), 0x430, branch, 0, 0);
+                fn_801FAF00(fn_80109D64(), 0x430, branch, 0, 0);
             }
         }
         break;
@@ -414,7 +416,7 @@ void SetEggBalloon::Tick(float dt) {
             m_state = 4;
             s32 branch = fn_801FAAC4(fn_8006D6A8()->field_0x20);
             if (branch != -1) {
-                fn_801FAF00(GetHintManager(), 0x431, branch, 0, 0);
+                fn_801FAF00(fn_80109D64(), 0x431, branch, 0, 0);
             }
         }
         break;
@@ -424,7 +426,7 @@ void SetEggBalloon::Tick(float dt) {
             m_state = 5;
             s32 branch = fn_801FAAC4(fn_8006D6A8()->field_0x20);
             if (branch != -1) {
-                fn_801FAF00(GetHintManager(), 0x432, branch, 0, 0);
+                fn_801FAF00(fn_80109D64(), 0x432, branch, 0, 0);
             }
         }
         break;
@@ -543,7 +545,7 @@ void SetEggBalloon::OnAttack(AttackCallbackParam &param) {
 void SetEggBalloon::ChangeStage(int stage) {
     switch (stage) {
     case 0:
-        ClearFrames();
+        fn_802552A4();
         m_smoke.reset();
         m_particle.reset();
         m_model->fn_801604FC();
@@ -553,7 +555,7 @@ void SetEggBalloon::ChangeStage(int stage) {
         m_model->fn_8015FF60();
         fn_80160A84(m_model.get(), 1, 1);
         FindFrames(1);
-        FindCannons(1);
+        fn_80145E84(1);
         UpdateMatrix();
         if (m_model.get() != 0) {
             UnkParticleAttach_80169D00 attach;
@@ -617,7 +619,7 @@ void SetEggBalloon::FindFrames(int set) {
         partSearch.frameId = 10;
         partSearch.part = parts[i];
         partSearch.frame = 0;
-        fn_8015FA78(m_model.get(), FindPartFrame, &partSearch);
+        fn_8015FA78(m_model.get(), fn_8014788C, &partSearch);
         m_muzzles[i] = partSearch.frame;
     }
     UnkFrameSearch_80169E8C aimSearch;
@@ -634,19 +636,20 @@ void SetEggBalloon::FindFrames(int set) {
 
 void SetEggBalloon::UpdateAim() {
     if (m_flags.Test(5)) {
-        AimCannons(3, 6);
+        fn_80146080(3, 6);
     } else if (m_flags.Test(6)) {
-        AimCannons(0, 3);
+        fn_80146080(0, 3);
     } else {
         float step = ToRadians(0.5f);
         for (int i = 0; i < 6; i++) {
-            m_cannonAngles[i].y = TurnAngleToward(0.0f, m_cannonAngles[i].y, step);
-            m_cannonAngles[i].x = TurnAngleToward(0.0f, m_cannonAngles[i].x, step);
+            m_cannonAngles[i].y = fn_8012773C(0.0f, m_cannonAngles[i].y, step);
+            m_cannonAngles[i].x = fn_8012773C(0.0f, m_cannonAngles[i].x, step);
         }
     }
 }
 
-void SetEggBalloon::AimCannons(int start, int end) {
+// fn_80146080: aim cannons
+void SetEggBalloon::fn_80146080(int start, int end) {
     Vec3f target(0.0f, 0.0f, 0.0f);
     boost::weak_ptr<CharInfo> nearest = fn_800A8A7C(fn_80074194(), &m_chara->m_position);
     if (!nearest.expired()) {
@@ -689,8 +692,8 @@ void SetEggBalloon::AimCannons(int start, int end) {
         } else if (x > maxX) {
             x = maxX;
         }
-        m_cannonAngles[i].y = TurnAngleToward(y, m_cannonAngles[i].y, step);
-        m_cannonAngles[i].x = TurnAngleToward(x, m_cannonAngles[i].x, step);
+        m_cannonAngles[i].y = fn_8012773C(y, m_cannonAngles[i].y, step);
+        m_cannonAngles[i].x = fn_8012773C(x, m_cannonAngles[i].x, step);
     }
 }
 
@@ -709,12 +712,13 @@ void SetEggBalloon::UpdateAttack() {
         if (m_shotTimer > 0.0f) {
             return;
         }
-        m_shotTimer = DropBomb();
+        m_shotTimer = fn_80145A94();
     } else if (m_flags.Test(4)) {
     }
 }
 
-void SetEggBalloon::FindCannons(int set) {
+// fn_80145E84: find cannons
+void SetEggBalloon::fn_80145E84(int set) {
     static const s32 s_cannonParts[2][6] = {{1, 2, 3, 4, 5, 6}, {8, 9, 10, 11, 12, 13}};
 
     UnkPartFrameSearch_8014788C search;
@@ -723,7 +727,7 @@ void SetEggBalloon::FindCannons(int set) {
         search.frameId = 0xC9;
         search.part = parts[i];
         search.frame = 0;
-        fn_8015FA78(m_model.get(), FindPartFrame, &search);
+        fn_8015FA78(m_model.get(), fn_8014788C, &search);
         m_cannons[i] = search.frame;
         m_cannonMatrices[i] = search.frame->modelling;
     }
@@ -802,7 +806,8 @@ void SetEggBalloon::OnMessage(UnkPathObjectMessage *message) {
     }
 }
 
-float SetEggBalloon::DropBomb() {
+// fn_80145A94: drop bomb
+float SetEggBalloon::fn_80145A94() {
     if (m_hatches[0] != 0) {
         RwMatrix *ltm = RwFrameGetLTM(m_hatches[0]);
         Vec3f position(ltm->pos.x, ltm->pos.y, ltm->pos.z);
@@ -855,35 +860,36 @@ float SetEggBalloon::Shoot() {
 } // namespace EggBalloon
 
 /* The egg balloon's controller task. */
-static EggBalloonController::Controller *s_controller;
+// lbl_805EF064: controller
+static EggBalloonController::Controller *lbl_805EF064;
 
 /* Creates the balloon and its controller under task layer 6 (name inferred). */
 extern "C" void fn_8014565C(void) {
     boost::shared_ptr<PathObject> object = boost::shared_ptr<PathObject>(new EggBalloon::SetEggBalloon);
     Task *parent = fn_801EB304(fn_8001C4F8(), 6);
-    s_controller = new EggBalloonController::Controller(parent, object);
+    lbl_805EF064 = new EggBalloonController::Controller(parent, object);
 }
 
 /* Deletes the controller (name inferred). */
 extern "C" void fn_80145614(void) {
-    if (s_controller != 0) {
-        delete s_controller;
-        s_controller = 0;
+    if (lbl_805EF064 != 0) {
+        delete lbl_805EF064;
+        lbl_805EF064 = 0;
     }
 }
 
 /* Calls the balloon's vf_0x28 through the controller (name inferred). */
 extern "C" void fn_801455E8(void) {
-    if (s_controller != 0) {
-        fn_802742D4(s_controller);
+    if (lbl_805EF064 != 0) {
+        fn_802742D4(lbl_805EF064);
     }
 }
 
 /* Deletes the controller and creates a new balloon (name inferred). */
 extern "C" void fn_8014559C(void) {
-    if (s_controller != 0) {
-        delete s_controller;
-        s_controller = 0;
+    if (lbl_805EF064 != 0) {
+        delete lbl_805EF064;
+        lbl_805EF064 = 0;
     }
     fn_8014565C();
 }

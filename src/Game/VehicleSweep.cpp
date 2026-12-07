@@ -88,7 +88,8 @@ inline float Span(float length) {
 }
 
 /* How far the sweep pushes away from what it touched (name inferred). */
-static float s_skin = Span(0.020000001f);
+// lbl_805EF868: skin
+static float lbl_805EF868 = Span(0.020000001f);
 
 /* A line from start to end (set up by fn_80020A20; see Game/VehicleColliMove.cpp). */
 struct UnkLine_80020A20 {
@@ -331,7 +332,7 @@ extern "C" bool fn_801BFFD8(TVehicleBase *vehicle, u32 mask, Vec3f *position, Ve
                         AssignVector(*velocity, across);
                     }
                 }
-                AddVector(reinterpret_cast<Vec3f &>(sphere.center), fn_800091A4(&hitNormal, s_skin));
+                AddVector(reinterpret_cast<Vec3f &>(sphere.center), fn_800091A4(&hitNormal, lbl_805EF868));
                 if (fn_80099080(object) == 1) {
                     Vec3f offset;
                     fn_800091EC(&offset, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(

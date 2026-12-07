@@ -81,99 +81,129 @@ SIZE_ASSERT(WormShooterBase, 0x44);
 } // namespace
 
 /* WormShooter. The names and the most targets are read by the static initializer. */
-static const char *s_wormName = "WormShooter";
-static s32 s_wormAmmo = 6;
+// lbl_805EAA38: worm name
+static const char *lbl_805EAA38 = "WormShooter";
+// lbl_805EAA3C: worm ammo
+static s32 lbl_805EAA3C = 6;
 
 /* The effects of the target marks, of the weapon model and of the item's model (meanings
  * inferred). */
-static const UnkWeaponEffect_80063428 s_wormMarkEffects[] = {
+// lbl_804F6E08: worm mark effects
+static const UnkWeaponEffect_80063428 lbl_804F6E08[] = {
     {-1, -1, 0x2D, -1, 0, 0},
 };
 
-static const UnkWeaponEffectSet_80063428 s_wormMarkEffectSet = {s_wormMarkEffects, 1, 0, 0};
+// lbl_804F6E20: worm mark effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F6E20 = {lbl_804F6E08, 1, 0, 0};
 
-static const UnkWeaponEffect_80063428 s_wormEffects[] = {
+// lbl_804F6E30: worm effects
+static const UnkWeaponEffect_80063428 lbl_804F6E30[] = {
     {-1, 0x2328, 0x29, -1, 0, 0},
     {0x238C, -1, 0x23, -1, 0, 0},
     {0x238C, -1, 0x24, -1, 0, 0},
 };
 
-static const u32 s_wormSounds[] = {0x2329, 0x2329, 0x232A};
+// lbl_804F6E78: worm sounds
+static const u32 lbl_804F6E78[] = {0x2329, 0x2329, 0x232A};
 
-static const UnkWeaponEffectSet_80063428 s_wormEffectSet = {s_wormEffects, 3, s_wormSounds, 3};
+// lbl_804F6E84: worm effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F6E84 = {lbl_804F6E30, 3, lbl_804F6E78, 3};
 
-static const UnkWeaponEffect_80063428 s_wormItemEffects[] = {
+// lbl_804F6E94: worm item effects
+static const UnkWeaponEffect_80063428 lbl_804F6E94[] = {
     {-1, 0x801, 0x29, -1, 0, 0},
     {0x238C, -1, 0x23, -1, 0, 0},
     {0x238C, -1, 0x24, -1, 0, 0},
 };
 
-static const u32 s_wormItemSounds[] = {0x2328, 0x801};
+// lbl_805F7F20: worm item sounds
+static const u32 lbl_805F7F20[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_wormItemEffectSet = {s_wormItemEffects, 3,
-                                                                s_wormItemSounds, 2};
+// lbl_804F6EDC: worm item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F6EDC = {lbl_804F6E94, 3,
+                                                                lbl_805F7F20, 2};
 
 /* WideWormShooter. */
-static const char *s_wideName = "WideWormShooter";
-static s32 s_wideAmmo = 0x12;
+// lbl_805EAA40: wide name
+static const char *lbl_805EAA40 = "WideWormShooter";
+// lbl_805EAA44: wide ammo
+static s32 lbl_805EAA44 = 0x12;
 
-static const UnkWeaponEffect_80063428 s_wideMarkEffects[] = {
+// lbl_804F6EFC: wide mark effects
+static const UnkWeaponEffect_80063428 lbl_804F6EFC[] = {
     {-1, -1, 0x2D, -1, 0, 0},
 };
 
-static const UnkWeaponEffectSet_80063428 s_wideMarkEffectSet = {s_wideMarkEffects, 1, 0, 0};
+// lbl_804F6F14: wide mark effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F6F14 = {lbl_804F6EFC, 1, 0, 0};
 
-static const UnkWeaponEffect_80063428 s_wideEffects[] = {
+// lbl_804F6F24: wide effects
+static const UnkWeaponEffect_80063428 lbl_804F6F24[] = {
     {-1, 0x2328, 0x2A, -1, 0, 0},
     {0x238C, -1, 0x25, -1, 0, 0},
     {0x238C, -1, 0x26, -1, 0, 0},
 };
 
-static const u32 s_wideSounds[] = {0x2329, 0x2329, 0x232A, 0x232B, 0x232C, 0x232D, 0x232E};
+// lbl_804F6F6C: wide sounds
+static const u32 lbl_804F6F6C[] = {0x2329, 0x2329, 0x232A, 0x232B, 0x232C, 0x232D, 0x232E};
 
-static const UnkWeaponEffectSet_80063428 s_wideEffectSet = {s_wideEffects, 3, s_wideSounds, 7};
+// lbl_804F6F88: wide effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F6F88 = {lbl_804F6F24, 3, lbl_804F6F6C, 7};
 
-static const UnkWeaponEffect_80063428 s_wideItemEffects[] = {
+// lbl_804F6F98: wide item effects
+static const UnkWeaponEffect_80063428 lbl_804F6F98[] = {
     {-1, 0x801, 0x2A, -1, 0, 0},
     {0x238C, -1, 0x25, -1, 0, 0},
     {0x238C, -1, 0x26, -1, 0, 0},
 };
 
-static const u32 s_wideItemSounds[] = {0x2328, 0x801};
+// lbl_805F7F28: wide item sounds
+static const u32 lbl_805F7F28[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_wideItemEffectSet = {s_wideItemEffects, 3,
-                                                                s_wideItemSounds, 2};
+// lbl_804F6FE0: wide item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F6FE0 = {lbl_804F6F98, 3,
+                                                                lbl_805F7F28, 2};
 
 /* BigWormShooter. */
-static const char *s_bigName = "BigWormShooter";
-static s32 s_bigAmmo = 8;
+// lbl_805EAA48: big name
+static const char *lbl_805EAA48 = "BigWormShooter";
+// lbl_805EAA4C: big ammo
+static s32 lbl_805EAA4C = 8;
 
-static const UnkWeaponEffect_80063428 s_bigMarkEffects[] = {
+// lbl_804F7000: big mark effects
+static const UnkWeaponEffect_80063428 lbl_804F7000[] = {
     {-1, -1, 0x2C, -1, 0, 0},
 };
 
-static const UnkWeaponEffectSet_80063428 s_bigMarkEffectSet = {s_bigMarkEffects, 1, 0, 0};
+// lbl_804F7018: big mark effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F7018 = {lbl_804F7000, 1, 0, 0};
 
-static const UnkWeaponEffect_80063428 s_bigEffects[] = {
+// lbl_804F7028: big effects
+static const UnkWeaponEffect_80063428 lbl_804F7028[] = {
     {-1, 0x2328, 0x2B, -1, 0, 0},
     {0x238C, -1, 0x27, -1, 0, 0},
     {0x238C, -1, 0x28, -1, 0, 0},
 };
 
-static const u32 s_bigSounds[] = {0x2329, 0x2329, 0x232A};
+// lbl_804F7070: big sounds
+static const u32 lbl_804F7070[] = {0x2329, 0x2329, 0x232A};
 
-static const UnkWeaponEffectSet_80063428 s_bigEffectSet = {s_bigEffects, 3, s_bigSounds, 3};
+// lbl_804F707C: big effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F707C = {lbl_804F7028, 3, lbl_804F7070, 3};
 
-static const UnkWeaponEffect_80063428 s_bigItemEffects[] = {
+// lbl_804F708C: big item effects
+static const UnkWeaponEffect_80063428 lbl_804F708C[] = {
     {-1, 0x801, 0x2B, -1, 0, 0},
     {0x238C, -1, 0x27, -1, 0, 0},
     {0x238C, -1, 0x28, -1, 0, 0},
 };
 
-static const u32 s_bigItemSounds[] = {0x2328, 0x801};
+// lbl_805F7F30: big item sounds
+static const u32 lbl_805F7F30[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_bigItemEffectSet = {s_bigItemEffects, 3,
-                                                               s_bigItemSounds, 2};
+// lbl_804F70D4: big item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F70D4 = {lbl_804F708C, 3,
+                                                               lbl_805F7F30, 2};
 
 /* A distance (name inferred). As a call it is not a constant expression, so the records' values are
  * stored by the static initializer, as in retail. */
@@ -258,8 +288,9 @@ static void PlayFireSound(int type, const Mtx34f *muzzle, const boost::weak_ptr<
 }
 
 /* WormShooter's callbacks (names inferred). */
-static void WormInitialize() {
-    fn_803A953C("%s::Initialize\n", s_wormName);
+// fn_8027529C: worm initialize
+static void fn_8027529C() {
+    fn_803A953C("%s::Initialize\n", lbl_805EAA38);
     fn_8006B50C(0x23, 0);
     fn_8006B50C(0x24, 0);
     fn_8006B50C(0x29, 0);
@@ -268,26 +299,31 @@ static void WormInitialize() {
     fn_8005B760(0x15);
 }
 
-static void WormFinalize() {
-    fn_803A953C("%s::Finalize\n", s_wormName);
+// fn_80275264: worm finalize
+static void fn_80275264() {
+    fn_803A953C("%s::Finalize\n", lbl_805EAA38);
     fn_80051C80(0x15);
 }
 
-static Weapon::WeaponBase *WormInstantiate(const boost::weak_ptr<CharInfo> &owner) {
-    return new WormShooterBase(owner, 0x15, 2, &s_wormEffectSet, &s_wormMarkEffectSet);
+// fn_80275204: worm instantiate
+static Weapon::WeaponBase *fn_80275204(const boost::weak_ptr<CharInfo> &owner) {
+    return new WormShooterBase(owner, 0x15, 2, &lbl_804F6E84, &lbl_804F6E20);
 }
 
-static Weapon::Item *WormCreateItem() {
-    return new Weapon::Item(&s_wormItemEffectSet);
+// fn_802751C4: worm create item
+static Weapon::Item *fn_802751C4() {
+    return new Weapon::Item(&lbl_804F6EDC);
 }
 
-static void WormFireEffect(const Mtx34f *muzzle) {
+// fn_80275174: worm fire effect
+static void fn_80275174(const Mtx34f *muzzle) {
     PlayFireSound(0x15, muzzle, lbl_805EF980);
 }
 
 /* WideWormShooter's callbacks (names inferred). */
-static void WideInitialize() {
-    fn_803A953C("%s::Initialize\n", s_wideName);
+// fn_80275104: wide initialize
+static void fn_80275104() {
+    fn_803A953C("%s::Initialize\n", lbl_805EAA40);
     fn_8006B50C(0x25, 0);
     fn_8006B50C(0x26, 0);
     fn_8006B50C(0x2A, 0);
@@ -296,26 +332,31 @@ static void WideInitialize() {
     fn_8005B760(0x16);
 }
 
-static void WideFinalize() {
-    fn_803A953C("%s::Finalize\n", s_wideName);
+// fn_802750CC: wide finalize
+static void fn_802750CC() {
+    fn_803A953C("%s::Finalize\n", lbl_805EAA40);
     fn_80051C80(0x16);
 }
 
-static Weapon::WeaponBase *WideInstantiate(const boost::weak_ptr<CharInfo> &owner) {
-    return new WormShooterBase(owner, 0x16, 6, &s_wideEffectSet, &s_wideMarkEffectSet);
+// fn_8027506C: wide instantiate
+static Weapon::WeaponBase *fn_8027506C(const boost::weak_ptr<CharInfo> &owner) {
+    return new WormShooterBase(owner, 0x16, 6, &lbl_804F6F88, &lbl_804F6F14);
 }
 
-static Weapon::Item *WideCreateItem() {
-    return new Weapon::Item(&s_wideItemEffectSet);
+// fn_8027502C: wide create item
+static Weapon::Item *fn_8027502C() {
+    return new Weapon::Item(&lbl_804F6FE0);
 }
 
-static void WideFireEffect(const Mtx34f *muzzle) {
+// fn_80274FDC: wide fire effect
+static void fn_80274FDC(const Mtx34f *muzzle) {
     PlayFireSound(0x16, muzzle, lbl_805EF980);
 }
 
 /* BigWormShooter's callbacks (names inferred). */
-static void BigInitialize() {
-    fn_803A953C("%s::Initialize\n", s_bigName);
+// fn_80274F6C: big initialize
+static void fn_80274F6C() {
+    fn_803A953C("%s::Initialize\n", lbl_805EAA48);
     fn_8006B50C(0x27, 0);
     fn_8006B50C(0x28, 0);
     fn_8006B50C(0x2B, 0);
@@ -324,46 +365,50 @@ static void BigInitialize() {
     fn_8005B760(0x17);
 }
 
-static void BigFinalize() {
-    fn_803A953C("%s::Finalize\n", s_bigName);
+// fn_80274F34: big finalize
+static void fn_80274F34() {
+    fn_803A953C("%s::Finalize\n", lbl_805EAA48);
     fn_80051C80(0x17);
 }
 
-static Weapon::WeaponBase *BigInstantiate(const boost::weak_ptr<CharInfo> &owner) {
-    return new WormShooterBase(owner, 0x17, 2, &s_bigEffectSet, &s_bigMarkEffectSet);
+// fn_80274ED4: big instantiate
+static Weapon::WeaponBase *fn_80274ED4(const boost::weak_ptr<CharInfo> &owner) {
+    return new WormShooterBase(owner, 0x17, 2, &lbl_804F707C, &lbl_804F7018);
 }
 
-static Weapon::Item *BigCreateItem() {
-    return new Weapon::Item(&s_bigItemEffectSet);
+// fn_80274E94: big create item
+static Weapon::Item *fn_80274E94() {
+    return new Weapon::Item(&lbl_804F70D4);
 }
 
-static void BigFireEffect(const Mtx34f *muzzle) {
+// fn_80274E04: big fire effect
+static void fn_80274E04(const Mtx34f *muzzle) {
     PlayFireSound(0x17, muzzle, lbl_805EF980);
 }
 
 UnkWeaponTaskInfo lbl_8054D094 = {
-    s_wormName, WormInitialize, WormFinalize, 0, 0, 0x80, 0x00E90400, 0, 0,
+    lbl_805EAA38, fn_8027529C, fn_80275264, 0, 0, 0x80, 0x00E90400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8054D0B8 = {
-    s_wormName, WormInstantiate, WormCreateItem, WormFireEffect, Span(1.0f), Span(5.0f),
-    s_wormAmmo, 1, 0x2003, 1.0f, 1.0f, 0x3ECCCCCD,
+    lbl_805EAA38, fn_80275204, fn_802751C4, fn_80275174, Span(1.0f), Span(5.0f),
+    lbl_805EAA3C, 1, 0x2003, 1.0f, 1.0f, 0x3ECCCCCD,
 };
 
 UnkWeaponTaskInfo lbl_8054D0E8 = {
-    s_wideName, WideInitialize, WideFinalize, 0, 0, 0x80, 0x00EA0400, 0, 0,
+    lbl_805EAA40, fn_80275104, fn_802750CC, 0, 0, 0x80, 0x00EA0400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8054D10C = {
-    s_wideName, WideInstantiate, WideCreateItem, WideFireEffect, Span(1.0f), Span(5.0f),
-    s_wideAmmo, 1, 0x2003, 1.0f, 1.0f, 0x3ECCCCCD,
+    lbl_805EAA40, fn_8027506C, fn_8027502C, fn_80274FDC, Span(1.0f), Span(5.0f),
+    lbl_805EAA44, 1, 0x2003, 1.0f, 1.0f, 0x3ECCCCCD,
 };
 
 UnkWeaponTaskInfo lbl_8054D13C = {
-    s_bigName, BigInitialize, BigFinalize, 0, 0, 0x80, 0x00EB0400, 0, 0,
+    lbl_805EAA48, fn_80274F6C, fn_80274F34, 0, 0, 0x80, 0x00EB0400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8054D160 = {
-    s_bigName, BigInstantiate, BigCreateItem, BigFireEffect, Span(1.0f), Span(5.0f),
-    s_bigAmmo, 1, 0x2003, 1.0f, 1.0f, 0x3ECCCCCD,
+    lbl_805EAA48, fn_80274ED4, fn_80274E94, fn_80274E04, Span(1.0f), Span(5.0f),
+    lbl_805EAA4C, 1, 0x2003, 1.0f, 1.0f, 0x3ECCCCCD,
 };

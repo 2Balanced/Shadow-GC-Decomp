@@ -208,7 +208,7 @@ class SetDoor : public Gadget {
     /* The command unit's callback: fades the model (name inferred). */
     void OnCommand(CharCommand &command);
     /* True when a character is in the collider (name inferred). */
-    bool IsCharacterIn();
+    bool fn_8014458C();
     /* Copies the owner's position, rotation, parameters and switch id, and resets the state (name
      * inferred). */
     void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
@@ -255,8 +255,10 @@ class SetMorphDoor : public SetDoor {
     void Draw(RednerDrawArgs &args);
 
     /* The clump and morph animation files (names inferred). */
-    static const char *s_clumpFile;
-    static const char *s_animFile;
+    // lbl_805E625C: clump file
+    static const char *lbl_805E625C;
+    // lbl_805E6260: anim file
+    static const char *lbl_805E6260;
 
     /* 0x80 */ const char *m_clumpFile;
     /* 0x84 */ const char *m_animFile;
@@ -351,7 +353,7 @@ void SetDoor::Behave(float dt) {
         }
         break;
     case 2:
-        if (IsCharacterIn()) {
+        if (fn_8014458C()) {
             SetState(5);
             PlayMotion(1);
             PlaySound(1);
@@ -365,7 +367,7 @@ void SetDoor::Behave(float dt) {
         }
         break;
     case 3:
-        if (!IsCharacterIn()) {
+        if (!fn_8014458C()) {
             SetState(6);
             PlayMotion(2);
             PlaySound(4);
@@ -431,7 +433,8 @@ void SetDoor::RebuildTransform() {
     }
 }
 
-bool SetDoor::IsCharacterIn() {
+// fn_8014458C: is character in
+bool SetDoor::fn_8014458C() {
     if (m_collision.get() != 0) {
         UnkColliContacts_8001EE04 *contacts = GetContacts(m_collision.get());
         if (contacts != 0 && contacts->m_count > 0) {
@@ -716,21 +719,21 @@ void SetMorphDoor::SetState(int state) {
     m_state = state;
 }
 
-const char *SetMorphDoor::s_clumpFile = "PR0302DRAPE.DFF";
-const char *SetMorphDoor::s_animFile = "PR0302DRAPE.DMA";
+const char *SetMorphDoor::lbl_805E625C = "PR0302DRAPE.DFF";
+const char *SetMorphDoor::lbl_805E6260 = "PR0302DRAPE.DMA";
 
 } // namespace Door
 
 extern "C" void fn_80143504(void) {
     fn_8006B474("MORPHDOOR.BIN", 1);
-    fn_8006B474(Door::SetMorphDoor::s_animFile, 0);
+    fn_8006B474(Door::SetMorphDoor::lbl_805E6260, 0);
 }
 
 extern "C" void fn_80143500(void) {}
 
 void Door::SetMorphDoor::Instantiate(UnkPlacement_800C9CD0 *owner) {
-    SetMorphDoor *door = new SetMorphDoor(fn_801EB304(fn_8001C4F8(), 11), owner, s_clumpFile,
-                                          s_animFile, 0.25f, 80.0f);
+    SetMorphDoor *door = new SetMorphDoor(fn_801EB304(fn_8001C4F8(), 11), owner, lbl_805E625C,
+                                          lbl_805E6260, 0.25f, 80.0f);
     door->Init();
 }
 

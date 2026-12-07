@@ -102,14 +102,14 @@ void AirWing::GetSeat(Vec3f *position, Vec3f *rotation) {
 
 void AirWing::Setup() {
     fn_801B6570(this, 14.0f);
-    SetField98Float(14.0f);
+    fn_801B6504(14.0f);
     CreateModel();
     CreateAttack();
     fn_80014E10(&m_flags.m_bits);
     m_speed = 0.0f;
     void *loader = fn_800122D4();
     void *clump = fn_8001277C(loader, 3, 0x53);
-    SetClump(clump);
+    fn_801B641C(clump);
     fn_801B64B8(this, fn_8001277C(loader, 3, 0x54));
 }
 

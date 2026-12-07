@@ -205,7 +205,8 @@ void EnemyMoveCommon::vfMove_0x08() {
 /* An empty inline call that keeps its caller out of line, as retail has it (name inferred). */
 inline void UnkEnemyNothing() {}
 
-inline Vec3f *UnkEnemyGround_801A5EA8::GetPush() {
+// fn_801A5CB4: get push
+inline Vec3f *UnkEnemyGround_801A5EA8::fn_801A5CB4() {
     UnkEnemyNothing();
     return &m_push;
 }
@@ -238,7 +239,7 @@ void EnemyMoveCommon::vfMove_0x0C(float dt) {
     float distance = fn_8040CF2C(&move);
     if (m_groundCheck) {
         int rate;
-        if ((u8)m_ground.IsTouching() || !vfMove_0x18() || distance > 0.5f) {
+        if ((u8)m_ground.fn_801A5758() || !vfMove_0x18() || distance > 0.5f) {
             rate = 2;
         } else if (distance > 0.1f) {
             rate = 1;
@@ -248,7 +249,7 @@ void EnemyMoveCommon::vfMove_0x0C(float dt) {
         u32 frame = *reinterpret_cast<u32 *>(&lbl_8057D6A0[0x90]) + m_enemy->m_handle;
         if (rate == 2 || (rate == 1 && (frame & 1)) || (rate == 0 && !(frame & 0xF))) {
             m_ground.Update(&m_position);
-            fn_8040CFF8(&move, m_ground.GetPush());
+            fn_8040CFF8(&move, m_ground.fn_801A5CB4());
         }
     }
     move.y -= dt * m_enemy->m_para->vfPara_0x68();
@@ -301,13 +302,14 @@ bool EnemyMoveCommon::vfMove_0x18() {
     return m_height < 5.0f;
 }
 
-inline int UnkEnemyGround_801A5EA8::IsTouching() {
+// fn_801A5758: is touching
+inline int UnkEnemyGround_801A5EA8::fn_801A5758() {
     UnkEnemyNothing();
     return m_touching.m_current;
 }
 
 int EnemyMoveCommon::vfMove_0x1C() {
-    return m_ground.IsTouching();
+    return m_ground.fn_801A5758();
 }
 
 /* Starts a jump (name inferred). */

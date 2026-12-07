@@ -173,7 +173,7 @@ struct UnkGameState_8057D6A0 {
 extern UnkGameState_8057D6A0 lbl_8057D6A0;
 
 /* The frame time the effects follow (as in DevilDoomCtrlUnit.cpp). */
-#define FrameTime() ((u32)&lbl_8057D6A0.m_dt)
+#define fn_80087F84() ((u32)&lbl_8057D6A0.m_dt)
 
 /* The world of each stage area (layout as in DevilDoomCtrlUnit.cpp). */
 struct UnkWorldEntry_8051D208 {
@@ -368,10 +368,12 @@ struct PsychoObjectInfo {
 
 /* The types each group of objects is drawn from: the first type, then the number of types of
  * each of the three debris groups (name inferred). */
-static const s32 s_groupTypes[4] = {1, 8, 3, 2};
+// lbl_8050D710: group types
+static const s32 lbl_8050D710[4] = {1, 8, 3, 2};
 
 /* The number of objects of each group per health level (name inferred). */
-static s32 s_groupCounts[4][4] = {
+// lbl_8055C970: group counts
+static s32 lbl_8055C970[4][4] = {
     {0, 5, 10, 20},
     {0, 5, 10, 10},
     {0, 5, 15, 5},
@@ -379,9 +381,11 @@ static s32 s_groupCounts[4][4] = {
 };
 
 /* The width each kind takes in a row, in degrees (name inferred). */
-static float s_widths[4] = {5.0f, 5.0f, 10.0f, 40.0f};
+// lbl_8055C9B0: widths
+static float lbl_8055C9B0[4] = {5.0f, 5.0f, 10.0f, 40.0f};
 
-static PsychoObjectInfo s_objects[14] = {
+// lbl_8055C9C0: objects
+static PsychoObjectInfo lbl_8055C9C0[14] = {
     {0, {0x16, 0x18}, -1, 0x15, 0x17, 1.0f, 0, 0x14, -1, -1, -1},
     {1, {0x32, -1}, 0x33, 0x31, -1, 1.0f, 500, 0, -1, 0x47, -1},
     {1, {0x35, -1}, 0x36, 0x34, -1, 1.0f, 500, 0, -1, 0x47, -1},
@@ -408,8 +412,8 @@ class DevilDoomCtrlUnit_PsychoObject : public DevilDoomCtrlUnit, public AttackCa
 
     /* Names inferred. */
     void Fall(float dt);
-    void Float(float dt);
-    Fn8040CopyVector3 GetHome();
+    void fn_80322B0C(float dt);
+    Fn8040CopyVector3 fn_80322BCC();
 
     /* Takes the object out of its row (name inferred). */
     void Unlink() {
@@ -502,26 +506,26 @@ int DevilDoomCtrlUnit_PsychoObjectControl::Tick(float dt) {
                 fn_803358D0(m_owner, new DevilDoomCtrlUnit_PsychoObject(m_owner, &list, 0));
             }
         }
-        first = s_groupTypes[0];
-        count = s_groupCounts[m_owner->m_healthLevel][1];
+        first = lbl_8050D710[0];
+        count = lbl_8055C970[m_owner->m_healthLevel][1];
         total += count;
         for (; count != 0; count--) {
             fn_803358D0(m_owner, new DevilDoomCtrlUnit_PsychoObject(
-                                     m_owner, &list, first + (int)(s_groupTypes[1] * fn_8040EE90())));
+                                     m_owner, &list, first + (int)(lbl_8050D710[1] * fn_8040EE90())));
         }
-        first2 = first + s_groupTypes[1];
-        count = s_groupCounts[m_owner->m_healthLevel][2];
+        first2 = first + lbl_8050D710[1];
+        count = lbl_8055C970[m_owner->m_healthLevel][2];
         total += count;
         for (; count != 0; count--) {
             fn_803358D0(m_owner, new DevilDoomCtrlUnit_PsychoObject(
-                                     m_owner, &list, first2 + (int)(s_groupTypes[2] * fn_8040EE90())));
+                                     m_owner, &list, first2 + (int)(lbl_8050D710[2] * fn_8040EE90())));
         }
-        first3 = first2 + s_groupTypes[2];
-        count = s_groupCounts[m_owner->m_healthLevel][3];
+        first3 = first2 + lbl_8050D710[2];
+        count = lbl_8055C970[m_owner->m_healthLevel][3];
         total += count;
         for (; count != 0; count--) {
             fn_803358D0(m_owner, new DevilDoomCtrlUnit_PsychoObject(
-                                     m_owner, &list, first3 + (int)(s_groupTypes[3] * fn_8040EE90())));
+                                     m_owner, &list, first3 + (int)(lbl_8050D710[3] * fn_8040EE90())));
         }
         left = total;
         row = 0;
@@ -552,14 +556,14 @@ int DevilDoomCtrlUnit_PsychoObjectControl::Tick(float dt) {
             fn_800091EC(&position, &m_owner->m_chara->m_position);
             position.y = 0.5f * (m_owner->m_settings.field_0x44 + m_owner->m_settings.field_0x40);
             fn_80425E4C(element.get(), &position);
-            element->SetField14(FrameTime());
+            element->SetField14(fn_80087F84());
         }
         field_0xC[0] = 1;
     }
     if (PsychoRow(m_owner, 0) == 0 && PsychoRow(m_owner, 1) == 0) {
         return true;
     }
-    UpdateAngles();
+    fn_80324070();
     if (!m_owner->field_0x196) {
         return true;
     }
@@ -571,7 +575,7 @@ int DevilDoomCtrlUnit_PsychoObjectControl::Tick(float dt) {
         while (nodes[0] != 0 || nodes[1] != 0) {
             for (int i = 0; i < 2; i++) {
                 if (nodes[i] != 0) {
-                    if (s_objects[nodes[i]->m_type].m_kind >= 2) {
+                    if (lbl_8055C9C0[nodes[i]->m_type].m_kind >= 2) {
                         sent++;
                         nodes[i]->m_state = 2;
                         if (sent >= 1) {
@@ -600,7 +604,8 @@ int DevilDoomCtrlUnit_PsychoObjectControl::Tick(float dt) {
     return false;
 }
 
-void DevilDoomCtrlUnit_PsychoObjectControl::UpdateAngles() {
+// fn_80324070: update angles
+void DevilDoomCtrlUnit_PsychoObjectControl::fn_80324070() {
     PsychoObjectNode *prev;
     PsychoObjectNode *node;
     m_owner->field_0x196 = 0;
@@ -612,16 +617,16 @@ void DevilDoomCtrlUnit_PsychoObjectControl::UpdateAngles() {
             float step;
             if (prev == 0) {
                 node->m_angle = 0.0f;
-                step = 0.5f * ToRadian(s_widths[s_objects[node->m_type].m_kind]);
+                step = 0.5f * ToRadian(lbl_8055C9B0[lbl_8055C9C0[node->m_type].m_kind]);
             } else {
                 node->m_angle = prev->m_angle;
-                float width = ToRadian(s_widths[s_objects[node->m_type].m_kind]);
-                float prevWidth = ToRadian(s_widths[s_objects[prev->m_type].m_kind]);
+                float width = ToRadian(lbl_8055C9B0[lbl_8055C9C0[node->m_type].m_kind]);
+                float prevWidth = ToRadian(lbl_8055C9B0[lbl_8055C9C0[prev->m_type].m_kind]);
                 step = width + prevWidth;
                 step *= 0.5f;
             }
             node->m_angle += sign * step;
-            if (s_objects[node->m_type].m_kind >= 2) {
+            if (lbl_8055C9C0[node->m_type].m_kind >= 2) {
                 m_owner->field_0x196 = 1;
             }
             prev = node;
@@ -639,7 +644,7 @@ DevilDoomCtrlUnit_PsychoObject::DevilDoomCtrlUnit_PsychoObject(DevilDoomVarParam
     m_passed = 0;
     m_height = Random(m_owner->m_settings.field_0x4C, m_owner->m_settings.field_0x50);
     m_distance = Random(m_owner->m_settings.field_0x54, m_owner->m_settings.field_0x58);
-    m_health = s_objects[m_node.m_type].m_health;
+    m_health = lbl_8055C9C0[m_node.m_type].m_health;
     m_rotation.x = fn_8040EE90() * ToRadian(360.0f);
     m_rotation.y = fn_8040EE90() * ToRadian(360.0f);
     m_rotation.z = fn_8040EE90() * ToRadian(360.0f);
@@ -653,7 +658,7 @@ DevilDoomCtrlUnit_PsychoObject::DevilDoomCtrlUnit_PsychoObject(DevilDoomVarParam
     m_time = 0.0f;
     m_phase = m_period * fn_8040EE90();
     m_holdTime = 0.0f;
-    if (s_objects[m_node.m_type].m_kind == 0) {
+    if (lbl_8055C9C0[m_node.m_type].m_kind == 0) {
         m_holdTime = m_owner->m_settings.field_0x80;
     }
     if (*list == 0) {
@@ -684,10 +689,10 @@ DevilDoomCtrlUnit_PsychoObject::DevilDoomCtrlUnit_PsychoObject(DevilDoomVarParam
     for (int i = 0; i < 2; i++) {
         m_clumps[i] = 0;
         m_frames[i] = 0;
-        if (s_objects[m_node.m_type].m_models[i] == -1) {
+        if (lbl_8055C9C0[m_node.m_type].m_models[i] == -1) {
             break;
         }
-        void *data = fn_8001277C(fn_800122D4(), 0x16, s_objects[m_node.m_type].m_models[i]);
+        void *data = fn_8001277C(fn_800122D4(), 0x16, lbl_8055C9C0[m_node.m_type].m_models[i]);
         if (data != 0) {
             m_clumps[i] = fn_80457090(data);
         }
@@ -746,9 +751,9 @@ int DevilDoomCtrlUnit_PsychoObject::Tick(float dt) {
     }
     switch (m_node.m_state) {
     case 0: {
-        fn_800091D0(&m_position, Ptr(GetHome()));
+        fn_800091D0(&m_position, Ptr(fn_80322BCC()));
         m_position.y = Random(m_owner->m_settings.field_0x40, m_owner->m_settings.field_0x44);
-        void *data = fn_8001277C(fn_800122D4(), 0x16, s_objects[m_node.m_type].m_collision);
+        void *data = fn_8001277C(fn_800122D4(), 0x16, lbl_8055C9C0[m_node.m_type].m_collision);
         if (data != 0) {
             void *manager = fn_80021B08();
             m_collider = fn_800C86A8(manager, data, &m_position, &m_rotation, 0, 4, 0, lbl_805EE698);
@@ -761,10 +766,10 @@ int DevilDoomCtrlUnit_PsychoObject::Tick(float dt) {
                     collision->m_kind = 4;
                     collision->m_flags = 0x40;
                     collision->field_0x54 = 0;
-                    collision->m_hitCallback = GetHitCallback();
+                    collision->m_hitCallback = fn_80335FFC();
                     *reinterpret_cast<u32 *>(collision->field_0x3C) = 4;
                     collision->field_0x55 = 1;
-                    collision->m_attackCallback = GetDamageCallback();
+                    collision->m_attackCallback = fn_80335A80();
                 }
             }
         }
@@ -774,7 +779,7 @@ int DevilDoomCtrlUnit_PsychoObject::Tick(float dt) {
         break;
     }
     case 1:
-        Float(dt);
+        fn_80322B0C(dt);
         break;
     case 2:
         if (fn_8040CF50(&m_spinAccel) < 0.0001) {
@@ -804,7 +809,7 @@ int DevilDoomCtrlUnit_PsychoObject::Tick(float dt) {
                         &Ref(((VectorSubtractFn)fn_8040CD74)(&m_owner->m_playerPosition, &m_position)));
             if (fn_8040CF90(&offset, &m_velocity) < 0.0f) {
                 float range;
-                if (s_objects[m_node.m_type].m_kind == 3) {
+                if (lbl_8055C9C0[m_node.m_type].m_kind == 3) {
                     range = 250.0f;
                 } else {
                     range = 100.0f;
@@ -822,7 +827,7 @@ int DevilDoomCtrlUnit_PsychoObject::Tick(float dt) {
     case 5:
         m_holdTime -= dt;
         if (m_holdTime > 0.0f) {
-            Float(dt);
+            fn_80322B0C(dt);
             break;
         }
         Unlink();
@@ -835,8 +840,8 @@ int DevilDoomCtrlUnit_PsychoObject::Tick(float dt) {
         }
         break;
     case 6: {
-        if (s_objects[m_node.m_type].m_debris != -1) {
-            void *data = fn_8001277C(fn_800122D4(), 0x16, s_objects[m_node.m_type].m_debris);
+        if (lbl_8055C9C0[m_node.m_type].m_debris != -1) {
+            void *data = fn_8001277C(fn_800122D4(), 0x16, lbl_8055C9C0[m_node.m_type].m_debris);
             if (data != 0) {
                 UnkDebrisParam_8015F0B8 debris(BossCharInfo(m_owner), 0);
                 fn_800091D0(reinterpret_cast<Vec3f *>(&debris.field_0x0[0x4]), &m_position);
@@ -849,19 +854,19 @@ int DevilDoomCtrlUnit_PsychoObject::Tick(float dt) {
                 fn_8015D93C(&debris);
             }
         }
-        if (s_objects[m_node.m_type].m_kind == 0) {
+        if (lbl_8055C9C0[m_node.m_type].m_kind == 0) {
             fn_801D2B38(0, &m_position, &m_rotation, 0xA9, &lbl_8057D6A0.m_dt);
             fn_801D54F4(fn_80053164(), 0x813D, &m_position, 0, 1);
-        } else if (s_objects[m_node.m_type].m_effect != -1) {
+        } else if (lbl_8055C9C0[m_node.m_type].m_effect != -1) {
             boost::weak_ptr<EffectElement> effect =
-                fn_800A31F0()->Launch(m_owner->m_effects, s_objects[m_node.m_type].m_effect);
+                fn_800A31F0()->Launch(m_owner->m_effects, lbl_8055C9C0[m_node.m_type].m_effect);
             boost::shared_ptr<EffectElement> element = effect.lock();
             if (element) {
                 fn_80425E4C(element.get(), &m_position);
-                element->SetField14(FrameTime());
+                element->SetField14(fn_80087F84());
             }
-            if (s_objects[m_node.m_type].m_sound != -1) {
-                fn_801D54F4(fn_80053164(), s_objects[m_node.m_type].m_sound, &m_position, 0, 1);
+            if (lbl_8055C9C0[m_node.m_type].m_sound != -1) {
+                fn_801D54F4(fn_80053164(), lbl_8055C9C0[m_node.m_type].m_sound, &m_position, 0, 1);
             }
         }
         for (i = 0; i < 2; i++) {
@@ -934,12 +939,12 @@ void DevilDoomCtrlUnit_PsychoObject::OnDamage(AttackCallbackParam &param) {
     param.m_result = 1;
     m_health -= param.m_damage;
     if (m_health <= 0.0f) {
-        fn_8016F0CC(fn_80079808()->m_score, 1, s_objects[m_node.m_type].m_score);
+        fn_8016F0CC(fn_80079808()->m_score, 1, lbl_8055C9C0[m_node.m_type].m_score);
         boost::shared_ptr<CharInfo> player = fn_800A8B74(fn_80074194(), lbl_805EE588).lock();
         if (player) {
             CharCommand *command = (CharCommand *)CharCommand::operator new(0x20);
             if (command != 0) {
-                command = fn_8015F760(command, 0, s_objects[m_node.m_type].m_item, 1, 4);
+                command = fn_8015F760(command, 0, lbl_8055C9C0[m_node.m_type].m_item, 1, 4);
             }
             player->PushCommand(command);
         }
@@ -947,7 +952,8 @@ void DevilDoomCtrlUnit_PsychoObject::OnDamage(AttackCallbackParam &param) {
     }
 }
 
-Fn8040CopyVector3 DevilDoomCtrlUnit_PsychoObject::GetHome() {
+// fn_80322BCC: get home
+Fn8040CopyVector3 DevilDoomCtrlUnit_PsychoObject::fn_80322BCC() {
     Mtx34f matrix;
     Vec3f offset(0.0f, 0.0f, -m_distance);
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -959,9 +965,10 @@ Fn8040CopyVector3 DevilDoomCtrlUnit_PsychoObject::GetHome() {
     return *(Fn8040CopyVector3 *)&offset;
 }
 
-void DevilDoomCtrlUnit_PsychoObject::Float(float dt) {
+// fn_80322B0C: float
+void DevilDoomCtrlUnit_PsychoObject::fn_80322B0C(float dt) {
     Vec3f offset;
-    fn_800091EC(&offset, &Ref(((VectorSubtractFn)fn_8040CD74)(Ptr(GetHome()), &m_position)));
+    fn_800091EC(&offset, &Ref(((VectorSubtractFn)fn_8040CD74)(Ptr(fn_80322BCC()), &m_position)));
     Vec3f acceleration;
     fn_800091EC(&acceleration, &Ref(fn_8040CDA8(&offset, m_owner->m_settings.field_0x68)));
     fn_8040CE04(&acceleration, &Ref(fn_800091A4(&m_velocity, m_owner->m_settings.field_0x6C)));

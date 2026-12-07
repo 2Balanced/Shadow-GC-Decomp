@@ -22,7 +22,7 @@
 static const float s_zeros[7] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
 /* After TNumEdit.h: the order of the casts sets the order of the RTTI base lists in .data. */
 #include "Game/CharaColliBaseCharInfo.h"
-static const float s_zeroVector[3] = {0.0f, 0.0f, 0.0f};
+static const float lbl_804C88DC[3] = {0.0f, 0.0f, 0.0f};
 #include "Game/GunRobot.h"
 #include "Game/EnemyRender.h"
 #include "Game/Gadget.h"
@@ -143,7 +143,7 @@ struct Vec3fWords {
  * inferred). Retail emits these after the unit's other functions, as template instances; the
  * declaration order sets their order. */
 template <class T>
-const char *GetWaitLabel(UnkLabelQuery_800CBC20 *query, T *actionTypes);
+const char *fn_801966C8(UnkLabelQuery_800CBC20 *query, T *actionTypes);
 template <class T>
 float GetMoveSpeedRatio(const T *params, int index);
 template <class T>
@@ -177,7 +177,8 @@ static const EnemyMotionEntry lbl_804CA1A0[] = {{6, -1}, {7, 30}, {8, 10}};
 const char *GunRobotTask::s_taskName = "GunRobot";
 
 template <class T>
-const char *GetWaitLabel(UnkLabelQuery_800CBC20 *query, T *actionTypes) {
+// fn_801966C8: get wait label
+const char *fn_801966C8(UnkLabelQuery_800CBC20 *query, T *actionTypes) {
     static const char *s_moveTypes[4] = {
         "WaitActMoveType : STAND",
         "WaitActMoveType : LINEAR",
@@ -310,7 +311,7 @@ void GunRobot::OnModelUpdate(void *data) {
     Vec3f position;
     fn_800091EC(&position, &(const Vec3f &)fn_8040FB08(&matrix));
     Vec2f angles(0.0f, 0.0f);
-    Matrix34 rotation = MakeRotation(self->GetRotation(), 0);
+    Matrix34 rotation = fn_8018F870(self->GetRotation(), 0);
     if (self->fn_8019531C()) {
         Vec3f target;
         fn_800091EC(&target,
@@ -334,8 +335,8 @@ void GunRobot::OnModelUpdate(void *data) {
             angles.y = -(10.0f * degree);
         }
     }
-    self->m_aim.x = fn_8040F314(self->m_aim.x, angles.x, 0.2f * self->GetFrameTime2());
-    self->m_aim.y = fn_8040F314(self->m_aim.y, angles.y, 0.2f * self->GetFrameTime2());
+    self->m_aim.x = fn_8040F314(self->m_aim.x, angles.x, 0.2f * self->fn_8018F860());
+    self->m_aim.y = fn_8040F314(self->m_aim.y, angles.y, 0.2f * self->fn_8018F860());
     Mtx34f turn;
     fn_8040B6F8(&turn);
     fn_8040B848(&turn, self->m_aim.y + self->GetRotation()->y);
@@ -616,7 +617,7 @@ void GunRobot::vfStat_0x38() {
             m_enemy->m_status->vfStat_0x3C(true);
             return;
         }
-        if ((field_0x2E0 -= GetFrameTime()) >= 0.0f) {
+        if ((field_0x2E0 -= fn_8017C3B0()) >= 0.0f) {
             if (!field_0x2E4) {
                 field_0x2E4 = 1;
                 vfDisp_0x50();
@@ -714,7 +715,7 @@ extern "C" const char *fn_80194E44(UnkLabelQuery_800CBC20 *query) {
     static char s_buffer[0x80];
     static int s_appearType = 0;
 
-    strcpy(s_buffer, GetWaitLabel(query, s_actionTypes));
+    strcpy(s_buffer, fn_801966C8(query, s_actionTypes));
     switch (query->index) {
     case 7:
         s_appearType = query->value;

@@ -167,7 +167,8 @@ inline float ToRadians(float degrees) {
 }
 
 /* Never read in this unit (meaning unknown); set up by a static initializer. */
-static float s_unused = ToRadians(0.05f);
+// lbl_805F0B14: unused
+static float lbl_805F0B14 = ToRadians(0.05f);
 
 namespace BKTank {
 
@@ -652,20 +653,21 @@ void SetBKTank::OnMessage(UnkPathObjectMessage *message) {}
 } // namespace BKTank
 
 /* The tank's controller task. */
-static BKTankController::Controller *s_controller;
+// lbl_805F0B24: controller
+static BKTankController::Controller *lbl_805F0B24;
 
 /* Creates the tank and its controller under task layer 9 (name inferred). */
 extern "C" void fn_8031EBEC(void) {
     boost::shared_ptr<PathObject> object = boost::shared_ptr<PathObject>(new BKTank::SetBKTank);
     Task *parent = fn_801EB304(fn_8001C4F8(), 9);
-    s_controller = new BKTankController::Controller(parent, object);
+    lbl_805F0B24 = new BKTankController::Controller(parent, object);
 }
 
 /* Deletes the controller (name inferred). */
 extern "C" void fn_8031EBA4(void) {
-    if (s_controller != 0) {
-        delete s_controller;
-        s_controller = 0;
+    if (lbl_805F0B24 != 0) {
+        delete lbl_805F0B24;
+        lbl_805F0B24 = 0;
     }
 }
 
@@ -673,9 +675,9 @@ extern "C" void fn_8031EBA0(void) {}
 
 /* Deletes the controller and creates a new tank (name inferred). */
 extern "C" void fn_8031EB54(void) {
-    if (s_controller != 0) {
-        delete s_controller;
-        s_controller = 0;
+    if (lbl_805F0B24 != 0) {
+        delete lbl_805F0B24;
+        lbl_805F0B24 = 0;
     }
     fn_8031EBEC();
 }

@@ -25,9 +25,9 @@ extern UnkGameState_8057D6A0 lbl_8057D6A0;
 namespace Boss {
 namespace Diablon {
 struct DiablonParams;
-extern DiablonParams g_params611;
-extern DiablonParams g_params613;
-extern DiablonParams g_paramsDefault;
+extern DiablonParams lbl_80558710;
+extern DiablonParams lbl_805587F4;
+extern DiablonParams lbl_805588D8;
 } // namespace Diablon
 } // namespace Boss
 
@@ -55,13 +55,13 @@ UnkBossSonicPart_8033A8B4::UnkBossSonicPart_8033A8B4() {}
 BossSonicWork::BossSonicWork(const boost::weak_ptr<Npc> &npc) : m_npc(npc), m_part(new UnkBossSonicPart_8033A8B4) {
     switch (lbl_8057D6A0.m_stageId) {
     case 0x263:
-        m_params = (BossSonicParams *)&Boss::Diablon::g_params611;
+        m_params = (BossSonicParams *)&Boss::Diablon::lbl_80558710;
         break;
     case 0x265:
-        m_params = (BossSonicParams *)&Boss::Diablon::g_params613;
+        m_params = (BossSonicParams *)&Boss::Diablon::lbl_805587F4;
         break;
     default:
-        m_params = (BossSonicParams *)&Boss::Diablon::g_paramsDefault;
+        m_params = (BossSonicParams *)&Boss::Diablon::lbl_805588D8;
         break;
     }
 }

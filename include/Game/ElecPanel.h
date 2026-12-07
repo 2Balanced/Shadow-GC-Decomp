@@ -53,14 +53,14 @@ class UnkElecPanelTables_801E6114 {
     /* Empties the tables. */
     void Clear();
     /* Marks circuit id as changed. */
-    void SetChanged(u8 id);
+    void fn_8025BAA8(u8 id);
     /* Adds owner under its circuit id (not called in the game). */
     void AddOwner(UnkPlacement_800C9CD0 *owner);
     /* Forgets owner. */
-    void RemoveOwner(UnkPlacement_800C9CD0 *owner);
+    void fn_8025BB94(UnkPlacement_800C9CD0 *owner);
     /* Adds and removes a live panel. */
-    void AddPanel(ElecPanel *panel);
-    void RemovePanel(ElecPanel *panel);
+    void fn_8025BDE0(ElecPanel *panel);
+    void fn_8025BD5C(ElecPanel *panel);
 
     /* 0x00 */ std::multimap<unsigned char, UnkPlacement_800C9CD0 *> m_owners;
     /* 0x10 */ std::map<UnkPlacement_800C9CD0 *, ElecPanel *> m_panels;
@@ -111,10 +111,10 @@ class ElecPanel : public Gadget {
     /* Places the model at the character info's position and rotation. */
     void RebuildTransform();
     /* Shows the next colour and marks the circuit as changed. */
-    void NextColor();
+    void fn_80259514();
     /* The callbacks of the collision handle and of the model's attack collision. */
     void OnColliDetect(ColliDetectArgs &args);
-    void OnColliLeave(ColliDetectArgs &args);
+    void fn_80259974(ColliDetectArgs &args);
     void OnAttack(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
     /* The panel's state kept by the owner (inline in Game/ElecPanel.cpp). */
     ElecPanelData *GetData();

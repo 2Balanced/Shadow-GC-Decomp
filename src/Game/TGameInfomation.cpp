@@ -66,7 +66,7 @@ class TGiRingChallenge : public Task {
 namespace ItemIcon {
 class Manager {
   public:
-    void CreateTask();
+    void fn_80344F70();
 };
 } // namespace ItemIcon
 
@@ -110,15 +110,17 @@ SIZE_ASSERT(TGameInfomation, 0x28);
 static TGameInfomation *s_instance;
 void *lbl_805EE68C;
 s32 lbl_805EE690;
-static Task *s_pause;
+// lbl_805EE694: pause
+static Task *lbl_805EE694;
 
 /* The path fn_800C02CC returns (name inferred). */
-static char s_path[0x40];
+// lbl_8057A810: path
+static char lbl_8057A810[0x40];
 
 TGameInfomation::TGameInfomation(Task *parent) : Task(parent) {
     m_name = "TGameInfomation";
     m_flags |= 0x100;
-    s_pause = 0;
+    lbl_805EE694 = 0;
     if (lbl_8057D6A0.field_0xB3[1] == 0) {
         if (lbl_805EE68C == 0) {
             lbl_805EE68C = fn_80039650(fn_80014534(), "number.txd");
@@ -142,8 +144,8 @@ TGameInfomation::TGameInfomation(Task *parent) : Task(parent) {
         new TGiCommandWindow(this);
         new TGiScoreDisplay(this);
         fn_800BECF8();
-        fn_8009B6A0()->CreateTask();
-        s_pause = new TGiPause(this);
+        fn_8009B6A0()->fn_80344F70();
+        lbl_805EE694 = new TGiPause(this);
         new TGiRingChallenge(this);
     }
 }
@@ -174,9 +176,9 @@ extern "C" void fn_800C0388(void) {
 
 /* Ends the pause screen; false when there is none (name inferred). */
 extern "C" bool fn_800C0358(void) {
-    if (s_pause != 0) {
-        s_pause->m_flags |= 1;
-        s_pause = 0;
+    if (lbl_805EE694 != 0) {
+        lbl_805EE694->m_flags |= 1;
+        lbl_805EE694 = 0;
         return true;
     }
     return false;
@@ -184,9 +186,9 @@ extern "C" bool fn_800C0358(void) {
 
 /* The path of the texture dictionary name in the current language (name inferred). */
 extern "C" const char *fn_800C02CC(const char *name) {
-    sprintf(s_path, "%s%s.txd", name, lbl_8051D528[lbl_8057D6A0.m_language]);
-    const char *path = fn_80051810(s_path);
-    strcpy(s_path, path);
+    sprintf(lbl_8057A810, "%s%s.txd", name, lbl_8051D528[lbl_8057D6A0.m_language]);
+    const char *path = fn_80051810(lbl_8057A810);
+    strcpy(lbl_8057A810, path);
     fn_80051830(path);
-    return s_path;
+    return lbl_8057A810;
 }

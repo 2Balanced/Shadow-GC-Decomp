@@ -76,7 +76,8 @@ class EggLastMechTask : public Task {
 SIZE_ASSERT(EggLastMechTask, 0x38);
 
 /* The data file of resource slot 0x16 (name inferred). */
-static const char s_dataFile[] = "enemy/boss/EggLastMechData.one";
+// lbl_8050AE20: data file
+static const char lbl_8050AE20[] = "enemy/boss/EggLastMechData.one";
 
 const char *EggLastMechTask::s_taskName = "EggLastMech";
 
@@ -119,7 +120,7 @@ void EggLastMechTask::Retire() {
 
 /* Loads the boss's data file into resource slot 0x16 (name inferred). */
 static void Load() {
-    fn_8001299C(fn_800122D4(), 0x16, new ResourceOneFile(s_dataFile, false));
+    fn_8001299C(fn_800122D4(), 0x16, new ResourceOneFile(lbl_8050AE20, false));
     fn_8032D9B8();
 }
 

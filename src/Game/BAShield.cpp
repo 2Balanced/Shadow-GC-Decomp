@@ -98,10 +98,10 @@ class BAShield : public Gadget {
     /* Places the model (name inferred). */
     void UpdatePosition();
     /* Drops and raises the shield (names inferred). */
-    void Lower();
+    void fn_80301674();
     void Raise();
     /* Attaches a new particle controller to the model (name inferred). */
-    void AttachParticle();
+    void fn_8030152C();
 
     static const char *s_fileName;
     static const char *s_taskName;
@@ -130,7 +130,7 @@ BAShield::BAShield(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, 
     m_model = fn_8015F800(1, s_fileName);
     m_model->fn_80162A68(m_variant, 0);
     fn_80161FC8(m_model.px, m_variant, m_chara);
-    AttachParticle();
+    fn_8030152C();
     if (m_particle.px != 0) {
         fn_80167010(m_particle.px, 1);
     }
@@ -154,7 +154,7 @@ void BAShield::Behave(float dt) {
         if (m_params.type == 0) {
             if (fn_80301F4C(m_switchId)) {
                 if (!m_flags2.Test(0)) {
-                    Lower();
+                    fn_80301674();
                     m_flags2.Set(0);
                 }
             } else {
@@ -173,7 +173,7 @@ void BAShield::Behave(float dt) {
                 fn_801D53C4(fn_80053164(), 0x793D, m_chara.px, this, 3, 0, 2);
             } else {
                 if (!m_flags2.Test(0)) {
-                    Lower();
+                    fn_80301674();
                     m_flags2.Set(0);
                 }
             }
@@ -196,7 +196,7 @@ void BAShield::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
             m_variant = m_params.type;
             m_model->fn_80162A68(m_variant, 0);
             fn_80161FC8(m_model.px, m_variant, m_chara);
-            AttachParticle();
+            fn_8030152C();
             if (m_particle.px != 0) {
                 fn_80167010(m_particle.px, 1);
             }
@@ -228,10 +228,11 @@ void BAShield::UpdatePosition() {
     }
 }
 
-void BAShield::Lower() {
+// fn_80301674: lower
+void BAShield::fn_80301674() {
     if (m_particle.px != 0) {
         m_particle.reset();
-        AttachParticle();
+        fn_8030152C();
         fn_80167448(m_particle.px, 0);
     }
     if (m_model.px != 0) {
@@ -243,7 +244,7 @@ void BAShield::Lower() {
 void BAShield::Raise() {
     if (m_particle.px != 0) {
         m_particle.reset();
-        AttachParticle();
+        fn_8030152C();
         fn_80167010(m_particle.px, 1);
     }
     if (m_model.px != 0) {
@@ -252,7 +253,8 @@ void BAShield::Raise() {
     fn_801D54F4(fn_80053164(), 0x793B, m_chara.px, 0, 1);
 }
 
-void BAShield::AttachParticle() {
+// fn_8030152C: attach particle
+void BAShield::fn_8030152C() {
     if (m_model.px != 0) {
         m_particle = fn_80166AF4();
         UnkParticleAttach_80169D00 ref;

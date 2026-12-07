@@ -23,12 +23,14 @@ namespace CSD {
  * whose constructor is not trivial and would need a static initializer here). */
 static u8 s_deleteTag;
 
-RwTexture *CRasterArray::CountTexture(RwTexture *texture, void *data) {
+// fn_80363B70: count texture
+RwTexture *CRasterArray::fn_80363B70(RwTexture *texture, void *data) {
     ++*(s32 *)data;
     return texture;
 }
 
-RwTexture *CRasterArray::CollectRaster(RwTexture *texture, void *data) {
+// fn_80363B54: collect raster
+RwTexture *CRasterArray::fn_80363B54(RwTexture *texture, void *data) {
     RwRaster ***cursor = (RwRaster ***)data;
     **cursor = texture->raster;
     (*cursor)++;
@@ -39,13 +41,13 @@ CRasterArray::CRasterArray(RwTexDictionary *dict) : m_rasters(0), m_count(0) {
     if (dict == 0) {
         return;
     }
-    fn_8048CBE0(dict, CountTexture, &m_count);
+    fn_8048CBE0(dict, fn_80363B70, &m_count);
     m_rasters = (RwRaster **)fn_80360564(m_count * 4, "csdTexListRW.cpp", 0x46);
     if (m_rasters == 0) {
         return;
     }
     RwRaster **rasters = m_rasters;
-    fn_8048CBE0(dict, CollectRaster, &m_rasters);
+    fn_8048CBE0(dict, fn_80363B54, &m_rasters);
     m_rasters = rasters;
 }
 

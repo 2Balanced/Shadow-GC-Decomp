@@ -21,7 +21,7 @@ float fabs(float x);
 }
 
 /* The degrees-to-radians conversion (see BAGunShip.cpp). */
-float DegToRad(float degrees);
+float fn_8000AB90(float degrees);
 
 /* The attack flags the enemies' attack tables get (fn_8019A890; GunSoldier and EggPierrot read
  * the first word; name unknown). Retail has it as an 8-byte object: the second word is zero and
@@ -29,7 +29,8 @@ float DegToRad(float degrees);
 extern const u32 lbl_805F56D0[2] = {0x202, 0};
 
 /* The enemy types' names, by type (fn_8019A8F4; name inferred). */
-static const char *s_typeNames[16] = {
+// lbl_8053A3C8: type names
+static const char *lbl_8053A3C8[16] = {
     "GUN_SOLDIER", "GUN_BEETLE", "GUN_BIGFOOT", "GUN_ROBOT",   "BK_GIANT",    "BK_SOLDIER",
     "BK_WINGLARGE", "BK_WINGSMALL", "BK_WORM", "BK_LARVA", "BK_CHAOS", "BK_NINJA",
     "EGG_PAWN",    "EGG_PIERROT", "EGG_SHADOWANDROID", 0,
@@ -88,7 +89,7 @@ typedef Vec3f (*VectorSubtractFn)(const Vec3f *lhs, const Vec3f *rhs);
 
 /* Turns current toward target by at most step (Game/AngleUtil.h; the linked copy is UpDownReel's,
  * declared here so that pi stays const, see Game/MathConstants.h). */
-float TurnAngleToward(float target, float current, float step);
+float fn_8012773C(float target, float current, float step);
 
 /* The vector type's out-of-line copy and assignment, called with a temporary the way the
  * original's operators are (names inferred; see Game/GadgetUtil.h). */
@@ -168,7 +169,7 @@ extern "C" void fn_8019B000(Enemy *enemy, Vec3f *point, float range) {
     }
     Vec3f offset(0.0f, 0.0f, fn_8040EC80(0.0f, radius));
     fn_800091D0(point, &enemy->field_0x48);
-    fn_8040CFF8(point, &(const Vec3f &)fn_8040D0AC(&offset, fn_8040EC80(0.0f, DegToRad(360.0f))));
+    fn_8040CFF8(point, &(const Vec3f &)fn_8040D0AC(&offset, fn_8040EC80(0.0f, fn_8000AB90(360.0f))));
 }
 
 /* The character in reach of the enemy (field_0x40, the nearest character); true when it is in
@@ -205,7 +206,7 @@ bool Enemy::vf_0x0C() {
     direction.y = 0.0f;
     fn_8019B0B0(this, &direction);
     if (vf_0x10()) {
-        float step = m_para->vfPara_0x20() * GetFrameTime();
+        float step = m_para->vfPara_0x20() * fn_8017C3B0();
         float length = fn_8040CF50(&direction);
         if (step > length) {
             step = length;
@@ -237,7 +238,7 @@ float EnemyParaFunc::vfPara_0x34() {
 /* Turns the enemy toward its facing (field_0x84.y) by its turn speed; true once it faces it
  * (behaviour inferred). */
 bool Enemy::vf_0x10() {
-    float step = m_para->vfPara_0x34() * GetFrameTime();
+    float step = m_para->vfPara_0x34() * fn_8017C3B0();
     float half = std::fabs(0.5f * fn_8040E99C(field_0x84.y - GetRotation()->y));
     if (step < half) {
         half = step;
@@ -246,7 +247,7 @@ bool Enemy::vf_0x10() {
     if (half > step) {
         step = half;
     }
-    GetRotation()->y = TurnAngleToward(field_0x84.y, GetRotation()->y, step);
+    GetRotation()->y = fn_8012773C(field_0x84.y, GetRotation()->y, step);
     if (std::fabs(field_0x84.y - GetRotation()->y) < Radians(1.0f)) {
         return true;
     }
@@ -326,7 +327,7 @@ extern "C" UnkSoundHandle_801D3DC8 fn_8019A908(Enemy *enemy, u16 sound, bool pos
 
 /* The name of enemy type type (Game/Enemy.h declares it returning an int). */
 extern "C" int fn_8019A8F4(int type) {
-    return reinterpret_cast<int>(s_typeNames[type]);
+    return reinterpret_cast<int>(lbl_8053A3C8[type]);
 }
 
 /* A model's attack table, with the enemies' attack flags set on every entry (name inferred). */

@@ -83,457 +83,618 @@ using Weapon::Stick;
 
 /* The records of the weapons. The names are read by the static initializer. */
 /* SurvivalKnife. */
-static const char *s_nameSurvivalKnife = "SurvivalKnife";
+// lbl_805E3D50: name survival knife
+static const char *lbl_805E3D50 = "SurvivalKnife";
 
-static const UnkWeaponEffect_80063428 s_effectsSurvivalKnife[] = {
+// lbl_804ADB84: effects survival knife
+static const UnkWeaponEffect_80063428 lbl_804ADB84[] = {
     {-1, 0x2328, 0x47, -1, 0, 0},
 };
 
-static const u32 s_soundsSurvivalKnife[] = {0x233C, 0x233D};
+// lbl_805F2088: sounds survival knife
+static const u32 lbl_805F2088[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSetSurvivalKnife = {s_effectsSurvivalKnife, 1, s_soundsSurvivalKnife, 2};
+// lbl_804ADB9C: effect set survival knife
+static const UnkWeaponEffectSet_80063428 lbl_804ADB9C = {lbl_804ADB84, 1, lbl_805F2088, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffectsSurvivalKnife[] = {
+// lbl_804ADBAC: item effects survival knife
+static const UnkWeaponEffect_80063428 lbl_804ADBAC[] = {
     {-1, 0x801, 0x47, -1, 0, 0},
 };
 
-static const u32 s_itemSoundsSurvivalKnife[] = {0x2328, 0x801};
+// lbl_805F2090: item sounds survival knife
+static const u32 lbl_805F2090[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSetSurvivalKnife = {s_itemEffectsSurvivalKnife, 1, s_itemSoundsSurvivalKnife, 2};
+// lbl_804ADBC4: item effect set survival knife
+static const UnkWeaponEffectSet_80063428 lbl_804ADBC4 = {lbl_804ADBAC, 1, lbl_805F2090, 2};
 
 /* EggSpear. */
-static const char *s_nameEggSpear = "EggSpear";
+// lbl_805E3D54: name egg spear
+static const char *lbl_805E3D54 = "EggSpear";
 
-static const UnkWeaponEffect_80063428 s_effectsEggSpear[] = {
+// lbl_804ADBE0: effects egg spear
+static const UnkWeaponEffect_80063428 lbl_804ADBE0[] = {
     {-1, 0x2328, 0x34, -1, 0, 0},
 };
 
-static const u32 s_soundsEggSpear[] = {0x233C, 0x233D};
+// lbl_805F2098: sounds egg spear
+static const u32 lbl_805F2098[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSetEggSpear = {s_effectsEggSpear, 1, s_soundsEggSpear, 2};
+// lbl_804ADBF8: effect set egg spear
+static const UnkWeaponEffectSet_80063428 lbl_804ADBF8 = {lbl_804ADBE0, 1, lbl_805F2098, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffectsEggSpear[] = {
+// lbl_804ADC08: item effects egg spear
+static const UnkWeaponEffect_80063428 lbl_804ADC08[] = {
     {-1, 0x801, 0x34, -1, 0, 0},
 };
 
-static const u32 s_itemSoundsEggSpear[] = {0x2328, 0x801};
+// lbl_805F20A0: item sounds egg spear
+static const u32 lbl_805F20A0[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSetEggSpear = {s_itemEffectsEggSpear, 1, s_itemSoundsEggSpear, 2};
+// lbl_804ADC20: item effect set egg spear
+static const UnkWeaponEffectSet_80063428 lbl_804ADC20 = {lbl_804ADC08, 1, lbl_805F20A0, 2};
 
 /* Stick0100. */
-static const char *s_nameStick0100 = "Stick0100";
+// lbl_805E3D58: name stick 0100
+static const char *lbl_805E3D58 = "Stick0100";
 
-static const UnkWeaponEffect_80063428 s_effectsStick0100[] = {
+// lbl_804ADC3C: effects stick 0100
+static const UnkWeaponEffect_80063428 lbl_804ADC3C[] = {
     {-1, 0x2328, 0x3B, -1, 0, 0},
 };
 
-static const u32 s_soundsStick0100[] = {0x233C, 0x233D};
+// lbl_805F20A8: sounds stick 0100
+static const u32 lbl_805F20A8[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSetStick0100 = {s_effectsStick0100, 1, s_soundsStick0100, 2};
+// lbl_804ADC54: effect set stick 0100
+static const UnkWeaponEffectSet_80063428 lbl_804ADC54 = {lbl_804ADC3C, 1, lbl_805F20A8, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffectsStick0100[] = {
+// lbl_804ADC64: item effects stick 0100
+static const UnkWeaponEffect_80063428 lbl_804ADC64[] = {
     {-1, 0x801, 0x3B, -1, 0, 0},
 };
 
-static const u32 s_itemSoundsStick0100[] = {0x2328, 0x801};
+// lbl_805F20B0: item sounds stick 0100
+static const u32 lbl_805F20B0[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSetStick0100 = {s_itemEffectsStick0100, 1, s_itemSoundsStick0100, 2};
+// lbl_804ADC7C: item effect set stick 0100
+static const UnkWeaponEffectSet_80063428 lbl_804ADC7C = {lbl_804ADC64, 1, lbl_805F20B0, 2};
 
 /* Stick0200. */
-static const char *s_nameStick0200 = "Stick0200";
+// lbl_805E3D5C: name stick 0200
+static const char *lbl_805E3D5C = "Stick0200";
 
-static const UnkWeaponEffect_80063428 s_effectsStick0200[] = {
+// lbl_804ADC98: effects stick 0200
+static const UnkWeaponEffect_80063428 lbl_804ADC98[] = {
     {-1, 0x2328, 0x2F, -1, 0, 0},
     {0x233C, -1, 0x30, -1, 0, 0},
 };
 
-static const u32 s_soundsStick0200[] = {0x233C, 0x233D};
+// lbl_805F20B8: sounds stick 0200
+static const u32 lbl_805F20B8[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSetStick0200 = {s_effectsStick0200, 2, s_soundsStick0200, 2};
+// lbl_804ADCC8: effect set stick 0200
+static const UnkWeaponEffectSet_80063428 lbl_804ADCC8 = {lbl_804ADC98, 2, lbl_805F20B8, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffectsStick0200[] = {
+// lbl_804ADCD8: item effects stick 0200
+static const UnkWeaponEffect_80063428 lbl_804ADCD8[] = {
     {-1, 0x801, 0x2F, -1, 0, 0},
     {0x233C, -1, 0x30, -1, 0, 0},
 };
 
-static const u32 s_itemSoundsStick0200[] = {0x2328, 0x801};
+// lbl_805F20C0: item sounds stick 0200
+static const u32 lbl_805F20C0[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSetStick0200 = {s_itemEffectsStick0200, 2, s_itemSoundsStick0200, 2};
+// lbl_804ADD08: item effect set stick 0200
+static const UnkWeaponEffectSet_80063428 lbl_804ADD08 = {lbl_804ADCD8, 2, lbl_805F20C0, 2};
 
 /* Stick0201. */
-static const char *s_nameStick0201 = "Stick0201";
+// lbl_805E3D60: name stick 0201
+static const char *lbl_805E3D60 = "Stick0201";
 
-static const UnkWeaponEffect_80063428 s_effectsStick0201[] = {
+// lbl_804ADD24: effects stick 0201
+static const UnkWeaponEffect_80063428 lbl_804ADD24[] = {
     {-1, 0x2328, 0x24, -1, 0, 0},
 };
 
-static const u32 s_soundsStick0201[] = {0x233C, 0x233D};
+// lbl_805F20C8: sounds stick 0201
+static const u32 lbl_805F20C8[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSetStick0201 = {s_effectsStick0201, 1, s_soundsStick0201, 2};
+// lbl_804ADD3C: effect set stick 0201
+static const UnkWeaponEffectSet_80063428 lbl_804ADD3C = {lbl_804ADD24, 1, lbl_805F20C8, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffectsStick0201[] = {
+// lbl_804ADD4C: item effects stick 0201
+static const UnkWeaponEffect_80063428 lbl_804ADD4C[] = {
     {-1, 0x801, 0x24, -1, 0, 0},
 };
 
-static const u32 s_itemSoundsStick0201[] = {0x2328, 0x801};
+// lbl_805F20D0: item sounds stick 0201
+static const u32 lbl_805F20D0[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSetStick0201 = {s_itemEffectsStick0201, 1, s_itemSoundsStick0201, 2};
+// lbl_804ADD64: item effect set stick 0201
+static const UnkWeaponEffectSet_80063428 lbl_804ADD64 = {lbl_804ADD4C, 1, lbl_805F20D0, 2};
 
 /* Stick0202. */
-static const char *s_nameStick0202 = "Stick0202";
+// lbl_805E3D64: name stick 0202
+static const char *lbl_805E3D64 = "Stick0202";
 
-static const UnkWeaponEffect_80063428 s_effectsStick0202[] = {
+// lbl_804ADD80: effects stick 0202
+static const UnkWeaponEffect_80063428 lbl_804ADD80[] = {
     {-1, 0x2328, 0x4D, -1, 0, 0},
 };
 
-static const u32 s_soundsStick0202[] = {0x233C, 0x233D};
+// lbl_805F20D8: sounds stick 0202
+static const u32 lbl_805F20D8[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSetStick0202 = {s_effectsStick0202, 1, s_soundsStick0202, 2};
+// lbl_804ADD98: effect set stick 0202
+static const UnkWeaponEffectSet_80063428 lbl_804ADD98 = {lbl_804ADD80, 1, lbl_805F20D8, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffectsStick0202[] = {
+// lbl_804ADDA8: item effects stick 0202
+static const UnkWeaponEffect_80063428 lbl_804ADDA8[] = {
     {-1, 0x801, 0x4D, -1, 0, 0},
 };
 
-static const u32 s_itemSoundsStick0202[] = {0x2328, 0x801};
+// lbl_805F20E0: item sounds stick 0202
+static const u32 lbl_805F20E0[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSetStick0202 = {s_itemEffectsStick0202, 1, s_itemSoundsStick0202, 2};
+// lbl_804ADDC0: item effect set stick 0202
+static const UnkWeaponEffectSet_80063428 lbl_804ADDC0 = {lbl_804ADDA8, 1, lbl_805F20E0, 2};
 
 /* Stick0301. */
-static const char *s_nameStick0301 = "Stick0301";
+// lbl_805E3D68: name stick 0301
+static const char *lbl_805E3D68 = "Stick0301";
 
-static const UnkWeaponEffect_80063428 s_effectsStick0301[] = {
+// lbl_804ADDDC: effects stick 0301
+static const UnkWeaponEffect_80063428 lbl_804ADDDC[] = {
     {-1, 0x2328, 0x32, -1, 0, 0},
     {0x233C, -1, 0x33, -1, 0, 0},
 };
 
-static const u32 s_soundsStick0301[] = {0x233C, 0x233D};
+// lbl_805F20E8: sounds stick 0301
+static const u32 lbl_805F20E8[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSetStick0301 = {s_effectsStick0301, 2, s_soundsStick0301, 2};
+// lbl_804ADE0C: effect set stick 0301
+static const UnkWeaponEffectSet_80063428 lbl_804ADE0C = {lbl_804ADDDC, 2, lbl_805F20E8, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffectsStick0301[] = {
+// lbl_804ADE1C: item effects stick 0301
+static const UnkWeaponEffect_80063428 lbl_804ADE1C[] = {
     {-1, 0x801, 0x32, -1, 0, 0},
     {0x233C, -1, 0x33, -1, 0, 0},
 };
 
-static const u32 s_itemSoundsStick0301[] = {0x2328, 0x801};
+// lbl_805F20F0: item sounds stick 0301
+static const u32 lbl_805F20F0[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSetStick0301 = {s_itemEffectsStick0301, 2, s_itemSoundsStick0301, 2};
+// lbl_804ADE4C: item effect set stick 0301
+static const UnkWeaponEffectSet_80063428 lbl_804ADE4C = {lbl_804ADE1C, 2, lbl_805F20F0, 2};
 
 /* Stick0302. */
-static const char *s_nameStick0302 = "Stick0302";
+// lbl_805E3D6C: name stick 0302
+static const char *lbl_805E3D6C = "Stick0302";
 
-static const UnkWeaponEffect_80063428 s_effectsStick0302[] = {
+// lbl_804ADE68: effects stick 0302
+static const UnkWeaponEffect_80063428 lbl_804ADE68[] = {
     {-1, 0x2328, 0x42, -1, 0, 0},
 };
 
-static const u32 s_soundsStick0302[] = {0x233C, 0x233D};
+// lbl_805F20F8: sounds stick 0302
+static const u32 lbl_805F20F8[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSetStick0302 = {s_effectsStick0302, 1, s_soundsStick0302, 2};
+// lbl_804ADE80: effect set stick 0302
+static const UnkWeaponEffectSet_80063428 lbl_804ADE80 = {lbl_804ADE68, 1, lbl_805F20F8, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffectsStick0302[] = {
+// lbl_804ADE90: item effects stick 0302
+static const UnkWeaponEffect_80063428 lbl_804ADE90[] = {
     {-1, 0x801, 0x42, -1, 0, 0},
 };
 
-static const u32 s_itemSoundsStick0302[] = {0x2328, 0x801};
+// lbl_805F2100: item sounds stick 0302
+static const u32 lbl_805F2100[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSetStick0302 = {s_itemEffectsStick0302, 1, s_itemSoundsStick0302, 2};
+// lbl_804ADEA8: item effect set stick 0302
+static const UnkWeaponEffectSet_80063428 lbl_804ADEA8 = {lbl_804ADE90, 1, lbl_805F2100, 2};
 
 /* Stick0400. */
-static const char *s_nameStick0400 = "Stick0400";
+// lbl_805E3D70: name stick 0400
+static const char *lbl_805E3D70 = "Stick0400";
 
-static const UnkWeaponEffect_80063428 s_effectsStick0400[] = {
+// lbl_804ADEC4: effects stick 0400
+static const UnkWeaponEffect_80063428 lbl_804ADEC4[] = {
     {-1, 0x2328, 0x4E, -1, 0, 0},
 };
 
-static const u32 s_soundsStick0400[] = {0x233C, 0x233D};
+// lbl_805F2108: sounds stick 0400
+static const u32 lbl_805F2108[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSetStick0400 = {s_effectsStick0400, 1, s_soundsStick0400, 2};
+// lbl_804ADEDC: effect set stick 0400
+static const UnkWeaponEffectSet_80063428 lbl_804ADEDC = {lbl_804ADEC4, 1, lbl_805F2108, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffectsStick0400[] = {
+// lbl_804ADEEC: item effects stick 0400
+static const UnkWeaponEffect_80063428 lbl_804ADEEC[] = {
     {-1, 0x801, 0x4E, -1, 0, 0},
 };
 
-static const u32 s_itemSoundsStick0400[] = {0x2328, 0x801};
+// lbl_805F2110: item sounds stick 0400
+static const u32 lbl_805F2110[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSetStick0400 = {s_itemEffectsStick0400, 1, s_itemSoundsStick0400, 2};
+// lbl_804ADF04: item effect set stick 0400
+static const UnkWeaponEffectSet_80063428 lbl_804ADF04 = {lbl_804ADEEC, 1, lbl_805F2110, 2};
 
 /* Stick0401. */
-static const char *s_nameStick0401 = "Stick0401";
+// lbl_805E3D74: name stick 0401
+static const char *lbl_805E3D74 = "Stick0401";
 
-static const UnkWeaponEffect_80063428 s_effectsStick0401[] = {
+// lbl_804ADF20: effects stick 0401
+static const UnkWeaponEffect_80063428 lbl_804ADF20[] = {
     {-1, 0x2328, 0x35, -1, 0, 0},
     {0x233C, -1, 0x36, -1, 0, 0},
 };
 
-static const u32 s_soundsStick0401[] = {0x233C, 0x233D};
+// lbl_805F2118: sounds stick 0401
+static const u32 lbl_805F2118[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSetStick0401 = {s_effectsStick0401, 2, s_soundsStick0401, 2};
+// lbl_804ADF50: effect set stick 0401
+static const UnkWeaponEffectSet_80063428 lbl_804ADF50 = {lbl_804ADF20, 2, lbl_805F2118, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffectsStick0401[] = {
+// lbl_804ADF60: item effects stick 0401
+static const UnkWeaponEffect_80063428 lbl_804ADF60[] = {
     {-1, 0x801, 0x35, -1, 0, 0},
     {0x233C, -1, 0x36, -1, 0, 0},
 };
 
-static const u32 s_itemSoundsStick0401[] = {0x2328, 0x801};
+// lbl_805F2120: item sounds stick 0401
+static const u32 lbl_805F2120[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSetStick0401 = {s_itemEffectsStick0401, 2, s_itemSoundsStick0401, 2};
+// lbl_804ADF90: item effect set stick 0401
+static const UnkWeaponEffectSet_80063428 lbl_804ADF90 = {lbl_804ADF60, 2, lbl_805F2120, 2};
 
 /* Stick0402. */
-static const char *s_nameStick0402 = "Stick0402";
+// lbl_805E3D78: name stick 0402
+static const char *lbl_805E3D78 = "Stick0402";
 
-static const UnkWeaponEffect_80063428 s_effectsStick0402[] = {
+// lbl_804ADFAC: effects stick 0402
+static const UnkWeaponEffect_80063428 lbl_804ADFAC[] = {
     {-1, 0x2328, 0x24, -1, 0, 0},
 };
 
-static const u32 s_soundsStick0402[] = {0x233C, 0x233D};
+// lbl_805F2128: sounds stick 0402
+static const u32 lbl_805F2128[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSetStick0402 = {s_effectsStick0402, 1, s_soundsStick0402, 2};
+// lbl_804ADFC4: effect set stick 0402
+static const UnkWeaponEffectSet_80063428 lbl_804ADFC4 = {lbl_804ADFAC, 1, lbl_805F2128, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffectsStick0402[] = {
+// lbl_804ADFD4: item effects stick 0402
+static const UnkWeaponEffect_80063428 lbl_804ADFD4[] = {
     {-1, 0x801, 0x24, -1, 0, 0},
 };
 
-static const u32 s_itemSoundsStick0402[] = {0x2328, 0x801};
+// lbl_805F2130: item sounds stick 0402
+static const u32 lbl_805F2130[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSetStick0402 = {s_itemEffectsStick0402, 1, s_itemSoundsStick0402, 2};
+// lbl_804ADFEC: item effect set stick 0402
+static const UnkWeaponEffectSet_80063428 lbl_804ADFEC = {lbl_804ADFD4, 1, lbl_805F2130, 2};
 
 /* Stick0403. */
-static const char *s_nameStick0403 = "Stick0403";
+// lbl_805E3D7C: name stick 0403
+static const char *lbl_805E3D7C = "Stick0403";
 
-static const UnkWeaponEffect_80063428 s_effectsStick0403[] = {
+// lbl_804AE008: effects stick 0403
+static const UnkWeaponEffect_80063428 lbl_804AE008[] = {
     {-1, 0x2328, 0x2F, -1, 0, 0},
     {0x233C, -1, 0x30, -1, 0, 0},
 };
 
-static const u32 s_soundsStick0403[] = {0x233C, 0x233D};
+// lbl_805F2138: sounds stick 0403
+static const u32 lbl_805F2138[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSetStick0403 = {s_effectsStick0403, 2, s_soundsStick0403, 2};
+// lbl_804AE038: effect set stick 0403
+static const UnkWeaponEffectSet_80063428 lbl_804AE038 = {lbl_804AE008, 2, lbl_805F2138, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffectsStick0403[] = {
+// lbl_804AE048: item effects stick 0403
+static const UnkWeaponEffect_80063428 lbl_804AE048[] = {
     {-1, 0x801, 0x2F, -1, 0, 0},
     {0x233C, -1, 0x30, -1, 0, 0},
 };
 
-static const u32 s_itemSoundsStick0403[] = {0x2328, 0x801};
+// lbl_805F2140: item sounds stick 0403
+static const u32 lbl_805F2140[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSetStick0403 = {s_itemEffectsStick0403, 2, s_itemSoundsStick0403, 2};
+// lbl_804AE078: item effect set stick 0403
+static const UnkWeaponEffectSet_80063428 lbl_804AE078 = {lbl_804AE048, 2, lbl_805F2140, 2};
 
 /* Stick0404. */
-static const char *s_nameStick0404 = "Stick0404";
+// lbl_805E3D80: name stick 0404
+static const char *lbl_805E3D80 = "Stick0404";
 
-static const UnkWeaponEffect_80063428 s_effectsStick0404[] = {
+// lbl_804AE094: effects stick 0404
+static const UnkWeaponEffect_80063428 lbl_804AE094[] = {
     {-1, 0x2328, 0x34, -1, 0, 0},
     {0x233C, -1, 0x35, -1, 0, 0},
 };
 
-static const u32 s_soundsStick0404[] = {0x233C, 0x233D};
+// lbl_805F2148: sounds stick 0404
+static const u32 lbl_805F2148[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSetStick0404 = {s_effectsStick0404, 2, s_soundsStick0404, 2};
+// lbl_804AE0C4: effect set stick 0404
+static const UnkWeaponEffectSet_80063428 lbl_804AE0C4 = {lbl_804AE094, 2, lbl_805F2148, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffectsStick0404[] = {
+// lbl_804AE0D4: item effects stick 0404
+static const UnkWeaponEffect_80063428 lbl_804AE0D4[] = {
     {-1, 0x801, 0x34, -1, 0, 0},
     {0x233C, -1, 0x35, -1, 0, 0},
 };
 
-static const u32 s_itemSoundsStick0404[] = {0x2328, 0x801};
+// lbl_805F2150: item sounds stick 0404
+static const u32 lbl_805F2150[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSetStick0404 = {s_itemEffectsStick0404, 2, s_itemSoundsStick0404, 2};
+// lbl_804AE104: item effect set stick 0404
+static const UnkWeaponEffectSet_80063428 lbl_804AE104 = {lbl_804AE0D4, 2, lbl_805F2150, 2};
 
 /* Stick0501. */
-static const char *s_nameStick0501 = "Stick0501";
+// lbl_805E3D84: name stick 0501
+static const char *lbl_805E3D84 = "Stick0501";
 
-static const UnkWeaponEffect_80063428 s_effectsStick0501[] = {
+// lbl_804AE120: effects stick 0501
+static const UnkWeaponEffect_80063428 lbl_804AE120[] = {
     {-1, 0x2328, 0x34, -1, 0, 0},
 };
 
-static const u32 s_soundsStick0501[] = {0x233C, 0x233D};
+// lbl_805F2158: sounds stick 0501
+static const u32 lbl_805F2158[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSetStick0501 = {s_effectsStick0501, 1, s_soundsStick0501, 2};
+// lbl_804AE138: effect set stick 0501
+static const UnkWeaponEffectSet_80063428 lbl_804AE138 = {lbl_804AE120, 1, lbl_805F2158, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffectsStick0501[] = {
+// lbl_804AE148: item effects stick 0501
+static const UnkWeaponEffect_80063428 lbl_804AE148[] = {
     {-1, 0x801, 0x34, -1, 0, 0},
 };
 
-static const u32 s_itemSoundsStick0501[] = {0x2328, 0x801};
+// lbl_805F2160: item sounds stick 0501
+static const u32 lbl_805F2160[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSetStick0501 = {s_itemEffectsStick0501, 1, s_itemSoundsStick0501, 2};
+// lbl_804AE160: item effect set stick 0501
+static const UnkWeaponEffectSet_80063428 lbl_804AE160 = {lbl_804AE148, 1, lbl_805F2160, 2};
 
 /* Stick0502. */
-static const char *s_nameStick0502 = "Stick0502";
+// lbl_805E3D88: name stick 0502
+static const char *lbl_805E3D88 = "Stick0502";
 
-static const UnkWeaponEffect_80063428 s_effectsStick0502[] = {
+// lbl_804AE17C: effects stick 0502
+static const UnkWeaponEffect_80063428 lbl_804AE17C[] = {
     {-1, 0x2328, 0x2A, -1, 0, 0},
 };
 
-static const u32 s_soundsStick0502[] = {0x233C, 0x233D};
+// lbl_805F2168: sounds stick 0502
+static const u32 lbl_805F2168[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSetStick0502 = {s_effectsStick0502, 1, s_soundsStick0502, 2};
+// lbl_804AE194: effect set stick 0502
+static const UnkWeaponEffectSet_80063428 lbl_804AE194 = {lbl_804AE17C, 1, lbl_805F2168, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffectsStick0502[] = {
+// lbl_804AE1A4: item effects stick 0502
+static const UnkWeaponEffect_80063428 lbl_804AE1A4[] = {
     {-1, 0x801, 0x2A, -1, 0, 0},
 };
 
-static const u32 s_itemSoundsStick0502[] = {0x2328, 0x801};
+// lbl_805F2170: item sounds stick 0502
+static const u32 lbl_805F2170[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSetStick0502 = {s_itemEffectsStick0502, 1, s_itemSoundsStick0502, 2};
+// lbl_804AE1BC: item effect set stick 0502
+static const UnkWeaponEffectSet_80063428 lbl_804AE1BC = {lbl_804AE1A4, 1, lbl_805F2170, 2};
 
 /* Stick0503. */
-static const char *s_nameStick0503 = "Stick0503";
+// lbl_805E3D8C: name stick 0503
+static const char *lbl_805E3D8C = "Stick0503";
 
-static const UnkWeaponEffect_80063428 s_effectsStick0503[] = {
+// lbl_804AE1D8: effects stick 0503
+static const UnkWeaponEffect_80063428 lbl_804AE1D8[] = {
     {-1, 0x2328, 0x4D, -1, 0, 0},
     {0x233C, -1, 0x4E, -1, 0, 0},
 };
 
-static const u32 s_soundsStick0503[] = {0x233C, 0x233D};
+// lbl_805F2178: sounds stick 0503
+static const u32 lbl_805F2178[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSetStick0503 = {s_effectsStick0503, 2, s_soundsStick0503, 2};
+// lbl_804AE208: effect set stick 0503
+static const UnkWeaponEffectSet_80063428 lbl_804AE208 = {lbl_804AE1D8, 2, lbl_805F2178, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffectsStick0503[] = {
+// lbl_804AE218: item effects stick 0503
+static const UnkWeaponEffect_80063428 lbl_804AE218[] = {
     {-1, 0x801, 0x4D, -1, 0, 0},
     {0x233C, -1, 0x4E, -1, 0, 0},
 };
 
-static const u32 s_itemSoundsStick0503[] = {0x2328, 0x801};
+// lbl_805F2180: item sounds stick 0503
+static const u32 lbl_805F2180[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSetStick0503 = {s_itemEffectsStick0503, 2, s_itemSoundsStick0503, 2};
+// lbl_804AE248: item effect set stick 0503
+static const UnkWeaponEffectSet_80063428 lbl_804AE248 = {lbl_804AE218, 2, lbl_805F2180, 2};
 
 /* Stick0504. */
-static const char *s_nameStick0504 = "Stick0504";
+// lbl_805E3D90: name stick 0504
+static const char *lbl_805E3D90 = "Stick0504";
 
-static const UnkWeaponEffect_80063428 s_effectsStick0504[] = {
+// lbl_804AE264: effects stick 0504
+static const UnkWeaponEffect_80063428 lbl_804AE264[] = {
     {-1, 0x2328, 0x34, -1, 0, 0},
     {0x233C, -1, 0x35, -1, 0, 0},
 };
 
-static const u32 s_soundsStick0504[] = {0x233C, 0x233D};
+// lbl_805F2188: sounds stick 0504
+static const u32 lbl_805F2188[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSetStick0504 = {s_effectsStick0504, 2, s_soundsStick0504, 2};
+// lbl_804AE294: effect set stick 0504
+static const UnkWeaponEffectSet_80063428 lbl_804AE294 = {lbl_804AE264, 2, lbl_805F2188, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffectsStick0504[] = {
+// lbl_804AE2A4: item effects stick 0504
+static const UnkWeaponEffect_80063428 lbl_804AE2A4[] = {
     {-1, 0x801, 0x34, -1, 0, 0},
     {0x233C, -1, 0x35, -1, 0, 0},
 };
 
-static const u32 s_itemSoundsStick0504[] = {0x2328, 0x801};
+// lbl_805F2190: item sounds stick 0504
+static const u32 lbl_805F2190[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSetStick0504 = {s_itemEffectsStick0504, 2, s_itemSoundsStick0504, 2};
+// lbl_804AE2D4: item effect set stick 0504
+static const UnkWeaponEffectSet_80063428 lbl_804AE2D4 = {lbl_804AE2A4, 2, lbl_805F2190, 2};
 
 /* Stick0600. */
-static const char *s_nameStick0600 = "Stick0600";
+// lbl_805E3D94: name stick 0600
+static const char *lbl_805E3D94 = "Stick0600";
 
-static const UnkWeaponEffect_80063428 s_effectsStick0600[] = {
+// lbl_804AE2F0: effects stick 0600
+static const UnkWeaponEffect_80063428 lbl_804AE2F0[] = {
     {-1, 0x2328, 0x35, -1, 0, 0},
 };
 
-static const u32 s_soundsStick0600[] = {0x233C, 0x233D};
+// lbl_805F2198: sounds stick 0600
+static const u32 lbl_805F2198[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSetStick0600 = {s_effectsStick0600, 1, s_soundsStick0600, 2};
+// lbl_804AE308: effect set stick 0600
+static const UnkWeaponEffectSet_80063428 lbl_804AE308 = {lbl_804AE2F0, 1, lbl_805F2198, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffectsStick0600[] = {
+// lbl_804AE318: item effects stick 0600
+static const UnkWeaponEffect_80063428 lbl_804AE318[] = {
     {-1, 0x801, 0x35, -1, 0, 0},
 };
 
-static const u32 s_itemSoundsStick0600[] = {0x2328, 0x801};
+// lbl_805F21A0: item sounds stick 0600
+static const u32 lbl_805F21A0[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSetStick0600 = {s_itemEffectsStick0600, 1, s_itemSoundsStick0600, 2};
+// lbl_804AE330: item effect set stick 0600
+static const UnkWeaponEffectSet_80063428 lbl_804AE330 = {lbl_804AE318, 1, lbl_805F21A0, 2};
 
 /* Stick0601. */
-static const char *s_nameStick0601 = "Stick0601";
+// lbl_805E3D98: name stick 0601
+static const char *lbl_805E3D98 = "Stick0601";
 
-static const UnkWeaponEffect_80063428 s_effectsStick0601[] = {
+// lbl_804AE34C: effects stick 0601
+static const UnkWeaponEffect_80063428 lbl_804AE34C[] = {
     {-1, 0x2328, 0x4C, -1, 0, 0},
 };
 
-static const u32 s_soundsStick0601[] = {0x233C, 0x233D};
+// lbl_805F21A8: sounds stick 0601
+static const u32 lbl_805F21A8[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSetStick0601 = {s_effectsStick0601, 1, s_soundsStick0601, 2};
+// lbl_804AE364: effect set stick 0601
+static const UnkWeaponEffectSet_80063428 lbl_804AE364 = {lbl_804AE34C, 1, lbl_805F21A8, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffectsStick0601[] = {
+// lbl_804AE374: item effects stick 0601
+static const UnkWeaponEffect_80063428 lbl_804AE374[] = {
     {-1, 0x801, 0x4C, -1, 0, 0},
 };
 
-static const u32 s_itemSoundsStick0601[] = {0x2328, 0x801};
+// lbl_805F21B0: item sounds stick 0601
+static const u32 lbl_805F21B0[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSetStick0601 = {s_itemEffectsStick0601, 1, s_itemSoundsStick0601, 2};
+// lbl_804AE38C: item effect set stick 0601
+static const UnkWeaponEffectSet_80063428 lbl_804AE38C = {lbl_804AE374, 1, lbl_805F21B0, 2};
 
 /* Stick0602. */
-static const char *s_nameStick0602 = "Stick0602";
+// lbl_805E3D9C: name stick 0602
+static const char *lbl_805E3D9C = "Stick0602";
 
-static const UnkWeaponEffect_80063428 s_effectsStick0602[] = {
+// lbl_804AE3A8: effects stick 0602
+static const UnkWeaponEffect_80063428 lbl_804AE3A8[] = {
     {-1, 0x2328, 0x4E, -1, 0, 0},
 };
 
-static const u32 s_soundsStick0602[] = {0x233C, 0x233D};
+// lbl_805F21B8: sounds stick 0602
+static const u32 lbl_805F21B8[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSetStick0602 = {s_effectsStick0602, 1, s_soundsStick0602, 2};
+// lbl_804AE3C0: effect set stick 0602
+static const UnkWeaponEffectSet_80063428 lbl_804AE3C0 = {lbl_804AE3A8, 1, lbl_805F21B8, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffectsStick0602[] = {
+// lbl_804AE3D0: item effects stick 0602
+static const UnkWeaponEffect_80063428 lbl_804AE3D0[] = {
     {-1, 0x801, 0x4E, -1, 0, 0},
 };
 
-static const u32 s_itemSoundsStick0602[] = {0x2328, 0x801};
+// lbl_805F21C0: item sounds stick 0602
+static const u32 lbl_805F21C0[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSetStick0602 = {s_itemEffectsStick0602, 1, s_itemSoundsStick0602, 2};
+// lbl_804AE3E8: item effect set stick 0602
+static const UnkWeaponEffectSet_80063428 lbl_804AE3E8 = {lbl_804AE3D0, 1, lbl_805F21C0, 2};
 
 /* Stick0603. */
-static const char *s_nameStick0603 = "Stick0603";
+// lbl_805E3DA0: name stick 0603
+static const char *lbl_805E3DA0 = "Stick0603";
 
-static const UnkWeaponEffect_80063428 s_effectsStick0603[] = {
+// lbl_804AE404: effects stick 0603
+static const UnkWeaponEffect_80063428 lbl_804AE404[] = {
     {-1, 0x2328, 0x4B, -1, 0, 0},
     {0x233C, -1, 0x4C, -1, 0, 0},
 };
 
-static const u32 s_soundsStick0603[] = {0x233C, 0x233D};
+// lbl_805F21C8: sounds stick 0603
+static const u32 lbl_805F21C8[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSetStick0603 = {s_effectsStick0603, 2, s_soundsStick0603, 2};
+// lbl_804AE434: effect set stick 0603
+static const UnkWeaponEffectSet_80063428 lbl_804AE434 = {lbl_804AE404, 2, lbl_805F21C8, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffectsStick0603[] = {
+// lbl_804AE444: item effects stick 0603
+static const UnkWeaponEffect_80063428 lbl_804AE444[] = {
     {-1, 0x801, 0x4B, -1, 0, 0},
     {0x233C, -1, 0x4C, -1, 0, 0},
 };
 
-static const u32 s_itemSoundsStick0603[] = {0x2328, 0x801};
+// lbl_805F21D0: item sounds stick 0603
+static const u32 lbl_805F21D0[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSetStick0603 = {s_itemEffectsStick0603, 2, s_itemSoundsStick0603, 2};
+// lbl_804AE474: item effect set stick 0603
+static const UnkWeaponEffectSet_80063428 lbl_804AE474 = {lbl_804AE444, 2, lbl_805F21D0, 2};
 
 /* Stick0604. */
-static const char *s_nameStick0604 = "Stick0604";
+// lbl_805E3DA4: name stick 0604
+static const char *lbl_805E3DA4 = "Stick0604";
 
-static const UnkWeaponEffect_80063428 s_effectsStick0604[] = {
+// lbl_804AE490: effects stick 0604
+static const UnkWeaponEffect_80063428 lbl_804AE490[] = {
     {-1, 0x2328, 0x4C, -1, 0, 0},
 };
 
-static const u32 s_soundsStick0604[] = {0x233C, 0x233D};
+// lbl_805F21D8: sounds stick 0604
+static const u32 lbl_805F21D8[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSetStick0604 = {s_effectsStick0604, 1, s_soundsStick0604, 2};
+// lbl_804AE4A8: effect set stick 0604
+static const UnkWeaponEffectSet_80063428 lbl_804AE4A8 = {lbl_804AE490, 1, lbl_805F21D8, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffectsStick0604[] = {
+// lbl_804AE4B8: item effects stick 0604
+static const UnkWeaponEffect_80063428 lbl_804AE4B8[] = {
     {-1, 0x801, 0x4C, -1, 0, 0},
 };
 
-static const u32 s_itemSoundsStick0604[] = {0x2328, 0x801};
+// lbl_805F21E0: item sounds stick 0604
+static const u32 lbl_805F21E0[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSetStick0604 = {s_itemEffectsStick0604, 1, s_itemSoundsStick0604, 2};
+// lbl_804AE4D0: item effect set stick 0604
+static const UnkWeaponEffectSet_80063428 lbl_804AE4D0 = {lbl_804AE4B8, 1, lbl_805F21E0, 2};
 
 /* Stick0700. */
-static const char *s_nameStick0700 = "Stick0700";
+// lbl_805E3DA8: name stick 0700
+static const char *lbl_805E3DA8 = "Stick0700";
 
-static const UnkWeaponEffect_80063428 s_effectsStick0700[] = {
+// lbl_804AE4EC: effects stick 0700
+static const UnkWeaponEffect_80063428 lbl_804AE4EC[] = {
     {-1, 0x2328, 0x4C, -1, 0, 0},
 };
 
-static const u32 s_soundsStick0700[] = {0x233C, 0x233D};
+// lbl_805F21E8: sounds stick 0700
+static const u32 lbl_805F21E8[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSetStick0700 = {s_effectsStick0700, 1, s_soundsStick0700, 2};
+// lbl_804AE504: effect set stick 0700
+static const UnkWeaponEffectSet_80063428 lbl_804AE504 = {lbl_804AE4EC, 1, lbl_805F21E8, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffectsStick0700[] = {
+// lbl_804AE514: item effects stick 0700
+static const UnkWeaponEffect_80063428 lbl_804AE514[] = {
     {-1, 0x801, 0x4C, -1, 0, 0},
 };
 
-static const u32 s_itemSoundsStick0700[] = {0x2328, 0x801};
+// lbl_805F21F0: item sounds stick 0700
+static const u32 lbl_805F21F0[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSetStick0700 = {s_itemEffectsStick0700, 1, s_itemSoundsStick0700, 2};
+// lbl_804AE52C: item effect set stick 0700
+static const UnkWeaponEffectSet_80063428 lbl_804AE52C = {lbl_804AE514, 1, lbl_805F21F0, 2};
 
 /* A distance (name inferred). As a call it is not a constant expression, so the records' values are
  * stored by the static initializer, as in retail. */
@@ -612,653 +773,745 @@ void Stick::UpdateBlade() {
 } // namespace Weapon
 
 /* SurvivalKnife's callbacks (names inferred). */
-static void InitializeSurvivalKnife() {
-    fn_803A953C("%s::Initialize\n", s_nameSurvivalKnife);
+// fn_80067298: initialize survival knife
+static void fn_80067298() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3D50);
     fn_8006B50C(0x47, 0);
     fn_8005B760(0x1E);
 }
 
-static void FinalizeSurvivalKnife() {
-    fn_803A953C("%s::Finalize\n", s_nameSurvivalKnife);
+// fn_80067268: finalize survival knife
+static void fn_80067268() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3D50);
 }
 
-static Weapon::WeaponBase *InstantiateSurvivalKnife(const boost::weak_ptr<CharInfo> &owner) {
-    return new Stick(owner, 0x1E, &s_effectSetSurvivalKnife);
+// fn_800671B8: instantiate survival knife
+static Weapon::WeaponBase *fn_800671B8(const boost::weak_ptr<CharInfo> &owner) {
+    return new Stick(owner, 0x1E, &lbl_804ADB9C);
 }
 
-static Weapon::Item *CreateItemSurvivalKnife() {
-    return new Weapon::Item(&s_itemEffectSetSurvivalKnife);
+// fn_80067178: create item survival knife
+static Weapon::Item *fn_80067178() {
+    return new Weapon::Item(&lbl_804ADBC4);
 }
 
 /* EggSpear's callbacks (names inferred). */
-static void InitializeEggSpear() {
-    fn_803A953C("%s::Initialize\n", s_nameEggSpear);
+// fn_80067134: initialize egg spear
+static void fn_80067134() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3D54);
     fn_8006B50C(0x34, 0);
     fn_8005B760(0x21);
 }
 
-static void FinalizeEggSpear() {
-    fn_803A953C("%s::Finalize\n", s_nameEggSpear);
+// fn_80067104: finalize egg spear
+static void fn_80067104() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3D54);
 }
 
-static Weapon::WeaponBase *InstantiateEggSpear(const boost::weak_ptr<CharInfo> &owner) {
-    return new Stick(owner, 0x21, &s_effectSetEggSpear);
+// fn_80067054: instantiate egg spear
+static Weapon::WeaponBase *fn_80067054(const boost::weak_ptr<CharInfo> &owner) {
+    return new Stick(owner, 0x21, &lbl_804ADBF8);
 }
 
-static Weapon::Item *CreateItemEggSpear() {
-    return new Weapon::Item(&s_itemEffectSetEggSpear);
+// fn_80067014: create item egg spear
+static Weapon::Item *fn_80067014() {
+    return new Weapon::Item(&lbl_804ADC20);
 }
 
 /* Stick0100's callbacks (names inferred). */
-static void InitializeStick0100() {
-    fn_803A953C("%s::Initialize\n", s_nameStick0100);
+// fn_80066FD0: initialize stick 0100
+static void fn_80066FD0() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3D58);
     fn_8006B50C(0x3B, 0);
     fn_8005B760(0x22);
 }
 
-static void FinalizeStick0100() {
-    fn_803A953C("%s::Finalize\n", s_nameStick0100);
+// fn_80066FA0: finalize stick 0100
+static void fn_80066FA0() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3D58);
 }
 
-static Weapon::WeaponBase *InstantiateStick0100(const boost::weak_ptr<CharInfo> &owner) {
-    return new Stick(owner, 0x22, 1, &s_effectSetStick0100);
+// fn_80066EEC: instantiate stick 0100
+static Weapon::WeaponBase *fn_80066EEC(const boost::weak_ptr<CharInfo> &owner) {
+    return new Stick(owner, 0x22, 1, &lbl_804ADC54);
 }
 
-static Weapon::Item *CreateItemStick0100() {
-    return new Weapon::Item((void *)1, &s_itemEffectSetStick0100);
+// fn_80066EA8: create item stick 0100
+static Weapon::Item *fn_80066EA8() {
+    return new Weapon::Item((void *)1, &lbl_804ADC7C);
 }
 
 /* Stick0200's callbacks (names inferred). */
-static void InitializeStick0200() {
-    fn_803A953C("%s::Initialize\n", s_nameStick0200);
+// fn_80066E58: initialize stick 0200
+static void fn_80066E58() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3D5C);
     fn_8006B50C(0x2F, 0);
     fn_8006B50C(0x30, 0);
     fn_8005B760(0x23);
 }
 
-static void FinalizeStick0200() {
-    fn_803A953C("%s::Finalize\n", s_nameStick0200);
+// fn_80066E28: finalize stick 0200
+static void fn_80066E28() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3D5C);
 }
 
-static Weapon::WeaponBase *InstantiateStick0200(const boost::weak_ptr<CharInfo> &owner) {
-    return new Stick(owner, 0x23, 1, &s_effectSetStick0200);
+// fn_80066D74: instantiate stick 0200
+static Weapon::WeaponBase *fn_80066D74(const boost::weak_ptr<CharInfo> &owner) {
+    return new Stick(owner, 0x23, 1, &lbl_804ADCC8);
 }
 
-static Weapon::Item *CreateItemStick0200() {
-    return new Weapon::Item((void *)1, &s_itemEffectSetStick0200);
+// fn_80066D30: create item stick 0200
+static Weapon::Item *fn_80066D30() {
+    return new Weapon::Item((void *)1, &lbl_804ADD08);
 }
 
 /* Stick0201's callbacks (names inferred). */
-static void InitializeStick0201() {
-    fn_803A953C("%s::Initialize\n", s_nameStick0201);
+// fn_80066CEC: initialize stick 0201
+static void fn_80066CEC() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3D60);
     fn_8006B50C(0x24, 0);
     fn_8005B760(0x24);
 }
 
-static void FinalizeStick0201() {
-    fn_803A953C("%s::Finalize\n", s_nameStick0201);
+// fn_80066CBC: finalize stick 0201
+static void fn_80066CBC() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3D60);
 }
 
-static Weapon::WeaponBase *InstantiateStick0201(const boost::weak_ptr<CharInfo> &owner) {
-    return new Stick(owner, 0x24, 1, &s_effectSetStick0201);
+// fn_80066C08: instantiate stick 0201
+static Weapon::WeaponBase *fn_80066C08(const boost::weak_ptr<CharInfo> &owner) {
+    return new Stick(owner, 0x24, 1, &lbl_804ADD3C);
 }
 
-static Weapon::Item *CreateItemStick0201() {
-    return new Weapon::Item((void *)1, &s_itemEffectSetStick0201);
+// fn_80066BC4: create item stick 0201
+static Weapon::Item *fn_80066BC4() {
+    return new Weapon::Item((void *)1, &lbl_804ADD64);
 }
 
 /* Stick0202's callbacks (names inferred). */
-static void InitializeStick0202() {
-    fn_803A953C("%s::Initialize\n", s_nameStick0202);
+// fn_80066B80: initialize stick 0202
+static void fn_80066B80() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3D64);
     fn_8006B50C(0x4D, 0);
     fn_8005B760(0x25);
 }
 
-static void FinalizeStick0202() {
-    fn_803A953C("%s::Finalize\n", s_nameStick0202);
+// fn_80066B50: finalize stick 0202
+static void fn_80066B50() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3D64);
 }
 
-static Weapon::WeaponBase *InstantiateStick0202(const boost::weak_ptr<CharInfo> &owner) {
-    return new Stick(owner, 0x25, 1, &s_effectSetStick0202);
+// fn_80066A9C: instantiate stick 0202
+static Weapon::WeaponBase *fn_80066A9C(const boost::weak_ptr<CharInfo> &owner) {
+    return new Stick(owner, 0x25, 1, &lbl_804ADD98);
 }
 
-static Weapon::Item *CreateItemStick0202() {
-    return new Weapon::Item((void *)1, &s_itemEffectSetStick0202);
+// fn_80066A58: create item stick 0202
+static Weapon::Item *fn_80066A58() {
+    return new Weapon::Item((void *)1, &lbl_804ADDC0);
 }
 
 /* Stick0301's callbacks (names inferred). */
-static void InitializeStick0301() {
-    fn_803A953C("%s::Initialize\n", s_nameStick0301);
+// fn_80066A08: initialize stick 0301
+static void fn_80066A08() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3D68);
     fn_8006B50C(0x32, 0);
     fn_8006B50C(0x33, 0);
     fn_8005B760(0x27);
 }
 
-static void FinalizeStick0301() {
-    fn_803A953C("%s::Finalize\n", s_nameStick0301);
+// fn_800669D8: finalize stick 0301
+static void fn_800669D8() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3D68);
 }
 
-static Weapon::WeaponBase *InstantiateStick0301(const boost::weak_ptr<CharInfo> &owner) {
-    return new Stick(owner, 0x27, 1, &s_effectSetStick0301);
+// fn_80066924: instantiate stick 0301
+static Weapon::WeaponBase *fn_80066924(const boost::weak_ptr<CharInfo> &owner) {
+    return new Stick(owner, 0x27, 1, &lbl_804ADE0C);
 }
 
-static Weapon::Item *CreateItemStick0301() {
-    return new Weapon::Item((void *)1, &s_itemEffectSetStick0301);
+// fn_800668E0: create item stick 0301
+static Weapon::Item *fn_800668E0() {
+    return new Weapon::Item((void *)1, &lbl_804ADE4C);
 }
 
 /* Stick0302's callbacks (names inferred). */
-static void InitializeStick0302() {
-    fn_803A953C("%s::Initialize\n", s_nameStick0302);
+// fn_8006689C: initialize stick 0302
+static void fn_8006689C() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3D6C);
     fn_8006B50C(0x42, 0);
     fn_8005B760(0x28);
 }
 
-static void FinalizeStick0302() {
-    fn_803A953C("%s::Finalize\n", s_nameStick0302);
+// fn_8006686C: finalize stick 0302
+static void fn_8006686C() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3D6C);
 }
 
-static Weapon::WeaponBase *InstantiateStick0302(const boost::weak_ptr<CharInfo> &owner) {
-    return new Stick(owner, 0x28, 1, &s_effectSetStick0302);
+// fn_800667B8: instantiate stick 0302
+static Weapon::WeaponBase *fn_800667B8(const boost::weak_ptr<CharInfo> &owner) {
+    return new Stick(owner, 0x28, 1, &lbl_804ADE80);
 }
 
-static Weapon::Item *CreateItemStick0302() {
-    return new Weapon::Item((void *)1, &s_itemEffectSetStick0302);
+// fn_80066774: create item stick 0302
+static Weapon::Item *fn_80066774() {
+    return new Weapon::Item((void *)1, &lbl_804ADEA8);
 }
 
 /* Stick0400's callbacks (names inferred). */
-static void InitializeStick0400() {
-    fn_803A953C("%s::Initialize\n", s_nameStick0400);
+// fn_80066730: initialize stick 0400
+static void fn_80066730() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3D70);
     fn_8006B50C(0x4E, 0);
     fn_8005B760(0x29);
 }
 
-static void FinalizeStick0400() {
-    fn_803A953C("%s::Finalize\n", s_nameStick0400);
+// fn_80066700: finalize stick 0400
+static void fn_80066700() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3D70);
 }
 
-static Weapon::WeaponBase *InstantiateStick0400(const boost::weak_ptr<CharInfo> &owner) {
-    return new Stick(owner, 0x29, 1, &s_effectSetStick0400);
+// fn_8006664C: instantiate stick 0400
+static Weapon::WeaponBase *fn_8006664C(const boost::weak_ptr<CharInfo> &owner) {
+    return new Stick(owner, 0x29, 1, &lbl_804ADEDC);
 }
 
-static Weapon::Item *CreateItemStick0400() {
-    return new Weapon::Item((void *)1, &s_itemEffectSetStick0400);
+// fn_80066608: create item stick 0400
+static Weapon::Item *fn_80066608() {
+    return new Weapon::Item((void *)1, &lbl_804ADF04);
 }
 
 /* Stick0401's callbacks (names inferred). */
-static void InitializeStick0401() {
-    fn_803A953C("%s::Initialize\n", s_nameStick0401);
+// fn_800665B8: initialize stick 0401
+static void fn_800665B8() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3D74);
     fn_8006B50C(0x35, 0);
     fn_8006B50C(0x36, 0);
     fn_8005B760(0x2A);
 }
 
-static void FinalizeStick0401() {
-    fn_803A953C("%s::Finalize\n", s_nameStick0401);
+// fn_80066588: finalize stick 0401
+static void fn_80066588() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3D74);
 }
 
-static Weapon::WeaponBase *InstantiateStick0401(const boost::weak_ptr<CharInfo> &owner) {
-    return new Stick(owner, 0x2A, 1, &s_effectSetStick0401);
+// fn_800664D4: instantiate stick 0401
+static Weapon::WeaponBase *fn_800664D4(const boost::weak_ptr<CharInfo> &owner) {
+    return new Stick(owner, 0x2A, 1, &lbl_804ADF50);
 }
 
-static Weapon::Item *CreateItemStick0401() {
-    return new Weapon::Item((void *)1, &s_itemEffectSetStick0401);
+// fn_80066490: create item stick 0401
+static Weapon::Item *fn_80066490() {
+    return new Weapon::Item((void *)1, &lbl_804ADF90);
 }
 
 /* Stick0402's callbacks (names inferred). */
-static void InitializeStick0402() {
-    fn_803A953C("%s::Initialize\n", s_nameStick0402);
+// fn_8006644C: initialize stick 0402
+static void fn_8006644C() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3D78);
     fn_8006B50C(0x24, 0);
     fn_8005B760(0x2B);
 }
 
-static void FinalizeStick0402() {
-    fn_803A953C("%s::Finalize\n", s_nameStick0402);
+// fn_8006641C: finalize stick 0402
+static void fn_8006641C() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3D78);
 }
 
-static Weapon::WeaponBase *InstantiateStick0402(const boost::weak_ptr<CharInfo> &owner) {
-    return new Stick(owner, 0x2B, 1, &s_effectSetStick0402);
+// fn_80066368: instantiate stick 0402
+static Weapon::WeaponBase *fn_80066368(const boost::weak_ptr<CharInfo> &owner) {
+    return new Stick(owner, 0x2B, 1, &lbl_804ADFC4);
 }
 
-static Weapon::Item *CreateItemStick0402() {
-    return new Weapon::Item((void *)1, &s_itemEffectSetStick0402);
+// fn_80066324: create item stick 0402
+static Weapon::Item *fn_80066324() {
+    return new Weapon::Item((void *)1, &lbl_804ADFEC);
 }
 
 /* Stick0403's callbacks (names inferred). */
-static void InitializeStick0403() {
-    fn_803A953C("%s::Initialize\n", s_nameStick0403);
+// fn_800662D4: initialize stick 0403
+static void fn_800662D4() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3D7C);
     fn_8006B50C(0x2F, 0);
     fn_8006B50C(0x30, 0);
     fn_8005B760(0x2C);
 }
 
-static void FinalizeStick0403() {
-    fn_803A953C("%s::Finalize\n", s_nameStick0403);
+// fn_800662A4: finalize stick 0403
+static void fn_800662A4() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3D7C);
 }
 
-static Weapon::WeaponBase *InstantiateStick0403(const boost::weak_ptr<CharInfo> &owner) {
-    return new Stick(owner, 0x2C, 1, &s_effectSetStick0403);
+// fn_800661F0: instantiate stick 0403
+static Weapon::WeaponBase *fn_800661F0(const boost::weak_ptr<CharInfo> &owner) {
+    return new Stick(owner, 0x2C, 1, &lbl_804AE038);
 }
 
-static Weapon::Item *CreateItemStick0403() {
-    return new Weapon::Item((void *)1, &s_itemEffectSetStick0403);
+// fn_800661AC: create item stick 0403
+static Weapon::Item *fn_800661AC() {
+    return new Weapon::Item((void *)1, &lbl_804AE078);
 }
 
 /* Stick0404's callbacks (names inferred). */
-static void InitializeStick0404() {
-    fn_803A953C("%s::Initialize\n", s_nameStick0404);
+// fn_8006615C: initialize stick 0404
+static void fn_8006615C() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3D80);
     fn_8006B50C(0x34, 0);
     fn_8006B50C(0x35, 0);
     fn_8005B760(0x2D);
 }
 
-static void FinalizeStick0404() {
-    fn_803A953C("%s::Finalize\n", s_nameStick0404);
+// fn_8006612C: finalize stick 0404
+static void fn_8006612C() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3D80);
 }
 
-static Weapon::WeaponBase *InstantiateStick0404(const boost::weak_ptr<CharInfo> &owner) {
-    return new Stick(owner, 0x2D, 1, &s_effectSetStick0404);
+// fn_80066078: instantiate stick 0404
+static Weapon::WeaponBase *fn_80066078(const boost::weak_ptr<CharInfo> &owner) {
+    return new Stick(owner, 0x2D, 1, &lbl_804AE0C4);
 }
 
-static Weapon::Item *CreateItemStick0404() {
-    return new Weapon::Item((void *)1, &s_itemEffectSetStick0404);
+// fn_80066034: create item stick 0404
+static Weapon::Item *fn_80066034() {
+    return new Weapon::Item((void *)1, &lbl_804AE104);
 }
 
 /* Stick0501's callbacks (names inferred). */
-static void InitializeStick0501() {
-    fn_803A953C("%s::Initialize\n", s_nameStick0501);
+// fn_80065FF0: initialize stick 0501
+static void fn_80065FF0() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3D84);
     fn_8006B50C(0x34, 0);
     fn_8005B760(0x2F);
 }
 
-static void FinalizeStick0501() {
-    fn_803A953C("%s::Finalize\n", s_nameStick0501);
+// fn_80065FC0: finalize stick 0501
+static void fn_80065FC0() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3D84);
 }
 
-static Weapon::WeaponBase *InstantiateStick0501(const boost::weak_ptr<CharInfo> &owner) {
-    return new Stick(owner, 0x2F, 1, &s_effectSetStick0501);
+// fn_80065F0C: instantiate stick 0501
+static Weapon::WeaponBase *fn_80065F0C(const boost::weak_ptr<CharInfo> &owner) {
+    return new Stick(owner, 0x2F, 1, &lbl_804AE138);
 }
 
-static Weapon::Item *CreateItemStick0501() {
-    return new Weapon::Item((void *)1, &s_itemEffectSetStick0501);
+// fn_80065EC8: create item stick 0501
+static Weapon::Item *fn_80065EC8() {
+    return new Weapon::Item((void *)1, &lbl_804AE160);
 }
 
 /* Stick0502's callbacks (names inferred). */
-static void InitializeStick0502() {
-    fn_803A953C("%s::Initialize\n", s_nameStick0502);
+// fn_80065E84: initialize stick 0502
+static void fn_80065E84() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3D88);
     fn_8006B50C(0x2A, 0);
     fn_8005B760(0x30);
 }
 
-static void FinalizeStick0502() {
-    fn_803A953C("%s::Finalize\n", s_nameStick0502);
+// fn_80065E54: finalize stick 0502
+static void fn_80065E54() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3D88);
 }
 
-static Weapon::WeaponBase *InstantiateStick0502(const boost::weak_ptr<CharInfo> &owner) {
-    return new Stick(owner, 0x30, 1, &s_effectSetStick0502);
+// fn_80065DA0: instantiate stick 0502
+static Weapon::WeaponBase *fn_80065DA0(const boost::weak_ptr<CharInfo> &owner) {
+    return new Stick(owner, 0x30, 1, &lbl_804AE194);
 }
 
-static Weapon::Item *CreateItemStick0502() {
-    return new Weapon::Item((void *)1, &s_itemEffectSetStick0502);
+// fn_80065D5C: create item stick 0502
+static Weapon::Item *fn_80065D5C() {
+    return new Weapon::Item((void *)1, &lbl_804AE1BC);
 }
 
 /* Stick0503's callbacks (names inferred). */
-static void InitializeStick0503() {
-    fn_803A953C("%s::Initialize\n", s_nameStick0503);
+// fn_80065D0C: initialize stick 0503
+static void fn_80065D0C() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3D8C);
     fn_8006B50C(0x4D, 0);
     fn_8006B50C(0x4E, 0);
     fn_8005B760(0x31);
 }
 
-static void FinalizeStick0503() {
-    fn_803A953C("%s::Finalize\n", s_nameStick0503);
+// fn_80065CDC: finalize stick 0503
+static void fn_80065CDC() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3D8C);
 }
 
-static Weapon::WeaponBase *InstantiateStick0503(const boost::weak_ptr<CharInfo> &owner) {
-    return new Stick(owner, 0x31, 1, &s_effectSetStick0503);
+// fn_80065C28: instantiate stick 0503
+static Weapon::WeaponBase *fn_80065C28(const boost::weak_ptr<CharInfo> &owner) {
+    return new Stick(owner, 0x31, 1, &lbl_804AE208);
 }
 
-static Weapon::Item *CreateItemStick0503() {
-    return new Weapon::Item((void *)1, &s_itemEffectSetStick0503);
+// fn_80065BE4: create item stick 0503
+static Weapon::Item *fn_80065BE4() {
+    return new Weapon::Item((void *)1, &lbl_804AE248);
 }
 
 /* Stick0504's callbacks (names inferred). */
-static void InitializeStick0504() {
-    fn_803A953C("%s::Initialize\n", s_nameStick0504);
+// fn_80065B94: initialize stick 0504
+static void fn_80065B94() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3D90);
     fn_8006B50C(0x34, 0);
     fn_8006B50C(0x35, 0);
     fn_8005B760(0x32);
 }
 
-static void FinalizeStick0504() {
-    fn_803A953C("%s::Finalize\n", s_nameStick0504);
+// fn_80065B64: finalize stick 0504
+static void fn_80065B64() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3D90);
 }
 
-static Weapon::WeaponBase *InstantiateStick0504(const boost::weak_ptr<CharInfo> &owner) {
-    return new Stick(owner, 0x32, 1, &s_effectSetStick0504);
+// fn_80065AB0: instantiate stick 0504
+static Weapon::WeaponBase *fn_80065AB0(const boost::weak_ptr<CharInfo> &owner) {
+    return new Stick(owner, 0x32, 1, &lbl_804AE294);
 }
 
-static Weapon::Item *CreateItemStick0504() {
-    return new Weapon::Item((void *)1, &s_itemEffectSetStick0504);
+// fn_80065A6C: create item stick 0504
+static Weapon::Item *fn_80065A6C() {
+    return new Weapon::Item((void *)1, &lbl_804AE2D4);
 }
 
 /* Stick0600's callbacks (names inferred). */
-static void InitializeStick0600() {
-    fn_803A953C("%s::Initialize\n", s_nameStick0600);
+// fn_80065A28: initialize stick 0600
+static void fn_80065A28() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3D94);
     fn_8006B50C(0x35, 0);
     fn_8005B760(0x33);
 }
 
-static void FinalizeStick0600() {
-    fn_803A953C("%s::Finalize\n", s_nameStick0600);
+// fn_800659F8: finalize stick 0600
+static void fn_800659F8() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3D94);
 }
 
-static Weapon::WeaponBase *InstantiateStick0600(const boost::weak_ptr<CharInfo> &owner) {
-    return new Stick(owner, 0x33, 1, &s_effectSetStick0600);
+// fn_80065944: instantiate stick 0600
+static Weapon::WeaponBase *fn_80065944(const boost::weak_ptr<CharInfo> &owner) {
+    return new Stick(owner, 0x33, 1, &lbl_804AE308);
 }
 
-static Weapon::Item *CreateItemStick0600() {
-    return new Weapon::Item((void *)1, &s_itemEffectSetStick0600);
+// fn_80065900: create item stick 0600
+static Weapon::Item *fn_80065900() {
+    return new Weapon::Item((void *)1, &lbl_804AE330);
 }
 
 /* Stick0601's callbacks (names inferred). */
-static void InitializeStick0601() {
-    fn_803A953C("%s::Initialize\n", s_nameStick0601);
+// fn_800658BC: initialize stick 0601
+static void fn_800658BC() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3D98);
     fn_8006B50C(0x4C, 0);
     fn_8005B760(0x34);
 }
 
-static void FinalizeStick0601() {
-    fn_803A953C("%s::Finalize\n", s_nameStick0601);
+// fn_8006588C: finalize stick 0601
+static void fn_8006588C() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3D98);
 }
 
-static Weapon::WeaponBase *InstantiateStick0601(const boost::weak_ptr<CharInfo> &owner) {
-    return new Stick(owner, 0x34, 1, &s_effectSetStick0601);
+// fn_800657D8: instantiate stick 0601
+static Weapon::WeaponBase *fn_800657D8(const boost::weak_ptr<CharInfo> &owner) {
+    return new Stick(owner, 0x34, 1, &lbl_804AE364);
 }
 
-static Weapon::Item *CreateItemStick0601() {
-    return new Weapon::Item((void *)1, &s_itemEffectSetStick0601);
+// fn_80065794: create item stick 0601
+static Weapon::Item *fn_80065794() {
+    return new Weapon::Item((void *)1, &lbl_804AE38C);
 }
 
 /* Stick0602's callbacks (names inferred). */
-static void InitializeStick0602() {
-    fn_803A953C("%s::Initialize\n", s_nameStick0602);
+// fn_80065750: initialize stick 0602
+static void fn_80065750() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3D9C);
     fn_8006B50C(0x4E, 0);
     fn_8005B760(0x35);
 }
 
-static void FinalizeStick0602() {
-    fn_803A953C("%s::Finalize\n", s_nameStick0602);
+// fn_80065720: finalize stick 0602
+static void fn_80065720() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3D9C);
 }
 
-static Weapon::WeaponBase *InstantiateStick0602(const boost::weak_ptr<CharInfo> &owner) {
-    return new Stick(owner, 0x35, 1, &s_effectSetStick0602);
+// fn_8006566C: instantiate stick 0602
+static Weapon::WeaponBase *fn_8006566C(const boost::weak_ptr<CharInfo> &owner) {
+    return new Stick(owner, 0x35, 1, &lbl_804AE3C0);
 }
 
-static Weapon::Item *CreateItemStick0602() {
-    return new Weapon::Item((void *)1, &s_itemEffectSetStick0602);
+// fn_80065628: create item stick 0602
+static Weapon::Item *fn_80065628() {
+    return new Weapon::Item((void *)1, &lbl_804AE3E8);
 }
 
 /* Stick0603's callbacks (names inferred). */
-static void InitializeStick0603() {
-    fn_803A953C("%s::Initialize\n", s_nameStick0603);
+// fn_800655D8: initialize stick 0603
+static void fn_800655D8() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3DA0);
     fn_8006B50C(0x4B, 0);
     fn_8006B50C(0x4C, 0);
     fn_8005B760(0x36);
 }
 
-static void FinalizeStick0603() {
-    fn_803A953C("%s::Finalize\n", s_nameStick0603);
+// fn_800655A8: finalize stick 0603
+static void fn_800655A8() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3DA0);
 }
 
-static Weapon::WeaponBase *InstantiateStick0603(const boost::weak_ptr<CharInfo> &owner) {
-    return new Stick(owner, 0x36, 1, &s_effectSetStick0603);
+// fn_800654F4: instantiate stick 0603
+static Weapon::WeaponBase *fn_800654F4(const boost::weak_ptr<CharInfo> &owner) {
+    return new Stick(owner, 0x36, 1, &lbl_804AE434);
 }
 
-static Weapon::Item *CreateItemStick0603() {
-    return new Weapon::Item((void *)1, &s_itemEffectSetStick0603);
+// fn_800654B0: create item stick 0603
+static Weapon::Item *fn_800654B0() {
+    return new Weapon::Item((void *)1, &lbl_804AE474);
 }
 
 /* Stick0604's callbacks (names inferred). */
-static void InitializeStick0604() {
-    fn_803A953C("%s::Initialize\n", s_nameStick0604);
+// fn_8006546C: initialize stick 0604
+static void fn_8006546C() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3DA4);
     fn_8006B50C(0x4C, 0);
     fn_8005B760(0x37);
 }
 
-static void FinalizeStick0604() {
-    fn_803A953C("%s::Finalize\n", s_nameStick0604);
+// fn_8006543C: finalize stick 0604
+static void fn_8006543C() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3DA4);
 }
 
-static Weapon::WeaponBase *InstantiateStick0604(const boost::weak_ptr<CharInfo> &owner) {
-    return new Stick(owner, 0x37, 1, &s_effectSetStick0604);
+// fn_80065388: instantiate stick 0604
+static Weapon::WeaponBase *fn_80065388(const boost::weak_ptr<CharInfo> &owner) {
+    return new Stick(owner, 0x37, 1, &lbl_804AE4A8);
 }
 
-static Weapon::Item *CreateItemStick0604() {
-    return new Weapon::Item((void *)1, &s_itemEffectSetStick0604);
+// fn_80065344: create item stick 0604
+static Weapon::Item *fn_80065344() {
+    return new Weapon::Item((void *)1, &lbl_804AE4D0);
 }
 
 /* Stick0700's callbacks (names inferred). */
-static void InitializeStick0700() {
-    fn_803A953C("%s::Initialize\n", s_nameStick0700);
+// fn_80065300: initialize stick 0700
+static void fn_80065300() {
+    fn_803A953C("%s::Initialize\n", lbl_805E3DA8);
     fn_8006B50C(0x4C, 0);
     fn_8005B760(0x38);
 }
 
-static void FinalizeStick0700() {
-    fn_803A953C("%s::Finalize\n", s_nameStick0700);
+// fn_800652D0: finalize stick 0700
+static void fn_800652D0() {
+    fn_803A953C("%s::Finalize\n", lbl_805E3DA8);
 }
 
-static Weapon::WeaponBase *InstantiateStick0700(const boost::weak_ptr<CharInfo> &owner) {
-    return new Stick(owner, 0x38, 1, &s_effectSetStick0700);
+// fn_8006521C: instantiate stick 0700
+static Weapon::WeaponBase *fn_8006521C(const boost::weak_ptr<CharInfo> &owner) {
+    return new Stick(owner, 0x38, 1, &lbl_804AE504);
 }
 
-static Weapon::Item *CreateItemStick0700() {
-    return new Weapon::Item((void *)1, &s_itemEffectSetStick0700);
+// fn_800651D8: create item stick 0700
+static Weapon::Item *fn_800651D8() {
+    return new Weapon::Item((void *)1, &lbl_804AE52C);
 }
 
 UnkWeaponTaskInfo lbl_8051EFC4 = {
-    s_nameSurvivalKnife, InitializeSurvivalKnife, FinalizeSurvivalKnife, 0, 0, 0x80, 0x00FA0400, 0, 0,
+    lbl_805E3D50, fn_80067298, fn_80067268, 0, 0, 0x80, 0x00FA0400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051EFE8 = {
-    s_nameSurvivalKnife, InstantiateSurvivalKnife, CreateItemSurvivalKnife, 0, Span(1.0f), Span(5.0f), 6, 2,
+    lbl_805E3D50, fn_800671B8, fn_80067178, 0, Span(1.0f), Span(5.0f), 6, 2,
     0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTaskInfo lbl_8051F018 = {
-    s_nameEggSpear, InitializeEggSpear, FinalizeEggSpear, 0, 0, 0x80, 0x00FD0400, 0, 0,
+    lbl_805E3D54, fn_80067134, fn_80067104, 0, 0, 0x80, 0x00FD0400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F03C = {
-    s_nameEggSpear, InstantiateEggSpear, CreateItemEggSpear, 0, Span(1.0f), Span(5.0f), 6, 3,
+    lbl_805E3D54, fn_80067054, fn_80067014, 0, Span(1.0f), Span(5.0f), 6, 3,
     0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTaskInfo lbl_8051F06C = {
-    s_nameStick0100, InitializeStick0100, FinalizeStick0100, 0, 0, 0x80, 0x00FE0400, 0, 0,
+    lbl_805E3D58, fn_80066FD0, fn_80066FA0, 0, 0, 0x80, 0x00FE0400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F090 = {
-    s_nameStick0100, InstantiateStick0100, CreateItemStick0100, 0, Span(1.0f), Span(5.0f), 4, 3,
+    lbl_805E3D58, fn_80066EEC, fn_80066EA8, 0, Span(1.0f), Span(5.0f), 4, 3,
     0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTaskInfo lbl_8051F0C0 = {
-    s_nameStick0200, InitializeStick0200, FinalizeStick0200, 0, 0, 0x80, 0x00FF0400, 0, 0,
+    lbl_805E3D5C, fn_80066E58, fn_80066E28, 0, 0, 0x80, 0x00FF0400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F0E4 = {
-    s_nameStick0200, InstantiateStick0200, CreateItemStick0200, 0, Span(1.0f), Span(5.0f), 4, 3,
+    lbl_805E3D5C, fn_80066D74, fn_80066D30, 0, Span(1.0f), Span(5.0f), 4, 3,
     0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTaskInfo lbl_8051F114 = {
-    s_nameStick0201, InitializeStick0201, FinalizeStick0201, 0, 0, 0x80, 0x01000400, 0, 0,
+    lbl_805E3D60, fn_80066CEC, fn_80066CBC, 0, 0, 0x80, 0x01000400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F138 = {
-    s_nameStick0201, InstantiateStick0201, CreateItemStick0201, 0, Span(1.0f), Span(5.0f), 4, 3,
+    lbl_805E3D60, fn_80066C08, fn_80066BC4, 0, Span(1.0f), Span(5.0f), 4, 3,
     0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTaskInfo lbl_8051F168 = {
-    s_nameStick0202, InitializeStick0202, FinalizeStick0202, 0, 0, 0x80, 0x01010400, 0, 0,
+    lbl_805E3D64, fn_80066B80, fn_80066B50, 0, 0, 0x80, 0x01010400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F18C = {
-    s_nameStick0202, InstantiateStick0202, CreateItemStick0202, 0, Span(1.0f), Span(5.0f), 4, 3,
+    lbl_805E3D64, fn_80066A9C, fn_80066A58, 0, Span(1.0f), Span(5.0f), 4, 3,
     0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTaskInfo lbl_8051F1BC = {
-    s_nameStick0301, InitializeStick0301, FinalizeStick0301, 0, 0, 0x80, 0x01030400, 0, 0,
+    lbl_805E3D68, fn_80066A08, fn_800669D8, 0, 0, 0x80, 0x01030400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F1E0 = {
-    s_nameStick0301, InstantiateStick0301, CreateItemStick0301, 0, Span(1.0f), Span(5.0f), 4, 3,
+    lbl_805E3D68, fn_80066924, fn_800668E0, 0, Span(1.0f), Span(5.0f), 4, 3,
     0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTaskInfo lbl_8051F210 = {
-    s_nameStick0302, InitializeStick0302, FinalizeStick0302, 0, 0, 0x80, 0x01040400, 0, 0,
+    lbl_805E3D6C, fn_8006689C, fn_8006686C, 0, 0, 0x80, 0x01040400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F234 = {
-    s_nameStick0302, InstantiateStick0302, CreateItemStick0302, 0, Span(1.0f), Span(5.0f), 4, 3,
+    lbl_805E3D6C, fn_800667B8, fn_80066774, 0, Span(1.0f), Span(5.0f), 4, 3,
     0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTaskInfo lbl_8051F264 = {
-    s_nameStick0400, InitializeStick0400, FinalizeStick0400, 0, 0, 0x80, 0x01050400, 0, 0,
+    lbl_805E3D70, fn_80066730, fn_80066700, 0, 0, 0x80, 0x01050400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F288 = {
-    s_nameStick0400, InstantiateStick0400, CreateItemStick0400, 0, Span(1.0f), Span(5.0f), 4, 3,
+    lbl_805E3D70, fn_8006664C, fn_80066608, 0, Span(1.0f), Span(5.0f), 4, 3,
     0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTaskInfo lbl_8051F2B8 = {
-    s_nameStick0401, InitializeStick0401, FinalizeStick0401, 0, 0, 0x80, 0x01060400, 0, 0,
+    lbl_805E3D74, fn_800665B8, fn_80066588, 0, 0, 0x80, 0x01060400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F2DC = {
-    s_nameStick0401, InstantiateStick0401, CreateItemStick0401, 0, Span(1.0f), Span(5.0f), 4, 3,
+    lbl_805E3D74, fn_800664D4, fn_80066490, 0, Span(1.0f), Span(5.0f), 4, 3,
     0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTaskInfo lbl_8051F30C = {
-    s_nameStick0402, InitializeStick0402, FinalizeStick0402, 0, 0, 0x80, 0x01070400, 0, 0,
+    lbl_805E3D78, fn_8006644C, fn_8006641C, 0, 0, 0x80, 0x01070400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F330 = {
-    s_nameStick0402, InstantiateStick0402, CreateItemStick0402, 0, Span(1.0f), Span(5.0f), 4, 3,
+    lbl_805E3D78, fn_80066368, fn_80066324, 0, Span(1.0f), Span(5.0f), 4, 3,
     0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTaskInfo lbl_8051F360 = {
-    s_nameStick0403, InitializeStick0403, FinalizeStick0403, 0, 0, 0x80, 0x01080400, 0, 0,
+    lbl_805E3D7C, fn_800662D4, fn_800662A4, 0, 0, 0x80, 0x01080400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F384 = {
-    s_nameStick0403, InstantiateStick0403, CreateItemStick0403, 0, Span(1.0f), Span(5.0f), 4, 3,
+    lbl_805E3D7C, fn_800661F0, fn_800661AC, 0, Span(1.0f), Span(5.0f), 4, 3,
     0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTaskInfo lbl_8051F3B4 = {
-    s_nameStick0404, InitializeStick0404, FinalizeStick0404, 0, 0, 0x80, 0x01090400, 0, 0,
+    lbl_805E3D80, fn_8006615C, fn_8006612C, 0, 0, 0x80, 0x01090400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F3D8 = {
-    s_nameStick0404, InstantiateStick0404, CreateItemStick0404, 0, Span(1.0f), Span(5.0f), 4, 3,
+    lbl_805E3D80, fn_80066078, fn_80066034, 0, Span(1.0f), Span(5.0f), 4, 3,
     0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTaskInfo lbl_8051F408 = {
-    s_nameStick0501, InitializeStick0501, FinalizeStick0501, 0, 0, 0x80, 0x010B0400, 0, 0,
+    lbl_805E3D84, fn_80065FF0, fn_80065FC0, 0, 0, 0x80, 0x010B0400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F42C = {
-    s_nameStick0501, InstantiateStick0501, CreateItemStick0501, 0, Span(1.0f), Span(5.0f), 4, 3,
+    lbl_805E3D84, fn_80065F0C, fn_80065EC8, 0, Span(1.0f), Span(5.0f), 4, 3,
     0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTaskInfo lbl_8051F45C = {
-    s_nameStick0502, InitializeStick0502, FinalizeStick0502, 0, 0, 0x80, 0x010C0400, 0, 0,
+    lbl_805E3D88, fn_80065E84, fn_80065E54, 0, 0, 0x80, 0x010C0400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F480 = {
-    s_nameStick0502, InstantiateStick0502, CreateItemStick0502, 0, Span(1.0f), Span(5.0f), 4, 3,
+    lbl_805E3D88, fn_80065DA0, fn_80065D5C, 0, Span(1.0f), Span(5.0f), 4, 3,
     0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTaskInfo lbl_8051F4B0 = {
-    s_nameStick0503, InitializeStick0503, FinalizeStick0503, 0, 0, 0x80, 0x010D0400, 0, 0,
+    lbl_805E3D8C, fn_80065D0C, fn_80065CDC, 0, 0, 0x80, 0x010D0400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F4D4 = {
-    s_nameStick0503, InstantiateStick0503, CreateItemStick0503, 0, Span(1.0f), Span(5.0f), 4, 3,
+    lbl_805E3D8C, fn_80065C28, fn_80065BE4, 0, Span(1.0f), Span(5.0f), 4, 3,
     0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTaskInfo lbl_8051F504 = {
-    s_nameStick0504, InitializeStick0504, FinalizeStick0504, 0, 0, 0x80, 0x010E0400, 0, 0,
+    lbl_805E3D90, fn_80065B94, fn_80065B64, 0, 0, 0x80, 0x010E0400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F528 = {
-    s_nameStick0504, InstantiateStick0504, CreateItemStick0504, 0, Span(1.0f), Span(5.0f), 4, 3,
+    lbl_805E3D90, fn_80065AB0, fn_80065A6C, 0, Span(1.0f), Span(5.0f), 4, 3,
     0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTaskInfo lbl_8051F558 = {
-    s_nameStick0600, InitializeStick0600, FinalizeStick0600, 0, 0, 0x80, 0x010F0400, 0, 0,
+    lbl_805E3D94, fn_80065A28, fn_800659F8, 0, 0, 0x80, 0x010F0400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F57C = {
-    s_nameStick0600, InstantiateStick0600, CreateItemStick0600, 0, Span(1.0f), Span(5.0f), 4, 3,
+    lbl_805E3D94, fn_80065944, fn_80065900, 0, Span(1.0f), Span(5.0f), 4, 3,
     0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTaskInfo lbl_8051F5AC = {
-    s_nameStick0601, InitializeStick0601, FinalizeStick0601, 0, 0, 0x80, 0x01100400, 0, 0,
+    lbl_805E3D98, fn_800658BC, fn_8006588C, 0, 0, 0x80, 0x01100400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F5D0 = {
-    s_nameStick0601, InstantiateStick0601, CreateItemStick0601, 0, Span(1.0f), Span(5.0f), 4, 3,
+    lbl_805E3D98, fn_800657D8, fn_80065794, 0, Span(1.0f), Span(5.0f), 4, 3,
     0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTaskInfo lbl_8051F600 = {
-    s_nameStick0602, InitializeStick0602, FinalizeStick0602, 0, 0, 0x80, 0x01110400, 0, 0,
+    lbl_805E3D9C, fn_80065750, fn_80065720, 0, 0, 0x80, 0x01110400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F624 = {
-    s_nameStick0602, InstantiateStick0602, CreateItemStick0602, 0, Span(1.0f), Span(5.0f), 4, 3,
+    lbl_805E3D9C, fn_8006566C, fn_80065628, 0, Span(1.0f), Span(5.0f), 4, 3,
     0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTaskInfo lbl_8051F654 = {
-    s_nameStick0603, InitializeStick0603, FinalizeStick0603, 0, 0, 0x80, 0x01120400, 0, 0,
+    lbl_805E3DA0, fn_800655D8, fn_800655A8, 0, 0, 0x80, 0x01120400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F678 = {
-    s_nameStick0603, InstantiateStick0603, CreateItemStick0603, 0, Span(1.0f), Span(5.0f), 4, 3,
+    lbl_805E3DA0, fn_800654F4, fn_800654B0, 0, Span(1.0f), Span(5.0f), 4, 3,
     0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTaskInfo lbl_8051F6A8 = {
-    s_nameStick0604, InitializeStick0604, FinalizeStick0604, 0, 0, 0x80, 0x01130400, 0, 0,
+    lbl_805E3DA4, fn_8006546C, fn_8006543C, 0, 0, 0x80, 0x01130400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F6CC = {
-    s_nameStick0604, InstantiateStick0604, CreateItemStick0604, 0, Span(1.0f), Span(5.0f), 4, 3,
+    lbl_805E3DA4, fn_80065388, fn_80065344, 0, Span(1.0f), Span(5.0f), 4, 3,
     0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTaskInfo lbl_8051F6FC = {
-    s_nameStick0700, InitializeStick0700, FinalizeStick0700, 0, 0, 0x80, 0x01140400, 0, 0,
+    lbl_805E3DA8, fn_80065300, fn_800652D0, 0, 0, 0x80, 0x01140400, 0, 0,
 };
 
 UnkWeaponTypeInfo lbl_8051F720 = {
-    s_nameStick0700, InstantiateStick0700, CreateItemStick0700, 0, Span(1.0f), Span(5.0f), 4, 3,
+    lbl_805E3DA8, fn_8006521C, fn_800651D8, 0, Span(1.0f), Span(5.0f), 4, 3,
     0x2001, 0.0f, 0.0f, 0,
 };

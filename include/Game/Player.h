@@ -28,10 +28,10 @@ class PlayerObject : public CharInfo {
     void SetPlayerFlag(s32 value) {
         field_0x5C = value;
     }
-    void SetFrameTime(const float *time) {
+    void fn_803649F8(const float *time) {
         *reinterpret_cast<const float **>(field_0x60) = time;
     }
-    void SetKind(s32 kind) {
+    void fn_8007876C(s32 kind) {
         m_kind = kind;
     }
 
@@ -254,7 +254,7 @@ class Player : public PlayerBase {
     virtual boost::weak_ptr<PickupCharInfo> vf_0x4C();
 
     /* Sets the word at 0x298 (meaning unknown; called by 0x800A8F08). */
-    void SetField298(s32 value);
+    void fn_80077294(s32 value);
 
     /* 0x290 */ boost::weak_ptr<PickupCharInfo> m_object; /* the object the player carries */
     /* 0x298 */ s32 field_0x298;

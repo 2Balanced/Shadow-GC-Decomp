@@ -205,8 +205,8 @@ class PartsBase {
 
     /* Passes action to every part below this one (0x802D5F24), and ticks them, deleting those
      * that finished (0x802D5FB0) (names inferred). */
-    void SendAction(const Action &action);
-    void TickChildren(float dt);
+    void fn_802D5F24(const Action &action);
+    void fn_802D5FB0(float dt);
     /* Links child in as the last child, and unlinks it (names inferred; Game/DiablonPartsBase.cpp). */
     inline void AddChild(PartsBase *child);
     inline void RemoveChild(PartsBase *child);
@@ -250,13 +250,13 @@ class ModelBase : public PartsBase {
     virtual ~ModelBase();
     virtual void Tick(float dt);
 
-    u32 *GetModelFlags();                     /* 0x802DA7AC */
+    u32 *fn_802DA7AC();                     /* 0x802DA7AC */
     const Mtx34f *GetNodeMatrix(int index);   /* 0x802DA7B8 */
-    void SetParentMatrix(const Mtx34f *matrix); /* 0x802DA7DC */
-    const Mtx34f *GetParentMatrix();          /* 0x802DA7E8 */
+    void fn_802DA7DC(const Mtx34f *matrix); /* 0x802DA7DC */
+    const Mtx34f *fn_802DA7E8();          /* 0x802DA7E8 */
     void *GetMotion();                        /* 0x802DA7F4 */
-    int GetMotionIndex();                     /* 0x802DA800 */
-    void SetMotionSpeed(float speed);         /* 0x802DA80C */
+    int fn_802DA800();                     /* 0x802DA800 */
+    void fn_802DA80C(float speed);         /* 0x802DA80C */
     void PlayMotions(int motion, int next, float blend); /* 0x802DA838 */
     void SetMotionNode(int node, int motion); /* 0x802DA85C */
     void PlayMotion(int motion, float blend); /* 0x802DA880 */
@@ -328,9 +328,9 @@ struct DiablonParams {
 SIZE_ASSERT(DiablonParams, 0xE4);
 
 /* The tuning tables of the boss's stages (Game/DiablonParam.cpp). */
-extern DiablonParams g_params611;
-extern DiablonParams g_params613;
-extern DiablonParams g_paramsDefault;
+extern DiablonParams lbl_80558710;
+extern DiablonParams lbl_805587F4;
+extern DiablonParams lbl_805588D8;
 
 /* Diablon (class name from RTTI; vtable 0x80558C54, Game/Diablon.cpp): the boss's character
  * info. Its methods that other units call keep their fn_ names (see the end of this header). */

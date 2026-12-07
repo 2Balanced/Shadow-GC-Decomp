@@ -100,7 +100,8 @@ struct CityGadgetType {
 };
 SIZE_ASSERT(CityGadgetType, 0x18);
 
-static const CityGadgetType s_types[] = {
+// lbl_8050A230: types
+static const CityGadgetType lbl_8050A230[] = {
     {0, 1000, -1, 0x7135, 0x200, 1.0f},  {0, 1000, 2000, 0x7135, 0x200, 1.0f},
     {1, 1001, -1, 0x7136, 0x200, 1.0f},  {2, 1002, -1, 0x7138, 0xBF0, 1.0f},
     {3, 1003, -1, 0x713A, 0xBF0, 1.0f},
@@ -137,7 +138,7 @@ class CityGadget : public Gadget {
     /* Copies the owner's placement and parameters and looks up the type (name inferred). */
     void ReadPlacement(UnkPlacement_800C9CD0 *owner);
     /* Shows the model variant of the state and sets up its collision (name inferred). */
-    void SetModel();
+    void fn_802F68C4();
     /* Places and scales the model (name inferred). */
     void RebuildTransform();
     /* Scales the model's collider (name inferred). */
@@ -170,7 +171,7 @@ CityGadget::CityGadget(Task *parent, UnkPlacement_800C9CD0 *owner)
     m_chara = fn_8015CD90(0x52, 4);
     ReadPlacement(owner);
     m_model = fn_8015F800(1, "CITYGADGET.BIN");
-    SetModel();
+    fn_802F68C4();
     RebuildTransform();
     UpdateCollider();
 }
@@ -230,7 +231,7 @@ void CityGadget::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
         m_model->fn_80162804();
         m_model->fn_80161880();
         m_setState->m_state = 0;
-        SetModel();
+        fn_802F68C4();
     }
     RebuildTransform();
     m_model->fn_80162EF4();
@@ -244,11 +245,12 @@ void CityGadget::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     u32 flags;
     fn_800C9E70(owner, &flags);
     m_debrisFlag = (flags >> 22) & 1;
-    m_type = &s_types[m_params.type];
+    m_type = &lbl_8050A230[m_params.type];
     m_health = m_type->health;
 }
 
-void CityGadget::SetModel() {
+// fn_802F68C4: set model
+void CityGadget::fn_802F68C4() {
     switch (m_setState->m_state) {
     case 0:
         m_model->fn_80162A68(m_type->variant, 0);

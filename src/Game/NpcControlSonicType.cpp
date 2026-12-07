@@ -274,20 +274,20 @@ class NpcSonicType : public ControlBase {
     virtual void vf_0x14(float dt);
 
     /* Turns the NPC towards the player it follows. */
-    void FaceLeader(const shared_ptr<PlayerBase> &leader);
+    void fn_8006DE7C(const shared_ptr<PlayerBase> &leader);
     /* Moves the NPC along with the player, replaying its moves. */
-    void FollowMove(float dt);
+    void fn_8006E014(float dt);
     /* Walks the NPC towards its destination. */
     void Walk();
-    void WalkIfIdle();
+    void fn_8006E61C();
     void Move(float dt);
     void UpdateIdle(float dt);
-    void UpdateFollow(float dt);
+    void fn_8006E774(float dt);
     void UpdateAttack(float dt);
     void UpdateState(float dt);
     void UpdateDestination();
-    void UpdateWatch(float dt);
-    void DecayTimers(float dt);
+    void fn_8006F238(float dt);
+    void fn_8006F41C(float dt);
     void UpdateTargets(float dt);
 
     static const char *s_taskName;
@@ -490,7 +490,7 @@ void NpcSonicType::vf_0x14(float dt) {
         return;
     }
     UpdateTargets(dt);
-    UpdateWatch(dt);
+    fn_8006F238(dt);
     UpdateDestination();
     UpdateState(dt);
     Move(dt);
@@ -546,13 +546,14 @@ void NpcSonicType::UpdateTargets(float dt) {
             }
         }
     } else {
-        DecayTimers(dt);
+        fn_8006F41C(dt);
     }
 }
 
 #pragma opt_propagation reset
 
-void NpcSonicType::DecayTimers(float dt) {
+// fn_8006F41C: decay timers
+void NpcSonicType::fn_8006F41C(float dt) {
     for (int i = 0; i < 3; i++) {
         float &timer = m_timers[i];
         timer -= dt;
@@ -560,7 +561,8 @@ void NpcSonicType::DecayTimers(float dt) {
     }
 }
 
-void NpcSonicType::UpdateWatch(float dt) {
+// fn_8006F238: update watch
+void NpcSonicType::fn_8006F238(float dt) {
     shared_ptr<PlayerBase> leader = fn_8007363C(m_npc.get()).lock();
     if (fn_80073708(m_npc.get()) && leader) {
         UnkPlayerRecord_800A849C *now = Fields(leader.get())->m_history->Get(0);
@@ -637,7 +639,7 @@ void NpcSonicType::UpdateState(float dt) {
     if (fn_801E7094(&m_target)) {
         UpdateAttack(dt);
     } else if (fn_80073708(m_npc.get())) {
-        UpdateFollow(dt);
+        fn_8006E774(dt);
     } else {
         UpdateIdle(dt);
     }
@@ -724,7 +726,8 @@ void NpcSonicType::UpdateAttack(float dt) {
     }
 }
 
-void NpcSonicType::UpdateFollow(float dt) {
+// fn_8006E774: update follow
+void NpcSonicType::fn_8006E774(float dt) {
     shared_ptr<PlayerBase> leader = fn_8007363C(m_npc.get()).lock();
     if (!leader) {
         return;
@@ -742,7 +745,7 @@ void NpcSonicType::UpdateFollow(float dt) {
             m_state = 2;
             fn_80014E1C(&m_flags, 1);
         }
-        FaceLeader(leader);
+        fn_8006DE7C(leader);
         break;
     }
     case 1:
@@ -801,18 +804,19 @@ void NpcSonicType::Move(float dt) {
     case 0:
         break;
     case 1:
-        WalkIfIdle();
+        fn_8006E61C();
         break;
     case 2:
         Walk();
         break;
     case 3:
-        FollowMove(dt);
+        fn_8006E014(dt);
         break;
     }
 }
 
-void NpcSonicType::WalkIfIdle() {
+// fn_8006E61C: walk if idle
+void NpcSonicType::fn_8006E61C() {
     if (m_npc && !m_attackJump) {
         Walk();
     }
@@ -846,11 +850,14 @@ void NpcSonicType::Walk() {
 
 /* The limits of the follow rate (in .sdata, as above). */
 #pragma explicit_zero_data on
-float s_clampLow = 0.0f;
-float s_clampHigh = 1.0f;
+// lbl_805E3EEC: clamp low
+float lbl_805E3EEC = 0.0f;
+// lbl_805E3EF0: clamp high
+float lbl_805E3EF0 = 1.0f;
 #pragma explicit_zero_data reset
 
-void NpcSonicType::FollowMove(float dt) {
+// fn_8006E014: follow move
+void NpcSonicType::fn_8006E014(float dt) {
     shared_ptr<PlayerBase> leader = fn_8007363C(m_npc.get()).lock();
     if (!m_npc->IsWeaponHidden() && leader) {
     Vec3f offset;
@@ -860,7 +867,7 @@ void NpcSonicType::FollowMove(float dt) {
     if (facing > 0.26f) {
         float rate = (facing - 0.26f) / 0.74f;
         rate += 0.5f;
-        rate = fn_80070460(rate, s_clampLow, s_clampHigh);
+        rate = fn_80070460(rate, lbl_805E3EEC, lbl_805E3EF0);
         rate = pow(rate, 0.5);
         UnkPlayerRecord_800A849C *record = Fields(leader.get())->m_history->Get(0);
         if (fn_8006CD78(Fields(m_npc.get())->m_stateBits, 2) && fn_8006CD78(record->m_stateBits, 2)) {
@@ -884,7 +891,8 @@ void NpcSonicType::FollowMove(float dt) {
     }
 }
 
-void NpcSonicType::FaceLeader(const shared_ptr<PlayerBase> &leader) {
+// fn_8006DE7C: face leader
+void NpcSonicType::fn_8006DE7C(const shared_ptr<PlayerBase> &leader) {
     if (!m_npc->IsWeaponHidden() && leader) {
     Vec3f direction;
     fn_800091EC(&direction,

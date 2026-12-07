@@ -142,9 +142,9 @@ class Impl : public Task {
     virtual void Tick(float dt);
 
     /* Drops the weapon where it landed (name inferred). */
-    void Drop();
+    void fn_80221DD0();
     /* Whether the weapon has flown for too long (name inferred). */
-    bool IsExpired() {
+    bool fn_800E19F0() {
         return m_time > 10.0f;
     }
     /* An unused out-of-line copy of IsExpired (name inferred; see its definition). */
@@ -210,10 +210,10 @@ void Impl::Tick(float dt) {
             m_flags |= 1;
         }
     } else if (m_status.Test(0)) {
-        Drop();
+        fn_80221DD0();
         m_flags |= 1;
     }
-    if (IsExpired()) {
+    if (fn_800E19F0()) {
         m_flags |= 1;
     }
     if (m_item.get() != 0) {
@@ -245,10 +245,11 @@ void Impl::AdvanceSpin(float dt) {
  * out-of-line function that inlines it at this point of the file does (see ElecSmallCube.cpp and
  * docs/research-notes.md). */
 bool Impl::IsExpiredOutOfLine() {
-    return IsExpired();
+    return fn_800E19F0();
 }
 
-void Impl::Drop() {
+// fn_80221DD0: drop
+void Impl::fn_80221DD0() {
     if (m_item->m_ammo != 0) {
         fn_8011E630(m_item, &m_hitPosition, &m_hitNormal);
     }
@@ -257,18 +258,20 @@ void Impl::Drop() {
 } // namespace
 
 /* Accepts the ground hits of the line test (name and meaning inferred). */
-static bool AcceptGround(UnkLineCandidate_80021FE4 *candidate) {
+// fn_80221DB4: accept ground
+static bool fn_80221DB4(UnkLineCandidate_80021FE4 *candidate) {
     return (candidate->m_attributes & 0xC0018) == 0;
 }
 
 /* Moves position out of the ground along the line from from, and reflects velocity off the ground
  * there (name inferred). */
-static void PushOutOfGround(Vec3f *position, Vec3f *velocity, const Vec3f *from) {
+// fn_80221C20: push out of ground
+static void fn_80221C20(Vec3f *position, Vec3f *velocity, const Vec3f *from) {
     void *object;
     Line line;
     AssignVector(line.m_start, *from);
     AssignVector(line.m_end, fn_8040CDD0(*position, fn_8040CDA8(fn_8040CEE8(((VectorSubtractFn)fn_8040CD74)(*position, *from)), 2.0f)));
-    if (UnkLineHits_80021FE4 *hits = fn_80021FE4(fn_80020D40(), &line, 1, 1, AcceptGround, 0)) {
+    if (UnkLineHits_80021FE4 *hits = fn_80021FE4(fn_80020D40(), &line, 1, 1, fn_80221DB4, 0)) {
         object = fn_8002735C(hits)->m_object;
         AssignVector(*position, *fn_8001E9BC(object));
         Vec3f normal;
@@ -276,7 +279,7 @@ static void PushOutOfGround(Vec3f *position, Vec3f *velocity, const Vec3f *from)
         float offset = fn_8005AE20(0.1f);
         AddVector(*position, fn_800091A4(*fn_800266D4(object), offset));
         if (Fn8040Dot(*velocity, normal) < 0.0f) {
-            SubtractVector(*velocity, fn_800091A4(normal, 2.0f * DotProduct(normal, *velocity)));
+            SubtractVector(*velocity, fn_800091A4(normal, 2.0f * fn_80221D94(normal, *velocity)));
         }
         fn_80026FB4(hits, 1);
     }
@@ -299,6 +302,6 @@ extern "C" void fn_80221B08(const Vec3f *from, const Vec3f *position,
     fn_800091EC(&start, position);
     Vec3f initialVel;
     fn_800091EC(&initialVel, velocity);
-    PushOutOfGround(&start, &initialVel, from);
+    fn_80221C20(&start, &initialVel, from);
     new Impl(parent, &start, direction, &initialVel, type, arg);
 }

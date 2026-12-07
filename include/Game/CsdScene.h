@@ -35,20 +35,20 @@ struct SFontList;
 
 /* Game/csdAccess.cpp and Game/csdLoader.cpp */
 SNameIndex2 *FindEntry(const char *name, const SNameTable2Owner *owner);
-s32 FindMotionIndex(const SScene2 *owner, const char *name);
-void ToLayout(float *x, float *y);
-void FromLayout(float *x, float *y);
-void SplitPatternFrame(float frame, s32 *index, s32 *pattern, float *frac);
-float MakePatternFrame(s32 index, s32 pattern, float frac);
-void InitLayers(SSceneState *state, const SSceneInfo *info, void *fontList);
-void UpdateScene(SSceneState *state, const SSceneInfo *info, const SMotion *motion, void *fontList, SCast *parent,
+s32 fn_8035E104(const SScene2 *owner, const char *name);
+void fn_80361B30(float *x, float *y);
+void fn_80361BB8(float *x, float *y);
+void fn_8035C5CC(float frame, s32 *index, s32 *pattern, float *frac);
+float fn_8035C770(s32 index, s32 pattern, float frac);
+void fn_80361418(SSceneState *state, const SSceneInfo *info, void *fontList);
+void fn_8035E15C(SSceneState *state, const SSceneInfo *info, const SMotion *motion, void *fontList, SCast *parent,
                  float frame);
-void DrawScene(SSceneInfo *info, const RCPtr<CTexList> &texList, void *fontList, SSceneState *state);
+void fn_8035EAEC(SSceneInfo *info, const RCPtr<CTexList> &texList, void *fontList, SSceneState *state);
 
 class CNode;
 
 /* The value attr has in node's cast data (Game/csdmNode.cpp; name inferred). */
-void GetNodeAttribute(CValue *out, const CNode *node, s32 attr);
+void fn_8036ADC0(CValue *out, const CNode *node, s32 attr);
 
 /* The tag RCPtr's constructor takes to delete its object (each unit has its own; name inferred). */
 static RCDeleteTag s_deleteTag;
@@ -215,11 +215,11 @@ class CSubject {
             ((*it)->*func)(subject);
         }
     }
-    void Detach(O *observer) {
+    void fn_80365958(O *observer) {
         observer->RemoveSubject(GetSubject());
         m_observers.remove(observer);
     }
-    u32 GetObserverCount() {
+    u32 fn_80366F78() {
         return m_observers.size();
     }
 
@@ -238,7 +238,7 @@ class CObserver {
         m_subjects.remove(subject);
     }
     /* Told that subject is going away. */
-    void OnSubjectDestroyed(S *subject);
+    void fn_80367A70(S *subject);
 
     /* 0x4 */ CPtrList<S> m_subjects;
 };
@@ -275,9 +275,9 @@ class CSceneObserver : public CObserver<CScene>, public CBase {
     virtual void OnStart(CScene *scene) {}
 #endif
     virtual void OnUpdate(CScene *scene) {}
-    virtual void OnPostUpdate(CScene *scene) {}
-    virtual void OnDraw(CScene *scene) {}
-    virtual void OnPostDraw(CScene *scene) {}
+    virtual void fn_8036F970(CScene *scene) {}
+    virtual void fn_8036F974(CScene *scene) {}
+    virtual void fn_8036F978(CScene *scene) {}
 };
 
 /* The scene's subject and observer base (Game/csdmScene.cpp defines these). */
@@ -286,7 +286,7 @@ CSubject<CScene, CSceneObserver>::~CSubject();
 template <>
 CObserver<CScene>::~CObserver();
 template <>
-void CObserver<CScene>::OnSubjectDestroyed(CScene *subject);
+void CObserver<CScene>::fn_80367A70(CScene *subject);
 
 /* What a scene does when its motion reaches its end or its start (0 stops, 1 loops, 2 reverses,
  * 3 tells the project). */
@@ -363,7 +363,7 @@ class CMotionPalette : public CResourceBase<SSceneState>, public CBase {
     CMotionPalette(const SSceneInfo *info, void *fontList);
     virtual ~CMotionPalette() {}
     void Rebuild(CScene *scene, CFontList *fontList);
-    CMotionPattern *CreatePattern(void *memory, const SNameIndex2 *entry);
+    CMotionPattern *fn_803687C0(void *memory, const SNameIndex2 *entry);
 };
 
 /* The cast that places a whole scene (Game/csdmMotionPattern.cpp). Its attributes can be
@@ -382,27 +382,27 @@ class CMotionPattern : public CResourceBase<SCast>, public CBase {
     virtual void CopyFrom(const CResourceBase<SCast> &other);
 
     u64 GetPosition() const;
-    void OverridePosition(float x, float y);
-    void OverrideHide(s32 hide);
-    void ClearHideOverride();
+    void fn_803697E0(float x, float y);
+    void fn_80369740(s32 hide);
+    void fn_803696F0();
     s32 GetHide() const;
     float GetRotation() const;
-    void OverrideRotation(float rotation);
-    u64 GetScale() const;
+    void fn_80369574(float rotation);
+    u64 fn_803694C0() const;
     u32 GetColor() const;
-    void OverrideColor(const u32 &color);
-    void ClearColorOverride();
+    void fn_803693B8(const u32 &color);
+    void fn_80369368();
     float GetPattern() const;
-    void OverridePattern(float pattern);
+    void fn_80369230(float pattern);
     u32 GetCornerColor(s32 corner) const;
-    void OverrideCornerColor(s32 corner, const u32 &color);
-    void ClearCornerColorOverride(s32 corner);
+    void fn_803690E8(s32 corner, const u32 &color);
+    void fn_8036908C(s32 corner);
     s32 GetParam(s32 index) const;
-    void OverrideParam(s32 index, s32 value);
-    void OverrideX(float x);
-    void OverrideY(float y);
-    void OverrideScaleX(float x);
-    void OverrideScaleY(float y);
+    void fn_80368F60(s32 index, s32 value);
+    void fn_80368EA4(float x);
+    void fn_80368DE8(float y);
+    void fn_80368D2C(float x);
+    void fn_80368C70(float y);
 
     void SetScale(float x, float y) {
         m_resource->m_scaleX = x;
@@ -420,7 +420,7 @@ class CMotionPattern : public CResourceBase<SCast>, public CBase {
         m_resource->m_changed &= ~0x80000;
         __csd_nothing();
     }
-    void SetHide(s32 hide) {
+    void fn_80365B74(s32 hide) {
         m_resource->m_attrHide = hide;
         m_resource->m_changed &= ~0x1;
         m_resource->m_changed &= ~0x80000;
@@ -461,52 +461,52 @@ class CNode : public CResourceBase<SCastInfo>, public CSubject<CNode, CNodeObser
     u32 GetColor() const;
     u32 GetCornerColor(s32 corner) const;
     s32 GetParam(s32 index) const;
-    void NotifyObservers();
+    void fn_8036A954();
     void SetFontList(const CFontList *fontList);
     void Unused(s32 attr, const RCPtr<CNode> &node);
     void Update();
-    void ApplyLink(LinkMap::iterator &link);
-    float GetX() const;
-    void SetX(float x);
-    float GetY() const;
-    void SetY(float y);
-    float GetScaleX() const;
-    float GetScaleY() const;
+    void fn_8036A44C(LinkMap::iterator &link);
+    float fn_8036A408() const;
+    void fn_8036A3B8(float x);
+    float fn_8036A370() const;
+    void fn_8036A320(float y);
+    float fn_8036A2F0() const;
+    float fn_8036A29C() const;
     void Refresh();
     void DetachScene() {
         m_scene = 0;
     }
-    void SetHide(s32 hide) {
-        m_pattern->OverrideHide(hide);
+    void fn_80365B74(s32 hide) {
+        m_pattern->fn_80369740(hide);
     }
     void SetRotation(float rotation) {
-        m_pattern->OverrideRotation(rotation);
+        m_pattern->fn_80369574(rotation);
     }
     void SetScaleX(float scale) {
-        m_pattern->OverrideScaleX(scale);
+        m_pattern->fn_80368D2C(scale);
     }
     void SetScaleY(float scale) {
-        m_pattern->OverrideScaleY(scale);
+        m_pattern->fn_80368C70(scale);
     }
     void SetPatternFrame(float frame) {
-        m_pattern->OverridePattern(frame);
+        m_pattern->fn_80369230(frame);
     }
     /* Takes frame's pattern and fraction (as a link copies them). */
     void CopyPatternFrame(float frame) {
         float frac;
         s32 pattern;
         s32 index;
-        SplitPatternFrame(frame, &index, &pattern, &frac);
-        m_pattern->OverridePattern(MakePatternFrame(index, pattern, frac));
+        fn_8035C5CC(frame, &index, &pattern, &frac);
+        m_pattern->fn_80369230(fn_8035C770(index, pattern, frac));
     }
     void SetColor(u32 color) {
-        m_pattern->OverrideColor(color);
+        m_pattern->fn_803693B8(color);
     }
     void SetCornerColor(s32 corner, u32 color) {
-        m_pattern->OverrideCornerColor(corner, color);
+        m_pattern->fn_803690E8(corner, color);
     }
     void SetParam(s32 index, s32 value) {
-        m_pattern->OverrideParam(index, value);
+        m_pattern->fn_80368F60(index, value);
     }
 
     /* 0x1C */ FunctorList m_functors;
@@ -563,32 +563,32 @@ class CScene : public CResourceBase<SSceneInfo>, public CSubject<CScene, CSceneO
     virtual void Render(const RCPtr<CTexList> &texList);
     virtual CScene *GetSubject();
 
-    static void SetFrameTime(float time);
+    static void fn_803649F8(float time);
 
-    float GetMotionEndFrame(s32 index);
-    float GetMotionStartFrame(s32 index);
-    void RebuildState();
+    float fn_80364474(s32 index);
+    float fn_803644E4(s32 index);
+    void fn_8036450C();
     void SetFontList(const CFontList *fontList);
     void Initialize(SSceneInfo *info, const RCPtr<unsigned char> &data, void *owner, CProject *project,
                     const CFontList *fontList);
-    float GetFrameCount();
+    float fn_80365424();
     void Unused(CSceneObserver *observer, CNode *node, CNodeObserver *nodeObserver, const SCastIndex &index);
-    s32 GetEndMode();
+    s32 fn_803659D4();
     void SetPosition(float x, float y);
-    float GetAspect();
+    float fn_80365BA0();
     CMotionPattern *GetPattern();
     void SetPattern(CMotionPattern *pattern);
-    s32 IsParentVisible();
+    s32 fn_8036635C();
     RCPtr<CNode> GetNode(const SNameIndex2 *entry);
-    SNameIndex2 FindNodeEntry(const char *name);
-    float GetStartFrame();
-    void InitFrames();
-    SSceneInfo *GetInfo() {
+    SNameIndex2 fn_80366640(const char *name);
+    float fn_80366730();
+    void fn_8036674C();
+    SSceneInfo *fn_8036679C() {
         __csd_nothing();
         return m_resource;
     }
-    void InitState();
-    s32 FindMotion(const char *name);
+    void fn_80366FD0();
+    s32 fn_80367148(const char *name);
     void SetMotion(const CMotion *motion);
     void ClearMotion();
     void *GetOwner();

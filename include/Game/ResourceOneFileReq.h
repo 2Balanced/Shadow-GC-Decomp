@@ -91,9 +91,9 @@ class ResourceOneFileReq : public Resource {
     virtual u32 GetSize(const char *name);
 
     bool Unload();
-    bool LoadBinFiles(struct UnkOneFile_8004CFB0 *file);
+    bool fn_8006A114(struct UnkOneFile_8004CFB0 *file);
     bool LoadFiles(struct UnkOneFile_8004CFB0 *file);
-    void RequestReferences(struct UnkBinData_8040E61C *data, struct UnkOneFile_8004CFB0 *file);
+    void fn_80069C7C(struct UnkBinData_8040E61C *data, struct UnkOneFile_8004CFB0 *file);
     void Request(int index);
 
     /* 0x04 */ int m_state;

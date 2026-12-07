@@ -105,7 +105,8 @@ inline float Lerp(float a, float b, float t) {
 
 /* x to the power y (an out-of-line copy in the game, as an inline function that calls another
  * inline function is; name inferred). */
-inline float Pow(float x, float y) {
+// fn_8007AF10: pow
+inline float fn_8007AF10(float x, float y) {
     return std::pow(x, y);
 }
 
@@ -164,7 +165,8 @@ inline float DynamicFloat(float value) {
     return value;
 }
 static float s_minScale = DynamicFloat(10.0f);
-static float s_maxScale = DynamicFloat(200.0f);
+// lbl_805EE390: max scale
+static float lbl_805EE390 = DynamicFloat(200.0f);
 
 ChaosBlast::ChaosBlast(const boost::shared_ptr<PlayerBase> &player)
     : Behavior(player, s_name, 0x1C) {}
@@ -239,7 +241,7 @@ void ChaosBlast::Update(float dt) {
         if (m_time >= 1.5f) {
             m_time = 1.5f;
         }
-        m_scale = Lerp(s_minScale, s_maxScale, Pow(m_time / 1.5f, 0.75f));
+        m_scale = Lerp(s_minScale, lbl_805EE390, fn_8007AF10(m_time / 1.5f, 0.75f));
         fn_80077908(reinterpret_cast<void *>(m_player.get()->field_0x234), m_scale);
         break;
     case 3:

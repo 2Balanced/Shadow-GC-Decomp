@@ -195,7 +195,8 @@ extern "C" inline boost::weak_ptr<CharaColliBase> fn_800587A0(UnkColliContactNod
 }
 
 /* The colliders the line test of a shot keeps (name inferred). */
-inline bool IsLineTarget(UnkLineObject_800587C0 *object) {
+// fn_800587C0: is line target
+inline bool fn_800587C0(UnkLineObject_800587C0 *object) {
     return (object->m_flags & 0xC0018) == 0;
 }
 
@@ -244,15 +245,22 @@ struct HomingFlags {
 /* The turning rates (degrees per second), their growth (degrees per second squared) and the
  * speeds: of the enemies' shots, of a player's shots in a one-player game, and of the fast kind
  * (kind 4). */
-static float s_turnRate = 40.0f;
+// lbl_805E3A60: turn rate
+static float lbl_805E3A60 = 40.0f;
 static float s_speed = Plain(150.0f);
-static float s_turnAccel = 0.0f;
-static float s_playerTurnRate = 90.0f;
-static float s_playerSpeed = Plain(150.0f);
-static float s_playerTurnAccel = 90.0f;
-static float s_fastTurnRate = 540.0f;
+// lbl_805EE270: turn accel
+static float lbl_805EE270 = 0.0f;
+// lbl_805E3A64: player turn rate
+static float lbl_805E3A64 = 90.0f;
+// lbl_805EE274: player speed
+static float lbl_805EE274 = Plain(150.0f);
+// lbl_805E3A68: player turn accel
+static float lbl_805E3A68 = 90.0f;
+// lbl_805E3A6C: fast turn rate
+static float lbl_805E3A6C = 540.0f;
 static float s_fastSpeed = Plain(500.0f);
-static float s_fastTurnAccel = 90.0f;
+// lbl_805E3A70: fast turn accel
+static float lbl_805E3A70 = 90.0f;
 
 namespace Weapon {
 namespace Bullet {
@@ -324,7 +332,7 @@ static HitResult LineTest(int kind, const boost::shared_ptr<LockonTarget> *locko
                 void *world = fn_80020D40();
                 UnkLine_80020A20 line;
                 fn_80020A20(&line, &before->m_position, &after->m_position);
-                UnkColliContacts_8001EE04 *contacts = fn_80021FE4(world, &line, 3, kind, IsLineTarget, 0);
+                UnkColliContacts_8001EE04 *contacts = fn_80021FE4(world, &line, 3, kind, fn_800587C0, 0);
                 if (contacts != 0) {
                     HitResult result(false);
                     for (UnkColliContactIter_8001EDFC it(fn_8001EE04(contacts));
@@ -376,18 +384,18 @@ Homing::Homing(const ShotInfo &info, float reach, int type) : BulletBase(info), 
     float speed;
     if (m_type == 4) {
         speed = s_fastSpeed;
-        m_turnRate = s_fastTurnRate * (lbl_805FAD38 / 180.0f);
-        m_turnAccel = s_fastTurnAccel * (lbl_805FAD38 / 180.0f);
+        m_turnRate = lbl_805E3A6C * (lbl_805FAD38 / 180.0f);
+        m_turnAccel = lbl_805E3A70 * (lbl_805FAD38 / 180.0f);
         m_flags.Set(2);
     } else if (m_side == 0 && lbl_8057D6A0.m_twoPlayer == 0) {
-        speed = s_playerSpeed;
-        m_turnRate = s_playerTurnRate * (lbl_805FAD38 / 180.0f);
-        m_turnAccel = s_playerTurnAccel * (lbl_805FAD38 / 180.0f);
+        speed = lbl_805EE274;
+        m_turnRate = lbl_805E3A64 * (lbl_805FAD38 / 180.0f);
+        m_turnAccel = lbl_805E3A68 * (lbl_805FAD38 / 180.0f);
         m_flags.Set(2);
     } else {
         speed = s_speed;
-        m_turnRate = s_turnRate * (lbl_805FAD38 / 180.0f);
-        m_turnAccel = s_turnAccel * (lbl_805FAD38 / 180.0f);
+        m_turnRate = lbl_805E3A60 * (lbl_805FAD38 / 180.0f);
+        m_turnAccel = lbl_805EE270 * (lbl_805FAD38 / 180.0f);
         m_flags.Set(1);
     }
     AssignVector(m_state.m_position, (const Vec3f &)info.m_position);

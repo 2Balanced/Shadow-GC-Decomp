@@ -94,7 +94,8 @@ bool fn_802B7D5C(int button, int pad);
 }
 
 /* The opening movie, loaded while the logo plays. */
-static const char s_movieFile[] = "Op.sfd";
+// lbl_805FA2A0: movie file
+static const char lbl_805FA2A0[] = "Op.sfd";
 
 /* Not original: an unused table that pools the unit's .rodata strings in retail's order (see
  * Game/GiGameOver.cpp; the linker drops the table): the CSD projects of the logo, the export one and
@@ -117,7 +118,7 @@ class Impl {
 
     bool Tick();
     bool Draw();
-    void WaitFade();
+    void fn_80344140();
     void Start();
     bool Load();
 
@@ -158,7 +159,7 @@ Impl::Impl() : m_loaded(0), m_frame(0), m_state(1) {
 bool Impl::Tick() {
     switch (m_state) {
     case 0:
-        WaitFade();
+        fn_80344140();
         return true;
     case 1:
         Start();
@@ -167,7 +168,7 @@ bool Impl::Tick() {
         if (!m_busy) {
             m_state = 3;
         }
-        if (++m_frame > 60 && lbl_805EE0B0 == 0 && fn_80036E78(s_movieFile, 0, 0, 0)) {
+        if (++m_frame > 60 && lbl_805EE0B0 == 0 && fn_80036E78(lbl_805FA2A0, 0, 0, 0)) {
             fn_8003636C();
         }
         if (!lbl_8057D6A0.m_logoLock && fn_802B7D5C(0, 4)) {
@@ -197,7 +198,8 @@ bool Impl::Draw() {
     return true;
 }
 
-void Impl::WaitFade() {
+// fn_80344140: wait fade
+void Impl::fn_80344140() {
     fn_80117514();
     if (fn_802E5810()) {
         m_state = 1;

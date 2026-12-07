@@ -105,7 +105,7 @@ boost::weak_ptr<Target> fn_80206574(Player::PlayerTargetBase *target);
 extern s32 lbl_805EE588;
 
 /* Degrees to radians: an out-of-line function of the game (0x8000AB90). */
-float DegToRad(float degrees);
+float fn_8000AB90(float degrees);
 
 /* A motion table built in place (not original; it gives retail's stack layout, as in
  * BkSoldier.cpp). */
@@ -163,7 +163,7 @@ static const EnemyMotionEntry lbl_804C9820[] = {{3, -1}, {4, -1}, {5, -1}};
 static const s32 lbl_804C982C[] = {6, 7, 8};
 
 /* The rotation the worm's effects play with. */
-static Vec3f lbl_80580D98(0.0f, DegToRad(90.0f), 0.0f);
+static Vec3f lbl_80580D98(0.0f, fn_8000AB90(90.0f), 0.0f);
 
 BkWormBase::BkWormBase() : EnemyWalkerCommon(8) {
     m_enemy = this;
@@ -300,10 +300,10 @@ bool BkWormBase::vfDisp_0x44(int *command) {
         break;
     case 20:
         fn_8019AA40(this, 0x6026, 1);
-        CreateLockons();
+        fn_80192394();
         break;
     case 9:
-        FireShots();
+        fn_80192268();
         break;
     case 10:
         fn_8000D8EC(fn_80009548(), 0, 0, 0.5f);
@@ -346,7 +346,8 @@ void BkWormBase::Shoot(Mtx34f *matrix, boost::shared_ptr<Weapon::LockonTarget> &
 
 /* Copy propagation off and the weapon declared first: see the unit's header (waves 41, 46). */
 #pragma opt_propagation off
-void BkWormBase::CreateLockons() {
+// fn_80192394: create lockons
+void BkWormBase::fn_80192394() {
     const WormWeapon &weapon = lbl_804C97C0[m_params.WeaponType];
     int i;
     for (i = 0; i < weapon.count; i++) {
@@ -365,7 +366,8 @@ void BkWormBase::CreateLockons() {
 }
 #pragma opt_propagation reset
 
-void BkWormBase::FireShots() {
+// fn_80192268: fire shots
+void BkWormBase::fn_80192268() {
     const WormWeapon &weapon = lbl_804C97C0[m_params.WeaponType];
     for (int i = 0; i < weapon.count; i++) {
         Mtx34f *matrix = GetPartMatrix(weapon.parts[i]);

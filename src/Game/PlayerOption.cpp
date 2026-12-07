@@ -39,16 +39,17 @@ struct UnkPlayerFields_800AB304 {
 
 /* The player's character kind and frame time: inline functions in the game (as in
  * Game/PlayerBehaviorJump.cpp, whose out-of-line copies are the ones linked). */
-inline s32 CharaKind(Player::PlayerBase *player) {
+inline s32 fn_8008769C(Player::PlayerBase *player) {
     return Fields(player)->m_kind;
 }
-inline const float &FrameTime(Player::PlayerBase *player) {
+inline const float &fn_80087F84(Player::PlayerBase *player) {
     return *Fields(player)->m_frameTime;
 }
 
 /* Whether a character is a player (the word at 0x5C; name inferred). An inline function in the
  * game, whose copy this unit emits. */
-inline s32 IsPlayerChara(Player::PlayerBase *player) {
+// fn_800AB514: is player chara
+inline s32 fn_800AB514(Player::PlayerBase *player) {
     return Fields(player)->m_isPlayer;
 }
 
@@ -110,10 +111,10 @@ class InternalOption : public PlayerObject {
         return true;
     }
     virtual bool vf_0x24() {
-        return IsPlayerChara(m_player.get()) == 1;
+        return fn_800AB514(m_player.get()) == 1;
     }
     virtual bool vf_0x28() {
-        return IsPlayerChara(m_player.get()) == 1;
+        return fn_800AB514(m_player.get()) == 1;
     }
 
     /* 0x68 */ boost::shared_ptr<PlayerBase> m_player;
@@ -134,9 +135,9 @@ SIZE_ASSERT(UnkCharaSlots_800AADA4, 0x18);
 
 InternalOption::InternalOption(const boost::shared_ptr<PlayerBase> &player, int type)
     : PlayerObject(type), m_player(player) {
-    SetPlayerFlag(IsPlayerChara(m_player.operator->()));
+    SetPlayerFlag(fn_800AB514(m_player.operator->()));
     fn_801DC984(this, Fields(m_player.get())->m_name);
-    SetKind(CharaKind(m_player.operator->()));
+    fn_8007876C(fn_8008769C(m_player.operator->()));
 }
 
 InternalOption::~InternalOption() {}
@@ -166,9 +167,9 @@ namespace Player {
 
 ExternalOption::ExternalOption(const boost::shared_ptr<PlayerBase> &player, int type)
     : PlayerObject(type), m_player(player) {
-    SetPlayerFlag(IsPlayerChara(m_player.operator->()));
+    SetPlayerFlag(fn_800AB514(m_player.operator->()));
     fn_801DC984(this, Fields(m_player.get())->m_name);
-    SetKind(CharaKind(m_player.operator->()));
+    fn_8007876C(fn_8008769C(m_player.operator->()));
 }
 
 ExternalOption::~ExternalOption() {}
@@ -217,7 +218,7 @@ void fn_800AAE14(Player::UnkCharaSlots_800AADA4 *slots) {
         fn_800091D0(&option->field_0x24, &slots->m_player->field_0x24);
         option->field_0x30 = slots->m_player->field_0x30;
         static_cast<Player::PlayerObject *>(option.operator->())
-            ->SetFrameTime(&FrameTime(slots->m_player.operator->()));
+            ->fn_803649F8(&fn_80087F84(slots->m_player.operator->()));
     }
 }
 

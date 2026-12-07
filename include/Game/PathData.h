@@ -160,12 +160,12 @@ struct UnkPathLink_80017DBC {
     UnkPathLink_80017DBC(boost::shared_ptr<PathData> path);
     static void *operator new(size_t size);
 
-    void Join(boost::shared_ptr<PathData> other, boost::shared_ptr<PathData> path, bool atStart,
+    void fn_8001A830(boost::shared_ptr<PathData> other, boost::shared_ptr<PathData> path, bool atStart,
               bool flip);
-    bool Connect(boost::shared_ptr<PathData> path);
-    void UpdateOffsets();
-    void UpdateJoints();
-    void UpdateJoint(boost::shared_ptr<PathData> path, JointPathData *joint, bool atStart);
+    bool fn_8001AF0C(boost::shared_ptr<PathData> path);
+    void fn_8001A058();
+    void fn_80019E2C();
+    void fn_80019AFC(boost::shared_ptr<PathData> path, JointPathData *joint, bool atStart);
 #endif
 
     /* 0x00 */ float m_length;
@@ -196,7 +196,7 @@ class PathData {
     PathData(const PathPoints *points, bool ownsPoints);
     static void *operator new(size_t size);
 
-    void UpdateDistances();
+    void fn_80019684();
 #endif
 
     /* 0x00 */ u32 m_flags;

@@ -132,7 +132,7 @@ inline void AddVector(Vector3 &vector, const Vector3 &value) {
 }
 
 /* Degrees to radians (name inferred; as in Coaster.cpp). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -199,9 +199,9 @@ class TornadoTowing : public Task {
     /* Moves the player towards the cylinder; whether it got there. */
     bool Approach(boost::shared_ptr<CharInfo> chara, float dt);
     /* Moves the player round the cylinder and up; whether it reached the top. */
-    bool Circle(boost::shared_ptr<CharInfo> chara, float dt);
+    bool fn_800DE914(boost::shared_ptr<CharInfo> chara, float dt);
     /* Moves the player round the top towards the axis; whether it got there. */
-    bool Rise(boost::shared_ptr<CharInfo> chara, float dt);
+    bool fn_800DE7B0(boost::shared_ptr<CharInfo> chara, float dt);
     /* Launches the player. */
     void Launch(boost::shared_ptr<CharInfo> chara);
 
@@ -308,12 +308,12 @@ void TornadoTowing::Tick(float dt) {
             }
             break;
         case 2:
-            if (Circle(chara, dt)) {
+            if (fn_800DE914(chara, dt)) {
                 m_state = 3;
             }
             break;
         case 3:
-            if (Rise(chara, dt)) {
+            if (fn_800DE7B0(chara, dt)) {
                 Launch(chara);
                 m_state = 4;
                 m_flags |= 1;
@@ -338,7 +338,8 @@ bool TornadoTowing::Approach(boost::shared_ptr<CharInfo> chara, float dt) {
     return done;
 }
 
-bool TornadoTowing::Circle(boost::shared_ptr<CharInfo> chara, float dt) {
+// fn_800DE914: circle
+bool TornadoTowing::fn_800DE914(boost::shared_ptr<CharInfo> chara, float dt) {
     bool done = false;
     float angle = dt * (m_tornado->m_params.turnSpeed / m_tornado->m_params.radius);
     Vector3 offset = m_position - AsVector3(m_tornado->m_chara->m_position);
@@ -362,7 +363,8 @@ bool TornadoTowing::Circle(boost::shared_ptr<CharInfo> chara, float dt) {
     return done;
 }
 
-bool TornadoTowing::Rise(boost::shared_ptr<CharInfo> chara, float dt) {
+// fn_800DE7B0: rise
+bool TornadoTowing::fn_800DE7B0(boost::shared_ptr<CharInfo> chara, float dt) {
     float step = m_tornado->m_params.turnSpeed * dt;
     float rise = m_tornado->m_params.upSpeed * dt;
     Vector3 offset = m_position - m_top;
@@ -481,8 +483,8 @@ void Tornado::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_params.radius = 10.0f * m_params.radius;
     m_params.halfHeight = 0.5f * (10.0f * m_params.halfHeight);
     m_params.offsetY = 10.0f * m_params.offsetY;
-    m_params.launchX = DegToRad(m_params.launchX);
-    m_params.launchY = DegToRad(m_params.launchY);
+    m_params.launchX = fn_8000AB90(m_params.launchX);
+    m_params.launchY = fn_8000AB90(m_params.launchY);
     m_params.launchSpeed = 10.0f * m_params.launchSpeed;
     m_chara->m_position.y += m_params.offsetY;
 }

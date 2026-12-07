@@ -41,12 +41,12 @@ class UnkCandleSwitchManager_801660A0 {
     UnkCandleSwitchManager_801660A0();
     ~UnkCandleSwitchManager_801660A0();
 
-    void Enable();
-    void Disable();
+    void fn_80165F3C();
+    void fn_80165EFC();
     /* Sets every count back to its start (when the stage restarts, inferred). */
-    void ResetCounters();
+    void fn_80165D4C();
     void Register(u8 id, int target, int start);
-    bool IsRegistered(u8 id) const;
+    bool fn_80165944(u8 id) const;
     void Add(u8 id, int amount);
 #ifdef TRIGERCOUNTER_MAP
     /* Not called anywhere (see its definition). */

@@ -14,7 +14,7 @@ namespace PJSCamera {
 class PJSCameraFactory : public SonicteamUSA::System::Camera::CameraFactory {
   public:
     PJSCameraFactory();
-    virtual SonicteamUSA::System::Camera::CameraTargetInfo *CreateTarget();
+    virtual SonicteamUSA::System::Camera::CameraTargetInfo *fn_801D03FC();
     virtual ~PJSCameraFactory();
 };
 SIZE_ASSERT(PJSCameraFactory, 0x24);

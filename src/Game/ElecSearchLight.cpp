@@ -225,7 +225,7 @@ void *fn_80020A20(void *segment, const Vec3f *start, const Vec3f *end);
 }
 
 /* Turns current towards target by at most step (behaviour inferred). */
-float TurnAngleToward(float target, float current, float step);
+float fn_8012773C(float target, float current, float step);
 
 /* fn_8040CD74 called as returning a - b by value (as in ChaoHolder.cpp). */
 typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
@@ -241,7 +241,7 @@ inline float Lerp(float a, float b, float t) {
 }
 
 /* Degrees to radians (name inferred). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -278,25 +278,26 @@ class ElecSearchLight : public Gadget {
     void OnCommand(CharCommand &command);
     /* The squared distance of point from segment; the nearest point goes to nearest and its place
      * on the segment, measured from the end, to place. */
-    float GetSegmentDistanceSq(const Vec3f *point, const UnkSegment_80020A20 *segment,
+    // fn_80154238: get segment distance sq
+    float fn_80154238(const Vec3f *point, const UnkSegment_80020A20 *segment,
                                Vec3f *nearest, float *place);
     /* Grabs a player that crosses the light. */
     void Search();
     /* Takes hold of the target at position. */
     void Capture(const Vec3f *position);
     /* Pulls the target in and throws it up. */
-    void Pull();
+    void fn_80153E08();
     /* The angles the light points along. */
-    void GetLightAngles(Vec3f *angles);
+    void fn_80153D68(Vec3f *angles);
     /* Sweeps the light. */
-    void UpdateSweep();
+    void fn_80153CE8();
     void SpawnDebris();
     /* Turns the light towards the target. */
     void Track(float dt);
     /* Builds the light's cone from the light's matrix. */
-    void BuildCone(const Mtx34f *matrix);
+    void fn_801536F8(const Mtx34f *matrix);
     /* Fades the lamp and the light back in. */
-    void Revive(float dt);
+    void fn_80154A78(float dt);
     /* The Render callback. */
     void Draw(RednerDrawArgs &args);
 
@@ -338,8 +339,8 @@ static const float s_turnSpeed = 2.0f * lbl_805FAD38;
 
 /* The lamp's colours while it comes back on (names inferred). */
 static UnkColor_8040D2D8 s_black(0, 0, 0, 0);
-static UnkColor_8040D2D8 s_yellow(0xFF, 0xFF, 0x33, 0);
-static UnkColor_8040D2D8 s_white(0xFF, 0xFF, 0xFF, 0xFF);
+static UnkColor_8040D2D8 lbl_805EF14C(0xFF, 0xFF, 0x33, 0);
+static UnkColor_8040D2D8 lbl_805EF150(0xFF, 0xFF, 0xFF, 0xFF);
 
 const char *ElecSearchLight::s_taskName = "ElecSearchLight";
 
@@ -406,7 +407,8 @@ extern "C" void fn_80154C6C(UnkMaterialAnim_801621F0 *animation, const UnkColor_
     animation->color.a = ratio * (to->a - from->a) + from->a;
 }
 
-void ElecSearchLight::Revive(float dt) {
+// fn_80154A78: revive
+void ElecSearchLight::fn_80154A78(float dt) {
     UnkMaterialAnim_801621F0 *material1 = fn_801621F0(m_model, "mat1");
     UnkMaterialAnim_801621F0 *material2 = fn_801621F0(m_model, "mat2");
     UnkMaterialAnim_801621F0 *material3 = fn_801621F0(m_model, "mat3");
@@ -422,13 +424,13 @@ void ElecSearchLight::Revive(float dt) {
     }
 
     if (m_timer < 0.666667f) {
-        fn_80154C6C(material4, &s_black, &s_yellow, m_timer, 0.0f, 0.666667f);
+        fn_80154C6C(material4, &s_black, &lbl_805EF14C, m_timer, 0.0f, 0.666667f);
     } else if (m_timer < 1.0f) {
-        fn_80154C6C(material4, &s_yellow, &s_black, m_timer, 0.666667f, 1.0f);
-        fn_80154C6C(material1, &s_black, &s_white, m_timer, 0.666667f, 1.0f);
+        fn_80154C6C(material4, &lbl_805EF14C, &s_black, m_timer, 0.666667f, 1.0f);
+        fn_80154C6C(material1, &s_black, &lbl_805EF150, m_timer, 0.666667f, 1.0f);
     } else if (m_timer < 1.5f) {
-        fn_80154C6C(material2, &s_black, &s_white, m_timer, 1.0f, 1.5f);
-        fn_80154C6C(material3, &s_black, &s_white, m_timer, 1.0f, 1.5f);
+        fn_80154C6C(material2, &s_black, &lbl_805EF150, m_timer, 1.0f, 1.5f);
+        fn_80154C6C(material3, &s_black, &lbl_805EF150, m_timer, 1.0f, 1.5f);
         m_alpha = 1.0f - (1.5f - m_timer) / 0.5f;
     } else {
         m_state = 0;
@@ -446,13 +448,13 @@ void ElecSearchLight::Behave(float dt) {
     case 0:
         switch (m_state) {
         case 0:
-            UpdateSweep();
+            fn_80153CE8();
             Search();
             break;
         case 1:
             break;
         case 2:
-            Pull();
+            fn_80153E08();
             break;
         case 3:
             fn_8015FA78(m_model, ShowParts, 7);
@@ -480,7 +482,7 @@ void ElecSearchLight::Behave(float dt) {
             }
             break;
         case 5:
-            Revive(dt);
+            fn_80154A78(dt);
             fn_8016111C(m_model, 0, -1);
             break;
         }
@@ -488,7 +490,7 @@ void ElecSearchLight::Behave(float dt) {
     case 1:
         switch (m_state) {
         case 0:
-            UpdateSweep();
+            fn_80153CE8();
             if (fn_8016904C(fn_800CB69C(), m_switchId) == 1 && m_switchState != 1) {
                 u8 segment[0x18];
                 boost::shared_ptr<CharInfo> hit(fn_800A8810(
@@ -504,7 +506,7 @@ void ElecSearchLight::Behave(float dt) {
             Track(dt);
             break;
         case 2:
-            Pull();
+            fn_80153E08();
             break;
         case 3:
             fn_8015FA78(m_model, ShowParts, 7);
@@ -532,7 +534,7 @@ void ElecSearchLight::Behave(float dt) {
             }
             break;
         case 5:
-            Revive(dt);
+            fn_80154A78(dt);
             fn_8016111C(m_model, 0, -1);
             break;
         }
@@ -544,7 +546,7 @@ void ElecSearchLight::Behave(float dt) {
 
 void ElecSearchLight::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     LoadFromOwner(owner);
-    UpdateSweep();
+    fn_80153CE8();
     UpdateMatrix();
     if (m_model != 0) {
         m_model->fn_80162EF4();
@@ -573,7 +575,7 @@ void ElecSearchLight::UpdateMatrix() {
         fn_800091D0(&m_lightEnd, &(const Vec3f &)fn_8040B67C(
                                      &matrix, &Vec3f(0.0f, 0.0f, 10.0f * -m_params.lightLength)));
         m_model->fn_801633DC(&matrix);
-        BuildCone(&matrix);
+        fn_801536F8(&matrix);
     }
 }
 
@@ -587,7 +589,7 @@ void ElecSearchLight::OnColliDetect(ColliDetectArgs &args) {
 
 void ElecSearchLight::OnCommand(CharCommand &command) {}
 
-float ElecSearchLight::GetSegmentDistanceSq(const Vec3f *point,
+float ElecSearchLight::fn_80154238(const Vec3f *point,
                                             const UnkSegment_80020A20 *segment,
                                             Vec3f *nearest, float *place) {
     Vec3f direction;
@@ -638,7 +640,7 @@ void ElecSearchLight::Search() {
     }
     Vec3f nearest;
     float place;
-    float distanceSq = GetSegmentDistanceSq(&hit->m_position, (const UnkSegment_80020A20 *)segment,
+    float distanceSq = fn_80154238(&hit->m_position, (const UnkSegment_80020A20 *)segment,
                                             &nearest, &place);
     if (place < 0.0f || 1.0f < place) {
         return;
@@ -653,7 +655,7 @@ void ElecSearchLight::Search() {
 void ElecSearchLight::Capture(const Vec3f *position) {
     Vec3f angles(0.0f, 0.0f, 0.0f);
 
-    GetLightAngles(&angles);
+    fn_80153D68(&angles);
     m_target->PushCommand(new ClrVelocityCommand(4));
     m_target->PushCommand(new Player::StartExternalControlCommand(0, 2));
     m_target->PushCommand(new Player::SetMotionCommand(0x26, 2, 0.0f));
@@ -662,7 +664,8 @@ void ElecSearchLight::Capture(const Vec3f *position) {
     m_state = 2;
 }
 
-void ElecSearchLight::Pull() {
+// fn_80153E08: pull
+void ElecSearchLight::fn_80153E08() {
     Vec3f delta;
     fn_800091EC(&delta, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
                             &m_chara->m_position, &m_target->m_position));
@@ -680,7 +683,8 @@ void ElecSearchLight::Pull() {
     }
 }
 
-void ElecSearchLight::GetLightAngles(Vec3f *angles) {
+// fn_80153D68: get light angles
+void ElecSearchLight::fn_80153D68(Vec3f *angles) {
     Mtx34f matrix;
 
     fn_8040C148(&matrix, &lbl_805E0720);
@@ -693,9 +697,10 @@ void ElecSearchLight::GetLightAngles(Vec3f *angles) {
     fn_800494F8(angles, &matrix);
 }
 
-void ElecSearchLight::UpdateSweep() {
+// fn_80153CE8: update sweep
+void ElecSearchLight::fn_80153CE8() {
     m_timer += lbl_8057D6A0.m_dt;
-    m_yaw = std::sin(m_timer * DegToRad(m_params.rotateSpeed)) * DegToRad(m_params.rotateRange);
+    m_yaw = std::sin(m_timer * fn_8000AB90(m_params.rotateSpeed)) * fn_8000AB90(m_params.rotateRange);
 }
 
 void ElecSearchLight::SpawnDebris() {
@@ -731,14 +736,15 @@ void ElecSearchLight::Track(float dt) {
     fn_8040B884(&matrix, angles.x);
     fn_800494F8(&angles, &matrix);
 
-    m_pitch = TurnAngleToward(angles.x, m_pitch, s_turnSpeed * dt);
-    m_yaw = TurnAngleToward(angles.y, m_yaw, s_turnSpeed * dt);
+    m_pitch = fn_8012773C(angles.x, m_pitch, s_turnSpeed * dt);
+    m_yaw = fn_8012773C(angles.y, m_yaw, s_turnSpeed * dt);
     if (m_pitch == angles.x && m_yaw == angles.y) {
         Capture(&m_target->m_position);
     }
 }
 
-void ElecSearchLight::BuildCone(const Mtx34f *matrix) {
+// fn_801536F8: build cone
+void ElecSearchLight::fn_801536F8(const Mtx34f *matrix) {
     float step = 2.0f * lbl_805FAD38 / 12.0f;
     Mtx34f rotation;
 
@@ -829,7 +835,8 @@ void ElecSearchLight::Draw(RednerDrawArgs &args) {
 }
 
 /* The labels of the Type parameter. */
-static const char *s_typeLabels[2] = {"NORMAL", "ENEMY_ID"};
+// lbl_805E6494: type labels
+static const char *lbl_805E6494[2] = {"NORMAL", "ENEMY_ID"};
 
 static GadgetParamDesc lbl_8052A7F4[] = {
     {1, "Type", 0, 0, 1, 0.0f, 0.0f, 0.0f, fn_80153478, 0},
@@ -867,7 +874,7 @@ extern "C" const char *fn_80153478(UnkLabelQuery_800CBC20 *cursor) {
 
     switch (fields->index) {
     case 0:
-        return s_typeLabels[fields->value];
+        return lbl_805E6494[fields->value];
     }
     return 0;
 }

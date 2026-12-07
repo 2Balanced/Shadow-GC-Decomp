@@ -70,7 +70,7 @@ class UnkTime_801E46E4 {
 
     UnkTime_801E46E4 &operator=(const UnkTime_801E46E4 &other) {
         m_time = other.m_time;
-        Split(m_time);
+        fn_801E45A4(m_time);
         return *this;
     }
 
@@ -95,7 +95,7 @@ class UnkTime_801E46E4 {
     }
 
     /* Sets the minutes, seconds and hundredths from time (name inferred). */
-    void Split(float time);
+    void fn_801E45A4(float time);
 
     /* 0x0 */ s32 m_minutes;
     /* 0x4 */ s8 m_seconds;
@@ -156,7 +156,7 @@ struct UnkPlayerInfo_80178B5C {
 /* What fn_801723E0 returns (class name unknown; see Game/PjsEventActionFade.cpp). */
 struct UnkEventHolder_801723E0 {
     /* The task, if any (name inferred). */
-    Task *GetTask() {
+    Task *fn_80348F40() {
         return m_task ? m_task : 0;
     }
 
@@ -195,7 +195,7 @@ struct UnkCardSlot_8025D41C {
 class UnkHintTarget_801FB180;
 class CharacterFileManager {
   public:
-    void ReleaseAll();
+    void fn_8027A9A8();
 };
 
 namespace Mission {
@@ -211,7 +211,7 @@ class UnkHintManager_801FB180 {
 };
 
 /* The out-of-line copy of the inline accessor Game/HintRing.cpp defines (0x80109D64). */
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 struct UnkCharaList_80074194;
 struct UnkCharManager_8006F754;
@@ -321,7 +321,7 @@ GoalAction::~GoalAction() {
     UnkStage_8003A840 *stage = fn_8003A840();
     stage->field_0x1810 = 1;
     lbl_8057D6A0.m_stageRecord.field_0xD = 0;
-    fn_801FAAA4(GetHintManager());
+    fn_801FAAA4(fn_80109D64());
     fn_801D4C5C(fn_80053164());
 }
 
@@ -343,13 +343,13 @@ void GoalAction::Execute() {
         settings = fn_8042E034(fn_800A31F0());
         settings.m_enabled = 0;
         fn_8042E098(fn_800A31F0(), &settings);
-        fn_801FAAB4(GetHintManager());
+        fn_801FAAB4(fn_80109D64());
         m_state = 1;
         s32 missionVoice = fn_800746E0(fn_8006F754(), m_result);
         s32 stageVoice = fn_800747E0(fn_8006F754());
         fn_8017743C(fn_80177D14());
         fn_80074CA8(fn_8006F754());
-        fn_80078C88()->ReleaseAll();
+        fn_80078C88()->fn_8027A9A8();
         s32 event;
         UnkGameState_8057D6A0 *state = &lbl_8057D6A0;
         if (state->field_0x125 || state->m_stageRecord.m_id == 700) {
@@ -384,7 +384,7 @@ void GoalAction::Execute() {
             }
         }
         fn_8017786C();
-        UnkHintManager_801FB180 *hints = GetHintManager();
+        UnkHintManager_801FB180 *hints = fn_80109D64();
         hints->m_taskActive = 0;
         fn_8017430C(fn_801723E0(), event);
         fn_801D4E78(fn_80053164());
@@ -393,7 +393,7 @@ void GoalAction::Execute() {
         break;
     }
     case 1: {
-        TPjsEventActionManager *event = (TPjsEventActionManager *)fn_801723E0()->GetTask();
+        TPjsEventActionManager *event = (TPjsEventActionManager *)fn_801723E0()->fn_80348F40();
         if (event != 0) {
             if (event->m_state == 5) {
                 fn_80172F48(event, true);
@@ -409,7 +409,7 @@ void GoalAction::Execute() {
     case 2:
         m_frames++;
         if (m_frames > 2 && !(lbl_8051CE88[0]->field_0x978 | (lbl_8051CE88[0]->field_0x40 != 0))) {
-            TPjsEventActionManager *event = (TPjsEventActionManager *)fn_801723E0()->GetTask();
+            TPjsEventActionManager *event = (TPjsEventActionManager *)fn_801723E0()->fn_80348F40();
             if (event != 0) {
                 fn_80172F48(event, false);
             }
@@ -507,7 +507,7 @@ void GoalAction::Execute() {
                 if (fn_8025DBC0(fn_80178678(), 1)) {
                     m_state = 8;
                     fn_8017792C(0);
-                    fn_801FAAB4(GetHintManager());
+                    fn_801FAAB4(fn_80109D64());
                 } else {
                     m_state = 10;
                 }
@@ -516,7 +516,7 @@ void GoalAction::Execute() {
         }
         break;
     case 8: {
-        TPjsEventActionManager *event = (TPjsEventActionManager *)fn_801723E0()->GetTask();
+        TPjsEventActionManager *event = (TPjsEventActionManager *)fn_801723E0()->fn_80348F40();
         if (event != 0 && event->m_state == 5) {
             fn_80173834(1, 0.0f);
             m_state = 9;
@@ -532,23 +532,23 @@ void GoalAction::Execute() {
     case 10:
         if (fn_80044E10() == 1) {
             if (lbl_8057D6A0.m_stageRecord.field_0x9) {
-                fn_80074470()->SetResult(6);
+                fn_80074470()->fn_802E477C(6);
             } else {
                 switch (m_result) {
                 case 0:
-                    fn_80074470()->SetResult(3);
+                    fn_80074470()->fn_802E477C(3);
                     break;
                 case 2:
-                    fn_80074470()->SetResult(5);
+                    fn_80074470()->fn_802E477C(5);
                     break;
                 case 1:
-                    fn_80074470()->SetResult(4);
+                    fn_80074470()->fn_802E477C(4);
                     break;
                 }
             }
             lbl_8057D6A0.field_0xD1 = 1;
             fn_801742E0(fn_801723E0());
-            SaveResult();
+            fn_80204D00();
             switch (lbl_8057D6A0.m_mode) {
             case 6:
             case 7:
@@ -638,7 +638,8 @@ inline const UnkStageInfo_804C4A18 *StageInfoAt(UnkObject_800B74B4 *, int index)
  * or negated, a ternary, min helpers, inline getters and setters, a pointer to the mission or to
  * the record; probes/Game_GoalAction*.py). */
 #pragma opt_propagation off
-void GoalAction::SaveResult() {
+// fn_80204D00: save result
+void GoalAction::fn_80204D00() {
     UnkSaveData_800BB74C *save = fn_800BB74C();
     if (save == 0) {
         return;

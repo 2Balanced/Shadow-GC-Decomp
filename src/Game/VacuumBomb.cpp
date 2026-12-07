@@ -83,9 +83,11 @@ using VacuumBomb::Bomb;
 /* The bounds of the progress the spin speed is scaled by. */
 /* Retail keeps the zero in .sdata. */
 #pragma explicit_zero_data on
-static float s_progressMin = 0.0f;
+// lbl_805ED798: progress min
+static float lbl_805ED798 = 0.0f;
 #pragma explicit_zero_data reset
-static float s_progressMax = 1.0f;
+// lbl_805ED79C: progress max
+static float lbl_805ED79C = 1.0f;
 
 /* A tenth of length. As a call it is not a constant expression, so the constant below is stored by
  * a static initializer and read from memory, as in retail. */
@@ -94,7 +96,8 @@ inline float Tenth(float length) {
 }
 
 /* A tenth of the vacuum objects' length (see VacuumObject.h), the model's scale. */
-static const float s_scale = Tenth(lbl_805F72B0);
+// lbl_805F0D38: scale
+static const float lbl_805F0D38 = Tenth(lbl_805F72B0);
 
 Bomb::Bomb(VacuumCommand &command, const boost::shared_ptr<GadgetModelInfo> &model, int type)
     : VacuumObject(fn_80237E34(&command), command), m_rotation(0.0f, 0.0f, 0.0f) {
@@ -112,7 +115,7 @@ void Bomb::fn_80238268(const Vec3f &rotation) {
 
 void Bomb::Tick(float dt) {
     VacuumObject::Tick(dt);
-    float progress = GetProgress();
+    float progress = fn_8023800C();
     Mtx34f *matrix = GetMatrix();
     Vec3f target;
     target = fn_8040F364(&(const Vec3f &)fn_8040B618(matrix, &m_axis),
@@ -129,8 +132,8 @@ void Bomb::Tick(float dt) {
     }
     fn_80238268(rotation);
 
-    float t = GetProgress();
-    t = fn_80070460(t, s_progressMin, s_progressMax);
+    float t = fn_8023800C();
+    t = fn_80070460(t, lbl_805ED798, lbl_805ED79C);
     m_spin += dt * (lbl_805EFEE8 * t);
     m_spin = fn_8040E9D8(m_spin);
     UpdateMatrix();
@@ -147,7 +150,7 @@ void Bomb::fn_80238184(const Vec3f &velocity) {
     Vec3f angles(0.0f, 0.0f, 0.0f);
     fn_800494F8(&angles, &matrix);
     fn_8033ED10(fn_80238058(this), m_model, m_type, fn_802382B0(this), angles, velocity,
-                lbl_805EFEE8, s_scale);
+                lbl_805EFEE8, lbl_805F0D38);
 }
 
 Mtx34f Bomb::fn_80237EE4() {
@@ -206,7 +209,7 @@ void Bomb::UpdateMatrix() {
         fn_8040B034(&translation, &position);
         fn_8040C148(&matrix, &translation);
         ApplyRotation(&matrix);
-        fn_8040B720(&matrix, s_scale, s_scale, s_scale);
+        fn_8040B720(&matrix, lbl_805F0D38, lbl_805F0D38, lbl_805F0D38);
         m_model->fn_801633DC(&matrix);
     }
 }

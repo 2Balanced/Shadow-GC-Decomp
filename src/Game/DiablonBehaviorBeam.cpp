@@ -11,7 +11,7 @@
 class UnkHintManager_801FB180;
 
 /* The out-of-line copy of the inline accessor HintRing.cpp defines (0x80109D64). */
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 extern "C" {
 /* The hint manager showing message id of branch (see HintRing.cpp). */
@@ -66,7 +66,7 @@ void Beam::Tick(float dt) {
         if (m_owner->m_flags.Test(4)) {
             fn_802D9E4C(m_owner->m_executer, Parts::Action(6));
             fn_802D9E4C(m_owner->m_executer, Parts::Action(13));
-            fn_801FAF00(GetHintManager(), m_owner->m_params->m_beamHintId, 0, 1, 0);
+            fn_801FAF00(fn_80109D64(), m_owner->m_params->m_beamHintId, 0, 1, 0);
             m_timer = 0.0f;
             m_state++;
         }
@@ -98,8 +98,9 @@ void Beam::Setup(void *executer) {}
 void Beam::Teardown(void *executer) {}
 
 /* The behavior table's entry (name inferred). */
-extern const Info g_beamInfo;
-const Info g_beamInfo = {Beam::Instantiate, Beam::Setup, Beam::Teardown};
+// lbl_80507018: beam info
+extern const Info lbl_80507018;
+const Info lbl_80507018 = {Beam::Instantiate, Beam::Setup, Beam::Teardown};
 
 } // namespace Behavior
 } // namespace Diablon

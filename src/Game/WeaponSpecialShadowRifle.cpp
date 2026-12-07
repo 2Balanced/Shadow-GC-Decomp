@@ -65,7 +65,8 @@ SIZE_ASSERT(ShadowRifle, 0x3C);
 static const char *s_name = "ShadowRifle";
 
 /* The extra resource of the last effect (meaning inferred). */
-static const UnkWeaponEffectSub_80063428 s_effectSubs[] = {
+// lbl_804F758C: effect subs
+static const UnkWeaponEffectSub_80063428 lbl_804F758C[] = {
     {0x76, 0, 0},
 };
 
@@ -74,23 +75,28 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
     {-1, 0x2328, 0x50, -1, 0, 0},
     {0x3E8, -1, 0x52, -1, 0, 0},
     {0x3E8, -1, 0x53, -1, 0, 0},
-    {0x3E9, -1, 0x51, 0x65, s_effectSubs, 1},
+    {0x3E9, -1, 0x51, 0x65, lbl_804F758C, 1},
 };
 
-static const u32 s_sounds[] = {0x2329};
+// lbl_805F7FB8: sounds
+static const u32 lbl_805F7FB8[] = {0x2329};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 4, s_sounds, 1};
+// lbl_804F75F8: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F75F8 = {s_effects, 4, lbl_805F7FB8, 1};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_804F7608: item effects
+static const UnkWeaponEffect_80063428 lbl_804F7608[] = {
     {-1, 0x801, 0x50, -1, 0, 0},
     {0x3E8, -1, 0x52, -1, 0, 0},
     {0x3E8, -1, 0x53, -1, 0, 0},
-    {0x3E9, -1, 0x51, 0x65, s_effectSubs, 1},
+    {0x3E9, -1, 0x51, 0x65, lbl_804F758C, 1},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F7FBC: item sounds
+static const u32 lbl_805F7FBC[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 4, s_itemSounds, 2};
+// lbl_804F7668: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F7668 = {lbl_804F7608, 4, lbl_805F7FBC, 2};
 
 /* A distance (name inferred). As a call it is not a constant expression, so the record's values are
  * stored by the static initializer, as in retail. */
@@ -151,11 +157,11 @@ void WeaponSpecialShadowRifle::Finalize() {
 
 /* The record's callbacks (names inferred). */
 static Weapon::WeaponBase *Instantiate(const boost::weak_ptr<CharInfo> &owner) {
-    return new ShadowRifle(owner, &s_effectSet);
+    return new ShadowRifle(owner, &lbl_804F75F8);
 }
 
 static Weapon::Item *CreateItem() {
-    return new Weapon::Item(&s_itemEffectSet);
+    return new Weapon::Item(&lbl_804F7668);
 }
 
 UnkWeaponTypeInfo lbl_8054D518 = {

@@ -423,7 +423,8 @@ void AudioGCN::vf_0x58(int mode) {
     }
 }
 
-void UnkAudioState_801F1E24::Shift() {
+// fn_801F1E88: shift
+void UnkAudioState_801F1E24::fn_801F1E88() {
     m_previous = m_current;
     m_current = 0;
 }
@@ -431,7 +432,7 @@ void UnkAudioState_801F1E24::Shift() {
 void UnkAudioState_801F1E24::Start() {
     if (!m_playing) {
         fn_8043F240(0, 0);
-        Shift();
+        fn_801F1E88();
         fn_8043F284(2);
         m_current = 0;
         m_previous = 0;

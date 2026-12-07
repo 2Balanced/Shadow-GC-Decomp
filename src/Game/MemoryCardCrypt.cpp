@@ -27,36 +27,42 @@
 
 /* DES: initial and final permutation, expansion, P permutation, S-boxes, the key's permuted choices
  * 1 and 2 and the total key rotation after each round (FIPS 46). */
-static const int s_initialPermL[32] = {
+// lbl_804FAB98: initial perm l
+static const int lbl_804FAB98[32] = {
     57, 49, 41, 33, 25, 17, 9, 1, 59, 51, 43, 35, 27, 19, 11, 3,
     61, 53, 45, 37, 29, 21, 13, 5, 63, 55, 47, 39, 31, 23, 15, 7,
 };
 
-static const int s_initialPermR[32] = {
+// lbl_804FAC18: initial perm r
+static const int lbl_804FAC18[32] = {
     56, 48, 40, 32, 24, 16, 8, 0, 58, 50, 42, 34, 26, 18, 10, 2,
     60, 52, 44, 36, 28, 20, 12, 4, 62, 54, 46, 38, 30, 22, 14, 6,
 };
 
-static const int s_finalPerm[64] = {
+// lbl_804FAC98: final perm
+static const int lbl_804FAC98[64] = {
     39, 7, 47, 15, 55, 23, 63, 31, 38, 6, 46, 14, 54, 22, 62, 30,
     37, 5, 45, 13, 53, 21, 61, 29, 36, 4, 44, 12, 52, 20, 60, 28,
     35, 3, 43, 11, 51, 19, 59, 27, 34, 2, 42, 10, 50, 18, 58, 26,
     33, 1, 41, 9, 49, 17, 57, 25, 32, 0, 40, 8, 48, 16, 56, 24,
 };
 
-static const int s_expansion[48] = {
+// lbl_804FAD98: expansion
+static const int lbl_804FAD98[48] = {
     31, 0, 1, 2, 3, 4, 3, 4, 5, 6, 7, 8,
     7, 8, 9, 10, 11, 12, 11, 12, 13, 14, 15, 16,
     15, 16, 17, 18, 19, 20, 19, 20, 21, 22, 23, 24,
     23, 24, 25, 26, 27, 28, 27, 28, 29, 30, 31, 0,
 };
 
-static const int s_perm[32] = {
+// lbl_804FAE58: perm
+static const int lbl_804FAE58[32] = {
     15, 6, 19, 20, 28, 11, 27, 16, 0, 14, 22, 25, 4, 17, 30, 9,
     1, 7, 23, 13, 31, 26, 2, 8, 18, 12, 29, 5, 21, 10, 3, 24,
 };
 
-static const int s_sbox[8][4][16] = {
+// lbl_804FAED8: sbox
+static const int lbl_804FAED8[8][4][16] = {
     {
         {14, 4, 13, 1, 2, 15, 11, 8, 3, 10, 6, 12, 5, 9, 0, 7},
         {0, 15, 7, 4, 14, 2, 13, 1, 10, 6, 12, 11, 9, 5, 3, 8},
@@ -107,21 +113,24 @@ static const int s_sbox[8][4][16] = {
     },
 };
 
-static const int s_keyChoice1[56] = {
+// lbl_804FB6D8: key choice 1
+static const int lbl_804FB6D8[56] = {
     56, 48, 40, 32, 24, 16, 8, 0, 57, 49, 41, 33, 25, 17,
     9, 1, 58, 50, 42, 34, 26, 18, 10, 2, 59, 51, 43, 35,
     62, 54, 46, 38, 30, 22, 14, 6, 61, 53, 45, 37, 29, 21,
     13, 5, 60, 52, 44, 36, 28, 20, 12, 4, 27, 19, 11, 3,
 };
 
-static const int s_keyChoice2[48] = {
+// lbl_804FB7B8: key choice 2
+static const int lbl_804FB7B8[48] = {
     13, 16, 10, 23, 0, 4, 2, 27, 14, 5, 20, 9,
     22, 18, 11, 3, 25, 7, 15, 6, 26, 19, 12, 1,
     40, 51, 30, 36, 46, 54, 29, 39, 50, 44, 32, 47,
     43, 48, 38, 55, 33, 52, 45, 41, 49, 35, 28, 31,
 };
 
-static const int s_keyRotation[16] = {
+// lbl_804FB878: key rotation
+static const int lbl_804FB878[16] = {
     1, 2, 4, 6, 8, 10, 12, 14, 15, 17, 19, 21, 23, 25, 27, 28,
 };
 
@@ -148,7 +157,8 @@ CardMd5::~CardMd5() {
         (a) += (b);                                 \
     }
 
-void CardMd5::Transform(u32 *state, u32 *block) {
+// fn_802982F8: transform
+void CardMd5::fn_802982F8(u32 *state, u32 *block) {
     u32 a = state[0];
     u32 b = state[1];
     u32 c = state[2];
@@ -257,13 +267,14 @@ void CardMd5::Update(const void *input, u32 size) {
                 block[i] = ((u32)m_buffer[j + 3] << 24) | ((u32)m_buffer[j + 2] << 16) |
                            ((u32)m_buffer[j + 1] << 8) | (u32)m_buffer[j];
             }
-            Transform(m_state, block);
+            fn_802982F8(m_state, block);
             index = 0;
         }
     }
 }
 
-void CardMd5::Final(u8 *digest) {
+// fn_80297FF4: final
+void CardMd5::fn_80297FF4(u8 *digest) {
     u8 padding[64];
     u32 tail[16];
     int index;
@@ -283,7 +294,7 @@ void CardMd5::Final(u8 *digest) {
         tail[i] = ((u32)m_buffer[j + 3] << 24) | ((u32)m_buffer[j + 2] << 16) |
                   ((u32)m_buffer[j + 1] << 8) | (u32)m_buffer[j];
     }
-    Transform(m_state, tail);
+    fn_802982F8(m_state, tail);
 
     for (i = 0, j = 0; i < 4; i++, j += 4) {
         digest[j] = m_state[i];
@@ -309,17 +320,17 @@ void CardDes::SetKey(const char *key) {
 
     memset(bits, 0, sizeof(bits));
     for (i = 0; i < 56; i++) {
-        bits[i] = GETBIT(key, s_keyChoice1[i]);
+        bits[i] = GETBIT(key, lbl_804FB6D8[i]);
     }
     for (i = 0; i < 16; i++) {
         char *round = m_keys[i];
         for (j = 0; j < 28; j++) {
-            int k = (j + s_keyRotation[i]) % 28;
+            int k = (j + lbl_804FB878[i]) % 28;
             rotated[j] = bits[k];
             rotated[j + 28] = bits[k + 28];
         }
         for (j = 0; j < 48; j++) {
-            round[j] = rotated[s_keyChoice2[j]];
+            round[j] = rotated[lbl_804FB7B8[j]];
         }
     }
 }
@@ -332,14 +343,15 @@ static inline void SBox(int n, const char *x, char *out, int &row) {
     col = (x[1] << 3) | (x[2] << 2);
     col |= x[3] << 1;
     col |= x[4];
-    char v = s_sbox[n][row][col];
+    char v = lbl_804FAED8[n][row][col];
     out[0] = (v >> 3) & 1;
     out[1] = (v >> 2) & 1;
     out[2] = (v >> 1) & 1;
     out[3] = v & 1;
 }
 
-void CardDes::Crypt(const char *in, char *out, int encrypt) {
+// fn_80297AB0: crypt
+void CardDes::fn_80297AB0(const char *in, char *out, int encrypt) {
     int k;
     char mixed[48];
     char lr[64];
@@ -352,13 +364,13 @@ void CardDes::Crypt(const char *in, char *out, int encrypt) {
     int j;
 
     for (k = 0; k < 32; k++) {
-        left[k] = GETBIT(in, s_initialPermL[k]);
-        right[k] = GETBIT(in, s_initialPermR[k]);
+        left[k] = GETBIT(in, lbl_804FAB98[k]);
+        right[k] = GETBIT(in, lbl_804FAC18[k]);
     }
     for (i = 0; i < 16; i++) {
         const char *key = m_keys[encrypt ? i : 15 - i];
         for (j = 0; j < 48; j++) {
-            expanded[j] = right[s_expansion[j]];
+            expanded[j] = right[lbl_804FAD98[j]];
         }
         for (j = 0; j < 48; j++) {
             mixed[j] = expanded[j] ^ key[j];
@@ -367,7 +379,7 @@ void CardDes::Crypt(const char *in, char *out, int encrypt) {
             SBox(j, &mixed[j * 6], &sboxOut[j * 4], k);
         }
         for (j = 0; j < 32; j++) {
-            f[j] = sboxOut[s_perm[j]];
+            f[j] = sboxOut[lbl_804FAE58[j]];
         }
         for (j = 0; j < 32; j++) {
             char t = left[j];
@@ -377,7 +389,7 @@ void CardDes::Crypt(const char *in, char *out, int encrypt) {
     }
     memset(out, 0, 8);
     for (j = 0; j < 64; j++) {
-        int n = s_finalPerm[j];
+        int n = lbl_804FAC98[j];
         if (n < 32) {
             if (right[n]) {
                 out[j / 8] |= 1 << (7 - j % 8);

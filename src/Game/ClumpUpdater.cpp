@@ -170,7 +170,8 @@ inline float sin(float x) {
 } // namespace std
 
 /* Whether the world bounding spheres get the large scale. */
-static bool s_largeBounds;
+// lbl_805EE000: large bounds
+static bool lbl_805EE000;
 
 inline float Square(float x) {
     return x * x;
@@ -188,7 +189,7 @@ inline void AssignVector(Vec3f &vector, const Vec3f &value) {
 }
 
 /* The skin hierarchy of a clump's frame tree (see fn_800156E4). */
-inline RpHAnimHierarchy *FindHierarchy(RpClump *clump) {
+inline RpHAnimHierarchy *fn_8015D9BC(RpClump *clump) {
     RpHAnimHierarchy *hierarchy = 0;
     fn_8048752C(clump->frame, fn_800156E4, &hierarchy);
     return hierarchy;
@@ -448,7 +449,7 @@ UnkClumpUpdater_80015A7C::UnkClumpUpdater_80015A7C(RpClump *clump, _stMtnPlayWor
         delete this;
         return;
     }
-    RpHAnimHierarchy *hierarchy = FindHierarchy(m_clump);
+    RpHAnimHierarchy *hierarchy = fn_8015D9BC(m_clump);
     if (hierarchy != 0) {
         fn_80456C54(m_clump, fn_80015698, hierarchy);
         hierarchy->flags |= 2;
@@ -466,7 +467,7 @@ UnkClumpUpdater_80015A7C::~UnkClumpUpdater_80015A7C() {
         delete m_head;
         m_head = m_cursor;
     }
-    RpHAnimHierarchy *hierarchy = FindHierarchy(m_clump);
+    RpHAnimHierarchy *hierarchy = fn_8015D9BC(m_clump);
     if (hierarchy != 0) {
         hierarchy->flags &= ~2;
     }
@@ -499,7 +500,7 @@ void fn_800158C4(UnkClumpUpdater_80015A7C *updater) {
             fn_80015740(updater);
         }
     }
-    fn_80456C54(updater->m_clump, fn_80015354, FindHierarchy(updater->m_clump));
+    fn_80456C54(updater->m_clump, fn_80015354, fn_8015D9BC(updater->m_clump));
 }
 
 void fn_80015740(UnkClumpUpdater_80015A7C *updater) {
@@ -624,7 +625,7 @@ RpAtomic *fn_80015354(RpAtomic *atomic, void *data) {
     float up = LengthSquared(ltm->up);
     float at = LengthSquared(ltm->at);
     float scale = fn_80482340(MAX(right, MAX(up, at)));
-    if (s_largeBounds) {
+    if (lbl_805EE000) {
         scale *= 100.0f;
     } else {
         scale *= 1.4f;
@@ -634,8 +635,8 @@ RpAtomic *fn_80015354(RpAtomic *atomic, void *data) {
 }
 
 bool fn_80015344(bool large) {
-    bool previous = s_largeBounds;
-    s_largeBounds = large;
+    bool previous = lbl_805EE000;
+    lbl_805EE000 = large;
     return previous;
 }
 

@@ -99,10 +99,14 @@ void fn_8016761C(GadgetParticleCtrl *ctrl, float dt);
 }
 
 /* The user data names. */
-const char *const s_categoryName = "ATTR_PTCL.PTCLCATEGORY";
-const char *const s_effectIdName = "ATTR_PTCL.PTCLID";
-const char *const s_flagsName = "ATTR_PTCL.PTCLFLAG";
-const char *const s_attrIdName = "ATTR_ID.ATTR_ID";
+// lbl_805F4B38: category name
+const char *const lbl_805F4B38 = "ATTR_PTCL.PTCLCATEGORY";
+// lbl_805F4B3C: effect id name
+const char *const lbl_805F4B3C = "ATTR_PTCL.PTCLID";
+// lbl_805F4B40: flags name
+const char *const lbl_805F4B40 = "ATTR_PTCL.PTCLFLAG";
+// lbl_805F4B44: attr id name
+const char *const lbl_805F4B44 = "ATTR_ID.ATTR_ID";
 
 /* A frame's world matrix in the game's row layout (name inferred). */
 inline void GetFrameMatrix(Mtx34f *out, RwFrame *frame) {
@@ -132,16 +136,16 @@ RpAtomic *GadgetParticleCtrl::AddAtomic(RpAtomic *atomic, void *data) {
                 RpUserDataArray *userData = fn_80452BD8(geometry, i);
                 if (userData != 0) {
                     if (fn_80452C80(userData) == 1 &&
-                        strcmp(fn_80452C78(userData), s_categoryName) == 0) {
+                        strcmp(fn_80452C78(userData), lbl_805F4B38) == 0) {
                         entry.m_category = fn_80452C88(userData, 0);
                     } else if (fn_80452C80(userData) == 1 &&
-                               strcmp(fn_80452C78(userData), s_effectIdName) == 0) {
+                               strcmp(fn_80452C78(userData), lbl_805F4B3C) == 0) {
                         entry.m_effectId = fn_80452C88(userData, 0);
                     } else if (fn_80452C80(userData) == 1 &&
-                               strcmp(fn_80452C78(userData), s_flagsName) == 0) {
+                               strcmp(fn_80452C78(userData), lbl_805F4B40) == 0) {
                         entry.m_flags = fn_80452C88(userData, 0);
                     } else if (fn_80452C80(userData) == 1 &&
-                               strcmp(fn_80452C78(userData), s_attrIdName) == 0) {
+                               strcmp(fn_80452C78(userData), lbl_805F4B44) == 0) {
                         entry.m_attrId = fn_80452C88(userData, 0);
                     }
                 }

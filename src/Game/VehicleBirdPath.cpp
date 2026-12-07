@@ -77,12 +77,14 @@ class UnkBirdPathImpl {
 SIZE_ASSERT(UnkBirdPathImpl, 0x7C);
 
 /* The path search's filter (name inferred). */
-static bool IsBirdPath(const UnkPathRecord_8001CDA0 *record) {
+// fn_801B483C: is bird path
+static bool fn_801B483C(const UnkPathRecord_8001CDA0 *record) {
     return (record->flags & 0x410000) != 0;
 }
 
 /* Turns the frame by the path's rotation (name inferred). */
-static void RotateFrame(Vec3f *forward, Vec3f *up, const Vec3f *rotation) {
+// fn_801B4724: rotate frame
+static void fn_801B4724(Vec3f *forward, Vec3f *up, const Vec3f *rotation) {
     fn_800091D0(up, &(const Vec3f &)Vec3f(0.0f, 1.0f, 0.0f));
     AssignVector(*up, fn_8040D0AC(up, rotation->y));
     AssignVector(*up, fn_8040D118(up, rotation->x));
@@ -96,7 +98,7 @@ static void RotateFrame(Vec3f *forward, Vec3f *up, const Vec3f *rotation) {
 UnkBirdPathImpl::UnkBirdPathImpl() {}
 
 bool UnkBirdPathImpl::Find(const TVehicleBase *vehicle) {
-    if (fn_8001CDA0(fn_8001B494(), &m_path, vehicle, &lbl_805E07A0, 0, IsBirdPath, 0, 0.0f)) {
+    if (fn_8001CDA0(fn_8001B494(), &m_path, vehicle, &lbl_805E07A0, 0, fn_801B483C, 0, 0.0f)) {
         return Move(0.0f);
     }
     return false;
@@ -118,7 +120,7 @@ bool UnkBirdPathImpl::Move(float distance) {
         if (!ended && fn_80018030(&m_path)) {
             ended = true;
         }
-        RotateFrame(&m_forward, &m_up, &rotation);
+        fn_801B4724(&m_forward, &m_up, &rotation);
     }
     return ended;
 }

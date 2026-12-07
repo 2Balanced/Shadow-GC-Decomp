@@ -141,7 +141,7 @@ inline Vec3f &operator+=(Vec3f &vector, const Vec3f &value) {
 
 /* Stores sin(angle) and cos(angle) scaled by radius through x and z (name inferred). The copy
  * emitted in ElecCircuitEntrance.cpp is the one linked. */
-inline void GetCirclePoint(float *x, float *z, float angle, float radius) {
+inline void fn_801F8040(float *x, float *z, float angle, float radius) {
     *x = radius * std::sin(angle);
     *z = radius * std::cos(angle);
 }
@@ -202,7 +202,7 @@ class ElecFan : public Gadget {
     static void Instantiate(UnkPlacement_800C9CD0 *owner);
 
     /* Catches the nearest character in the column and lifts it (name inferred). */
-    void Blow();
+    void fn_80266734();
     /* Copies the owner's position, switch id and parameters (name inferred). */
     void ReadPlacement(UnkPlacement_800C9CD0 *owner);
 
@@ -247,7 +247,7 @@ void ElecFan::Behave(float dt) {
         m_flags.Set(2);
     }
     if (m_flags.Test(2)) {
-        Blow();
+        fn_80266734();
     }
 
     boost::shared_ptr<CharInfo> target = m_target.lock();
@@ -274,7 +274,7 @@ void ElecFan::Behave(float dt) {
         float angle = fn_8040EC80(-lbl_805FAD38, lbl_805FAD38);
         Vec3f position;
 
-        GetCirclePoint(&position.x, &position.z, angle, m_params.radius);
+        fn_801F8040(&position.x, &position.z, angle, m_params.radius);
         position += m_chara->m_position;
         new ElecFanDraw(fn_801EB304(fn_8001C4F8(), 11), *fn_800091EC(&Vec3f(), &position),
                         angle, m_params.radius, 0.5f * m_params.height);
@@ -304,7 +304,8 @@ void ElecFan::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
 }
 
-void ElecFan::Blow() {
+// fn_80266734: blow
+void ElecFan::fn_80266734() {
     if (m_flags.Test(2)) {
         boost::shared_ptr<CharInfo> target(fn_800A8A7C(fn_80074194(), &m_chara->m_position));
         if (target.get() != 0) {

@@ -79,7 +79,8 @@ bool fn_802B8DF0(UnkTask_802E3DBC *task);
 }
 
 /* The stages of the list, as stage table indexes (name inferred). */
-static s32 s_stages[23] = {5,    6,    7,    8,    9,    0xA,  0xB,  0xC,  0xD,  0xE,  0xF,  0x10,
+// lbl_8055F600: stages
+static s32 lbl_8055F600[23] = {5,    6,    7,    8,    9,    0xA,  0xB,  0xC,  0xD,  0xE,  0xF,  0x10,
                            0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B};
 
 /* The stage table entry at index (name inferred; the lookup ignores the object it is called on). */
@@ -155,7 +156,7 @@ phaseImpl::phaseImpl() : m_saveTask(0) {
     }
     lbl_8057D6A0.field_0x125 = 1;
     fn_800CBBFC(lbl_8057D6A0.field_0x148, 1, 3);
-    m_stage = boost::shared_ptr<StageBase::Base>(new StageManager(StageEntry(s_stages[save->m_hardStage])->m_id, 0));
+    m_stage = boost::shared_ptr<StageBase::Base>(new StageManager(StageEntry(lbl_8055F600[save->m_hardStage])->m_id, 0));
     m_state = 0;
 }
 
@@ -194,7 +195,7 @@ void phaseImpl::PlayStage() {
             m_stage.reset();
             fn_800CBBFC(lbl_8057D6A0.field_0x148, 1, 3);
             m_stage = boost::shared_ptr<StageBase::Base>(
-                new StageManager(StageEntry(s_stages[save->m_hardStage])->m_id, 0));
+                new StageManager(StageEntry(lbl_8055F600[save->m_hardStage])->m_id, 0));
         } else {
             m_stage.reset();
             m_stage = boost::shared_ptr<StageBase::Base>(new StageStaffroll(4, 1));

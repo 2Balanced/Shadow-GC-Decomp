@@ -31,8 +31,8 @@ class TBlockManage : public Task, public HandleUser {
 
     bool IsLoading(int id);
     bool IsInside(const Vec3f *min, const Vec3f *max, const Vec3f *position);
-    void UpdateLoads();
-    void UpdateRequests();
+    void fn_8003A6B4();
+    void fn_8003A8AC();
     bool IsRequested(int id, int which);
     void Release();
     bool Open(const char *path);

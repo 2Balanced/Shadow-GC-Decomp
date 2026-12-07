@@ -50,7 +50,8 @@ class EscapePlaneRail : public Gadget {
     bool Move(float dt);
 
     /* The model file (name inferred). */
-    static const char *s_modelFile;
+    // lbl_805EB980: model file
+    static const char *lbl_805EB980;
     static const char *s_taskName;
 
     /* Member names are inferred. */
@@ -64,14 +65,14 @@ class EscapePlaneRail : public Gadget {
 };
 SIZE_ASSERT(EscapePlaneRail, 0x60);
 
-const char *EscapePlaneRail::s_modelFile = "ESCAPEPLANERAIL.BIN";
+const char *EscapePlaneRail::lbl_805EB980 = "ESCAPEPLANERAIL.BIN";
 const char *EscapePlaneRail::s_taskName = "EscapePlaneRail";
 
 EscapePlaneRail::EscapePlaneRail(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
     m_name = s_taskName;
     m_chara = fn_8015CD90(0x81, 4);
     ReadPlacement(owner);
-    m_model = fn_8015F800(1, s_modelFile);
+    m_model = fn_8015F800(1, lbl_805EB980);
     m_model->fn_80162A68(0, 0);
     UpdateModel();
 }
@@ -142,7 +143,7 @@ bool EscapePlaneRail::Move(float dt) {
 } // namespace EscapePlaneRail
 
 extern "C" void fn_802ABAF0(void) {
-    fn_8006B474(EscapePlaneRail::EscapePlaneRail::s_modelFile, 1);
+    fn_8006B474(EscapePlaneRail::EscapePlaneRail::lbl_805EB980, 1);
 }
 
 extern "C" void fn_802ABAEC(void) {}

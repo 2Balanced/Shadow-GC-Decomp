@@ -9,7 +9,7 @@ namespace Bullet {
 
 /* Leaves the blast of a shell of type type where bullet is; the blast ignores what attack, the
  * shell's attack collision, ignored (Game/BulletCannonBomb.cpp, 0x800544A8; name inferred). */
-void StartCannonBomb(const BulletBase &bullet, int type,
+void fn_800544A8(const BulletBase &bullet, int type,
                      const boost::weak_ptr<SonicteamUSA::System::CharaColli::CharaColliAttack> &attack);
 
 } // namespace Bullet

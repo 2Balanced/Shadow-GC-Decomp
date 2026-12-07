@@ -86,7 +86,8 @@ SIZE_ASSERT(ActStageController, 0x28);
 using namespace AudioController;
 
 /* The jingles, Japanese and English (name inferred). */
-static const char *s_jingles[6][2] = {
+// lbl_8053CD28: jingles
+static const char *lbl_8053CD28[6][2] = {
     {"sng_jin_cblast_j.adx", "sng_jin_cblast_e.adx"},
     {"sng_jin_cctrl_j.adx", "sng_jin_cctrl_e.adx"},
     {"sng_jin_ccslow_j.adx", "sng_jin_ccslow_e.adx"},
@@ -102,7 +103,8 @@ struct UnkStageSong {
 };
 
 /* The stages that share a song, ended by -1 (name inferred). */
-static UnkStageSong s_stageSongs[] = {
+// lbl_8053CD58: stage songs
+static UnkStageSong lbl_8053CD58[] = {
     {0x20, "sng_stg0210.adx"}, {0x1F, "sng_stg0310.adx"}, {0x22, "sng_stg0310.adx"},
     {0x29, "sng_stg0610.adx"}, {0x2A, "sng_stg0610.adx"}, {0x26, "sng_stg0611.adx"},
     {0x2B, "sng_stg0611.adx"}, {0x27, "sng_stg0612.adx"}, {0x28, "sng_stg0612.adx"},
@@ -114,51 +116,54 @@ const char *ActStageController::s_taskName = "ActStageController";
 
 /* The stage, whether its song started, the hold flags (bit 0 holds the music off, bit 1 is held
  * by a jingle) and the song (names inferred). */
-static s32 s_stageId;
-static u8 s_playing;
+// lbl_805EF958: stage id
+static s32 lbl_805EF958;
+// lbl_805EF95C: playing
+static u8 lbl_805EF95C;
 static UnkAudioFlags_805EF960 s_flags;
-static char s_song[0x40];
+// lbl_805813D0: song
+static char lbl_805813D0[0x40];
 
 ActStageController::ActStageController(Task *parent, s32 stageId) : Task(parent) {
     m_name = s_taskName;
-    s_stageId = stageId;
-    s_playing = 0;
+    lbl_805EF958 = stageId;
+    lbl_805EF95C = 0;
     fn_80014E10(&s_flags.m_bits);
-    int stage = fn_80176C04(fn_800B74B4(), s_stageId);
+    int stage = fn_80176C04(fn_800B74B4(), lbl_805EF958);
     const char *song = 0;
     s32 entry;
-    for (int i = 0; (entry = s_stageSongs[i].m_stage) != -1; i++) {
+    for (int i = 0; (entry = lbl_8053CD58[i].m_stage) != -1; i++) {
         if (stage == entry) {
-            song = s_stageSongs[i].m_song;
+            song = lbl_8053CD58[i].m_song;
             break;
         }
     }
     if (song != 0) {
-        strcpy(s_song, song);
+        strcpy(lbl_805813D0, song);
     } else {
-        sprintf(s_song, "sng_stg%04d.adx", s_stageId);
+        sprintf(lbl_805813D0, "sng_stg%04d.adx", lbl_805EF958);
     }
-    if (!fn_800371D8()->Exists(s_song)) {
-        strcpy(s_song, "");
+    if (!fn_800371D8()->Exists(lbl_805813D0)) {
+        strcpy(lbl_805813D0, "");
     }
 }
 
 ActStageController::~ActStageController() {
-    s_stageId = 0;
-    s_playing = 0;
-    strcpy(s_song, "");
+    lbl_805EF958 = 0;
+    lbl_805EF95C = 0;
+    strcpy(lbl_805813D0, "");
     fn_80014E10(&s_flags.m_bits);
 }
 
 void ActStageController::Tick(float dt) {
-    if (lbl_8057D6A0.field_0xC0 == 0 && !fn_80014E34(&s_flags.m_bits, 1) && !s_playing &&
-        strcmp(s_song, "") != 0 && fn_80177CF8()) {
+    if (lbl_8057D6A0.field_0xC0 == 0 && !fn_80014E34(&s_flags.m_bits, 1) && !lbl_805EF95C &&
+        strcmp(lbl_805813D0, "") != 0 && fn_80177CF8()) {
         if (fn_80014E34(&s_flags.m_bits, 0)) {
-            fn_801D524C(fn_80053164(), s_song);
+            fn_801D524C(fn_80053164(), lbl_805813D0);
         } else {
-            fn_801D524C(fn_80053164(), s_song);
+            fn_801D524C(fn_80053164(), lbl_805813D0);
         }
-        s_playing = 1;
+        lbl_805EF95C = 1;
         fn_8006127C(&s_flags.m_bits, 0);
     }
 }
@@ -170,7 +175,7 @@ extern "C" void fn_801D3980(Task *parent, s32 stageId) {
 
 /* Lets the stage music start again (name inferred). */
 extern "C" void fn_801D3950(void) {
-    s_playing = 0;
+    lbl_805EF95C = 0;
     fn_80014E1C(&s_flags.m_bits, 0);
 }
 
@@ -186,9 +191,9 @@ extern "C" void fn_801D3888(int jingle) {
     }
     const char *name;
     if (lbl_8057D6A0.m_language == 0) {
-        name = s_jingles[jingle][0];
+        name = lbl_8053CD28[jingle][0];
     } else {
-        name = s_jingles[jingle][1];
+        name = lbl_8053CD28[jingle][1];
     }
     if (jingle == 3 || jingle == 4) {
         fn_801D524C(fn_80053164(), name);

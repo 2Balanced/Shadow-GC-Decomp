@@ -145,8 +145,8 @@ class FireRing : public Gadget {
     /* The attack callback of the model's collision (name inferred). */
     void OnAttack(AttackCallbackParam &param);
     /* The collision callbacks of the front and back colliders (names inferred). */
-    void OnFrontColliDetect(ColliDetectArgs &args);
-    void OnBackColliDetect(ColliDetectArgs &args);
+    void fn_8013547C(ColliDetectArgs &args);
+    void fn_80135328(ColliDetectArgs &args);
 
     static const char *s_taskName;
 
@@ -212,7 +212,7 @@ FireRing::FireRing(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, 
         boost::shared_ptr<CharaColliBase> collider = fn_800C7A84(
             fn_80021B08(), m_chara, 0x80000, 10, 0, &offset, &rotation, 3.0f, 18.0f, 1);
         m_front = fn_8015B8C4(collider);
-        fn_800F5980(&m_front->m_onContact, boost::bind(&FireRing::OnFrontColliDetect, this, _1));
+        fn_800F5980(&m_front->m_onContact, boost::bind(&FireRing::fn_8013547C, this, _1));
     }
 
     {
@@ -221,7 +221,7 @@ FireRing::FireRing(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, 
         boost::shared_ptr<CharaColliBase> collider = fn_800C7A84(
             fn_80021B08(), m_chara, 0x80000, 10, 0, &offset, &rotation, 3.0f, 18.0f, 1);
         m_back = fn_8015B8C4(collider);
-        fn_800F5980(&m_back->m_onContact, boost::bind(&FireRing::OnBackColliDetect, this, _1));
+        fn_800F5980(&m_back->m_onContact, boost::bind(&FireRing::fn_80135328, this, _1));
     }
 
     RebuildTransform();
@@ -335,7 +335,8 @@ void FireRing::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-void FireRing::OnFrontColliDetect(ColliDetectArgs &args) {
+// fn_8013547C: on front colli detect
+void FireRing::fn_8013547C(ColliDetectArgs &args) {
     FireRingHitContext context;
 
     fn_8015AE44(args, HitCharacter, &context);
@@ -353,7 +354,8 @@ void FireRing::OnFrontColliDetect(ColliDetectArgs &args) {
     }
 }
 
-void FireRing::OnBackColliDetect(ColliDetectArgs &args) {
+// fn_80135328: on back colli detect
+void FireRing::fn_80135328(ColliDetectArgs &args) {
     FireRingHitContext context;
 
     fn_8015AE44(args, HitCharacter, &context);

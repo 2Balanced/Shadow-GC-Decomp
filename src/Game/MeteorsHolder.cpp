@@ -369,7 +369,8 @@ inline float MetresToUnits(float metres) {
 
 /* Accepts the hits of the obstacle sweep: not the meteor's own collider, and none with attribute
  * bits 0x40018 (name and meaning inferred). */
-static bool AcceptObstacle(UnkCollisionCandidate_80021934 *candidate) {
+// fn_8021FE5C: accept obstacle
+static bool fn_8021FE5C(UnkCollisionCandidate_80021934 *candidate) {
     if (candidate->m_collider != 0 && candidate->m_collider == candidate->m_self) {
         return false;
     }
@@ -499,7 +500,7 @@ void Meteors::Tick(float dt) {
                 Vec3f velocity;
                 fn_800091EC(&velocity, &m_chara.get()->field_0x18);
                 boost::shared_ptr<CollisionResultList> hits(
-                    fn_80021934(fn_80020D40(), &sphere, &velocity, 3, 0xF, 0, AcceptObstacle, collider.get(), 0));
+                    fn_80021934(fn_80020D40(), &sphere, &velocity, 3, 0xF, 0, fn_8021FE5C, collider.get(), 0));
                 if (hits.get() != 0) {
                     m_flags.Set(1);
                 }

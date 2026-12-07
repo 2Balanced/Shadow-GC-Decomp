@@ -49,7 +49,8 @@ inline float Span(float length) {
 }
 
 /* How fast a released object leaves the muzzle (name inferred). */
-static float s_releaseSpeed = Span(300.0f);
+// lbl_805EFF10: release speed
+static float lbl_805EFF10 = Span(300.0f);
 
 namespace Weapon {
 
@@ -84,7 +85,8 @@ s32 WeaponVacuumBase::fn_80239E8C() {
     return field_0x3C;
 }
 
-bool WeaponVacuumBase::HasObject() {
+// fn_80239E5C: has object
+bool WeaponVacuumBase::fn_80239E5C() {
     return !m_object.expired();
 }
 
@@ -129,7 +131,8 @@ void WeaponVacuumBase::vf_0x3C(int count) {
     field_0x54 += count;
 }
 
-void WeaponVacuumBase::SetObject(const boost::weak_ptr<VacuumObject> &object) {
+// fn_80239C28: set object
+void WeaponVacuumBase::fn_80239C28(const boost::weak_ptr<VacuumObject> &object) {
     m_object = object;
 }
 
@@ -140,7 +143,7 @@ void WeaponVacuumBase::LetGo(const Vec3f &velocity) {
         fn_8040C148(&muzzle, m_model->fn_80063234(0));
         Vec3f push;
         fn_800091EC(&push, &(const Vec3f &)fn_8040B618(
-                               &muzzle, &Vec3f(0.0f, 0.0f, s_releaseSpeed)));
+                               &muzzle, &Vec3f(0.0f, 0.0f, lbl_805EFF10)));
         fn_8040CFF8(&push, &velocity);
         object->fn_80238184(push);
     }

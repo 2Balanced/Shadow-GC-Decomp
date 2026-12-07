@@ -141,7 +141,8 @@ struct MessageEntry {
 };
 
 /* The messages that end each story (indexed by the story's ending, from 6; meaning inferred). */
-static s16 s_endingMessages[39][3] = {
+// lbl_8055DCC0: ending messages
+static s16 lbl_8055DCC0[39][3] = {
     {0x18E5, 0x18E6, 0x18E7},
     {0x18E5, 0x18E6, 0x18E7},
     {0x18E5, 0x18E6, 0x18E7},
@@ -184,7 +185,8 @@ static s16 s_endingMessages[39][3] = {
 };
 
 /* The stages of the story (indexed by stage id, from 5; meaning inferred). */
-static StageEntry s_stageEntries[39] = {
+// lbl_8055DDAC: stage entries
+static StageEntry lbl_8055DDAC[39] = {
     {0, 0, 0, {0x18F6, 0x18F2, 0x18FA, -1, -1, -1, -1, -1}},
     {0, 0, 1, {0x1926, 0x192A, -1, -1, -1, -1, -1, -1}},
     {0, 1, 2, {0x1912, 0x190E, 0x1916, -1, -1, -1, -1, -1}},
@@ -227,7 +229,8 @@ static StageEntry s_stageEntries[39] = {
 };
 
 /* The voice and display time of each message, from message 0x18E5 on (meaning inferred). */
-static MessageEntry s_messageEntries[251] = {
+// lbl_8055E0B8: message entries
+static MessageEntry lbl_8055E0B8[251] = {
     {0x273, {7.707f, 6.582f}},
     {0x274, {5.681f, 5.117f}},
     {0x275, {9.368f, 8.279f}},
@@ -482,7 +485,8 @@ static MessageEntry s_messageEntries[251] = {
 };
 
 /* The CSD project of the phase. */
-static const char *s_csdFile = "csdFiles/Synopsis";
+// lbl_805ED7F8: csd file
+static const char *lbl_805ED7F8 = "csdFiles/Synopsis";
 
 /* The scenes of the project. */
 static const char *const s_sceneNames[3] = {"Synopsis", "Synopsis2", "Button"};
@@ -526,8 +530,8 @@ class Impl {
     bool Draw();
     bool Load();
     void StartStory();
-    void UpdatePattern();
-    void BuildLines();
+    void fn_803413D0();
+    void fn_80340EFC();
     void UpdateLines();
     void DrawLines();
 
@@ -644,7 +648,7 @@ void Impl::Update() {
         break;
     case 1:
         if (!m_busy) {
-            BuildLines();
+            fn_80340EFC();
             m_step = 2;
         }
         break;
@@ -668,7 +672,7 @@ void Impl::Update() {
         break;
     }
     UpdateLines();
-    UpdatePattern();
+    fn_803413D0();
 }
 
 bool Impl::Draw() {
@@ -684,7 +688,7 @@ bool Impl::Draw() {
 }
 
 bool Impl::Load() {
-    m_project = fn_802B5504(fn_801E5F0C(), s_csdFile);
+    m_project = fn_802B5504(fn_801E5F0C(), lbl_805ED7F8);
     if (m_project != 0) {
         UnkCsdHandle_80042DF0 project = fn_8036D598(m_project, 0);
         void *object = project.Get();
@@ -700,13 +704,14 @@ bool Impl::Load() {
 
 void Impl::StartStory() {
     fn_801E5858(fn_801E2128(), 5);
-    StageSequence::Manager::SetNext(1);
+    StageSequence::Manager::fn_802CF1DC(1);
     lbl_80584720.m_storyMode = 1;
     fn_802062FC(lbl_8057D6A0.m_record);
     fn_800CBBFC(lbl_8057D6A0.field_0x148, 1, 3);
 }
 
-void Impl::UpdatePattern() {
+// fn_803413D0: update pattern
+void Impl::fn_803413D0() {
     if (m_pattern != m_nextPattern) {
         RCPtr<CNode> node;
         switch (m_scene) {
@@ -738,7 +743,8 @@ void Impl::UpdatePattern() {
     }
 }
 
-void Impl::BuildLines() {
+// fn_80340EFC: build lines
+void Impl::fn_80340EFC() {
     UnkSaveData_800BB74C *save = fn_800BB74C();
     int language = 0;
     if (lbl_8057D6A0.m_voiceLanguage != 0) {
@@ -746,12 +752,12 @@ void Impl::BuildLines() {
     }
     int ending = save->m_history[save->m_historyCount];
     for (int k = 0; k < 3; k++) {
-        if (s_endingMessages[ending - 6][k] != 0) {
+        if (lbl_8055DCC0[ending - 6][k] != 0) {
             AddLine();
-            m_tail->m_message = s_endingMessages[ending - 6][k];
+            m_tail->m_message = lbl_8055DCC0[ending - 6][k];
             m_tail->m_pattern = 0x16;
-            m_tail->m_voice = s_messageEntries[m_tail->m_message - 0x18E5].m_voice;
-            m_tail->m_time = s_messageEntries[m_tail->m_message - 0x18E5].m_time[language];
+            m_tail->m_voice = lbl_8055E0B8[m_tail->m_message - 0x18E5].m_voice;
+            m_tail->m_time = lbl_8055E0B8[m_tail->m_message - 0x18E5].m_time[language];
         }
         if (k == 0) {
             m_tail->m_gap = 0.0f;
@@ -762,20 +768,20 @@ void Impl::BuildLines() {
         if (i < save->m_historyCount - 2) {
             i++;
         } else {
-            StageEntry *stage = &s_stageEntries[save->m_history[i] - 5];
+            StageEntry *stage = &lbl_8055DDAC[save->m_history[i] - 5];
             int next = save->m_history[i + 1] - 5;
             int message;
             if (stage->m_final) {
                 message = stage->m_messages[0];
-            } else if (s_stageEntries[next].m_final) {
+            } else if (lbl_8055DDAC[next].m_final) {
                 if (i == save->m_historyCount - 1) {
                     message = stage->m_messages[save->m_finalRoute + 2];
                 } else {
                     int after = save->m_history[i + 2] - 5;
-                    message = stage->m_messages[s_stageEntries[after].m_route];
+                    message = stage->m_messages[lbl_8055DDAC[after].m_route];
                 }
             } else {
-                message = stage->m_messages[s_stageEntries[next].m_route];
+                message = stage->m_messages[lbl_8055DDAC[next].m_route];
             }
             if (i == save->m_historyCount - 1) {
                 s8 *pattern = &stage->m_pattern;
@@ -786,16 +792,16 @@ void Impl::BuildLines() {
                     }
                     m_tail->m_message = message + j;
                     m_tail->m_pattern = *pattern;
-                    m_tail->m_voice = s_messageEntries[m_tail->m_message - 0x18E5].m_voice;
-                    m_tail->m_time = s_messageEntries[m_tail->m_message - 0x18E5].m_time[language];
+                    m_tail->m_voice = lbl_8055E0B8[m_tail->m_message - 0x18E5].m_voice;
+                    m_tail->m_time = lbl_8055E0B8[m_tail->m_message - 0x18E5].m_time[language];
                 }
             } else {
                 AddLine();
                 m_tail->m_message = message + 3;
                 m_tail->m_pattern = stage->m_pattern;
                 m_tail->m_gap *= 1.5f;
-                m_tail->m_voice = s_messageEntries[m_tail->m_message - 0x18E5].m_voice;
-                m_tail->m_time = s_messageEntries[m_tail->m_message - 0x18E5].m_time[language];
+                m_tail->m_voice = lbl_8055E0B8[m_tail->m_message - 0x18E5].m_voice;
+                m_tail->m_time = lbl_8055E0B8[m_tail->m_message - 0x18E5].m_time[language];
             }
             i++;
         }

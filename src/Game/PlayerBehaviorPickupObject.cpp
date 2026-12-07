@@ -137,7 +137,7 @@ SIZE_ASSERT(PickupObject, 0x2C);
 const char *PickupObject::s_name = "PickupObject";
 
 /* Where the player holds the object, before turning it by the player's rotation. */
-static Vec3f s_holdOffset(1.68f, 3.394f, 0.117f);
+static Vec3f lbl_805767B0(1.68f, 3.394f, 0.117f);
 
 PickupObject::PickupObject(const boost::shared_ptr<PlayerBase> &player)
     : Behavior(player, s_name, 0x15) {}
@@ -206,7 +206,7 @@ void PickupObject::Update(float dt) {
             if (m_flags.Test(0)) {
                 object->PushCommand(new PickupCommand(
                     m_player.px->m_self,
-                    Add(m_player.px->m_position, fn_80079628(m_player.get(), &s_holdOffset)),
+                    Add(m_player.px->m_position, fn_80079628(m_player.get(), &lbl_805767B0)),
                     0.4f, FieldsOf(m_player.get())->m_jumpUp));
                 m_player.get()->m_sound->StopVoice(0x16);
                 m_step++;

@@ -153,7 +153,7 @@ bool phaseImpl::Tick() {
     if (!m_skipped) {
         m_stage.reset();
         UnkFlashbackQueue_803546C0 *queue = &lbl_80584720.m_flashbacks;
-        UnkFlashbackEntry_803546C0 *entry = queue->Front();
+        UnkFlashbackEntry_803546C0 *entry = queue->fn_803546C0();
         if (entry != 0) {
             if (entry->m_stageId == 0) {
                 char name[0x20];

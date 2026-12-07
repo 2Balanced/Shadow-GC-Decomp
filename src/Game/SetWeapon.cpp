@@ -130,7 +130,7 @@ class Arms {
     /* The character info's command callback (name inferred). */
     void OnCommand(CharCommand &command);
     /* Starts the item's blinking (name inferred). */
-    void StartBlink();
+    void fn_8011F350();
 
     bool IsPickedUp() const {
         return fn_80014E34(&m_flags, 0);
@@ -192,7 +192,7 @@ class SetWeaponTask : public Gadget {
     /* Copies the owner's position, rotation and weapon type (name inferred). */
     void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
     /* Moves the pick-up to the character info (name inferred). */
-    void PlaceArms();
+    void fn_8011ECA8();
 
     static const char *s_taskName;
 
@@ -289,7 +289,8 @@ void Arms::OnCommand(CharCommand &command) {
     }
 }
 
-void Arms::StartBlink() {
+// fn_8011F350: start blink
+void Arms::fn_8011F350() {
     if (m_item.get() != 0) {
         fn_8005F09C(m_item.get());
     }
@@ -315,7 +316,7 @@ void WeaponTask::Tick(float dt) {
         fn_80014E1C(&m_flags, 3);
     }
     if (!fn_80014E34(&m_flags, 4) && fn_80014E34(&m_flags, 3)) {
-        m_arms->StartBlink();
+        m_arms->fn_8011F350();
         fn_80014E1C(&m_flags, 4);
     }
     if (m_arms.get() != 0) {
@@ -342,7 +343,7 @@ SetWeaponTask::SetWeaponTask(Task *parent, UnkPlacement_800C9CD0 *owner)
     boost::shared_ptr<Weapon::Item> item = fn_8005B9D4(m_weapon, -1);
     if (item.get() != 0) {
         m_arms = boost::shared_ptr<Arms>(new Arms(item, 0));
-        PlaceArms();
+        fn_8011ECA8();
     } else {
         fn_8015A794(this);
         m_flags |= 1;
@@ -368,7 +369,7 @@ void SetWeaponTask::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     s32 previous = m_weapon;
 
     LoadFromOwner(owner);
-    PlaceArms();
+    fn_8011ECA8();
     if (previous != m_weapon && fn_8005BF14(m_weapon)) {
         const char *name = fn_8005BEEC(m_weapon);
         if (name != 0 && strcmp(name, "") != 0) {
@@ -386,7 +387,8 @@ void SetWeaponTask::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_chara->field_0x34 = m_param;
 }
 
-void SetWeaponTask::PlaceArms() {
+// fn_8011ECA8: place arms
+void SetWeaponTask::fn_8011ECA8() {
     if (m_arms.get() != 0) {
         m_arms->SetTransform(&m_chara->m_position, &m_chara->m_rotation);
     }

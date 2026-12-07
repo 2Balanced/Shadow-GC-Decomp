@@ -18,10 +18,10 @@ class BarrierImpl {
     BarrierImpl(const boost::shared_ptr<PlayerBase> &player);
     ~BarrierImpl();
 
-    void EndGuard();
-    void StartGuard();
+    void fn_8033DE98();
+    void fn_8033DF68();
     void Remove();
-    void RemoveEffect();
+    void fn_8033E09C();
     void Start(Task *parent, int kind);
     void Off();
     void Cancel();

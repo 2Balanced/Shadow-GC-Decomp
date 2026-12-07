@@ -35,12 +35,12 @@ class UnkTime_801E46E4 {
 
     UnkTime_801E46E4 &operator=(const UnkTime_801E46E4 &other) {
         m_time = other.m_time;
-        Split(m_time);
+        fn_801E45A4(m_time);
         return *this;
     }
 
     /* Sets the minutes, seconds and hundredths from time (name inferred). */
-    void Split(float time);
+    void fn_801E45A4(float time);
 
     /* 0x0 */ s32 m_minutes;
     /* 0x4 */ s8 m_seconds;
@@ -69,7 +69,8 @@ static const char *s_rodataPool1[] = {
 
 /* The colours of the time (yellow); UpdateTime clears red when a minute or more is left and green
  * when less than 30 seconds are left. */
-static const TGiColorSet s_timeColors = {{
+// lbl_804ECE6C: time colors
+static const TGiColorSet lbl_804ECE6C = {{
     {255, 255, 0, 255},
     {128, 128, 0, 255},
     {64, 64, 0, 255},
@@ -119,7 +120,7 @@ class TGiScoreDisplayImpl {
     /* The Render's draw callback (name inferred). */
     void Draw(RednerDrawArgs &args);
     /* Colours display after time and pulses it when time passes a step (name inferred). */
-    void UpdateTime(boost::shared_ptr<TGiNumberDisplay> display, UnkTime_801E46E4 time);
+    void fn_8020114C(boost::shared_ptr<TGiNumberDisplay> display, UnkTime_801E46E4 time);
 
     /* Shrinks the pulse back (name inferred). */
     void Tick(float dt) {
@@ -217,7 +218,7 @@ void TGiScoreDisplayImpl::Draw(RednerDrawArgs &args) {
             bool shown = false;
             if (lbl_8057D6A0.field_0x9C > 0.0f) {
                 time = UnkTime_801E46E4(lbl_8057D6A0.m_time2);
-                UpdateTime(m_numbers[4], time);
+                fn_8020114C(m_numbers[4], time);
                 if (lbl_8057D6A0.field_0x14A) {
                     shown = true;
                     if (time.m_minutes >= 100) {
@@ -292,7 +293,7 @@ void TGiScoreDisplayImpl::Draw(RednerDrawArgs &args) {
             fn_800BC7BC(m_numbers[3].get(), text, 54.0f, 0, 61.0f);
             if (lbl_8057D6A0.field_0x9C > 0.0f) {
                 time = UnkTime_801E46E4(lbl_8057D6A0.m_time2);
-                UpdateTime(m_numbers[4], time);
+                fn_8020114C(m_numbers[4], time);
                 if (lbl_8057D6A0.field_0x14A) {
                     if (time.m_minutes >= 100) {
                         sprintf(text, "99:59:99", time.m_minutes, time.m_seconds, time.m_hundredths);
@@ -306,8 +307,9 @@ void TGiScoreDisplayImpl::Draw(RednerDrawArgs &args) {
     }
 }
 
-void TGiScoreDisplayImpl::UpdateTime(boost::shared_ptr<TGiNumberDisplay> display, UnkTime_801E46E4 time) {
-    TGiColorSet colors = s_timeColors;
+// fn_8020114C: update time
+void TGiScoreDisplayImpl::fn_8020114C(boost::shared_ptr<TGiNumberDisplay> display, UnkTime_801E46E4 time) {
+    TGiColorSet colors = lbl_804ECE6C;
     if (time.m_minutes >= 1) {
         colors.m_colors[3].r = 0;
         colors.m_colors[2].r = 0;

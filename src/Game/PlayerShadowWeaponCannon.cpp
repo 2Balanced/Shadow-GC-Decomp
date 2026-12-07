@@ -48,9 +48,9 @@ class ControlCannon : public ControlWeaponBase {
     virtual void Update(float dt);
 
     /* Starts the sight effect. */
-    void CreateSight();
+    void fn_8023B998();
     /* Puts the sight where a shot would land. */
-    void UpdateSight();
+    void fn_8023B784();
 
     /* 0x08 */ boost::shared_ptr<Weapon::WeaponCannonBase> m_cannon;
     /* 0x10 */ float m_reload;
@@ -67,7 +67,7 @@ ControlCannon::ControlCannon(ShadowWeapon *owner,
 }
 
 ControlCannon::~ControlCannon() {
-    m_owner->LowerArm();
+    m_owner->fn_8023AC40();
     m_owner->m_flags.Clear(2);
     if (!m_sight.expired()) {
         m_sight.lock()->Stop();
@@ -76,9 +76,9 @@ ControlCannon::~ControlCannon() {
 
 void ControlCannon::Update(float dt) {
     if (fn_80014E34(&m_owner->m_player->m_flags, 7)) {
-        m_owner->RaiseArm();
+        m_owner->fn_8023ACA4();
     } else {
-        m_owner->LowerArm();
+        m_owner->fn_8023AC40();
     }
     if (m_reload > 0.0f) {
         m_reload -= dt;
@@ -108,15 +108,16 @@ void ControlCannon::Update(float dt) {
             m_owner->m_flags.Clear(0);
         }
     }
-    m_owner->AddAmmo(-m_cannon->m_shots);
-    if (!m_owner->HasAmmo()) {
-        m_owner->DropWeapon();
+    m_owner->fn_8023AB30(-m_cannon->m_shots);
+    if (!m_owner->fn_8023AAB4()) {
+        m_owner->fn_8023AFF0();
     } else {
-        UpdateSight();
+        fn_8023B784();
     }
 }
 
-void ControlCannon::CreateSight() {
+// fn_8023B998: create sight
+void ControlCannon::fn_8023B998() {
     if (m_sight.expired()) {
         int id;
         switch (m_cannon->TypeId()) {
@@ -135,9 +136,10 @@ void ControlCannon::CreateSight() {
     }
 }
 
-void ControlCannon::UpdateSight() {
+// fn_8023B784: update sight
+void ControlCannon::fn_8023B784() {
     if (m_sight.expired()) {
-        CreateSight();
+        fn_8023B998();
     }
     if (m_sight.expired()) {
         return;
@@ -171,7 +173,8 @@ void ControlCannon::UpdateSight() {
 namespace Player {
 namespace Shadow {
 
-ControlWeaponBase *CreateControlCannon(ShadowWeapon *owner,
+// fn_8023B734: create control cannon
+ControlWeaponBase *fn_8023B734(ShadowWeapon *owner,
                                        const boost::shared_ptr<Weapon::WeaponBase> &weapon) {
     return new ControlCannon(owner, weapon);
 }

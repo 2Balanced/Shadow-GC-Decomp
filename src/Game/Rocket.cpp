@@ -145,7 +145,7 @@ inline float Pi() {
     return lbl_805FAD38;
 }
 
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (Pi() / 180.0f);
 }
 
@@ -220,7 +220,7 @@ class Rocket {
     }
 
     /* Sets the range (stored squared). */
-    void SetRange(float range) {
+    void fn_80168798(float range) {
         m_rangeSq = range * range;
     }
 
@@ -316,7 +316,8 @@ const char *RocketTask::s_taskName = "RocketTask";
 const char *RocketBase::s_taskName = "RocketBase";
 
 /* Remembers the first character of a collision event (name inferred). */
-static void FindRider(boost::shared_ptr<CharInfo> hit, void *user) {
+// fn_80116FEC: find rider
+static void fn_80116FEC(boost::shared_ptr<CharInfo> hit, void *user) {
     RiderSearch *search = static_cast<RiderSearch *>(user);
     if (search != 0 && !search->m_found && hit.get() != 0) {
         search->m_character = hit;
@@ -479,7 +480,7 @@ bool Rocket::Move() {
 void Rocket::OnColliDetect(ColliDetectArgs &args) {
     if (m_state == 0 && !m_flags.Test(1)) {
         RiderSearch search;
-        fn_8015AE44(args, FindRider, &search);
+        fn_8015AE44(args, fn_80116FEC, &search);
         if (search.m_found) {
             if (boost::shared_ptr<CharInfo> rider = search.m_character.lock()) {
                 rider->PushCommand(new Player::TouchHangCommand(m_chara, &m_hangPosition,
@@ -577,7 +578,7 @@ void RocketBase::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
         AssignVector(start, fn_8040B67C(&matrix, &start));
         AssignVector(end, fn_8040B67C(&matrix, &end));
         fn_802E0B58(fn_80020A20(&UnkSegment(), &start, &end), &lbl_805F06D8);
-        Vec3f arcRotation(DegToRad(90.0f), 0.0f, 0.0f);
+        Vec3f arcRotation(fn_8000AB90(90.0f), 0.0f, 0.0f);
         fn_802E0C60(&end, &arcRotation, 0, m_params.distance, lbl_805F8560);
     }
 }
@@ -620,7 +621,7 @@ void RocketBase::UpdateModel() {
         fn_8040CE38(&velocity, 14.0f);
         m_rocket->SetPlacement(&position, &rotation);
         m_rocket->SetVelocity(&velocity);
-        m_rocket->SetRange(m_params.distance);
+        m_rocket->fn_80168798(m_params.distance);
     }
 }
 

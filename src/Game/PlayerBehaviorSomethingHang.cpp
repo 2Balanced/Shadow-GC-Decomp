@@ -95,7 +95,7 @@ class SomethingHang : public Behavior {
     static void Release();
 
     void Follow(float dt);
-    Vec3f HandsOffset();
+    Vec3f fn_8008E2C8();
 
     static const char *s_name;
 
@@ -116,8 +116,10 @@ const char *SomethingHang::s_name = "SomethingHang";
 inline float DynamicFloat(float value) {
     return value;
 }
-static float s_handsUp = DynamicFloat(6.0f);
-static float s_handsBack = DynamicFloat(0.5f);
+// lbl_805EE4A8: hands up
+static float lbl_805EE4A8 = DynamicFloat(6.0f);
+// lbl_805EE4AC: hands back
+static float lbl_805EE4AC = DynamicFloat(0.5f);
 
 SomethingHang::SomethingHang(const boost::shared_ptr<PlayerBase> &player)
     : Behavior(player, s_name, 0xF) {}
@@ -231,20 +233,21 @@ void SomethingHang::Update(float dt) {
     }
 }
 
-Vec3f SomethingHang::HandsOffset() {
+// fn_8008E2C8: hands offset
+Vec3f SomethingHang::fn_8008E2C8() {
     Mtx34f matrix;
     fn_8040C148(&matrix, &lbl_805E0720);
     fn_8040B848(&matrix, m_rotation->y);
     fn_8040B884(&matrix, m_rotation->x);
     fn_8040B80C(&matrix, m_rotation->z);
     Vec3f offset;
-    fn_80008E1C(&offset, 0.0f, s_handsUp, -s_handsBack);
+    fn_80008E1C(&offset, 0.0f, lbl_805EE4A8, -lbl_805EE4AC);
     return fn_8040B67C(&matrix, &offset);
 }
 
 void SomethingHang::Follow(float dt) {
     Vec3f position;
-    fn_800091EC(&position, &(const Vec3f &)Subtract(m_position, &(const Vec3f &)HandsOffset()));
+    fn_800091EC(&position, &(const Vec3f &)Subtract(m_position, &(const Vec3f &)fn_8008E2C8()));
     if (0.0f == m_blendTime) {
         fn_800091D0(&m_player.get()->m_position, &position);
         m_player->m_rotation = *m_rotation;

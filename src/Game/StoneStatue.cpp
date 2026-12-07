@@ -139,15 +139,17 @@ inline float DynamicFloat(float value) {
 }
 
 /* Degrees to radians (name inferred; as in Coaster.cpp). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
 /* How far below the statue's position its range starts (name inferred). */
-static float s_rangeOffset = DynamicFloat(50.0f);
+// lbl_805EE824: range offset
+static float lbl_805EE824 = DynamicFloat(50.0f);
 
 /* The debris model of each look. */
-static const char *s_debrisFiles[2] = {"CN0000STONESTATUEBRK.DFF", "CN0000STONESTATUEBRK.DFF"};
+// lbl_805E5058: debris files
+static const char *lbl_805E5058[2] = {"CN0000STONESTATUEBRK.DFF", "CN0000STONESTATUEBRK.DFF"};
 
 /* StoneStatueSetState (class name from RTTI): the statue's health, kept by the owner record
  * (member name inferred). */
@@ -183,7 +185,7 @@ class StoneStatue : public Gadget {
     /* Whether the nearest character is inside the range. */
     bool IsCharacterInRange();
     /* Turns towards the nearest character. */
-    void TurnToCharacter(float dt);
+    void fn_800DC690(float dt);
     /* The attack callback of the model's collision. */
     void OnAttack(AttackCallbackParam &param);
     /* Breaks the statue into debris and ends it. */
@@ -261,7 +263,8 @@ inline void GetYaw(float *yaw, const Vec3f &rotation) {
 }
 
 /* Whether two angles are about the same (name inferred). */
-static bool IsSameAngle(float a, float b) {
+// fn_800DCCA4: is same angle
+static bool fn_800DCCA4(float a, float b) {
     return fn_8000B044(a - b);
 }
 
@@ -274,8 +277,8 @@ void StoneStatue::Behave(float dt) {
         if (m_awake) {
             float before;
             GetYaw(&before, m_chara->m_rotation);
-            TurnToCharacter(dt);
-            if (IsSameAngle(before, m_chara->m_rotation.y)) {
+            fn_800DC690(dt);
+            if (fn_800DCCA4(before, m_chara->m_rotation.y)) {
                 m_sound.fn_801D455C();
             } else if (m_sound.m_id == 0) {
                 m_sound = fn_801D3E58(0x7337, m_chara.get(), this);
@@ -339,14 +342,15 @@ bool StoneStatue::IsCharacterInRange() {
     if (fn_8040CF50(AsVec3f(offset)) > m_params.radius) {
         return false;
     }
-    float height = chara->m_position.y - (m_chara->m_position.y - s_rangeOffset);
+    float height = chara->m_position.y - (m_chara->m_position.y - lbl_805EE824);
     if (height < 0.0f || height > m_params.height) {
         return false;
     }
     return true;
 }
 
-void StoneStatue::TurnToCharacter(float dt) {
+// fn_800DC690: turn to character
+void StoneStatue::fn_800DC690(float dt) {
     boost::shared_ptr<CharInfo> chara = fn_800A8A7C(fn_80074194(), &m_chara->m_position).lock();
     if (chara.get() != 0) {
         Vector3 self = AsVector3(m_chara->m_position);
@@ -359,8 +363,8 @@ void StoneStatue::TurnToCharacter(float dt) {
         fn_8040CE74(&offset);
         Vector3 side = fn_8040CFB8(&offset, &forward);
         float angle = fn_8040F8FC(&offset, &forward);
-        float step = dt * DegToRad(40.0f);
-        if (std::fabs(angle) < DegToRad(5.0f)) {
+        float step = dt * fn_8000AB90(40.0f);
+        if (std::fabs(angle) < fn_8000AB90(5.0f)) {
             return;
         }
         if (std::fabs(angle) < step) {
@@ -395,7 +399,7 @@ void StoneStatue::OnAttack(AttackCallbackParam &param) {
 void StoneStatue::Break() {
     fn_801D54F4(fn_80053164(), 0x7335, m_chara.get(), 0, 1);
     UnkDebrisParam_8015F0B8 debris(m_chara, 0);
-    debris.model = fn_80012700(fn_800122D4(), 1, s_debrisFiles[m_params.mirror]);
+    debris.model = fn_80012700(fn_800122D4(), 1, lbl_805E5058[m_params.mirror]);
     debris.field_0x40 = m_chara->m_position.y;
     debris.scale = 1.0f;
     debris.field_0x4A = 0;
@@ -410,7 +414,7 @@ void StoneStatue::Break() {
 
 void StoneStatue::DrawRange() {
     Vector3 center = AsVector3(m_chara->m_position);
-    center.y -= s_rangeOffset;
+    center.y -= lbl_805EE824;
     float halfHeight = 0.5f * m_params.height;
     center.y += halfHeight;
     fn_802E0C60(AsVec3f(center), Vector3(0.5f * lbl_805FAD38, 0.0f, 0.0f), 0, halfHeight, m_params.radius);

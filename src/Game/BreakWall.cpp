@@ -177,10 +177,11 @@ class BreakWall : public Gadget {
     bool ShowBroken();
     /* Shows the entry's "<name>_crack" model with its particles and sound; false when the table has
      * no such model (name inferred). */
-    bool Crack();
+    bool fn_80140300();
 
     static const char *s_fileName; /* (name inferred) */
-    static const char *s_crackSuffix; /* (name inferred) */
+    // lbl_805E61B4: crack suffix
+    static const char *lbl_805E61B4; /* (name inferred) */
     static const char *s_taskName;
 
     /* 0x30 */ boost::shared_ptr<GadgetCharInfo> m_chara;
@@ -203,12 +204,13 @@ SIZE_ASSERT(BreakWall::BreakWall, 0x70);
 namespace BreakWall {
 
 const char *BreakWall::s_fileName = "BREAKWALL.BIN";
-const char *BreakWall::s_crackSuffix = "_crack";
+const char *BreakWall::lbl_805E61B4 = "_crack";
 const char *BreakWall::s_taskName = "BreakWall";
 
 /* Starts the particles of a model part (name inferred). Retail emits it after the constructor and
  * its template instances, so it is defined before the constructor. */
-static void *StartPartParticle(void *part, UnkParticleAttach_80169D00 *param) {
+// fn_80141AD4: start part particle
+static void *fn_80141AD4(void *part, UnkParticleAttach_80169D00 *param) {
     void *node = *static_cast<void **>(part);
 
     if (node != 0) {
@@ -344,7 +346,7 @@ void BreakWall::OnCommand(CharCommand &command) {
     switch (command.TypeId()) {
     case 0xB: /* RideCommand */
         if (m_state == 1) {
-            Crack();
+            fn_80140300();
             m_state = 2;
         }
         break;
@@ -376,7 +378,7 @@ void BreakWall::OnAttack(AttackCallbackParam &param) {
             m_attacker = attacker;
         } else {
             if (m_state == 1) {
-                Crack();
+                fn_80140300();
                 m_state = 2;
             }
             param.m_result = 1;
@@ -433,7 +435,8 @@ bool BreakWall::ShowBroken() {
     return false;
 }
 
-bool BreakWall::Crack() {
+// fn_80140300: crack
+bool BreakWall::fn_80140300() {
     if (m_model.get() == 0) {
         return false;
     }
@@ -441,13 +444,13 @@ bool BreakWall::Crack() {
     m_particle.reset();
     bool cracked = false;
     char name[0x40];
-    sprintf(name, "%s%s", fn_802087D8(m_entry.get()), s_crackSuffix);
+    sprintf(name, "%s%s", fn_802087D8(m_entry.get()), lbl_805E61B4);
     UnkModelPartEntry_80208900 *entry = fn_80208900(m_table, name);
     if (entry != 0) {
         m_model->fn_80162804();
         m_model->fn_80162A68(entry->model, 0);
         RebuildTransform();
-        fn_8015FA78(m_model.get(), StartPartParticle, 0);
+        fn_8015FA78(m_model.get(), fn_80141AD4, 0);
         cracked = true;
     }
 

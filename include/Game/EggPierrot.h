@@ -76,9 +76,9 @@ class EggPierrot : public EnemyWalkerCommon {
 
     /* Whether the ball is worn down to two hits or fewer (0x80289CA4), and the bombs' juggling
      * restarted and stopped (0x80289CD4, 0x80289D08; names inferred). */
-    bool IsBallWeak();
-    void StartBakudan();
-    void StopBakudan();
+    bool fn_80289CA4();
+    void fn_80289CD4();
+    void fn_80289D08();
 
     /* 0x270 */ EggPierrotParam m_params;
     /* 0x2A4 */ u8 m_targetInArea; /* the AI's target is in the enemy's area */

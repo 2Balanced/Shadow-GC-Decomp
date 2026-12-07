@@ -55,7 +55,7 @@ struct UnkGameState_8057D6A0 {
 };
 extern UnkGameState_8057D6A0 lbl_8057D6A0;
 
-#define FrameTime() ((u32)&lbl_8057D6A0.m_dt)
+#define fn_80087F84() ((u32)&lbl_8057D6A0.m_dt)
 
 extern "C" {
 u16 fn_80415CDC(_stMtnPlayWork *work, int arg1);
@@ -92,7 +92,7 @@ Vec3f fn_8040CDA8(float scale, const Vec3f *vector);
 Vec3f fn_8040B67C(const Mtx34f *matrix, const Vec3f *point);
 }
 
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
 
@@ -237,7 +237,7 @@ class BlackDoomModeCtrlUnit_ATK_DISK : public BlackDoomCtrlUnit {
             effect = m_effects[i].lock();
             if (effect) {
                 effect->SetField4C((u32)&m_positions[i]);
-                effect->SetField14(FrameTime());
+                effect->SetField14(fn_80087F84());
             }
         }
         m_owner->m_attribute = 0;
@@ -245,13 +245,13 @@ class BlackDoomModeCtrlUnit_ATK_DISK : public BlackDoomCtrlUnit {
         m_index = 2.0f * fn_8040EE90();
         switch (lbl_8057D6A0.m_stage) {
         case 0x262:
-            fn_801FAF00(GetHintManager(), 0xFF, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0xFF, 0, 0, 0);
             break;
         case 0x268:
-            fn_801FAF00(GetHintManager(), 0x175, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0x175, 0, 0, 0);
             break;
         case 0x269:
-            fn_801FAF00(GetHintManager(), 0x183, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0x183, 0, 0, 0);
             break;
         }
     }
@@ -300,13 +300,13 @@ class BlackDoomModeCtrlUnit_ATK_METEOR : public BlackDoomCtrlUnit {
         m_time = 0.0f;
         switch (lbl_8057D6A0.m_stage) {
         case 0x262:
-            fn_801FAF00(GetHintManager(), 0x100, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0x100, 0, 0, 0);
             break;
         case 0x268:
-            fn_801FAF00(GetHintManager(), 0x176, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0x176, 0, 0, 0);
             break;
         case 0x269:
-            fn_801FAF00(GetHintManager(), 0x184, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0x184, 0, 0, 0);
             break;
         }
     }
@@ -361,19 +361,19 @@ class BlackDoomModeCtrlUnit_ATK_BOOMERANG : public BlackDoomCtrlUnit {
             AssignVector(m_position, m_owner->m_chara->m_position);
             m_position.y = 5.0f + (100.0f + m_owner->m_home.y);
             effect->SetField4C((u32)&m_position);
-            effect->SetField14(FrameTime());
+            effect->SetField14(fn_80087F84());
         }
         PlaySound(0x8037, m_owner->m_chara);
         m_owner->m_attribute = 0;
         switch (lbl_8057D6A0.m_stage) {
         case 0x262:
-            fn_801FAF00(GetHintManager(), 0x101, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0x101, 0, 0, 0);
             break;
         case 0x268:
-            fn_801FAF00(GetHintManager(), 0x177, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0x177, 0, 0, 0);
             break;
         case 0x269:
-            fn_801FAF00(GetHintManager(), 0x185, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0x185, 0, 0, 0);
             break;
         }
     }
@@ -395,13 +395,13 @@ class BlackDoomModeCtrlUnit_START : public BlackDoomCtrlUnit {
         m_owner->m_active = 0;
         switch (lbl_8057D6A0.m_stage) {
         case 0x262:
-            fn_801FAF00(GetHintManager(), 0xFB, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0xFB, 0, 0, 0);
             break;
         case 0x268:
-            fn_801FAF00(GetHintManager(), 0x171, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0x171, 0, 0, 0);
             break;
         case 0x269:
-            fn_801FAF00(GetHintManager(), 0x17F, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0x17F, 0, 0, 0);
             break;
         }
         fn_8035367C("CsdFiles/BChara_BDoom", "bchara", "open");
@@ -424,13 +424,13 @@ class BlackDoomModeCtrlUnit_BELOW_HALF : public BlackDoomCtrlUnit {
         m_owner->m_active = 0;
         switch (lbl_8057D6A0.m_stage) {
         case 0x262:
-            fn_801FAF00(GetHintManager(), 0xFD, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0xFD, 0, 0, 0);
             break;
         case 0x268:
-            fn_801FAF00(GetHintManager(), 0x173, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0x173, 0, 0, 0);
             break;
         case 0x269:
-            fn_801FAF00(GetHintManager(), 0x181, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0x181, 0, 0, 0);
             break;
         }
         fn_8034DF48(0xC, -2);
@@ -452,13 +452,13 @@ class BlackDoomModeCtrlUnit_DEATH : public BlackDoomCtrlUnit {
         m_owner->m_active = 0;
         switch (lbl_8057D6A0.m_stage) {
         case 0x262:
-            fn_801FAF00(GetHintManager(), 0xFE, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0xFE, 0, 0, 0);
             break;
         case 0x268:
-            fn_801FAF00(GetHintManager(), 0x174, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0x174, 0, 0, 0);
             break;
         case 0x269:
-            fn_801FAF00(GetHintManager(), 0x182, 0, 0, 0);
+            fn_801FAF00(fn_80109D64(), 0x182, 0, 0, 0);
             break;
         }
         fn_8034DF48(7, -2);
@@ -618,7 +618,7 @@ int BlackDoomModeCtrlUnit_ATK_METEOR::Tick(float dt) {
             effect = m_effects[index].lock();
             if (effect) {
                 effect->SetField4C((u32)&m_positions[index]);
-                effect->SetField14(FrameTime());
+                effect->SetField14(fn_80087F84());
             }
             m_playing = 1;
         } else if (m_owner->m_attribute->m_state == 2) {

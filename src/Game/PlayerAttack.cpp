@@ -96,7 +96,7 @@ Vec3f fn_8040CEE8(const Vec3f *v);
 }
 
 /* The attack collision of a collider (Game/BulletUtil.cpp). */
-weak_ptr<CharaColliAttack> AttackOf(CharaColliBaseCharInfo *collider);
+weak_ptr<CharaColliAttack> fn_8005AFC0(CharaColliBaseCharInfo *collider);
 
 /* fn_8040CD74 as a function that returns its result (see Game/EnemyRender.cpp). */
 typedef Vec3f (*VectorSubtractFn)(const Vec3f *lhs, const Vec3f *rhs);
@@ -163,8 +163,8 @@ class AttackImpl {
     ~AttackImpl();
     void Tick(float dt);
     /* Starts an attack of a kind, unless one of that kind runs. */
-    void SetKind(int kind);
-    void StopIfActive();
+    void fn_8007876C(int kind);
+    void fn_80078740();
     void SetSize(float size);
     void SetCallback(const AttackCallback &callback);
     void ClearCallback();
@@ -227,14 +227,16 @@ void AttackImpl::Tick(float dt) {
     Update();
 }
 
-void AttackImpl::SetKind(int kind) {
+// fn_8007876C: set kind
+void AttackImpl::fn_8007876C(int kind) {
     if (!m_collider || m_kind != kind) {
         m_kind = kind;
         Start();
     }
 }
 
-void AttackImpl::StopIfActive() {
+// fn_80078740: stop if active
+void AttackImpl::fn_80078740() {
     if (m_collider) {
         Stop();
     }
@@ -306,7 +308,7 @@ void AttackImpl::Start() {
     if (attack) {
         if (previous) {
             shared_ptr<CharaColliBaseCharInfo> info = boost::static_pointer_cast<CharaColliBaseCharInfo>(previous);
-            fn_80054C6C(attack.get(), AttackOf(info.get()));
+            fn_80054C6C(attack.get(), fn_8005AFC0(info.get()));
         }
         fn_80054DD0(attack.get(), 3, param->m_power, param->m_kind,
                     AttackCallback(boost::bind(&AttackImpl::OnAttack, this, _1)),
@@ -385,16 +387,16 @@ void fn_80077974(Attack *attack, int kind, float power) {
         attackKind = 4;
         break;
     }
-    attack->m_impl->SetKind(attackKind);
+    attack->m_impl->fn_8007876C(attackKind);
     attack->m_impl->SetPower(power);
 }
 
 void fn_80077950(Attack *attack, int kind) {
-    attack->m_impl->SetKind(kind);
+    attack->m_impl->fn_8007876C(kind);
 }
 
 void fn_8007792C(Attack *attack) {
-    attack->m_impl->StopIfActive();
+    attack->m_impl->fn_80078740();
 }
 
 void fn_80077908(Attack *attack, float size) {

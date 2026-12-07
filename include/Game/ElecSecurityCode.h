@@ -64,15 +64,15 @@ class ElecSecurityCode {
     /* Advances the code by dt; false once it is gone (name inferred). */
     bool Tick(float dt);
     /* Homes in on the nearest character, turning at most a fixed rate (name inferred). */
-    void Home(float dt);
+    void fn_80156A10(float dt);
     /* Flies a split code off to its side of the nearest character (name inferred). */
-    void HomeSplit(float dt);
+    void fn_8015685C(float dt);
     /* Moves the character info by its velocity, stopping at what it hits (name inferred). */
     void Move(float dt);
     /* Places the model and the target at the character info (name inferred). */
     void RebuildTransform();
     /* Finds the type's three frames of the model and spins them (name inferred). */
-    void UpdateFrames(float dt);
+    void fn_801564AC(float dt);
     /* Breaks the code into debris (name inferred). */
     void Break();
     /* The callbacks of the model's attack collision (names inferred). */

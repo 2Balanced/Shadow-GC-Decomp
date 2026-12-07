@@ -25,21 +25,24 @@ UnkCandleSwitchManager_801660A0::UnkCandleSwitchManager_801660A0() {
 
 UnkCandleSwitchManager_801660A0::~UnkCandleSwitchManager_801660A0() {}
 
-void UnkCandleSwitchManager_801660A0::Enable() {
+// fn_80165F3C: enable
+void UnkCandleSwitchManager_801660A0::fn_80165F3C() {
     if (!m_enabled) {
         m_counters.clear();
         m_enabled = true;
     }
 }
 
-void UnkCandleSwitchManager_801660A0::Disable() {
+// fn_80165EFC: disable
+void UnkCandleSwitchManager_801660A0::fn_80165EFC() {
     if (m_enabled) {
         m_counters.clear();
         m_enabled = false;
     }
 }
 
-void UnkCandleSwitchManager_801660A0::ResetCounters() {
+// fn_80165D4C: reset counters
+void UnkCandleSwitchManager_801660A0::fn_80165D4C() {
     if (m_enabled) {
         std::map<u8, boost::shared_ptr<TrigerCounter> >::iterator it;
         for (it = m_counters.begin(); it != m_counters.end(); it++) {
@@ -53,7 +56,8 @@ void UnkCandleSwitchManager_801660A0::Register(u8 id, int target, int start) {
     m_counters.insert(std::pair<u8, boost::shared_ptr<TrigerCounter> >(id, counter));
 }
 
-bool UnkCandleSwitchManager_801660A0::IsRegistered(u8 id) const {
+// fn_80165944: is registered
+bool UnkCandleSwitchManager_801660A0::fn_80165944(u8 id) const {
     std::map<u8, boost::shared_ptr<TrigerCounter> >::const_iterator it = m_counters.find(id);
     return it != m_counters.end();
 }

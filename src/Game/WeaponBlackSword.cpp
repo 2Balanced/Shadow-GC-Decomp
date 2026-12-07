@@ -76,18 +76,23 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
     {0x233C, -1, 0x1B, -1, 0, 0},
 };
 
-static const u32 s_sounds[] = {0x233C, 0x233D};
+// lbl_805F1EF8: sounds
+static const u32 lbl_805F1EF8[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 2, s_sounds, 2};
+// lbl_804AD0AC: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804AD0AC = {s_effects, 2, lbl_805F1EF8, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_804AD0BC: item effects
+static const UnkWeaponEffect_80063428 lbl_804AD0BC[] = {
     {-1, 0x801, 0x1A, -1, 0, 0},
     {0x233C, -1, 0x1B, -1, 0, 0},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F1F00: item sounds
+static const u32 lbl_805F1F00[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 2, s_itemSounds, 2};
+// lbl_804AD0EC: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804AD0EC = {lbl_804AD0BC, 2, lbl_805F1F00, 2};
 
 /* A distance (name inferred). As a call it is not a constant expression, so the records' values are
  * stored by the static initializer, as in retail. */
@@ -112,7 +117,7 @@ namespace Weapon {
 
 BlackSword::BlackSword(const boost::weak_ptr<CharInfo> &owner)
     : WeaponStickBase(owner, 0x1F, 4.0f), m_lastRotation(0.0f, 0.0f, 0.0f) {
-    m_model = new UnkWeaponModel_80063428(owner, &s_effectSet);
+    m_model = new UnkWeaponModel_80063428(owner, &lbl_804AD0AC);
     m_hidden = false;
     m_trail = 0;
 }
@@ -211,7 +216,7 @@ WeaponBase *BlackSword::Instantiate(const boost::weak_ptr<CharInfo> &owner) {
 }
 
 Item *BlackSword::CreateItem() {
-    return new Item(&s_itemEffectSet);
+    return new Item(&lbl_804AD0EC);
 }
 
 } // namespace Weapon

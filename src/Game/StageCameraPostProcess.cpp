@@ -135,8 +135,10 @@ inline float DynamicFloat(float value) {
 }
 
 /* The distances from the camera between which the player fades (names inferred). */
-static const float s_fadeFar = DynamicFloat(15.0f);
-static const float s_fadeNear = DynamicFloat(6.0f);
+// lbl_805EF92C: fade far
+static const float lbl_805EF92C = DynamicFloat(15.0f);
+// lbl_805EF930: fade near
+static const float lbl_805EF930 = DynamicFloat(6.0f);
 
 const char *StageCameraPostProcess::s_taskName = "StageCameraPostProcess";
 
@@ -187,12 +189,12 @@ void StageCameraPostProcess::Tick(float dt) {
                 Vec3f offset;
                 fn_8040CD74(&offset, &chara->m_position, eye);
                 float distance = fn_8040CF50(&offset);
-                if (distance < s_fadeFar) {
+                if (distance < lbl_805EF92C) {
                     float alpha;
-                    if (distance < s_fadeNear) {
+                    if (distance < lbl_805EF930) {
                         alpha = 0.0f;
                     } else {
-                        alpha = (distance - s_fadeNear) / (s_fadeFar - s_fadeNear);
+                        alpha = (distance - lbl_805EF930) / (lbl_805EF92C - lbl_805EF930);
                     }
                     chara->PushCommand(new SetTransparentCommand(true, alpha, player));
                     m_playerFaded = true;

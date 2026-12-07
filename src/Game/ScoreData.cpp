@@ -76,33 +76,36 @@ void fn_80049B34(void *data);
 int lbl_805EFC28 = lbl_805F4BF0;
 
 /* The file's data, the table and its rows (names inferred). */
-static void *s_file;
-static UnkTableFile_8040E61C *s_table;
-static UnkScoreRow *s_rows;
+// lbl_805EFC2C: file
+static void *lbl_805EFC2C;
+// lbl_805EFC30: table
+static UnkTableFile_8040E61C *lbl_805EFC30;
+// lbl_805EFC34: rows
+static UnkScoreRow *lbl_805EFC34;
 
 /* Loads the table (name inferred). */
 extern "C" void fn_802064E4(void) {
     u32 size = 0;
-    s_file = fn_8004509C(fn_800371D8(), "common/ScoreData.bin", &size);
-    if (s_file != 0) {
+    lbl_805EFC2C = fn_8004509C(fn_800371D8(), "common/ScoreData.bin", &size);
+    if (lbl_805EFC2C != 0) {
         UnkTableFile_8040E61C *table = (UnkTableFile_8040E61C *)operator new(0x28);
         if (table != 0) {
-            table = __ct__16UnkPath_8040E61CFPv(table, s_file);
+            table = __ct__16UnkPath_8040E61CFPv(table, lbl_805EFC2C);
         }
-        s_table = table;
-        s_rows = s_table->m_columns[0];
+        lbl_805EFC30 = table;
+        lbl_805EFC34 = lbl_805EFC30->m_columns[0];
     }
 }
 
 /* Frees the table (name inferred). */
 extern "C" void fn_80206494(void) {
-    if (s_table != 0) {
-        __dt__16UnkPath_8040E61CFv(s_table, 1);
-        s_table = 0;
+    if (lbl_805EFC30 != 0) {
+        __dt__16UnkPath_8040E61CFv(lbl_805EFC30, 1);
+        lbl_805EFC30 = 0;
     }
-    if (s_file != 0) {
-        fn_80049B34(s_file);
-        s_file = 0;
+    if (lbl_805EFC2C != 0) {
+        fn_80049B34(lbl_805EFC2C);
+        lbl_805EFC2C = 0;
     }
 }
 
@@ -115,9 +118,9 @@ extern "C" int fn_8020642C(const boost::shared_ptr<CharInfo> &character, int row
         return 0;
     }
     return fn_802063BC(character,
-                       UnkScoreValues(s_rows[row].m_command.m_value0, s_rows[row].m_command.m_value1,
-                                      s_rows[row].m_command.m_value2, s_rows[row].m_command.m_value3,
-                                      s_rows[row].m_command.m_value4));
+                       UnkScoreValues(lbl_805EFC34[row].m_command.m_value0, lbl_805EFC34[row].m_command.m_value1,
+                                      lbl_805EFC34[row].m_command.m_value2, lbl_805EFC34[row].m_command.m_value3,
+                                      lbl_805EFC34[row].m_command.m_value4));
 }
 
 /* Sends character a ScoreCommand with values (name inferred). */

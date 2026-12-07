@@ -115,7 +115,7 @@ static struct GravityChangeZoneEffectDirection {
     }
 
     float m_value[3];
-} s_effectDirection;
+} lbl_80583E58;
 
 /* The flag word at 0x60 (struct name unknown). */
 struct GravityChangeZoneFlags {
@@ -232,7 +232,7 @@ void GravityChangeZone::Behave(float dt) {
     }
     if (m_flags.Test(0)) {
         if (m_effect.expired()) {
-            m_effect = fn_80168C48(&m_chara->m_position, s_effectDirection.Get(), 0xE);
+            m_effect = fn_80168C48(&m_chara->m_position, lbl_80583E58.Get(), 0xE);
         }
         fn_80293928(m_gravity);
         fn_8034DF48(5, -2);

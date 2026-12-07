@@ -116,7 +116,8 @@ void CameraFactory::AddMode(int kind, const char *name, CreateModeFn create, int
     result = m_modes.insert(std::pair<int, UnkModeEntry_8000B904>(kind, UnkModeEntry_8000B904(name, create, arg)));
 }
 
-void CameraFactory::AddAdjust(int type, const char *name, CreateAdjustFn create) {
+// fn_8000B76C: add adjust
+void CameraFactory::fn_8000B76C(int type, const char *name, CreateAdjustFn create) {
     std::pair<AdjustMap::iterator, bool> result;
     result = m_adjusts.insert(std::pair<int, UnkAdjustEntry_8000B76C>(type, UnkAdjustEntry_8000B76C(name, create)));
 }

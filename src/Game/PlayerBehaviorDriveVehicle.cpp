@@ -125,7 +125,7 @@ typedef Mtx34f (*TranslationMtxFn)(const Vec3f *offset);
 #define TranslationMtx(offset) (reinterpret_cast<TranslationMtxFn>(fn_8040B034)(offset))
 
 /* Degrees to radians (name inferred; as in Game/PlayerBehaviorGrind.cpp). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -214,9 +214,9 @@ class DriveVehicle : public Behavior {
 
     void UpdateRide();
     void GetSeat(Vec3f *position, Vec3f *rotation);
-    void GetOn();
+    void fn_8007E124();
     void GetOff();
-    void UpdateGetOn();
+    void fn_8007DC60();
 
     static const char *s_name;
 
@@ -230,11 +230,11 @@ class DriveVehicle : public Behavior {
 SIZE_ASSERT(DriveVehicle, 0x48);
 
 /* The two hands' places (names inferred). */
-static HandPlacement s_rightHand(Vec3f(2.0f, -4.15f, 2.0f),
-                                 Vec3f(DegToRad(180.0f), DegToRad(-35.0f), DegToRad(0.0f)));
-static HandPlacement s_leftHand(Vec3f(-1.7f, -4.15f, -1.0f),
-                                Vec3f(DegToRad(180.0f), DegToRad(10.0f), DegToRad(0.0f)));
-static HandPlacement *s_hands[2] = {&s_rightHand, &s_leftHand};
+static HandPlacement lbl_80576780(Vec3f(2.0f, -4.15f, 2.0f),
+                                 Vec3f(fn_8000AB90(180.0f), fn_8000AB90(-35.0f), fn_8000AB90(0.0f)));
+static HandPlacement lbl_80576798(Vec3f(-1.7f, -4.15f, -1.0f),
+                                Vec3f(fn_8000AB90(180.0f), fn_8000AB90(10.0f), fn_8000AB90(0.0f)));
+static HandPlacement *s_hands[2] = {&lbl_80576780, &lbl_80576798};
 
 const char *DriveVehicle::s_name = "DriveVehicle";
 
@@ -246,7 +246,7 @@ DriveVehicle::~DriveVehicle() {}
 bool DriveVehicle::vf_0x0C(int prevId, const InitializeArgs &args) {
     const InitializeArgsDriveVehicle &drive = static_cast<const InitializeArgsDriveVehicle &>(args);
     boost::shared_ptr<TVehicleBase> vehicle = drive.m_vehicle.lock();
-    if (vehicle && vehicle->GetRider().expired()) {
+    if (vehicle && vehicle->fn_801B67C4().expired()) {
         return true;
     }
     return false;
@@ -268,8 +268,8 @@ void DriveVehicle::Enter(int prevId, const InitializeArgs &args) {
     boost::weak_ptr<CharInfo> shooter = fn_800AADA4(m_player.get()->m_charaSlots, 1);
     fn_801B66F4(vehicle.get(), &shooter);
     if (fn_8006CD78(m_player.get()->m_stateBits, 0x1F) &&
-        m_player.get()->m_weapon->GetWeaponKind() == 5) {
-        m_player.get()->m_weapon->DropWeapon();
+        m_player.get()->m_weapon->fn_8023B178() == 5) {
+        m_player.get()->m_weapon->fn_8023AFF0();
     }
     m_vehicle = drive.m_vehicle;
     m_player.get()->m_vehicle = m_vehicle;
@@ -354,7 +354,7 @@ void DriveVehicle::Update(float dt) {
         boost::shared_ptr<TVehicleBase> vehicle = m_vehicle.lock();
         switch (m_mode) {
         case 0:
-            UpdateGetOn();
+            fn_8007DC60();
             break;
         case 1:
             UpdateRide();
@@ -455,7 +455,8 @@ void DriveVehicle::GetSeat(Vec3f *position, Vec3f *rotation) {
     }
 }
 
-void DriveVehicle::GetOn() {
+// fn_8007E124: get on
+void DriveVehicle::fn_8007E124() {
     boost::shared_ptr<TVehicleBase> vehicle = m_vehicle.lock();
     if (vehicle) {
         vehicle->OnGetOn(m_player.get()->m_self);
@@ -492,7 +493,8 @@ void DriveVehicle::GetOff() {
 }
 
 /* Swings the player onto the seat over half a second, then rides (name inferred). */
-void DriveVehicle::UpdateGetOn() {
+// fn_8007DC60: update get on
+void DriveVehicle::fn_8007DC60() {
     Vec3f position;
     Vec3f rotation(0.0f, 0.0f, 0.0f);
     GetSeat(&position, &rotation);
@@ -500,7 +502,7 @@ void DriveVehicle::UpdateGetOn() {
         m_time = 0.0f;
         UpdateRide();
         m_player.get()->m_motion->vf_0x10(0, 5.0f);
-        GetOn();
+        fn_8007E124();
         fn_8034DF48(6, m_player.get()->field_0x54);
         m_mode = 1;
     } else {

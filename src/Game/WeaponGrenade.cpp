@@ -41,23 +41,28 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
     {-1, 0x2328, 0x35, -1, 0, 0},
 };
 
-static const u32 s_sounds[] = {0x2329};
+// lbl_805F1F90: sounds
+static const u32 lbl_805F1F90[] = {0x2329};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 1, s_sounds, 1};
+// lbl_804AD310: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804AD310 = {s_effects, 1, lbl_805F1F90, 1};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_804AD320: item effects
+static const UnkWeaponEffect_80063428 lbl_804AD320[] = {
     {-1, 0x801, 0x35, -1, 0, 0},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F1F94: item sounds
+static const u32 lbl_805F1F94[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 1, s_itemSounds, 2};
+// lbl_804AD338: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804AD338 = {lbl_804AD320, 1, lbl_805F1F94, 2};
 
 namespace Weapon {
 
 class Grenade : public WeaponCannonBase {
   public:
-    Grenade(const boost::weak_ptr<CharInfo> &owner) : WeaponCannonBase(owner, 0xC, &s_effectSet) {}
+    Grenade(const boost::weak_ptr<CharInfo> &owner) : WeaponCannonBase(owner, 0xC, &lbl_804AD310) {}
     virtual ~Grenade() {}
     virtual void vf_0x38();
 
@@ -104,7 +109,7 @@ Weapon::WeaponBase *Weapon::Grenade::Instantiate(const boost::weak_ptr<CharInfo>
 }
 
 Weapon::Item *Weapon::Grenade::CreateItem() {
-    return new Item(&s_itemEffectSet);
+    return new Item(&lbl_804AD338);
 }
 
 UnkWeaponTaskInfo lbl_8051EA68 = {

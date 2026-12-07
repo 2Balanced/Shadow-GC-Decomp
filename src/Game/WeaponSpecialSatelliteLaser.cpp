@@ -78,7 +78,8 @@ SIZE_ASSERT(SatelliteLaser, 0x3C);
 using WeaponSpecialSatelliteLaser::SatelliteLaser;
 
 /* The time until the next shot (name inferred). */
-static float s_fireInterval = 0.25f;
+// lbl_805EAAD0: fire interval
+static float lbl_805EAAD0 = 0.25f;
 
 /* The effects of the weapon model and of the item's model (meanings inferred). */
 static const UnkWeaponEffect_80063428 s_effects[] = {
@@ -86,25 +87,32 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
     {0x233C, -1, 0x4E, -1, 0, 0},
 };
 
-static const u32 s_sounds[] = {0x2329, 0x2329};
+// lbl_805F7FA0: sounds
+static const u32 lbl_805F7FA0[] = {0x2329, 0x2329};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 2, s_sounds, 2};
+// lbl_804F74A8: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F74A8 = {s_effects, 2, lbl_805F7FA0, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_804F74B8: item effects
+static const UnkWeaponEffect_80063428 lbl_804F74B8[] = {
     {-1, 0x801, 0x4D, -1, 0, 0},
     {0x233C, -1, 0x4E, -1, 0, 0},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F7FA8: item sounds
+static const u32 lbl_805F7FA8[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 2, s_itemSounds, 2};
+// lbl_804F74E8: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F74E8 = {lbl_804F74B8, 2, lbl_805F7FA8, 2};
 
 /* The names are read by the static initializer. */
-static const char *s_name01 = "SatelliteLaser01";
-static const char *s_name02 = "SatelliteLaser02";
+// lbl_805EAAD4: name 01
+static const char *lbl_805EAAD4 = "SatelliteLaser01";
+// lbl_805EAAD8: name 02
+static const char *lbl_805EAAD8 = "SatelliteLaser02";
 
 /* The colour of the target marks (name inferred). */
-static UnkColor_8040D2D8 s_markColor(0xAF, 0, 0xFF, 0x32);
+static UnkColor_8040D2D8 lbl_805F01C8(0xAF, 0, 0xFF, 0x32);
 
 /* A distance (name inferred). As a call it is not a constant expression, so the records' values are
  * stored by the static initializer, as in retail. */
@@ -135,7 +143,7 @@ float SatelliteLaser::vf_0x34(const boost::shared_ptr<LockonTarget> &target, int
         fn_80051C34(m_type, fn_800690E4(this, muzzle, target));
         fn_8005F878(1);
     }
-    return s_fireInterval;
+    return lbl_805EAAD0;
 }
 
 void SatelliteLaser::vf_0x30() {
@@ -158,25 +166,25 @@ void WeaponSpecialSatelliteLaser::Finalize() {
 
 /* The records' callbacks (names inferred). */
 static Weapon::WeaponBase *Instantiate01(const boost::weak_ptr<CharInfo> &owner) {
-    return new SatelliteLaser(owner, 1, 0x3B, &s_effectSet, &s_markColor);
+    return new SatelliteLaser(owner, 1, 0x3B, &lbl_804F74A8, &lbl_805F01C8);
 }
 
 static Weapon::Item *CreateItem01() {
-    return new Weapon::Item(&s_itemEffectSet);
+    return new Weapon::Item(&lbl_804F74E8);
 }
 
 static Weapon::WeaponBase *Instantiate02(const boost::weak_ptr<CharInfo> &owner) {
-    return new SatelliteLaser(owner, 2, 0x3C, &s_effectSet, &s_markColor);
+    return new SatelliteLaser(owner, 2, 0x3C, &lbl_804F74A8, &lbl_805F01C8);
 }
 
 static Weapon::Item *CreateItem02() {
-    return new Weapon::Item(&s_itemEffectSet);
+    return new Weapon::Item(&lbl_804F74E8);
 }
 
 UnkWeaponTypeInfo lbl_8054D460 = {
-    s_name01, Instantiate01, CreateItem01, 0, Span(1.0f), Span(5.0f), 6, 1, 0x2002, 0.0f, 0.0f, 0,
+    lbl_805EAAD4, Instantiate01, CreateItem01, 0, Span(1.0f), Span(5.0f), 6, 1, 0x2002, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTypeInfo lbl_8054D490 = {
-    s_name02, Instantiate02, CreateItem02, 0, Span(1.0f), Span(5.0f), 0xA, 1, 0x2002, 0.0f, 0.0f, 0,
+    lbl_805EAAD8, Instantiate02, CreateItem02, 0, Span(1.0f), Span(5.0f), 0xA, 1, 0x2002, 0.0f, 0.0f, 0,
 };

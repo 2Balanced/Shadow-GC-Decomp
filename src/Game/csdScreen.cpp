@@ -33,62 +33,73 @@ static SScreen s_layout;
 static SScreen s_screen;
 #pragma pool_data off
 
-float GetScreenAspect() {
+// fn_80361A24: get screen aspect
+float fn_80361A24() {
     return s_screen.m_aspect;
 }
 
-void ScaleToScreen(float *x, float *y) {
+// fn_80361A34: scale to screen
+void fn_80361A34(float *x, float *y) {
     *x *= s_layout.m_size[0];
     *y *= s_layout.m_size[1];
 }
 
-void GetLayoutOffset(float *x, float *y) {
+// fn_80361A5C: get layout offset
+void fn_80361A5C(float *x, float *y) {
     *x = s_layout.m_offset[0];
     *y = s_layout.m_offset[1];
 }
 
 #pragma dont_inline on
-void GetScreenOffset(float *x, float *y) {
-    GetLayoutOffset(x, y);
-    ScaleToScreen(x, y);
+// fn_80361A78: get screen offset
+void fn_80361A78(float *x, float *y) {
+    fn_80361A5C(x, y);
+    fn_80361A34(x, y);
 }
 #pragma dont_inline reset
 
-void GetScreenBase(float *x, float *y) {
+// fn_80361AB4: get screen base
+void fn_80361AB4(float *x, float *y) {
     *x = s_screen.m_size[0];
     *y = s_screen.m_size[1];
 }
 
-void GetScreenSize(float *x, float *y) {
+// fn_80361ACC: get screen size
+void fn_80361ACC(float *x, float *y) {
     *x = s_layout.m_size[0];
     *y = s_layout.m_size[1];
 }
 
-void GetCharSize(float *x, float *y) {
+// fn_80361AE4: get char size
+void fn_80361AE4(float *x, float *y) {
     *x *= s_screen.m_invSize[0];
     *y *= s_screen.m_invSize[1];
     *x -= s_screen.m_offset[0];
     *y -= s_screen.m_offset[1];
 }
 
-void ToLayout(float *x, float *y) {
+// fn_80361B30: to layout
+void fn_80361B30(float *x, float *y) {
     *x *= s_layout.m_invSize[0];
     *y *= s_layout.m_invSize[1];
     *x -= s_layout.m_offset[0];
     *y -= s_layout.m_offset[1];
 }
 
-void ScaleCorner(float *x, float *y) {
+// fn_80361B7C: scale corner
+void fn_80361B7C(float *x, float *y) {
     *x = s_screen.m_size[0] * (*x + s_screen.m_offset[0]);
     *y = s_screen.m_size[1] * (*y + s_screen.m_offset[1]);
 }
 
-void FromLayout(float *x, float *y) {
+// fn_80361BB8: from layout
+void fn_80361BB8(float *x, float *y) {
     *x = s_layout.m_size[0] * (*x + s_layout.m_offset[0]);
     *y = s_layout.m_size[1] * (*y + s_layout.m_offset[1]);
 }
 
-void SetScreen(float w, float h) {
+// fn_80361BF4: set screen
+void fn_80361BF4(float w, float h) {
     s_screen.m_size[0] = w;
     s_screen.m_size[1] = h;
     s_screen.m_invSize[0] = 1.0f / w;
@@ -105,9 +116,10 @@ void SetLayout(float w, float h) {
 }
 
 #pragma dont_inline on
-void SetScreenSize(float w, float h) {
+// fn_80361C6C: set screen size
+void fn_80361C6C(float w, float h) {
     SetLayout(w, h);
-    SetScreen(w, h);
+    fn_80361BF4(w, h);
 }
 #pragma dont_inline reset
 

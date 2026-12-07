@@ -184,14 +184,14 @@ class LineHang : public Behavior {
     static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
     static void Release();
 
-    void UpdateLevel(float dt);
-    void UpdateUpright(float dt);
+    void fn_8008AF08(float dt);
+    void fn_8008AD14(float dt);
     void TurnOver();
-    void TurnBack();
-    int Classify(const boost::weak_ptr<Line> &line);
+    void fn_8008AC84();
+    int fn_8008ABC8(const boost::weak_ptr<Line> &line);
     void UpdateLine();
-    Vec3f HandOffset();
-    void MoveToLine(float dt);
+    Vec3f fn_8008A75C();
+    void fn_8008A65C(float dt);
 
     static const char *s_name;
 
@@ -209,7 +209,8 @@ SIZE_ASSERT(LineHang, 0x5C);
 const char *LineHang::s_name = "LineHang";
 
 /* The largest share of the move onto the line one frame makes (name inferred). */
-static float s_maxStep = 1.0f;
+// lbl_805E43C4: max step
+static float lbl_805E43C4 = 1.0f;
 
 /* How far the hands are from the player along the axis at 0x17C and ahead, below a level line and
  * beside an upright one (names inferred). The game sets them in __sinit rather than in .sdata, as
@@ -218,10 +219,14 @@ static float s_maxStep = 1.0f;
 inline float DynamicFloat(float value) {
     return value;
 }
-static float s_levelUp = DynamicFloat(6.0f);
-static float s_levelAhead = DynamicFloat(0.5f);
-static float s_uprightUp = DynamicFloat(4.0f);
-static float s_uprightAhead = DynamicFloat(0.0f);
+// lbl_805EE468: level up
+static float lbl_805EE468 = DynamicFloat(6.0f);
+// lbl_805EE46C: level ahead
+static float lbl_805EE46C = DynamicFloat(0.5f);
+// lbl_805EE470: upright up
+static float lbl_805EE470 = DynamicFloat(4.0f);
+// lbl_805EE474: upright ahead
+static float lbl_805EE474 = DynamicFloat(0.0f);
 
 LineHang::LineHang(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 0xE) {}
 
@@ -239,7 +244,7 @@ bool LineHang::vf_0x0C(int prevId, const InitializeArgs &args) {
     if (!fn_8040FB88(line.get(), &m_player.get()->m_position)) {
         return false;
     }
-    int mode = Classify(hang.m_line);
+    int mode = fn_8008ABC8(hang.m_line);
     Vec3f point;
     fn_800091EC(&point, &(const Vec3f &)fn_8040FC3C(line.get(), &m_player.get()->m_position));
     if (mode == 0) {
@@ -285,7 +290,7 @@ void LineHang::Enter(int prevId, const InitializeArgs &args) {
     fn_80076CC8(m_player.get()->m_stateBits, 0xF);
     fn_80014E1C(&m_player.get()->m_flags, 1);
     fn_80014E1C(&m_player.get()->m_flags, 7);
-    m_mode = Classify(m_line);
+    m_mode = fn_8008ABC8(m_line);
     if (m_mode == 0) {
         m_player.get()->m_motion->vf_0x10(0xE, 2.0f);
     } else {
@@ -387,7 +392,7 @@ void LineHang::vf_0x18(CharCommand *command) {
         if (static_cast<StreamCommand *>(command)->m_on) {
             TurnOver();
         } else {
-            TurnBack();
+            fn_8008AC84();
         }
         command->Flags() |= 2;
         break;
@@ -398,10 +403,10 @@ void LineHang::Update(float dt) {
     UpdateLine();
     switch (m_mode) {
     case 0:
-        UpdateLevel(dt);
+        fn_8008AF08(dt);
         break;
     case 1:
-        UpdateUpright(dt);
+        fn_8008AD14(dt);
         break;
     }
     if (!fn_8000A950(dt)) {
@@ -415,7 +420,8 @@ void LineHang::Update(float dt) {
 
 /* Hanging from a level line: the swing motion (another one turned over, state bit 0xF) and its
  * rate from the input (name inferred). */
-void LineHang::UpdateLevel(float dt) {
+// fn_8008AF08: update level
+void LineHang::fn_8008AF08(float dt) {
     if (fn_8006CD78(m_player.get()->m_stateBits, 0xF)) {
         fn_800091D0(&FieldsOf(m_player.get())->m_up, &m_up);
         if (fn_800AA7B0(m_player.get()->m_motion) != 0x28) {
@@ -425,7 +431,7 @@ void LineHang::UpdateLevel(float dt) {
         m_player.get()->m_motion->vf_0x10(0xE, 10.0f);
     }
     fn_8009339C(&m_player, &FieldsOf(m_player.get())->m_up);
-    MoveToLine(dt);
+    fn_8008A65C(dt);
     if (!fn_8006CD78(m_player.get()->m_stateBits, 0xF) &&
         fn_8006CD78(m_player.get()->m_stateBits, 0x1B) &&
         fn_8040CF2C(&FieldsOf(m_player.get())->field_0xB8) > 0.25f) {
@@ -442,8 +448,9 @@ void LineHang::UpdateLevel(float dt) {
 
 /* Climbing an upright line: up and down with the input, over the top when it can, turning about
  * the line with the input's side (name inferred). */
-void LineHang::UpdateUpright(float dt) {
-    MoveToLine(dt);
+// fn_8008AD14: update upright
+void LineHang::fn_8008AD14(float dt) {
+    fn_8008A65C(dt);
     if ((fn_8006CD78(m_player.get()->m_stateBits, 0x1B) &&
          fn_8040CF2C(&FieldsOf(m_player.get())->field_0xB8) > 0.25f) ||
         m_flags.Test(2)) {
@@ -478,14 +485,16 @@ void LineHang::TurnOver() {
     fn_80076CA8(m_player.get()->m_stateBits, 0xF);
 }
 
-void LineHang::TurnBack() {
+// fn_8008AC84: turn back
+void LineHang::fn_8008AC84() {
     fn_80076CC8(m_player.get()->m_stateBits, 0x39);
     fn_80076CC8(m_player.get()->m_stateBits, 0xF);
 }
 
 /* 1 when the line stands upright (along the player's jump direction), 0 when it is level (name
  * inferred). */
-int LineHang::Classify(const boost::weak_ptr<Line> &line) {
+// fn_8008ABC8: classify
+int LineHang::fn_8008ABC8(const boost::weak_ptr<Line> &line) {
     boost::shared_ptr<Line> locked = line.lock();
     if (locked.get() != 0) {
         Vec3f direction;
@@ -505,7 +514,7 @@ void LineHang::UpdateLine() {
     if (line.get() != 0) {
         Vec3f hands;
         fn_800091EC(&hands, &(const Vec3f &)fn_8040CDD0(&m_player.px->m_position,
-                                                        &(const Vec3f &)HandOffset()));
+                                                        &(const Vec3f &)fn_8008A75C()));
         fn_800091D0(&m_point, &(const Vec3f &)fn_8040FC3C(line.get(), &hands));
         Vec3f top;
         if (DotGroundNormal(Subtract(&line.get()->m_start, &line.get()->m_end), m_player.px) >=
@@ -536,27 +545,29 @@ void LineHang::UpdateLine() {
 }
 
 /* Where the hands are from the player (name inferred). */
-Vec3f LineHang::HandOffset() {
+// fn_8008A75C: hand offset
+Vec3f LineHang::fn_8008A75C() {
     if (m_mode == 0) {
-        return Add(fn_800091A4(&FieldsOf(m_player.operator->())->field_0x17C, s_levelUp),
-                   fn_800091A4(&(const Vec3f &)fn_800796DC(m_player.operator->()), s_levelAhead));
+        return Add(fn_800091A4(&FieldsOf(m_player.operator->())->field_0x17C, lbl_805EE468),
+                   fn_800091A4(&(const Vec3f &)fn_800796DC(m_player.operator->()), lbl_805EE46C));
     } else {
-        return Add(fn_800091A4(&FieldsOf(m_player.operator->())->field_0x17C, s_uprightUp),
-                   fn_800091A4(&(const Vec3f &)fn_800796DC(m_player.operator->()), s_uprightAhead));
+        return Add(fn_800091A4(&FieldsOf(m_player.operator->())->field_0x17C, lbl_805EE470),
+                   fn_800091A4(&(const Vec3f &)fn_800796DC(m_player.operator->()), lbl_805EE474));
     }
 }
 
 /* Moves the player so that its hands reach the line's point, at once or over m_moveTime, and turns
  * it (name inferred). */
-void LineHang::MoveToLine(float dt) {
+// fn_8008A65C: move to line
+void LineHang::fn_8008A65C(float dt) {
     Vec3f goal;
-    AssignVector(goal, Subtract(&m_point, &(const Vec3f &)HandOffset()));
+    AssignVector(goal, Subtract(&m_point, &(const Vec3f &)fn_8008A75C()));
     if (m_moveTime <= 0.0f) {
         m_moveTime = 0.0f;
         fn_800091D0(&m_player.get()->m_position, &goal);
     } else {
         float share = dt / m_moveTime;
-        share = fn_800704AC(share, s_maxStep);
+        share = fn_800704AC(share, lbl_805E43C4);
         AddVector(m_player->m_position, fn_800091A4(&(const Vec3f &)(goal - m_player->m_position), share));
         m_moveTime -= dt;
     }

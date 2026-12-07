@@ -115,10 +115,12 @@ void fn_8040F990(Vec3f *along, Vec3f *across, const Vec3f *vector, const Vec3f *
 
 /* The player's character kind and frame time: inline functions in the game, whose out-of-line
  * copies this unit emits first (names inferred). */
-inline s32 CharaKind(Player::PlayerBase *player) {
+// fn_8008769C: chara kind
+inline s32 fn_8008769C(Player::PlayerBase *player) {
     return FieldsOf(player)->m_kind;
 }
-inline float &FrameTime(Player::PlayerBase *player) {
+// fn_80087F84: frame time
+inline float &fn_80087F84(Player::PlayerBase *player) {
     return *const_cast<float *>(FieldsOf(player)->m_frameTime);
 }
 
@@ -190,7 +192,7 @@ class Jump : public Behavior {
     static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
     static void Release();
 
-    void Curl();
+    void fn_80087128();
 
     static const char *s_name;
 
@@ -302,7 +304,7 @@ void Jump::Enter(int prevId, const InitializeArgs &args) {
         m_flags.Clear(4);
         fn_800091D0(&m_player.px->field_0x18,
                     &(const Vec3f &)fn_8040CDA8(&m_direction,
-                                                s_params[CharaKind(m_player.get())].m_speed));
+                                                s_params[fn_8008769C(m_player.get())].m_speed));
     } else if (prevId == 7) {
         m_player.get()->m_motion->vf_0x10(7, 2.0f);
         fn_8040CE60(&m_player.get()->field_0x18);
@@ -324,7 +326,7 @@ void Jump::Enter(int prevId, const InitializeArgs &args) {
         }
         fn_800091D0(&m_player.px->field_0x18,
                     &(const Vec3f &)fn_8040CDA8(&m_direction,
-                                                s_params[CharaKind(m_player.get())].m_speed));
+                                                s_params[fn_8008769C(m_player.get())].m_speed));
         m_player.get()->m_motion->vf_0x10(5, 2.0f);
     } else {
         Vec3f along;
@@ -344,17 +346,17 @@ void Jump::Enter(int prevId, const InitializeArgs &args) {
         m_player.get()->m_sound->StopVoice(1);
         fn_8040F990(0, &m_player.get()->field_0x18, &m_player.get()->field_0x18, &m_direction);
         AddVector(m_player->field_0x18,
-                  fn_800091A4(&m_direction, s_params[CharaKind(m_player.operator->())].m_speed));
+                  fn_800091A4(&m_direction, s_params[fn_8008769C(m_player.operator->())].m_speed));
     }
     Vec3f gravity;
     fn_800091EC(&gravity, &(const Vec3f &)fn_80078D58(m_player.get()));
     if (fn_8040CF90(&gravity, &m_player.get()->field_0x18) >= 0.0f) {
         AddVector(m_player->m_position,
-                  fn_800091A4(&gravity, FrameTime(m_player.operator->())));
+                  fn_800091A4(&gravity, fn_80087F84(m_player.operator->())));
         AddVector(m_player->field_0x18, gravity);
     }
     m_wait = 10;
-    if (!s_params[CharaKind(m_player.get())].m_curl) {
+    if (!s_params[fn_8008769C(m_player.get())].m_curl) {
         m_flags.Clear(0);
     }
     fn_80076CA8(m_player.get()->m_stateBits, 0x35);
@@ -397,7 +399,7 @@ void Jump::Update(float dt) {
     if (m_flags.Test(4) && m_holdTime >= 0.0f) {
         m_holdTime -= dt;
         AddVector(m_player->field_0x24,
-                  fn_800091A4(&m_direction, s_params[CharaKind(m_player.operator->())].m_push));
+                  fn_800091A4(&m_direction, s_params[fn_8008769C(m_player.operator->())].m_push));
     }
     switch (m_step) {
     case 0:
@@ -405,7 +407,7 @@ void Jump::Update(float dt) {
         break;
     case 1:
         if (m_flags.Test(0) && fn_800A9E1C(&m_player)) {
-            Curl();
+            fn_80087128();
             m_flags.Clear(0);
             m_step = 2;
         }
@@ -413,7 +415,7 @@ void Jump::Update(float dt) {
         if (m_holdTime <= 0.0f) {
             m_flags.Clear(4);
             if (m_flags.Test(0)) {
-                Curl();
+                fn_80087128();
             }
             m_step = 3;
         }
@@ -479,7 +481,8 @@ void Jump::Update(float dt) {
 }
 
 /* Curls the player up: the curl motion and the character's jump effect (name inferred). */
-void Jump::Curl() {
+// fn_80087128: curl
+void Jump::fn_80087128() {
     if (m_player.get()->m_motion != 0) {
         m_player.get()->m_motion->vf_0x10(0xC, 2.0f);
         boost::weak_ptr<EffectElement> &effect = MotionEffectOf(m_player.get()->m_motion);

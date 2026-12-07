@@ -113,10 +113,14 @@ extern "C" void fn_8040CD74(Vec3f *out, const Vec3f *lhs, const Vec3f *rhs);
 
 /* The limits of the weapon arm's blend and of the colour fade's alpha. */
 #pragma explicit_zero_data on
-static float sBlendMin = 0.0f;
-static float sBlendMax = 1.0f;
-static float sAlphaMin = 0.0f;
-static float sAlphaMax = 1.0f;
+// lbl_805E4988: s blend min
+static float lbl_805E4988 = 0.0f;
+// lbl_805E498C: s blend max
+static float lbl_805E498C = 1.0f;
+// lbl_805E4990: s alpha min
+static float lbl_805E4990 = 0.0f;
+// lbl_805E4994: s alpha max
+static float lbl_805E4994 = 1.0f;
 #pragma explicit_zero_data reset
 
 namespace Player {
@@ -135,13 +139,14 @@ class UnkMotionSlots_800AA7C8 : public Task {
     virtual void vf_0x24();
     virtual void vf_0x28();
     virtual void SetBlend(int track, float blend);
-    virtual float GetBlend(int track);
+    virtual float fn_801C8D64(int track);
 };
 
 #define Slots(motion) reinterpret_cast< ::Player::UnkMotionSlots_800AA7C8 *>(motion)
 
 /* The effects the weapon hides (indices into m_effects). */
-static const u32 sWeaponEffects[3] = {0, 3, 4};
+// lbl_804B2CB0: s weapon effects
+static const u32 lbl_804B2CB0[3] = {0, 3, 4};
 
 void UnkMotionNode_800AA760::Update() {
     if (m_used) {
@@ -197,17 +202,17 @@ PlayerMotion::~PlayerMotion() {
 
 void PlayerMotion::Tick(float dt) {
     float frameTime = *Fields(m_player.get())->m_frameTime;
-    float blend = Slots(this)->GetBlend(1);
+    float blend = Slots(this)->fn_801C8D64(1);
     if (fn_80014E34(&m_flags.m_bits, 0)) {
         blend += 60.0f * (0.333f * frameTime);
     } else {
         blend -= 60.0f * (0.0625f * frameTime);
     }
-    blend = fn_80070460(blend, sBlendMin, sBlendMax);
+    blend = fn_80070460(blend, lbl_805E4988, lbl_805E498C);
     Slots(this)->SetBlend(1, blend);
     bool hidden = m_player->IsWeaponHidden();
     for (u32 i = 0; i < 3; i++) {
-        boost::shared_ptr<Effect::System::EffectElement> effect = m_effects[sWeaponEffects[i]].lock();
+        boost::shared_ptr<Effect::System::EffectElement> effect = m_effects[lbl_804B2CB0[i]].lock();
         if (effect) {
             if (hidden) {
                 effect->Hide();
@@ -283,7 +288,7 @@ void fn_800AA6C0(Player::PlayerMotion *motion, bool on) {
 
 /* Whether the weapon arm is fully raised. */
 bool fn_800AA640(Player::PlayerMotion *motion) {
-    float blend = Slots(motion)->GetBlend(1);
+    float blend = Slots(motion)->fn_801C8D64(1);
     bool raised = false;
     if (fn_80014E34(&motion->m_flags.m_bits, 0) && blend >= 1.0f) {
         raised = true;
@@ -299,7 +304,7 @@ void fn_800AA638(Player::PlayerMotion *motion, s32 mode) {
 /* The colour fade's mode: 3 while the weapon fires, else the mode set. */
 void fn_800AA5D4(Player::PlayerMotion *motion) {
     Player::WeaponBase *weapon = Fields(motion->m_player.get())->m_weapon;
-    if (weapon != 0 && weapon->IsFiring()) {
+    if (weapon != 0 && weapon->fn_8023AEDC()) {
         motion->m_fade.m_mode = 3;
     } else {
         motion->m_fade.m_mode = motion->m_fadeMode;
@@ -308,7 +313,7 @@ void fn_800AA5D4(Player::PlayerMotion *motion) {
 
 /* Sets the colour fade's alpha (0 to 1). */
 void fn_800AA58C(Player::PlayerMotion *motion, float alpha) {
-    alpha = fn_80070460(alpha, sAlphaMin, sAlphaMax);
+    alpha = fn_80070460(alpha, lbl_805E4990, lbl_805E4994);
     motion->m_fade.m_color[3] = alpha;
 }
 
@@ -416,11 +421,11 @@ void fn_800AA0D4(Player::PlayerMotion *motion) {
         }
     }
     if (fn_8006CD78(Fields(motion->m_player.get())->m_stateBits, 0x1F) &&
-        Fields(motion->m_player.get())->m_weapon->GetWeaponKind() == 5) {
+        Fields(motion->m_player.get())->m_weapon->fn_8023B178() == 5) {
         if (use) {
-            Fields(motion->m_player.get())->m_weapon->BeginUse();
+            Fields(motion->m_player.get())->m_weapon->fn_8023B0E8();
         } else {
-            Fields(motion->m_player.get())->m_weapon->EndUse();
+            Fields(motion->m_player.get())->m_weapon->fn_8023B054();
         }
     }
     for (int i = 0; i < 16; i++) {

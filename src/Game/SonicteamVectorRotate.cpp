@@ -6,7 +6,7 @@
 #include "Game/MathTypes.h"
 #include <dolphin/types.h>
 
-void SinCos(float *s, float *c, float angle);
+void fn_80031568(float *s, float *c, float angle);
 
 extern "C" {
 float fn_8040CF2C(const Vec3f *v);
@@ -32,20 +32,20 @@ float fn_8040D180(const Vec3f *a, const Vec3f *b) {
 Vec3f fn_8040D118(const Vec3f *v, float angle) {
     float s;
     float c;
-    SinCos(&s, &c, angle);
+    fn_80031568(&s, &c, angle);
     return Vec3f(v->x, v->y * c - v->z * s, v->y * s + v->z * c);
 }
 
 Vec3f fn_8040D0AC(const Vec3f *v, float angle) {
     float s;
     float c;
-    SinCos(&s, &c, angle);
+    fn_80031568(&s, &c, angle);
     return Vec3f(v->x * c + v->z * s, v->y, -v->x * s + v->z * c);
 }
 
 Vec3f fn_8040D044(const Vec3f *v, float angle) {
     float s;
     float c;
-    SinCos(&s, &c, angle);
+    fn_80031568(&s, &c, angle);
     return Vec3f(v->x * c - v->y * s, v->x * s + v->y * c, v->z);
 }

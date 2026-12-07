@@ -42,35 +42,41 @@ inline void AssignVector(Vec3f &vector, const Vec3f &value) {
 }
 
 /* Never used; it starts the unit's .bss. */
-static u8 s_unused[0x30];
+// lbl_80584D10: unused
+static u8 lbl_80584D10[0x30];
 /* The boss's collision spheres and its target (names inferred). */
-static UnkSphere_80035CEC s_smallSphere(Vec3f(0.0f, 0.0f, 0.0f), 10.0f);
-static UnkSphere_80035CEC s_largeSphere(Vec3f(0.0f, 0.0f, 0.0f), 35.0f);
-static Vec3f s_target(0.0f, 0.0f, 0.0f);
+static UnkSphere_80035CEC lbl_80584D40(Vec3f(0.0f, 0.0f, 0.0f), 10.0f);
+static UnkSphere_80035CEC lbl_80584D50(Vec3f(0.0f, 0.0f, 0.0f), 35.0f);
+static Vec3f lbl_80584D60(0.0f, 0.0f, 0.0f);
 /* Never used; it ends the unit's .bss. */
-static u8 s_unused2[0x94];
+// lbl_80584D6C: unused 2
+static u8 lbl_80584D6C[0x94];
 
 /* The shapes of the three collisions, each ended by an empty entry (see Game/BossDef.h). */
-static const UnkBossColliShape s_colliShapes[6] = {
-    {0, &s_smallSphere, 0x100000, 0x403}, {0},
-    {0, &s_smallSphere, 0x100000, 0x3F9}, {0},
-    {0, &s_largeSphere, 0x80, 0x3E9},     {0},
+// lbl_8050BBB0: colli shapes
+static const UnkBossColliShape lbl_8050BBB0[6] = {
+    {0, &lbl_80584D40, 0x100000, 0x403}, {0},
+    {0, &lbl_80584D40, 0x100000, 0x3F9}, {0},
+    {0, &lbl_80584D50, 0x80, 0x3E9},     {0},
 };
 
-static UnkBossColli s_collis[4] = {
-    {&s_colliShapes[0], -1, 4, 1.0f, 1, 1, 0, 1, 1},
-    {&s_colliShapes[2], -1, 4, 1.0f, 1, 1, 0, 1, 1},
-    {&s_colliShapes[4], -1, 4, 1.0f, 1, 1, 0, 1, 1},
+// lbl_8055B6A8: collis
+static UnkBossColli lbl_8055B6A8[4] = {
+    {&lbl_8050BBB0[0], -1, 4, 1.0f, 1, 1, 0, 1, 1},
+    {&lbl_8050BBB0[2], -1, 4, 1.0f, 1, 1, 0, 1, 1},
+    {&lbl_8050BBB0[4], -1, 4, 1.0f, 1, 1, 0, 1, 1},
     {0, -1, 0, 1.0f, 6, 0, 0, 6, 0},
 };
 
-static UnkBossTargetEntry s_targets[3] = {
-    {0x2C00, 0x403, &s_target},
-    {0x2C00, 0x3F9, &s_target},
+// lbl_8055B738: targets
+static UnkBossTargetEntry lbl_8055B738[3] = {
+    {0x2C00, 0x403, &lbl_80584D60},
+    {0x2C00, 0x3F9, &lbl_80584D60},
     {0, 0, 0},
 };
 
-static UnkBossDef s_def = {3, 5, 0xD, 1, 2, s_collis, s_targets, 0};
+// lbl_8055B75C: def
+static UnkBossDef lbl_8055B75C = {3, 5, 0xD, 1, 2, lbl_8055B6A8, lbl_8055B738, 0};
 
 /* DEVIL_DOOM has no parameters: its table holds only the end entry. */
 static GadgetParamDesc s_params[1] = {
@@ -248,7 +254,7 @@ inline DevilDoomModeCtrlUnit::DevilDoomModeCtrlUnit(DevilDoomVarParam *owner)
 
 void DevilDoom::Init() {
     fn_8027DE28(this);
-    m_param.m_def = &s_def;
+    m_param.m_def = &lbl_8055B75C;
     new BossCtrl(this, &m_param);
     m_param.m_maxHealth = 200.0f;
     m_param.m_health = m_param.m_maxHealth;

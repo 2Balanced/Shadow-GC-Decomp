@@ -124,8 +124,8 @@ class UnkEffectSystemView_8042A5D0 {
     virtual void *Finalize() = 0;
     virtual void *Allocate(u32 size) = 0;
     virtual void Free(void *memory) = 0;
-    virtual void Fill(void *memory, char value, u32 size) = 0;
-    virtual void Copy(void *to, const void *from, u32 size) = 0;
+    virtual void fn_800287A0(void *memory, char value, u32 size) = 0;
+    virtual void fn_80028774(void *to, const void *from, u32 size) = 0;
     virtual float Random() = 0;
 };
 
@@ -205,13 +205,13 @@ EffectParticleExecUnit::EffectParticleExecUnit(const UnkParticle3DDesc_80427EC8 
 EffectParticleExecUnit::~EffectParticleExecUnit() {
     EffectCommandExec *exec = m_commandHead;
     EffectCommandExec *next;
-    UnkEffectPool_8042A344 *previous = fn_8042A5D0()->SetPool(m_pool);
+    UnkEffectPool_8042A344 *previous = fn_8042A5D0()->fn_8042A5C0(m_pool);
     while (exec != 0) {
         next = exec->m_next;
         delete exec;
         exec = next;
     }
-    fn_8042A5D0()->SetPool(previous);
+    fn_8042A5D0()->fn_8042A5C0(previous);
 }
 
 void EffectParticleExecUnit::ParseCommands() {
@@ -353,8 +353,8 @@ EffectParticle::EffectParticle(const UnkEffectDesc_801D0AFC *desc, EffectLaunchI
     m_size += m_particlePool->GetSize() + sizeof(UnkEffectPool_8042A344);
     s32 commandCount = m_emitter->m_commandCount;
     if (commandCount == 0) {
-        commandCount = m_count * EffectCommandExec::CountCommands(m_params->m_commands);
-        commandCount += EffectCommandExec::CountCommands(m_emitter->m_commands);
+        commandCount = m_count * EffectCommandExec::fn_804220CC(m_params->m_commands);
+        commandCount += EffectCommandExec::fn_804220CC(m_emitter->m_commands);
     }
     m_commandPool = new UnkEffectPool_8042A344(0x30, commandCount);
     if (m_commandPool == 0 || (commandCount != 0 && m_commandPool->GetSize() == 0)) {
@@ -366,7 +366,7 @@ EffectParticle::EffectParticle(const UnkEffectDesc_801D0AFC *desc, EffectLaunchI
 }
 
 EffectParticle::~EffectParticle() {
-    fn_8042A5D0()->SetPool(m_particlePool);
+    fn_8042A5D0()->fn_8042A5C0(m_particlePool);
     EffectParticleExecUnit *particle = m_particles;
     while (particle != 0) {
         EffectParticleExecUnit *next = particle->m_next;
@@ -376,7 +376,7 @@ EffectParticle::~EffectParticle() {
     m_particles = 0;
     m_lastParticle = 0;
     EffectCommandExec *exec = m_commandHead;
-    fn_8042A5D0()->SetPool(m_commandPool);
+    fn_8042A5D0()->fn_8042A5C0(m_commandPool);
     while (exec != 0) {
         EffectCommandExec *next = exec->m_next;
         delete exec;
@@ -518,7 +518,7 @@ void EffectParticle::Generate(float dt) {
         if (m_count == m_liveCount) {
             return;
         }
-        fn_8042A5D0()->SetPool(m_particlePool);
+        fn_8042A5D0()->fn_8042A5C0(m_particlePool);
         EffectParticleExecUnit *particle;
         switch (m_desc->m_type) {
         case 2:
@@ -663,7 +663,7 @@ void EffectParticle::Move(float dt) {
     EffectParticleExecUnit *moving;
     EffectParticleExecUnit *current;
     EffectParticleExecUnit *particle = m_particles;
-    fn_8042A5D0()->SetPool(m_commandPool);
+    fn_8042A5D0()->fn_8042A5C0(m_commandPool);
     while (particle != 0) {
         if (!(particle->m_state & 1)) {
             particle->ParseCommands();
@@ -695,7 +695,7 @@ void EffectParticle::Move(float dt) {
         particle = particle->m_next;
     }
     current = m_particles;
-    fn_8042A5D0()->SetPool(m_particlePool);
+    fn_8042A5D0()->fn_8042A5C0(m_particlePool);
     while (current != 0) {
         EffectParticleExecUnit *following = current->m_next;
         if (current->m_state & 1) {
@@ -750,7 +750,7 @@ void EffectParticle::Update(float dt) {
         m_flags &= ~1;
         return;
     }
-    fn_8042A5D0()->SetPool(m_commandPool);
+    fn_8042A5D0()->fn_8042A5C0(m_commandPool);
     ParseCommands();
     if (!(m_request & 1)) {
         EffectCommandExec *next;

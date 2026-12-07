@@ -88,7 +88,8 @@ boost::weak_ptr<Mission::Mission> fn_800740E4(UnkPlayerManager_8006D6A8 *manager
 inline float DynamicFloat(float value) {
     return value;
 }
-static const float s_soundHeight = DynamicFloat(94.0f);
+// lbl_805EFE54: sound height
+static const float lbl_805EFE54 = DynamicFloat(94.0f);
 
 namespace MagmaGuard {
 
@@ -259,7 +260,7 @@ void SetMagmaGuard::RebuildTransform() {
     if (m_sound.px != 0) {
         Vec3f position;
         fn_800091EC(&position, &m_chara->m_position);
-        position.y += s_soundHeight;
+        position.y += lbl_805EFE54;
         fn_802B44C8(m_sound.px, &position);
     }
 }

@@ -174,7 +174,7 @@ class WeaponLaserBase : public WeaponGunBase {
     /* Sets the bullets' hit callback (name inferred). Compiled only where
      * WEAPON_LASER_SET_HIT_CALLBACK is defined (Game/PlayerShadowWeaponGun.cpp), so that other
      * units' @N locals keep their numbers. */
-    void SetHitCallback(
+    void fn_8023CDE8(
         const boost::function1<Bullet::BulletPosition, Bullet::LaserReflectEventArgs &> &callback) {
         m_hitCallback = callback;
     }

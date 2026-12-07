@@ -34,7 +34,7 @@ boost::shared_ptr<Effect::PJS::Launcher> fn_801D2CA4(int index);
 s32 fn_801FAF00(UnkHintManager_801FB180 *manager, s32 id, s32 branch, int arg3, int arg4);
 }
 
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 /* The boss's effects (defined in another unit). */
 extern boost::shared_ptr<SonicteamUSA::System::Effect::EffectLaunchInfoUSA> lbl_805F0240;
@@ -44,27 +44,31 @@ extern boost::shared_ptr<SonicteamUSA::System::Effect::EffectLaunchInfoUSA> lbl_
 inline BossVarParam::~BossVarParam() {}
 
 /* The boss's collision sphere and its target (names inferred). */
-static UnkSphere_80035CEC s_bodySphere(Vec3f(0.0f, 0.0f, 0.0f), 25.0f);
-static Vec3f s_target(0.0f, 1.0f, 0.0f);
+static UnkSphere_80035CEC lbl_80584B18(Vec3f(0.0f, 0.0f, 0.0f), 25.0f);
+static Vec3f lbl_80584B28(0.0f, 1.0f, 0.0f);
 
 /* The shapes of the boss's collision, ended by an empty entry. */
-static const UnkBossColliShape s_bodyShapes[2] = {
-    {0, &s_bodySphere, 0x80, 0x1E},
+// lbl_805079F8: body shapes
+static const UnkBossColliShape lbl_805079F8[2] = {
+    {0, &lbl_80584B18, 0x80, 0x1E},
     {0},
 };
 
-static UnkBossColli s_collis[3] = {
-    {s_bodyShapes, -1, 4, 1.0f, 1, 1, 0, 1, 1},
+// lbl_80559740: collis
+static UnkBossColli lbl_80559740[3] = {
+    {lbl_805079F8, -1, 4, 1.0f, 1, 1, 0, 1, 1},
     {0, 0x14, 4, 1.0f, 1, 1, 1, 1, 0},
     {0, -1, 0, 1.0f, 6, 0, 0, 6, 0},
 };
 
-static UnkBossTargetEntry s_targets[2] = {
-    {0x2C00, 0x1E, &s_target},
+// lbl_805597AC: targets
+static UnkBossTargetEntry lbl_805597AC[2] = {
+    {0x2C00, 0x1E, &lbl_80584B28},
     {0, 0, 0},
 };
 
-static UnkBossDef s_def = {6, 0x10, 0x13, 1, 2, s_collis, s_targets, 0};
+// lbl_805597C4: def
+static UnkBossDef lbl_805597C4 = {6, 0x10, 0x13, 1, 2, lbl_80559740, lbl_805597AC, 0};
 
 /* EGG_MECA_0511 has no parameters: its table holds only the end entry. */
 static GadgetParamDesc s_params[1] = {
@@ -237,7 +241,7 @@ inline EggMecaModeCtrlUnit::EggMecaModeCtrlUnit(EggMecaVarParam *owner)
 
 void EggMeca511::Init() {
     fn_8027DE28(this);
-    m_param.m_def = &s_def;
+    m_param.m_def = &lbl_805597C4;
     new BossCtrl(this, &m_param);
     m_param.m_maxHealth = 200.0f;
     m_param.m_settings.m_nearDistance = 200.0f;
@@ -268,7 +272,7 @@ void EggMeca511::Init() {
     } else {
         m_param.m_nextMode = 0xE;
     }
-    fn_801FAF00(GetHintManager(), 0xD3, 0, 0, 0);
+    fn_801FAF00(fn_80109D64(), 0xD3, 0, 0, 0);
     m_param.m_settings.m_belowHalfCamera = 0x16;
     m_param.m_settings.m_belowHalfMotion = 0x14;
 }

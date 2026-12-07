@@ -161,12 +161,14 @@ void UnkRasterCache_802E0514::Add(RwTexture *texture) {
 }
 
 /* The dictionary callbacks (names inferred). */
-static RwTexture *AddTexture(RwTexture *texture, void *cache) {
+// fn_802E06E0: add texture
+static RwTexture *fn_802E06E0(RwTexture *texture, void *cache) {
     static_cast<UnkRasterCache_802E0514 *>(cache)->Add(texture);
     return texture;
 }
 
-static RwTexture *ReleaseTexture(RwTexture *texture, void *cache) {
+// fn_802E06A8: release texture
+static RwTexture *fn_802E06A8(RwTexture *texture, void *cache) {
     static_cast<UnkRasterCache_802E0514 *>(cache)->Release(texture);
     return texture;
 }
@@ -176,14 +178,14 @@ extern "C" UnkRasterCache_802E0514 *fn_802E0514(void);
 /* Adds the textures of dict (name of the function unknown). */
 extern "C" void fn_802E0658(RwTexDictionary *dict) {
     UnkRasterCache_802E0514 *cache = fn_802E0514();
-    fn_8048CBE0(dict, AddTexture, cache);
+    fn_8048CBE0(dict, fn_802E06E0, cache);
     cache->m_dictionaries++;
 }
 
 /* Releases the textures of dict and destroys it (name of the function unknown). */
 extern "C" void fn_802E0600(RwTexDictionary *dict) {
     UnkRasterCache_802E0514 *cache = fn_802E0514();
-    fn_8048CBE0(dict, ReleaseTexture, cache);
+    fn_8048CBE0(dict, fn_802E06A8, cache);
     fn_8048CB38(dict);
     cache->m_dictionaries--;
 }
@@ -199,7 +201,8 @@ extern "C" s32 fn_802E05A8(void) {
 }
 
 /* The cache object (name inferred). */
-static UnkRasterCache_802E0514 *GetCache() {
+// fn_802E0548: get cache
+static UnkRasterCache_802E0514 *fn_802E0548() {
     static UnkRasterCache_802E0514 s_cache;
     return &s_cache;
 }
@@ -209,7 +212,7 @@ UnkRasterCache_802E0514 *UnkRasterCache_802E0514::s_instance;
 /* The cache (name of the function unknown). */
 extern "C" UnkRasterCache_802E0514 *fn_802E0514(void) {
     if (UnkRasterCache_802E0514::s_instance == 0) {
-        UnkRasterCache_802E0514::s_instance = GetCache();
+        UnkRasterCache_802E0514::s_instance = fn_802E0548();
     }
     return UnkRasterCache_802E0514::s_instance;
 }

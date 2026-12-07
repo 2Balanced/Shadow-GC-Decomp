@@ -147,8 +147,8 @@ class CProject : public CResourceBase<Project> {
 /* A node of a scene (as far as this unit uses it). */
 class CNode {
   public:
-    float GetX() const;
-    void SetX(float x);
+    float fn_8036A408() const;
+    void fn_8036A3B8(float x);
 };
 
 } // namespace CSD
@@ -224,7 +224,7 @@ class GiHPGaugeEnemyImpl {
     /* The Render's draw callback (name inferred). */
     void Draw(RednerDrawArgs &args);
     /* Widens the outline by the maximum health (name inferred). */
-    void UpdateBars(RCPtr<CScene> scene);
+    void fn_800BF3A8(RCPtr<CScene> scene);
     /* Places the scene at the point within viewport; false when it is not shown (name inferred). */
     bool Place(RCPtr<CScene> scene, s32 viewport);
 
@@ -347,15 +347,15 @@ GiHPGaugeEnemyImpl::GiHPGaugeEnemyImpl()
             RCPtr<CNode> node;
             node = fn_803666B4(scene.Get(), "outline");
             if (node.Get() != 0) {
-                m_outlineX = node.Get()->GetX();
+                m_outlineX = node.Get()->fn_8036A408();
             }
             node = fn_803666B4(scene.Get(), "outlinel");
             if (node.Get() != 0) {
-                m_leftX = node.Get()->GetX();
+                m_leftX = node.Get()->fn_8036A408();
             }
             node = fn_803666B4(scene.Get(), "outliner");
             if (node.Get() != 0) {
-                m_rightX = node.Get()->GetX();
+                m_rightX = node.Get()->fn_8036A408();
             }
         }
     }
@@ -396,7 +396,8 @@ bool GiHPGaugeEnemyImpl::Place(RCPtr<CScene> scene, s32 viewport) {
     return true;
 }
 
-void GiHPGaugeEnemyImpl::UpdateBars(RCPtr<CScene> scene) {
+// fn_800BF3A8: update bars
+void GiHPGaugeEnemyImpl::fn_800BF3A8(RCPtr<CScene> scene) {
     float width = m_maxHealth < 0.0f ? 4.0f : m_maxHealth;
     RCPtr<CNode> outline = fn_803666B4(scene.Get(), "outline");
     RCPtr<CNode> left = fn_803666B4(scene.Get(), "outlinel");
@@ -406,9 +407,9 @@ void GiHPGaugeEnemyImpl::UpdateBars(RCPtr<CScene> scene) {
     }
     width *= 0.25f;
     fn_8036A2CC(outline.Get(), width);
-    outline.Get()->SetX(m_outlineX * width);
-    left.Get()->SetX(m_leftX * width);
-    right.Get()->SetX(m_rightX * width);
+    outline.Get()->fn_8036A3B8(m_outlineX * width);
+    left.Get()->fn_8036A3B8(m_leftX * width);
+    right.Get()->fn_8036A3B8(m_rightX * width);
 }
 
 void GiHPGaugeEnemyImpl::Draw(RednerDrawArgs &args) {
@@ -419,7 +420,7 @@ void GiHPGaugeEnemyImpl::Draw(RednerDrawArgs &args) {
             if (!Place(scene, viewport)) {
                 return;
             }
-            UpdateBars(scene);
+            fn_800BF3A8(scene);
             float frame = 20.0f * (1.0f - m_ratio);
             fn_80366740(scene.Get(), frame);
             fn_8036DAD4(m_project);

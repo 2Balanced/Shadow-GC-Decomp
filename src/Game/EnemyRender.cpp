@@ -130,7 +130,7 @@ class EnemyRender::Impl {
     UnkModel_801A3E9C *GetModel() {
         return &m_model;
     }
-    float GetScale() const {
+    float fn_803694C0() const {
         return m_scale;
     }
     void SetScale(float scale) {
@@ -295,7 +295,7 @@ void fn_802CD638(EnemyRender *render, float scale) {
 }
 
 float fn_802CD614(EnemyRender *render) {
-    return render->m_impl->GetScale();
+    return render->m_impl->fn_803694C0();
 }
 
 /* Both are const (as in the wrappers of Game/VehicleBirdPath.cpp): only then does GC/2.7 read

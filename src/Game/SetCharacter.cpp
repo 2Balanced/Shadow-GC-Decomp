@@ -90,10 +90,10 @@ class SetCharacterTask : public Gadget {
     static void Instantiate(UnkPlacement_800C9CD0 *owner);
 
     /* Finds or creates the owner's character and places it (name inferred). */
-    void SpawnCharacter(UnkPlacement_800C9CD0 *owner);
+    void fn_80119BDC(UnkPlacement_800C9CD0 *owner);
     /* Places the character at the owner's position and sets it up when it is an NPC (name
      * inferred). */
-    void PlaceCharacter(boost::weak_ptr<CharInfo> &character, UnkPlacement_800C9CD0 *owner);
+    void fn_80119A8C(boost::weak_ptr<CharInfo> &character, UnkPlacement_800C9CD0 *owner);
 };
 SIZE_ASSERT(SetCharacterTask, 0x30);
 
@@ -105,14 +105,15 @@ SetCharacterTask::~SetCharacterTask() {
 
 void SetCharacterTask::Behave(float dt) {
     if (fn_80074470()->m_state == 3) {
-        SpawnCharacter(m_owner);
+        fn_80119BDC(m_owner);
         m_flags |= 1;
     }
 }
 
 void SetCharacterTask::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {}
 
-void SetCharacterTask::SpawnCharacter(UnkPlacement_800C9CD0 *owner) {
+// fn_80119BDC: spawn character
+void SetCharacterTask::fn_80119BDC(UnkPlacement_800C9CD0 *owner) {
     SetCharacterParams params;
 
     fn_800C9DBC(owner, &params, sizeof(params));
@@ -131,11 +132,12 @@ void SetCharacterTask::SpawnCharacter(UnkPlacement_800C9CD0 *owner) {
         charInfo = fn_80076218(character);
     }
     if (!charInfo.expired()) {
-        PlaceCharacter(charInfo, owner);
+        fn_80119A8C(charInfo, owner);
     }
 }
 
-void SetCharacterTask::PlaceCharacter(boost::weak_ptr<CharInfo> &character,
+// fn_80119A8C: place character
+void SetCharacterTask::fn_80119A8C(boost::weak_ptr<CharInfo> &character,
                                       UnkPlacement_800C9CD0 *owner) {
     boost::shared_ptr<Player::Npc::Npc> npc =
         boost::dynamic_pointer_cast<Player::Npc::Npc>(character.lock());

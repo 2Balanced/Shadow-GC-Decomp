@@ -33,13 +33,14 @@ namespace CSD {
 
 /* The directory file paths are relative to. */
 #pragma explicit_zero_data on
-static char s_root[0x100] = "";
+// lbl_8055FAB0: root
+static char lbl_8055FAB0[0x100] = "";
 #pragma explicit_zero_data reset
 
 /* Returns the size of the file at path (zero if there is none). */
 u32 CFileSystemRW::Load(const char *path) {
     char buffer[0x100];
-    strcpy(buffer, s_root);
+    strcpy(buffer, lbl_8055FAB0);
     strcat(buffer, path);
     UnkFile_8047A178 *file = fn_8047A178(buffer, "rb");
     if (file != 0) {
@@ -54,7 +55,7 @@ u32 CFileSystemRW::Load(const char *path) {
 bool CFileSystemRW::Load(void *out, const char *path) {
     u32 size = Load(path);
     char buffer[0x100];
-    strcpy(buffer, s_root);
+    strcpy(buffer, lbl_8055FAB0);
     strcat(buffer, path);
     UnkFile_8047A178 *file = fn_8047A178(buffer, "rb");
     if (file != 0) {

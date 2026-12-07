@@ -45,7 +45,7 @@ class Idle : public BehaviorBase {
     virtual void Tick(float dt);
 
     /* Whether the player is on the side the boss's x axis points to (name inferred). */
-    bool IsTargetOnRight();
+    bool fn_802D53A0();
 
     static boost::shared_ptr<BehaviorBase> Instantiate(const boost::shared_ptr<Diablon> &owner);
     static void Setup(void *executer);
@@ -86,7 +86,7 @@ void Idle::Tick(float dt) {
             m_owner->m_flags.Reset(8);
         }
     }
-    if (IsTargetOnRight()) {
+    if (fn_802D53A0()) {
         if (m_side >= 0.0f) {
             fn_802D9E4C(m_owner->m_executer, Parts::ActionMove(2));
             m_side = -1.0f;
@@ -109,7 +109,8 @@ void Idle::Tick(float dt) {
     m_owner->m_rotation.y += m_turnSpeed * dt;
 }
 
-bool Idle::IsTargetOnRight() {
+// fn_802D53A0: is target on right
+bool Idle::fn_802D53A0() {
     boost::shared_ptr<CharInfo> target = m_owner->m_target.lock();
     if (target.get() == 0) {
         return true;
@@ -132,8 +133,9 @@ void Idle::Setup(void *executer) {}
 void Idle::Teardown(void *executer) {}
 
 /* The behavior table's entry (name inferred). */
-extern const Info g_idleInfo;
-const Info g_idleInfo = {Idle::Instantiate, Idle::Setup, Idle::Teardown};
+// lbl_80501798: idle info
+extern const Info lbl_80501798;
+const Info lbl_80501798 = {Idle::Instantiate, Idle::Setup, Idle::Teardown};
 
 } // namespace Behavior
 } // namespace Diablon

@@ -135,7 +135,8 @@ struct UnkRwRect {
 UnkPlatformGlobals_80573CC0 lbl_80573CC0;
 /* The file system's buffers: four of 0x800 bytes (DVD reads need 32-byte alignment). */
 u8 lbl_80573CE0[0x2000] __attribute__((aligned(32)));
-static OSHeapHandle s_heap;
+// lbl_805EE1F0: heap
+static OSHeapHandle lbl_805EE1F0;
 
 /* The size of a character set's characters (RtCharsetDesc). */
 struct UnkCharsetDesc {
@@ -360,7 +361,8 @@ static void Free(void *p) {
     HeapFree(p);
 }
 
-static void *Malloc(u32 size, u32 hint) {
+// fn_80050DFC: malloc
+static void *fn_80050DFC(u32 size, u32 hint) {
     if (size == 0) {
         return 0;
     }
@@ -372,7 +374,8 @@ static void *Malloc(u32 size, u32 hint) {
     return p;
 }
 
-static void *Calloc(u32 count, u32 size, u32 hint) {
+// fn_80050D7C: calloc
+static void *fn_80050D7C(u32 count, u32 size, u32 hint) {
     u32 total = count * size;
     void *p = HeapAlloc(total);
     if (p != 0) {
@@ -381,7 +384,8 @@ static void *Calloc(u32 count, u32 size, u32 hint) {
     return p;
 }
 
-static void *Realloc(void *old, u32 size, u32 hint) {
+// fn_80050C44: realloc
+static void *fn_80050C44(void *old, u32 size, u32 hint) {
     if (size == 0) {
         HeapFree(old);
         return 0;
@@ -405,16 +409,16 @@ inline void InitHeap() {
     void *hi = OSGetArenaHi();
     lo = OSInitAlloc(lo, hi, 1);
     OSSetArenaLo(lo);
-    s_heap = OSCreateHeap((void *)(((u32)lo + 0x1F) & ~0x1F), (void *)((u32)hi & ~0x1F));
-    OSSetCurrentHeap(s_heap);
+    lbl_805EE1F0 = OSCreateHeap((void *)(((u32)lo + 0x1F) & ~0x1F), (void *)((u32)hi & ~0x1F));
+    OSSetCurrentHeap(lbl_805EE1F0);
     OSSetArenaLo(hi);
 }
 
 extern "C" int fn_80050BA0(UnkRwMemoryFunctions *functions) {
     InitHeap();
-    functions->rwmalloc = Malloc;
-    functions->rwcalloc = Calloc;
-    functions->rwrealloc = Realloc;
+    functions->rwmalloc = fn_80050DFC;
+    functions->rwcalloc = fn_80050D7C;
+    functions->rwrealloc = fn_80050C44;
     functions->rwfree = Free;
     return 1;
 }

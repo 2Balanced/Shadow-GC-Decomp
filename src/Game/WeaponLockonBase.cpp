@@ -210,13 +210,13 @@ class UnkLockonTargets_80060D3C {
 
     int Count();
     void Clear();
-    boost::shared_ptr<LockonTarget> At(int index);
+    boost::shared_ptr<LockonTarget> fn_80060C30(int index);
 
     /* Moves the marks to position, drops the targets that can no longer be targeted, takes the
      * targets held out of list, and holds a new target. */
-    void UpdateMarks(const Vec3f &position);
-    void DropLost();
-    void Exclude(boost::shared_ptr<TargetSearchList> list);
+    void fn_80060788(const Vec3f &position);
+    void fn_80060880();
+    void fn_80060934(boost::shared_ptr<TargetSearchList> list);
     void Hold(const boost::weak_ptr<Target> &target);
 
     /* 0x0 */ std::vector<boost::shared_ptr<LockonTarget> > m_targets;
@@ -232,14 +232,14 @@ class UnkLockonSearch_8006065C {
     ~UnkLockonSearch_8006065C();
 
     void SetColor(const UnkColor_8040D2D8 *color);
-    void SetLine(const Mtx34f *muzzle, float range);
+    void fn_80060148(const Mtx34f *muzzle, float range);
     int Count();
     void Cancel();
     void Tick(float dt);
     void BeginFrame();
     void SetWeapon(WeaponLockonBase *weapon);
     /* Holds the target nearest the line in the cone. */
-    void SearchTarget();
+    void fn_8005FC64();
 
     void AddShots(int n) {
         m_shots += n;
@@ -330,8 +330,8 @@ LockonTarget::LockonTarget() {
 }
 
 LockonTarget::~LockonTarget() {
-    ResetTarget();
-    ReleaseMark();
+    fn_80060FB4();
+    fn_80060F20();
 }
 
 } // namespace Weapon
@@ -361,7 +361,8 @@ extern "C" const boost::weak_ptr<Target> *fn_80061050(LockonTarget *lockon) {
 
 namespace Weapon {
 
-void LockonTarget::ResetTarget() {
+// fn_80060FB4: reset target
+void LockonTarget::fn_80060FB4() {
     m_target.reset();
 }
 
@@ -369,7 +370,8 @@ void LockonTarget::fn_80060F70() {
     CreateMark();
 }
 
-void LockonTarget::ReleaseMark() {
+// fn_80060F20: release mark
+void LockonTarget::fn_80060F20() {
     if (m_mark != 0) {
         m_mark->fn_80061D04();
         m_mark->Kill();
@@ -400,7 +402,7 @@ UnkLockonTargets_80060D3C::UnkLockonTargets_80060D3C() {
 
 UnkLockonTargets_80060D3C::~UnkLockonTargets_80060D3C() {}
 
-boost::shared_ptr<LockonTarget> UnkLockonTargets_80060D3C::At(int index) {
+boost::shared_ptr<LockonTarget> UnkLockonTargets_80060D3C::fn_80060C30(int index) {
     return m_targets[index];
 }
 
@@ -414,14 +416,16 @@ void UnkLockonTargets_80060D3C::Hold(const boost::weak_ptr<Target> &target) {
     m_targets.push_back(lockon);
 }
 
-void UnkLockonTargets_80060D3C::Exclude(boost::shared_ptr<TargetSearchList> list) {
+// fn_80060934: exclude
+void UnkLockonTargets_80060D3C::fn_80060934(boost::shared_ptr<TargetSearchList> list) {
     for (std::vector<boost::shared_ptr<LockonTarget> >::iterator it = m_targets.begin(); it != m_targets.end();
          ++it) {
         fn_801E7E48(list.get(), (*it)->m_target);
     }
 }
 
-void UnkLockonTargets_80060D3C::DropLost() {
+// fn_80060880: drop lost
+void UnkLockonTargets_80060D3C::fn_80060880() {
     std::vector<boost::shared_ptr<LockonTarget> >::iterator it = m_targets.begin();
     while (it != m_targets.end()) {
         boost::shared_ptr<Target> target = (*it)->m_target.lock();
@@ -441,7 +445,8 @@ int UnkLockonTargets_80060D3C::Count() {
     return m_targets.size();
 }
 
-void UnkLockonTargets_80060D3C::UpdateMarks(const Vec3f &position) {
+// fn_80060788: update marks
+void UnkLockonTargets_80060D3C::fn_80060788(const Vec3f &position) {
     for (std::vector<boost::shared_ptr<LockonTarget> >::iterator it = m_targets.begin(); it != m_targets.end();
          ++it) {
         (*it)->UpdateMark(position);
@@ -475,7 +480,7 @@ void UnkLockonSearch_8006065C::SetWeapon(WeaponLockonBase *weapon) {
 
 void UnkLockonSearch_8006065C::BeginFrame() {
     m_shots = 0;
-    m_targets.DropLost();
+    m_targets.fn_80060880();
 }
 
 void UnkLockonSearch_8006065C::Tick(float dt) {
@@ -498,7 +503,7 @@ void UnkLockonSearch_8006065C::Tick(float dt) {
                     m_searchWait = 0.1f;
                 }
             } else {
-                SearchTarget();
+                fn_8005FC64();
             }
         }
     }
@@ -520,7 +525,7 @@ void UnkLockonSearch_8006065C::Tick(float dt) {
     } else if (m_flags.Test(2)) {
         int index;
         while (m_reload <= 0.0f && (index = m_fired) < Count()) {
-            boost::shared_ptr<LockonTarget> target = m_targets.At(index);
+            boost::shared_ptr<LockonTarget> target = m_targets.fn_80060C30(index);
             m_reload = m_weapon->vf_0x34(target, m_fired);
         }
     }
@@ -530,7 +535,7 @@ void UnkLockonSearch_8006065C::Tick(float dt) {
     }
     Vec3f position;
     fn_8005CF90(m_weapon, &position, 0);
-    m_targets.UpdateMarks(position);
+    m_targets.fn_80060788(position);
 }
 
 void UnkLockonSearch_8006065C::Cancel() {
@@ -542,7 +547,8 @@ int UnkLockonSearch_8006065C::Count() {
     return m_targets.Count();
 }
 
-void UnkLockonSearch_8006065C::SetLine(const Mtx34f *muzzle, float range) {
+// fn_80060148: set line
+void UnkLockonSearch_8006065C::fn_80060148(const Mtx34f *muzzle, float range) {
     fn_800091D0(&m_line.m_start, &(const Vec3f &)fn_8040FB08(muzzle));
     fn_800091D0(&m_line.m_end, &(const Vec3f &)fn_8040B67C(muzzle, &(const Vec3f &)Vec3f(0.0f, 0.0f, range)));
     m_range = range;
@@ -573,7 +579,8 @@ extern "C" inline UnkTargetManager_80060058 *fn_80060058(void) {
 
 namespace Weapon {
 
-void UnkLockonSearch_8006065C::SearchTarget() {
+// fn_8005FC64: search target
+void UnkLockonSearch_8006065C::fn_8005FC64() {
     boost::shared_ptr<TargetSearchList> list;
     list.reset(fn_801E7930(fn_80060058()));
     Vec3f direction;
@@ -582,7 +589,7 @@ void UnkLockonSearch_8006065C::SearchTarget() {
     fn_801E80C0(list.get(), 0x1800);
     fn_801E7FB4(list.get(), &m_line.m_start, 0.93969f, &direction);
     fn_801E8218(list.get(), &m_line.m_start, m_range);
-    m_targets.Exclude(list);
+    m_targets.fn_80060934(list);
     boost::weak_ptr<Target> target = fn_801E848C(list.get(), &m_line.m_start);
     boost::shared_ptr<Target> locked = target.lock();
     if (locked.get() != 0) {
@@ -671,7 +678,7 @@ void WeaponLockonBase::fn_8005F878(int n) {
 }
 
 void WeaponLockonBase::fn_8005F854(const Mtx34f *muzzle, float range) {
-    m_search->SetLine(muzzle, range);
+    m_search->fn_80060148(muzzle, range);
 }
 
 } // namespace Weapon

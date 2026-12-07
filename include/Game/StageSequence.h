@@ -228,9 +228,9 @@ class Manager : public GameSystem {
     virtual void Abort();
 
     /* The sequence playing (0x802CF1D4). */
-    static s32 GetCurrent();
+    static s32 fn_802CF1D4();
     /* Chooses the sequence the next Initialize starts (0x802CF1DC). */
-    static void SetNext(s32 sequence);
+    static void fn_802CF1DC(s32 sequence);
 
     /* 0x4 */ s32 m_sequence;
     /* 0x8 */ boost::shared_ptr<StageSequenceBase> m_phase;

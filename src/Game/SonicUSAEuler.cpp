@@ -55,7 +55,7 @@ struct UnkSegment_8040FB88 {
     /* 0xC */ Vec3f m_end;
 };
 
-void SinCos(float *s, float *c, float angle);
+void fn_80031568(float *s, float *c, float angle);
 
 /* The float acos the game calls out of line (as in Game/SonicteamQuaternion.cpp). */
 namespace std {
@@ -374,7 +374,7 @@ Vec3f fn_8040F450(const Vec3f *a, const Vec3f *b) {
     float yaw = fn_80016260(axis.y, axis.x);
     float s;
     float c;
-    SinCos(&s, &c, yaw);
+    fn_80031568(&s, &c, yaw);
     float pitch;
     if (std::fabs(axis.x) > std::fabs(axis.y)) {
         pitch = fn_80016260(-axis.z * c, axis.x);

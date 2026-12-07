@@ -19,8 +19,8 @@ class CharInfo;
 
 /* A position returned by value through the out-of-line vector copy constructor (fn_800091EC; name
  * inferred). */
-struct TargetPosition {
-    TargetPosition(const Vec3f &v) {
+struct fn_80061F0C {
+    fn_80061F0C(const Vec3f &v) {
         fn_800091EC(reinterpret_cast<Vec3f *>(this), &v);
     }
 
@@ -35,11 +35,11 @@ class Target {
     Target(const boost::weak_ptr<CharInfo> &owner, u32 flags); /* 0x801E7490 */
 
     /* Slot 0x08: where to aim at, seen from `from` (Target ignores it). */
-    virtual TargetPosition GetPosition(const Vec3f *from);
+    virtual fn_80061F0C GetPosition(const Vec3f *from);
     virtual ~Target();
 
     /* The same position, not virtual (0x801E7410; no caller is known). */
-    TargetPosition Position();
+    fn_80061F0C fn_801E7410();
     /* Moves the target to position (0x800CCE38; behaviour inferred). */
     void fn_800CCE38(const Vec3f *position);
 

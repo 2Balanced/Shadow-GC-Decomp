@@ -102,7 +102,8 @@ static bool IsFacing(const shared_ptr<CharInfo> &from, const shared_ptr<CharInfo
 }
 
 /* The distance between a and b on the ground plane. */
-static float Distance(const shared_ptr<CharInfo> &a, const shared_ptr<CharInfo> &b) {
+// fn_80338DAC: distance
+static float fn_80338DAC(const shared_ptr<CharInfo> &a, const shared_ptr<CharInfo> &b) {
     UnkCopyVector3_800091EC offset;
     fn_800091EC(&AS_VEC(offset), &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&a->m_position, &b->m_position));
     offset.y = 0.0f;
@@ -110,7 +111,8 @@ static float Distance(const shared_ptr<CharInfo> &a, const shared_ptr<CharInfo> 
 }
 
 /* The point at local in chara's frame (turned by its facing), on the ground. */
-static UnkCopyVector3_800091EC Offset(const shared_ptr<CharInfo> &chara, const Vec3f &local) {
+// fn_80338D38: offset
+static UnkCopyVector3_800091EC fn_80338D38(const shared_ptr<CharInfo> &chara, const Vec3f &local) {
     UnkCopyVector3_800091EC position;
     fn_800091EC(&AS_VEC(position), &(const Vec3f &)fn_8040D0AC(&local, chara->m_rotation.y));
     AddVector(AS_VEC(position), chara->m_position);
@@ -119,7 +121,8 @@ static UnkCopyVector3_800091EC Offset(const shared_ptr<CharInfo> &chara, const V
 }
 
 /* Of count points, the one most ahead of the NPC (or zero). */
-static UnkCopyVector3_800091EC Nearest(const shared_ptr<Npc> &npc, const Vec3f *points, int count) {
+// fn_80338C74: nearest
+static UnkCopyVector3_800091EC fn_80338C74(const shared_ptr<Npc> &npc, const Vec3f *points, int count) {
     UnkCopyVector3_800091EC front;
     fn_800091EC(&AS_VEC(front), &(const Vec3f &)fn_800796DC(npc.get()));
     const Vec3f *nearest = 0;
@@ -147,7 +150,7 @@ class Move : public BossSonicDesireBase {
 
     void UpdateDestination();
     void Approach();
-    void KeepAway();
+    void fn_80338560();
 
     static shared_ptr<BossSonicDesireBase> Instantiate(const shared_ptr<BossSonicWork> &work);
 };
@@ -171,7 +174,7 @@ void Move::Begin() {
 
 void Move::UpdateDestination() {
     if (m_work->m_flags.Test(0)) {
-        KeepAway();
+        fn_80338560();
     } else {
         Approach();
     }
@@ -185,8 +188,8 @@ void Move::Approach() {
         Vec3f points[3];
         Vec3f center;
         if (IsFacing(player, target, 90.0f * (lbl_805FAD38 / 180.0f)) &&
-            Distance(player, target) < m_work->m_params->m_keepDistance) {
-            fn_800091D0(&m_work->m_destination, &(const Vec3f &)Offset(player, Vec3f(0.0f, 0.0f, -50.0f)));
+            fn_80338DAC(player, target) < m_work->m_params->m_keepDistance) {
+            fn_800091D0(&m_work->m_destination, &(const Vec3f &)fn_80338D38(player, Vec3f(0.0f, 0.0f, -50.0f)));
         } else {
             int count = 0;
             fn_800091D0(&center, &(const Vec3f &)fn_8040CDA8(&(const Vec3f &)fn_8040CDD0(&player->m_position, &target->m_position), 0.5f));
@@ -199,12 +202,13 @@ void Move::Approach() {
             fn_800091D0(&points[count++], &(const Vec3f &)fn_8040CDD0(&center, &AS_VEC(side)));
             fn_800091D0(&points[count++], &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&center, &AS_VEC(side)));
             BossSonicWork *work = m_work.get();
-            fn_800091D0(&work->m_destination, &(const Vec3f &)Nearest(npc, points, count));
+            fn_800091D0(&work->m_destination, &(const Vec3f &)fn_80338C74(npc, points, count));
         }
     }
 }
 
-void Move::KeepAway() {
+// fn_80338560: keep away
+void Move::fn_80338560() {
     if (!m_work->m_target.expired() && !m_work->m_player.expired()) {
         shared_ptr<Npc> npc = m_work->m_npc.lock();
         shared_ptr<CharInfo> player = m_work->m_player.lock();
@@ -213,7 +217,7 @@ void Move::KeepAway() {
         Vec3f behind;
         Vec3f side;
         int count = 0;
-        fn_800091D0(&behind, &(const Vec3f &)Offset(player, Vec3f(0.0f, 0.0f, -50.0f)));
+        fn_800091D0(&behind, &(const Vec3f &)fn_80338D38(player, Vec3f(0.0f, 0.0f, -50.0f)));
         fn_800091D0(&side, &(const Vec3f &)Vec3f(0.0f, 0.0f, -1.0f));
         fn_800091D0(&side, &(const Vec3f &)fn_8040D0AC(&side, player->m_rotation.y));
         UnkCopyVector3_800091EC right;
@@ -227,7 +231,7 @@ void Move::KeepAway() {
                                                     &(const Vec3f &)ScaleVector(fn_8040CEE8(&(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&npc->m_position, &target->m_position)), 10.0f)));
         }
         BossSonicWork *work = m_work.get();
-        fn_800091D0(&work->m_destination, &(const Vec3f &)Nearest(npc, points, count));
+        fn_800091D0(&work->m_destination, &(const Vec3f &)fn_80338C74(npc, points, count));
     }
 }
 

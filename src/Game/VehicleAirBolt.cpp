@@ -98,10 +98,10 @@ class AirBolt : public BirdBase {
     virtual bool vf_0x50();
 
     void CreateModel();
-    void UpdateWeapon(float dt);
-    void UpdateMuzzles();
+    void fn_802CC588(float dt);
+    void fn_802CC464();
     void CreateWeapon();
-    void ReleaseWeapon();
+    void fn_802CC364();
 
     /* 0x120 */ BirdFlags m_gunFlags; /* bit 0: locking on */
     /* 0x124 */ UnkMatrix_800B1304 m_muzzles[7]; /* the six muzzles and the sight */
@@ -133,7 +133,7 @@ AirBolt::~AirBolt() {
         delete m_model;
         m_model = 0;
     }
-    ReleaseWeapon();
+    fn_802CC364();
 }
 
 void AirBolt::GetSeat(Vec3f *position, Vec3f *rotation) {
@@ -156,14 +156,14 @@ void AirBolt::GetSeat(Vec3f *position, Vec3f *rotation) {
 
 void AirBolt::Setup() {
     fn_801B6570(this, 20.0f);
-    SetField98Float(20.0f);
+    fn_801B6504(20.0f);
     CreateModel();
     CreateAttack();
     fn_80014E10(&m_flags.m_bits);
     m_speed = 0.0f;
     void *loader = fn_800122D4();
     void *clump = fn_8001277C(loader, 3, 0x53);
-    SetClump(clump);
+    fn_801B641C(clump);
     fn_801B64B8(this, fn_8001277C(loader, 3, 0x54));
 }
 
@@ -187,7 +187,7 @@ void AirBolt::OnCommand(CharCommand *command) {
 
 void AirBolt::Tick(float dt) {
     BirdBase::Tick(dt);
-    UpdateWeapon(dt);
+    fn_802CC588(dt);
 }
 
 void AirBolt::OnGetOn() {
@@ -199,7 +199,7 @@ void AirBolt::OnGetOn() {
 
 void AirBolt::OnGetOff() {
     BirdBase::OnGetOff();
-    ReleaseWeapon();
+    fn_802CC364();
 }
 
 bool AirBolt::vf_0x50() {
@@ -220,7 +220,8 @@ void AirBolt::CreateModel() {
     }
 }
 
-void AirBolt::UpdateWeapon(float dt) {
+// fn_802CC588: update weapon
+void AirBolt::fn_802CC588(float dt) {
     if (m_weapon.get() != 0) {
         switch (m_weaponState) {
         case 0:
@@ -250,15 +251,16 @@ void AirBolt::UpdateWeapon(float dt) {
             m_weaponState = 0;
             break;
         }
-        if (fn_8005F9A0(m_weapon.get()) > 0 && !GetRider().expired()) {
-            fn_8034DF48(2, GetRider().lock()->field_0x54);
+        if (fn_8005F9A0(m_weapon.get()) > 0 && !fn_801B67C4().expired()) {
+            fn_8034DF48(2, fn_801B67C4().lock()->field_0x54);
         }
-        UpdateMuzzles();
+        fn_802CC464();
         m_weapon->Tick(dt);
     }
 }
 
-void AirBolt::UpdateMuzzles() {
+// fn_802CC464: update muzzles
+void AirBolt::fn_802CC464() {
     Vec3f rotation(0.0f, 0.0f, 0.0f);
     fn_801B65DC(this, 0, &rotation);
     Vec3f position;
@@ -279,12 +281,13 @@ void AirBolt::UpdateMuzzles() {
 }
 
 void AirBolt::CreateWeapon() {
-    m_weapon = Weapon::AirBolt::AirBolt::Create(GetShooter(), m_muzzles);
+    m_weapon = Weapon::AirBolt::AirBolt::Create(fn_801B66EC(), m_muzzles);
     m_weaponState = 0;
     m_weaponTimer = 0.0f;
 }
 
-void AirBolt::ReleaseWeapon() {
+// fn_802CC364: release weapon
+void AirBolt::fn_802CC364() {
     if (m_weapon.get() != 0) {
         m_weapon.reset();
     }

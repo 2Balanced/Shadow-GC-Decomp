@@ -22,10 +22,14 @@ typedef struct RwV3d {
     float z;
 } RwV3d;
 }
-static const RwV3d s_xAxis = {1.0f, 0.0f, 0.0f};
-static const RwV3d s_yAxis = {0.0f, 1.0f, 0.0f};
-static const RwV3d s_zAxis = {0.0f, 0.0f, 1.0f};
-static const float s_zeros[7] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+// lbl_804BB98C: x axis
+static const RwV3d lbl_804BB98C = {1.0f, 0.0f, 0.0f};
+// lbl_804BB998: y axis
+static const RwV3d lbl_804BB998 = {0.0f, 1.0f, 0.0f};
+// lbl_804BB9A4: z axis
+static const RwV3d lbl_804BB9A4 = {0.0f, 0.0f, 1.0f};
+// lbl_804BB9B0: zeros
+static const float lbl_804BB9B0[7] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
 /* After TNumEdit.h: the order of the casts sets the order of the RTTI base lists in .data. */
 #include "Game/CharaColliBaseCharInfo.h"
 #include "Game/CharInfo.h"
@@ -100,7 +104,7 @@ void fn_800E9CEC(RwFrame *frame, float angle, int combine);
 /* Turns a frame about its z axis by angle (radians; behaviour inferred). Other units call this
  * copy. */
 extern "C" inline void fn_80109AF8(RwFrame *frame, float angle, int combine) {
-    fn_8047ECD4((RwMatrix *)frame->modelling, &s_zAxis, 1.0f - std::cos(angle), std::sin(angle),
+    fn_8047ECD4((RwMatrix *)frame->modelling, &lbl_804BB9A4, 1.0f - std::cos(angle), std::sin(angle),
                 combine);
     fn_8048722C(frame);
 }
@@ -111,7 +115,7 @@ class Target {
     /* Moves the target to position (name inferred). */
     void fn_800CCE38(const Vec3f *position);
     /* Sets the target's range (name inferred). */
-    void SetRange(float range) {
+    void fn_80168798(float range) {
         m_reach = range;
     }
 
@@ -196,13 +200,14 @@ Vec3f fn_8000A610(const u8 *camera);
 }
 
 /* The angles of camera index (name inferred). */
-inline Vec3f GetCameraAngles(UnkCameraManager_80009548 *manager, int index) {
+// fn_80109B80: get camera angles
+inline Vec3f fn_80109B80(UnkCameraManager_80009548 *manager, int index) {
     return fn_8000A610(reinterpret_cast<const u8 *>(fn_8000D0F0(manager, index).get()) + 0x8);
 }
 
 /* The clump manager and the hint manager (names inferred; defined after the constructor). */
-inline UnkUVAnimManager_801EB994 *GetUVAnimManager();
-inline UnkHintManager_801FB180 *GetHintManager();
+inline UnkUVAnimManager_801EB994 *fn_8010A458();
+inline UnkHintManager_801FB180 *fn_80109D64();
 
 /* The cursor handed to a parameter's label callback (layout from fn_800CBC20; names inferred). */
 class UnkLabelQuery_800CBC20 {
@@ -295,7 +300,7 @@ SetHintRing::SetHintRing(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(pa
     m_render = fn_8004E24C(fn_80046178()->field_0x8);
     fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&SetHintRing::Draw, this, _1));
     m_clump = fn_80012700(fn_800122D4(), 0, "HINTRING01.DFF");
-    fn_801EB660(GetUVAnimManager(), "HintRing", m_clump);
+    fn_801EB660(fn_8010A458(), "HintRing", m_clump);
     LoadFromOwner(owner);
     SetupTarget();
     UpdatePosition();
@@ -310,7 +315,8 @@ inline UnkUVAnimManager_801EB994 &UVAnimManagerObject() {
     return s_object;
 }
 
-inline UnkUVAnimManager_801EB994 *GetUVAnimManager() {
+// fn_8010A458: get uv anim manager
+inline UnkUVAnimManager_801EB994 *fn_8010A458() {
     if (UnkUVAnimManager_801EB994::s_cached == 0) {
         UnkUVAnimManager_801EB994::s_cached = &UVAnimManagerObject();
     }
@@ -322,7 +328,8 @@ inline UnkHintManager_801FB180 &HintManagerObject() {
     return s_object;
 }
 
-inline UnkHintManager_801FB180 *GetHintManager() {
+// fn_80109D64: get hint manager
+inline UnkHintManager_801FB180 *fn_80109D64() {
     if (UnkHintManager_801FB180::s_cached == 0) {
         UnkHintManager_801FB180::s_cached = &HintManagerObject();
     }
@@ -332,7 +339,7 @@ inline UnkHintManager_801FB180 *GetHintManager() {
 namespace HintRing {
 
 SetHintRing::~SetHintRing() {
-    fn_801EB550(GetUVAnimManager(), "HintRing");
+    fn_801EB550(fn_8010A458(), "HintRing");
     if (m_target.get() != 0) {
         fn_801E7108(&m_target);
     }
@@ -373,7 +380,7 @@ void SetHintRing::Behave(float dt) {
         }
         break;
     case 2:
-        if (fn_801FAAC8(GetHintManager(), m_hint)) {
+        if (fn_801FAAC8(fn_80109D64(), m_hint)) {
             m_flags.Set(0);
             m_flags.Reset(5);
             m_state = 1;
@@ -454,7 +461,7 @@ void SetHintRing::SetupTarget() {
         break;
     }
     if (m_target.get() != 0) {
-        m_target->SetRange(fn_8005AE20(m_params.range));
+        m_target->fn_80168798(fn_8005AE20(m_params.range));
     }
 }
 
@@ -471,17 +478,17 @@ void SetHintRing::OnColliDetect(ColliDetectArgs &args) {
             if (!m_flags.Test(5) && !m_flags.Test(4)) {
                 m_hint = 0;
                 if (m_params.brunch >= 0) {
-                    m_hint = fn_801FAF00(GetHintManager(), m_params.messageId, m_params.brunch, 1, 0);
+                    m_hint = fn_801FAF00(fn_80109D64(), m_params.messageId, m_params.brunch, 1, 0);
                 } else {
                     switch (fn_8006D6A8()->m_character) {
                     case 1:
-                        m_hint = fn_801FAF00(GetHintManager(), m_params.messageId, 1, 1, 0);
+                        m_hint = fn_801FAF00(fn_80109D64(), m_params.messageId, 1, 1, 0);
                         break;
                     case 2:
-                        m_hint = fn_801FAF00(GetHintManager(), m_params.messageId, 2, 1, 0);
+                        m_hint = fn_801FAF00(fn_80109D64(), m_params.messageId, 2, 1, 0);
                         break;
                     case 0:
-                        m_hint = fn_801FAF00(GetHintManager(), m_params.messageId, 0, 1, 0);
+                        m_hint = fn_801FAF00(fn_80109D64(), m_params.messageId, 0, 1, 0);
                         break;
                     }
                 }
@@ -505,7 +512,7 @@ void SetHintRing::Draw(RednerDrawArgs &args) {
         sphere.center.z = m_chara->m_position.z;
         if (fn_804856C8(lbl_805F15B4->curCamera, &sphere) != 0) {
             RwFrame *frame = (RwFrame *)m_clump->object.parent;
-            Vec3f angles = GetCameraAngles(fn_80009548(), 0);
+            Vec3f angles = fn_80109B80(fn_80009548(), 0);
 
             fn_80109AF8(frame, angles.z, 0);
             fn_800E9C64(frame, angles.x, 2);

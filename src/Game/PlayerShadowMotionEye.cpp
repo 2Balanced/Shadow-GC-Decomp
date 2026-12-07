@@ -71,7 +71,7 @@ inline void SetClumpWorld(RpClump *clump, void *world) {
 }
 
 /* The frame time a player points at (the word at 0x60; see Game/PlayerShadowMotionHand.cpp). */
-#define FrameTime(player) (**reinterpret_cast<float **>(reinterpret_cast<u8 *>(player) + 0x60))
+#define fn_80087F84(player) (**reinterpret_cast<float **>(reinterpret_cast<u8 *>(player) + 0x60))
 
 /* The blink's timing: the wait between blinks and the time of each eyelid frame. */
 static const float s_blinkWait = 2.0f;
@@ -136,7 +136,8 @@ class MotionEyeImpl {
     void Load();
     void Unload();
 
-    int GetBlinkFrame() {
+    // fn_800B5B90: get blink frame
+    int fn_800B5B90() {
         return m_blink->m_current;
     }
 
@@ -290,7 +291,7 @@ void MotionEyeImpl::Update() {
             fn_8048722C(frame);
         }
     }
-    m_blink->Update(FrameTime(m_player.get()));
+    m_blink->Update(fn_80087F84(m_player.get()));
 }
 
 void MotionEyeImpl::AddTo(UnkClumpList_8006CAE4 *list) {
@@ -381,8 +382,8 @@ void MotionEye::Hide() {
     m_impl->Hide();
 }
 
-int MotionEye::GetBlinkFrame() {
-    return m_impl->GetBlinkFrame();
+int MotionEye::fn_800B5B90() {
+    return m_impl->fn_800B5B90();
 }
 
 } // namespace Shadow

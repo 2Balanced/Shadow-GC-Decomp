@@ -78,8 +78,8 @@ class UnkPlayerHistory_800A82C8 {
   public:
     UnkPlayerHistory_800A82C8(PlayerBase *player);
     ~UnkPlayerHistory_800A82C8();
-    void Record();
-    void Nothing();
+    void fn_800A82EC();
+    void fn_800A82E8();
     UnkPlayerRecord_800A849C *Get(int back);
 
     /* 0x00 */ u8 field_0x0[0x20];
@@ -254,7 +254,7 @@ PlayerBase::PlayerBase(int type, int kind, const char *name)
     fn_800938C8(field_0x270);
     SetPlayerFlag(type);
     fn_801DC984(this, name);
-    SetKind(kind);
+    fn_8007876C(kind);
     field_0x30 = 2;
     m_counter80 = 0;
     m_counter84 = 0;
@@ -661,11 +661,11 @@ UnkCopyVector3_800091EC fn_80078D58(const PlayerBase *player) {
 }
 
 void fn_80078D34(PlayerBase *player) {
-    player->m_history->Record();
+    player->m_history->fn_800A82EC();
 }
 
 void fn_80078D10(PlayerBase *player) {
-    player->m_history->Nothing();
+    player->m_history->fn_800A82E8();
 }
 
 UnkPlayerRecord_800A849C *fn_80078CEC(PlayerBase *player, int back) {

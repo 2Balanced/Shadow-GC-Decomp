@@ -71,8 +71,10 @@ inline float Span(float length) {
 }
 
 /* The radius the blast model is made for, and the blast's starting radius (names inferred). */
-static float s_modelRadius = Span(60.0f);
-static float s_startRadius = Span(60.0f);
+// lbl_805F0AFC: model radius
+static float lbl_805F0AFC = Span(60.0f);
+// lbl_805F0B00: start radius
+static float lbl_805F0B00 = Span(60.0f);
 
 namespace Boss {
 namespace Diablon {
@@ -89,7 +91,7 @@ class Bomb : public PartsBase {
     void StartCharge();
     void Stop();
     void UpdateMatrix();
-    void StartGroundEffect();
+    void fn_8031E3B0();
     void Explode();
     void UpdateCollider();
     void OnAttackHit(AttackCallbackParam &param);
@@ -112,7 +114,7 @@ SIZE_ASSERT(Bomb, 0x9C);
 Bomb::Bomb(PartsBase *parent, const boost::shared_ptr<Diablon> &owner, const Mtx34f *matrix)
     : PartsBase(parent, "Bomb", owner) {
     fn_800091D0(&m_position, &(const Vec3f &)fn_8040FB08(matrix));
-    m_radius = s_startRadius;
+    m_radius = lbl_805F0B00;
     m_state = 0;
 }
 
@@ -124,7 +126,7 @@ void Bomb::Tick(float dt) {
     switch (m_state) {
     case 0:
         StartCharge();
-        StartGroundEffect();
+        fn_8031E3B0();
         m_state++;
         break;
     case 100:
@@ -133,7 +135,7 @@ void Bomb::Tick(float dt) {
         break;
     case 101: {
         DiablonParams *params = m_owner->m_params;
-        m_radius += dt * (params->m_bombMaxRadius - s_startRadius) / params->m_bombGrowTime;
+        m_radius += dt * (params->m_bombMaxRadius - lbl_805F0B00) / params->m_bombGrowTime;
         m_radius = fn_800704AC(m_radius, params->m_bombMaxRadius);
         break;
     }
@@ -178,14 +180,15 @@ void Bomb::Stop() {
 }
 
 void Bomb::UpdateMatrix() {
-    float scale = m_radius / s_modelRadius;
+    float scale = m_radius / lbl_805F0AFC;
     Mtx34f translation;
     fn_8040B034(&translation, &m_position);
     fn_8040C148(&m_matrix, &translation);
     fn_8040B720(&m_matrix, scale, scale, scale);
 }
 
-void Bomb::StartGroundEffect() {
+// fn_8031E3B0: start ground effect
+void Bomb::fn_8031E3B0() {
     boost::weak_ptr<EffectElement> weak;
     boost::shared_ptr<EffectElement> effect;
     weak = fn_802DC95C(m_owner->field_0x6C, 0x32);

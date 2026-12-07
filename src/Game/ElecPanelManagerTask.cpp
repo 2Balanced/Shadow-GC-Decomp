@@ -50,11 +50,13 @@ void UnkElecPanelTables_801E6114::Load() {
     }
 }
 
-void UnkElecPanelTables_801E6114::AddPanel(ElecPanel *panel) {
+// fn_8025BDE0: add panel
+void UnkElecPanelTables_801E6114::fn_8025BDE0(ElecPanel *panel) {
     m_panels.insert(std::make_pair(panel->m_owner, panel));
 }
 
-void UnkElecPanelTables_801E6114::RemovePanel(ElecPanel *panel) {
+// fn_8025BD5C: remove panel
+void UnkElecPanelTables_801E6114::fn_8025BD5C(ElecPanel *panel) {
     std::map<UnkPlacement_800C9CD0 *, ElecPanel *>::iterator it;
     if ((it = m_panels.find(panel->m_owner)) != m_panels.end()) {
         m_panels.erase(it);
@@ -70,7 +72,8 @@ void UnkElecPanelTables_801E6114::AddOwner(UnkPlacement_800C9CD0 *owner) {
     m_owners.insert(std::make_pair(id, owner));
 }
 
-void UnkElecPanelTables_801E6114::RemoveOwner(UnkPlacement_800C9CD0 *owner) {
+// fn_8025BB94: remove owner
+void UnkElecPanelTables_801E6114::fn_8025BB94(UnkPlacement_800C9CD0 *owner) {
     std::multimap<unsigned char, UnkPlacement_800C9CD0 *>::iterator it;
     for (it = m_owners.begin(); it != m_owners.end(); it++) {
         if ((*it).second == owner) {
@@ -80,7 +83,8 @@ void UnkElecPanelTables_801E6114::RemoveOwner(UnkPlacement_800C9CD0 *owner) {
     }
 }
 
-void UnkElecPanelTables_801E6114::SetChanged(u8 id) {
+// fn_8025BAA8: set changed
+void UnkElecPanelTables_801E6114::fn_8025BAA8(u8 id) {
     m_changed.insert(id);
 }
 

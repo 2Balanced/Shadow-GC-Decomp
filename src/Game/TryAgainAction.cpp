@@ -30,7 +30,7 @@ class UnkCharaList_80074194;
 
 extern UnkGameState_8057D6A0 lbl_8057D6A0;
 
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 extern "C" {
 UnkObject_800BB74C *fn_800BB74C(void);
@@ -68,14 +68,14 @@ TryAgainAction::TryAgainAction() {
     manager->m_locked = 1;
     fn_80203970(lbl_8057D6A0.field_0xA8, 1);
     lbl_8057D6A0.field_0x1C = 0.0f;
-    fn_801FAAB4(GetHintManager());
-    fn_80074470()->SetResult(2);
+    fn_801FAAB4(fn_80109D64());
+    fn_80074470()->fn_802E477C(2);
     fn_800A8CF4(fn_80074194());
 }
 
 TryAgainAction::~TryAgainAction() {
     lbl_8057D6A0.field_0x1C = 1.0f;
-    fn_801FAAA4(GetHintManager());
+    fn_801FAAA4(fn_80109D64());
     StageActionManager *manager = fn_80074470();
     manager->m_locked = 0;
     fn_802E3B3C();
@@ -86,7 +86,7 @@ void TryAgainAction::Execute() {
         UnkObject_800BB74C *object = fn_800BB74C();
         object->field_0x9C = 0;
         fn_80175EEC(fn_80074470(), 10, true);
-        fn_80074470()->SetResult(2);
+        fn_80074470()->fn_802E477C(2);
         return;
     }
     int index = lbl_8057D6A0.m_stageIndex;
@@ -144,9 +144,9 @@ void TryAgainAction::Execute() {
             if (stage != 0 && (stage->m_flags & 4)) {
                 fn_80175EEC(fn_80074470(), 0x10, true);
                 if (m_retry) {
-                    fn_80074470()->SetResult(6);
+                    fn_80074470()->fn_802E477C(6);
                 } else {
-                    fn_80074470()->SetResult(2);
+                    fn_80074470()->fn_802E477C(2);
                 }
             } else if (m_retry) {
                 fn_80175EEC(fn_80074470(), 7, true);

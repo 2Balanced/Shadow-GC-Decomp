@@ -54,7 +54,7 @@ template <class A, class S> struct UnkHintCapStorage : public A {
     A &Allocator() {
         return *this;
     }
-    S &Capacity() {
+    S &fn_8010B284() {
         return second_;
     }
 
@@ -104,11 +104,11 @@ template <class T> class UnkHintListBase {
     allocator_type &Alloc() {
         return m_cap.Allocator();
     }
-    T *&Data() {
+    T *&fn_8010B27C() {
         return DataRef();
     }
-    u32 &Capacity() {
-        return m_cap.Capacity();
+    u32 &fn_8010B284() {
+        return m_cap.fn_8010B284();
     }
     T *&DataRef() {
         return m_data;
@@ -140,16 +140,16 @@ template <class T> class UnkHintListBase {
     }
     void reserve(size_type n);
     void push_back(const T &x) {
-        InsertN(end(), 1, x);
+        fn_801FB7E4(end(), 1, x);
     }
-    void Swap(UnkHintListBase &x) {
+    void fn_801FBB14(UnkHintListBase &x) {
         if (this != &x) {
             UnkHintSwap(m_cap, x.m_cap);
             std::swap(m_data, x.m_data);
             std::swap(m_size, x.m_size);
         }
     }
-    void InsertN(iterator position, size_type n, const T &x);
+    void fn_801FB7E4(iterator position, size_type n, const T &x);
     iterator erase(iterator position);
 
     /* 0x0 */ UnkHintCapPair<allocator_type, u32> m_cap;
@@ -160,13 +160,13 @@ template <class T> class UnkHintListBase {
 template <class T> UnkHintListBase<T>::~UnkHintListBase() {
     Clear();
     if (m_data != 0) {
-        Alloc().deallocate(Data(), Capacity());
+        Alloc().deallocate(fn_8010B27C(), fn_8010B284());
     }
 }
 
 #ifdef UNK_HINT_LIST_MEMBERS
 template <class T> inline void UnkHintSwap(UnkHintListBase<T> &a, UnkHintListBase<T> &b) {
-    a.Swap(b);
+    a.fn_801FBB14(b);
 }
 
 template <class T> void UnkHintListBase<T>::reserve(size_type n) {
@@ -176,7 +176,7 @@ template <class T> void UnkHintListBase<T>::reserve(size_type n) {
         }
         UnkHintListBase tmp(Alloc());
         tmp.m_data = tmp.Alloc().allocate(n, 0);
-        tmp.Capacity() = n;
+        tmp.fn_8010B284() = n;
         T *dest = tmp.m_data;
         T *src = begin();
         T *last = end();
@@ -189,7 +189,7 @@ template <class T> void UnkHintListBase<T>::reserve(size_type n) {
 }
 
 /* Inserts n copies of x before position. */
-template <class T> void UnkHintListBase<T>::InsertN(iterator position, size_type n, const T &x) {
+template <class T> void UnkHintListBase<T>::fn_801FB7E4(iterator position, size_type n, const T &x) {
     if (n != 0) {
         size_type ms = max_size();
         if (n > ms || m_size > ms - n) {
@@ -225,7 +225,7 @@ template <class T> void UnkHintListBase<T>::InsertN(iterator position, size_type
         } else {
             UnkHintListBase tmp(Alloc());
             size_type new_size = m_size + n;
-            size_type cap = Capacity() != 0 ? Capacity() : 1;
+            size_type cap = fn_8010B284() != 0 ? fn_8010B284() : 1;
             const size_type limit = ms;
             while (new_size > cap) {
                 if (cap < limit / 2) {
@@ -235,7 +235,7 @@ template <class T> void UnkHintListBase<T>::InsertN(iterator position, size_type
                 }
             }
             tmp.m_data = tmp.Alloc().allocate(cap, 0);
-            tmp.Capacity() = cap;
+            tmp.fn_8010B284() = cap;
             T *dest = tmp.m_data;
             T *src = begin();
             T *last = end();
@@ -262,7 +262,7 @@ typename UnkHintListBase<T>::iterator UnkHintListBase<T>::erase(iterator positio
     if (last - position - 1 != 0) {
         std::copy(position + 1, last, position);
     }
-    Alloc().destroy(Data() + --m_size);
+    Alloc().destroy(fn_8010B27C() + --m_size);
     return position;
 }
 #endif

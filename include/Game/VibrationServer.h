@@ -16,7 +16,7 @@ class Server {
     /* Switches the motor for this frame (dt unused by ServerGC). */
     virtual void Update(float dt) = 0;
     /* Asks for a level of vibration this frame (the sum of two strengths). */
-    virtual void SetLevel(float level, float extra) = 0;
+    virtual void fn_8034F01C(float level, float extra) = 0;
     /* Stops the motor. */
     virtual void Stop() = 0;
 
@@ -31,7 +31,7 @@ class ServerGC : public Server {
     ServerGC(int pad);
     virtual ~ServerGC();
     virtual void Update(float dt);
-    virtual void SetLevel(float level, float extra);
+    virtual void fn_8034F01C(float level, float extra);
     virtual void Stop();
 
     /* 0x08 */ u32 m_flags; /* 0 level set, 1 stopping, 2 motor stopped, 3 on, 4 pulsing */

@@ -156,8 +156,8 @@ class Weight : public Gadget {
     /* The model's attack callback. */
     void OnAttack(AttackCallbackParam &param);
     /* The callbacks of the press collider and of the trigger collider. */
-    void OnPressDetect(ColliDetectArgs &args);
-    void OnTriggerDetect(ColliDetectArgs &args);
+    void fn_8012ADA4(ColliDetectArgs &args);
+    void fn_8012AD4C(ColliDetectArgs &args);
     /* Scales the model and the colliders by the scale parameters. */
     void UpdateScale();
     /* Places the model and the trigger collider. */
@@ -203,11 +203,13 @@ SIZE_ASSERT(Weight::Weight, 0x98);
  * inferred). The unit's .bss is kept whole (the startup code reaches it through one base), so it
  * also holds two objects nothing uses: 0xC bytes before the sizes (as in Helicopter.cpp) and 0xC8
  * bytes after them (their types are unknown). */
-static Vec3f s_unused;
-static Vec3f s_modelSize(30.0f, 15.0f, 20.0f);
-static Vec3f s_triggerSize(30.0f, 15.0f, 20.0f);
-static Vec3f s_pressSize(28.0f, 15.0f, 18.0f);
-static u8 s_unusedBlock[0xC8];
+// lbl_8057FFA8: unused
+static Vec3f lbl_8057FFA8;
+static Vec3f lbl_8057FFB4(30.0f, 15.0f, 20.0f);
+static Vec3f lbl_8057FFC0(30.0f, 15.0f, 20.0f);
+static Vec3f lbl_8057FFCC(28.0f, 15.0f, 18.0f);
+// lbl_8057FFD8: unused block
+static u8 lbl_8057FFD8[0xC8];
 
 namespace Weight {
 
@@ -250,20 +252,20 @@ Weight::Weight(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owne
     }
     {
         Vec3f size;
-        ConstructVector(&size, s_pressSize);
+        ConstructVector(&size, lbl_8057FFCC);
         boost::shared_ptr<CharaColliBase> collider =
             fn_800C7C34(fn_80021B08(), m_chara, &size, 4, 7, 0, &lbl_805E07A0, &lbl_805E07B8, 0);
         m_pressHandle = fn_8015B8C4(collider);
-        fn_800F5980(m_pressHandle.get(), boost::bind(&Weight::OnPressDetect, this, _1));
+        fn_800F5980(m_pressHandle.get(), boost::bind(&Weight::fn_8012ADA4, this, _1));
     }
     {
         Vec3f size;
-        ConstructVector(&size, s_triggerSize);
+        ConstructVector(&size, lbl_8057FFC0);
         boost::shared_ptr<CharaColliBase> collider =
             fn_800C7D04(fn_80021B08(), m_chara.get(), size, m_chara->m_rotation, 2, 0x40000, 7,
                         0, lbl_805EE698, lbl_805E07A0, lbl_805E07B8, 0);
         m_triggerHandle = fn_8015B8C4(collider);
-        fn_800F5980(m_triggerHandle.get(), boost::bind(&Weight::OnTriggerDetect, this, _1));
+        fn_800F5980(m_triggerHandle.get(), boost::bind(&Weight::fn_8012AD4C, this, _1));
     }
     UpdateScale();
     m_flags.Clear();
@@ -431,7 +433,7 @@ void Weight::RebuildTransform() {
 void Weight::UpdateScale() {
     if (m_model.get() != 0) {
         Vec3f size;
-        ConstructVector(&size, s_modelSize);
+        ConstructVector(&size, lbl_8057FFB4);
         size.x *= m_params.scaleX;
         size.y *= m_params.scaleY;
         size.z *= m_params.scaleZ;
@@ -441,14 +443,14 @@ void Weight::UpdateScale() {
     }
     if (m_pressHandle.get() != 0) {
         Vec3f size;
-        ConstructVector(&size, s_pressSize);
+        ConstructVector(&size, lbl_8057FFCC);
         size.x *= m_params.scaleX;
         size.z *= m_params.scaleZ;
         m_pressHandle->m_collider->SetSize(size.x, size.y, size.z, -2);
     }
     if (m_triggerHandle.get() != 0) {
         Vec3f size;
-        ConstructVector(&size, s_triggerSize);
+        ConstructVector(&size, lbl_8057FFC0);
         size.x *= m_params.scaleX;
         size.y = 0.5f * m_params.height;
         size.z *= m_params.scaleZ;
@@ -458,7 +460,8 @@ void Weight::UpdateScale() {
     }
 }
 
-void Weight::OnPressDetect(ColliDetectArgs &args) {
+// fn_8012ADA4: on press detect
+void Weight::fn_8012ADA4(ColliDetectArgs &args) {
     if (m_state == 6) {
         WeightHitContext context;
         Vec3f position;
@@ -474,7 +477,8 @@ void Weight::OnPressDetect(ColliDetectArgs &args) {
     }
 }
 
-void Weight::OnTriggerDetect(ColliDetectArgs &args) {
+// fn_8012AD4C: on trigger detect
+void Weight::fn_8012AD4C(ColliDetectArgs &args) {
     if (m_params.type == 1 && m_state == 3) {
         if (fn_8015AC84(args)) {
             m_state = 6;

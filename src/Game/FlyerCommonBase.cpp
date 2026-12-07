@@ -74,7 +74,7 @@ void FlyerCommonBase::vfStat_0x38() {
  * and GunBeetle call it by this name). */
 extern "C" void fn_80193790(FlyerCommonBase *flyer, FlyerParam *param) {
     if (flyer->vf_0x238()) {
-        fn_801A6688(&flyer->m_path, &flyer->m_enemy->field_0x48, flyer->m_enemy->GetHomeRotation(),
+        fn_801A6688(&flyer->m_path, &flyer->m_enemy->field_0x48, flyer->m_enemy->fn_80183EAC(),
                     param->m_path, param->PathMirror != 0, 0);
         flyer->field_0x2E0 = param->MoveSpeedRatio * flyer->m_enemy->m_para->vfPara_0x20();
         flyer->field_0x2E4 = 0.0f;
@@ -99,11 +99,13 @@ extern "C" void fn_80193790(FlyerCommonBase *flyer, FlyerParam *param) {
 }
 
 
-bool FlyerCommonBase::IsInAttackRange() {
+// fn_80193720: is in attack range
+bool FlyerCommonBase::fn_80193720() {
     return InAttackRange(this);
 }
 
-void FlyerCommonBase::MoveAlongPath(float dt) {
+// fn_80193460: move along path
+void FlyerCommonBase::fn_80193460(float dt) {
     Vec3f position;
     float step = field_0x2E0 * dt;
     field_0x2E4 += step;
@@ -147,6 +149,7 @@ void FlyerCommonBase::MoveAlongPath(float dt) {
     }
 }
 
-void FlyerCommonBase::GetAttackEndPoint(Vec3f *position) {
+// fn_80193434: get attack end point
+void FlyerCommonBase::fn_80193434(Vec3f *position) {
     fn_801A6588(&m_path, position, 0, field_0x2EC);
 }

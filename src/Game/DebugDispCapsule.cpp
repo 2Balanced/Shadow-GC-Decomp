@@ -12,7 +12,8 @@ using SonicteamUSA::System::DebugDispCapsule;
 
 /* Not original: data that only unreferenced objects of the original placed here (four rows of
  * floats and the class's short name). */
-static const float s_unused[4][4] = {
+// lbl_80505A00: unused
+static const float lbl_80505A00[4][4] = {
     {1.0f, 0.0f, 0.0f, 0.0f},
     {1.0f, 0.0f, 0.0f, 0.0f},
     {1.0f, 0.0f, 0.0f, 0.0f},

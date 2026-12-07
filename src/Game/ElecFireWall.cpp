@@ -185,7 +185,7 @@ class ElecFireWall : public Gadget {
     /* Passes the scale to the model and raises it by its scaled height (name inferred). */
     void ResizeToScale();
     /* Scales the model's frame 1 vertically by m_frameScale (name inferred). */
-    void UpdateFrameScale();
+    void fn_801F6BDC();
     /* The attack collider's callbacks: the first marks the wall hit (names inferred). */
     void OnAttack(AttackCallbackParam &param);
     void OnAttackEnd(AttackCallbackParam &param);
@@ -336,11 +336,12 @@ void ElecFireWall::Behave(float dt) {
         } else {
             m_frameScale = 1.0f - (low - height) / low;
         }
-        UpdateFrameScale();
+        fn_801F6BDC();
     }
 }
 
-void ElecFireWall::UpdateFrameScale() {
+// fn_801F6BDC: update frame scale
+void ElecFireWall::fn_801F6BDC() {
     if (m_model != 0) {
         ElecFireWallFrameSearch search;
 

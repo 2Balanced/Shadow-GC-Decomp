@@ -168,7 +168,8 @@ bool Launcher::IsLoaded() const {
 
 /* Releases the launcher's resource slot and deletes it: the shared_ptr's deleter (name
  * inferred). */
-void DeleteLauncher(Launcher *launcher) {
+// fn_80305260: delete launcher
+void fn_80305260(Launcher *launcher) {
     fn_800127F8(fn_800122D4(), launcher->m_slot);
     delete launcher;
 }
@@ -209,7 +210,7 @@ extern "C" boost::shared_ptr<Effect::PJS::Launcher> fn_80304F40(const char *file
     ResourceOneFile *file = new ResourceOneFile(fileName, false);
     s32 slot = fn_800128D8(loader, file);
     boost::shared_ptr<Effect::PJS::Launcher> launcher(new Effect::PJS::Launcher(slot, file),
-                                                       Effect::PJS::DeleteLauncher);
+                                                       Effect::PJS::fn_80305260);
     new Effect::PJS::Loader(launcher);
     return launcher;
 }

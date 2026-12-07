@@ -118,7 +118,7 @@ struct UnkPlayerFields_800B66A0 {
 #define Fields(player) reinterpret_cast<UnkPlayerFields_800B66A0 *>(player)
 
 /* The frame time a player points at (the word at 0x60). */
-#define FrameTime(player) (**reinterpret_cast<float **>(reinterpret_cast<u8 *>(player) + 0x60))
+#define fn_80087F84(player) (**reinterpret_cast<float **>(reinterpret_cast<u8 *>(player) + 0x60))
 
 /* Vector assignment and copy construction through the game's out-of-line copies. Macros rather
  * than inline wrappers: an inline call in an inline call's argument is called out of line. */
@@ -127,7 +127,7 @@ struct UnkPlayerFields_800B66A0 {
 
 /* A point transformed by a matrix, and a sum (names inferred): an operator-> in their arguments
  * is called out of line, as retail does. */
-inline Vec3f Transform(const Mtx34f &matrix, const Vec3f &point) {
+inline Vec3f fn_802982F8(const Mtx34f &matrix, const Vec3f &point) {
     return fn_8040B67C(&matrix, &point);
 }
 
@@ -136,7 +136,8 @@ inline Vec3f Add(const Vec3f &a, const Vec3f &b) {
 }
 
 /* The stage table's object (name inferred). */
-static UnkObject_800B74B4 s_stageTable;
+// lbl_805EE5F8: stage table
+static UnkObject_800B74B4 lbl_805EE5F8;
 
 namespace Player {
 namespace Shadow {
@@ -192,11 +193,11 @@ class PlayerTarget::Impl {
     ~Impl();
     void Init(PlayerTargetBase *owner, const shared_ptr<PlayerBase> &player);
     void Update();
-    void LookAt(const Vec3f &position, float time);
-    AimPosition GetAimPosition();
+    void fn_800B7288(const Vec3f &position, float time);
+    AimPosition fn_800B7264();
     AimPosition GetTargetPosition();
-    Vec3f ToWorld(const Vec3f &vector);
-    Vec3f TurnTo(const Vec3f &position);
+    Vec3f fn_800B71B4(const Vec3f &vector);
+    Vec3f fn_800B6FE0(const Vec3f &position);
     void Search();
 
     /* 0x00 */ TargetFlags m_flags;
@@ -250,7 +251,7 @@ PlayerTarget::Impl::~Impl() {}
 
 extern "C" UnkObject_800B74B4 *fn_800B74B4(void) {
     if (lbl_805EE01C == 0) {
-        lbl_805EE01C = &s_stageTable;
+        lbl_805EE01C = &lbl_805EE5F8;
     }
     return lbl_805EE01C;
 }
@@ -278,7 +279,7 @@ void PlayerTarget::Impl::Init(PlayerTargetBase *owner, const shared_ptr<PlayerBa
 }
 
 void PlayerTarget::Impl::Update() {
-    float dt = FrameTime(m_player.get());
+    float dt = fn_80087F84(m_player.get());
     if (m_lookTime > 0.0f) {
         m_lookTime = fn_80070494(m_lookTime - dt, 0.0f);
     }
@@ -300,12 +301,14 @@ void PlayerTarget::Impl::Update() {
     }
 }
 
-void PlayerTarget::Impl::LookAt(const Vec3f &position, float time) {
+// fn_800B7288: look at
+void PlayerTarget::Impl::fn_800B7288(const Vec3f &position, float time) {
     Assign(m_lookAt, position);
     m_lookTime = time;
 }
 
-AimPosition PlayerTarget::Impl::GetAimPosition() {
+// fn_800B7264: get aim position
+AimPosition PlayerTarget::Impl::fn_800B7264() {
     return m_aim;
 }
 
@@ -313,15 +316,17 @@ AimPosition PlayerTarget::Impl::GetTargetPosition() {
     return m_target;
 }
 
-Vec3f PlayerTarget::Impl::ToWorld(const Vec3f &vector) {
+// fn_800B71B4: to world
+Vec3f PlayerTarget::Impl::fn_800B71B4(const Vec3f &vector) {
     if (fn_8006CD78(m_player->m_stateBits, 0x40)) {
         return fn_80079628(m_player.get(), &vector);
     }
-    return Transform(Fields(m_player.operator->())->m_matrix,
+    return fn_802982F8(Fields(m_player.operator->())->m_matrix,
                      fn_8040D0AC(&vector, Fields(m_player.operator->())->m_rotation.y));
 }
 
-Vec3f PlayerTarget::Impl::TurnTo(const Vec3f &position) {
+// fn_800B6FE0: turn to
+Vec3f PlayerTarget::Impl::fn_800B6FE0(const Vec3f &position) {
     Vec3f current;
     Construct(current, fn_80079628(m_player.get(), &m_direction));
     Vec3f to;
@@ -329,7 +334,7 @@ Vec3f PlayerTarget::Impl::TurnTo(const Vec3f &position) {
     float step;
     float distance = fn_8040CF50(&to);
     fn_8040CE74(&to);
-    float frameTime = FrameTime(m_player.get());
+    float frameTime = fn_80087F84(m_player.get());
     step = 360.0f * frameTime * (lbl_805FAD38 / 180.0f);
     float cosStep = std::cos(step);
     if (fn_8040CF90(&current, &to) < cosStep) {
@@ -347,8 +352,8 @@ Vec3f PlayerTarget::Impl::TurnTo(const Vec3f &position) {
 void PlayerTarget::Impl::Search() {
     Vec3f direction;
     Construct(direction, Vec3f(0.0f, 0.0f, -1.0f));
-    Assign(direction, fn_8040D0AC(&direction, m_owner->GetTurn()));
-    Assign(direction, ToWorld(direction));
+    Assign(direction, fn_8040D0AC(&direction, m_owner->fn_80206AD4()));
+    Assign(direction, fn_800B71B4(direction));
     m_lockOn.reset();
     shared_ptr<TargetSearchList> list;
     list.reset(fn_801E7930(fn_80060058()));
@@ -372,7 +377,7 @@ void PlayerTarget::Impl::Search() {
         }
     }
     if (m_player->m_weapon != 0) {
-        m_player->m_weapon->GetWeaponKind();
+        m_player->m_weapon->fn_8023B178();
         if (fn_8006CD78(m_player->m_stateBits, 0x41)) {
             fn_801E80C0(list.get(), 0x800);
             fn_801E7FB4(list.get(), &m_player->m_position, 0.7071f, &direction);
@@ -382,7 +387,7 @@ void PlayerTarget::Impl::Search() {
             Vec3f left;
             Construct(left, fn_80079628(m_player.get(), &Vec3f(-0.9397f, 0.0f, -0.34202f)));
             fn_801E7FB4(list.get(), &m_player->m_position, 0.0f, &left);
-            fn_801E8218(list.get(), &m_player->m_position, m_player->m_weapon->GetWeaponValue());
+            fn_801E8218(list.get(), &m_player->m_position, m_player->m_weapon->fn_8023B138());
             weak_ptr<Target> lockOn = fn_801E848C(list.get(), &m_player->m_position);
             shared_ptr<Target> target = lockOn.lock();
             if (target) {
@@ -392,7 +397,7 @@ void PlayerTarget::Impl::Search() {
             }
         }
     }
-    Assign(m_target, TurnTo(aim));
+    Assign(m_target, fn_800B6FE0(aim));
 }
 
 PlayerTarget::PlayerTarget(const shared_ptr<PlayerBase> &player)
@@ -416,11 +421,11 @@ bool PlayerTarget::HasTarget() {
 }
 
 void PlayerTarget::vf_0x18(const Vec3f &position, float time) {
-    m_impl->LookAt(position, time);
+    m_impl->fn_800B7288(position, time);
 }
 
 AimPosition PlayerTarget::vf_0x1C() {
-    return m_impl->GetAimPosition();
+    return m_impl->fn_800B7264();
 }
 
 AimPosition PlayerTarget::GetTargetPosition() {
@@ -442,7 +447,7 @@ Vec3f PlayerTarget::ToAimSpace(const Vec3f &vector) {
     if (fn_8006CD78(m_player->m_stateBits, 0x40)) {
         return fn_80079628(m_player.get(), &turned);
     }
-    return Transform(Fields(m_player.operator->())->m_matrix,
+    return fn_802982F8(Fields(m_player.operator->())->m_matrix,
                      fn_8040D0AC(&turned, Fields(m_player.operator->())->m_rotation.y));
 }
 

@@ -16,22 +16,25 @@
 void fn_803C8D94(void); /* SVM: unlock */
 void fn_803C8DE0(void); /* SVM: lock */
 
-static AxrnaErrFunc axrna_err_func = 0;
-static void *axrna_err_obj = 0;
-static char axrna_err_msg[0x100];
+// lbl_805C1BB0: axrna err func
+static AxrnaErrFunc lbl_805C1BB0 = 0;
+// lbl_805C1BB4: axrna err obj
+static void *lbl_805C1BB4 = 0;
+// lbl_805C1BB8: axrna err msg
+static char lbl_805C1BB8[0x100];
 
 /* Error: copies the message and passes it to the callback. */
 void fn_803CDAC4(const char *msg) {
-    strncpy(axrna_err_msg, msg, 0xFF);
-    if (axrna_err_func != 0) {
-        axrna_err_func(axrna_err_obj, axrna_err_msg);
+    strncpy(lbl_805C1BB8, msg, 0xFF);
+    if (lbl_805C1BB0 != 0) {
+        lbl_805C1BB0(lbl_805C1BB4, lbl_805C1BB8);
     }
 }
 
 /* Sets the error callback. */
 void fn_803CDB1C(AxrnaErrFunc func, void *obj) {
-    axrna_err_func = func;
-    axrna_err_obj = obj;
+    lbl_805C1BB0 = func;
+    lbl_805C1BB4 = obj;
 }
 
 /* Unlock. */

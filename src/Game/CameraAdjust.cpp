@@ -62,7 +62,7 @@ struct UnkCameraWindow_8000B074 {
 #define WINDOW_WORDS(state) (*reinterpret_cast<UnkCameraWindow_8000B074 *>((state).field_0x1C))
 #define CONST_WINDOW_WORDS(state) (*reinterpret_cast<const UnkCameraWindow_8000B074 *>((state).field_0x1C))
 
-inline CameraState &ModeState(CameraMode *mode) {
+inline CameraState &fn_8000DA1C(CameraMode *mode) {
     return *reinterpret_cast<CameraState *>(mode);
 }
 
@@ -128,7 +128,7 @@ void fn_8000AF60(CameraState *state, const Vec2f *window) {
 
 const CameraState *fn_8000ADD0(CameraAdjust *adjust, CameraMode *mode, float dt) {
     if (adjust->m_status != 1) {
-        return &ModeState(mode);
+        return &fn_8000DA1C(mode);
     }
     adjust->m_time += dt;
     int eyeDone = false;
@@ -145,10 +145,10 @@ const CameraState *fn_8000ADD0(CameraAdjust *adjust, CameraMode *mode, float dt)
             adjust->m_eyeStatus = 2;
         }
     } else {
-        fn_8000A588(&adjust->m_state, &mode->m_eye, &mode->m_target, ModeState(mode).m_fov);
+        fn_8000A588(&adjust->m_state, &mode->m_eye, &mode->m_target, fn_8000DA1C(mode).m_fov);
     }
     if (adjust->m_lookStatus == 1) {
-        adjust->m_lookRate = adjust->GetLookRate(adjust->m_time, adjust->m_blend.field_0x4);
+        adjust->m_lookRate = adjust->fn_8000ADC0(adjust->m_time, adjust->m_blend.field_0x4);
         if (adjust->m_time > adjust->m_blend.field_0x4) {
             lookDone = true;
             adjust->m_lookRate = 1.0f;
@@ -158,7 +158,7 @@ const CameraState *fn_8000ADD0(CameraAdjust *adjust, CameraMode *mode, float dt)
             adjust->m_lookStatus = 2;
         }
     } else {
-        fn_8000AF60(&adjust->m_state, &WINDOW(ModeState(mode)));
+        fn_8000AF60(&adjust->m_state, &WINDOW(fn_8000DA1C(mode)));
     }
     if (adjust->m_eyeStatus == 2 && adjust->m_lookStatus == 2) {
         adjust->m_status = 2;
@@ -174,7 +174,8 @@ float CameraAdjust::GetEyeRate(float time, float duration) {
     return time / duration;
 }
 
-float CameraAdjust::GetLookRate(float time, float duration) {
+// fn_8000ADC0: get look rate
+float CameraAdjust::fn_8000ADC0(float time, float duration) {
     return time / duration;
 }
 
@@ -183,9 +184,9 @@ float CameraAdjust::GetLookRate(float time, float duration) {
 } // namespace SonicteamUSA
 
 void fn_8000AD90(CameraAdjust *adjust, CameraMode *mode) {
-    float x = adjust->m_lookRate * (WINDOW(ModeState(mode)).x - WINDOW(adjust->m_from).x) +
+    float x = adjust->m_lookRate * (WINDOW(fn_8000DA1C(mode)).x - WINDOW(adjust->m_from).x) +
               WINDOW(adjust->m_from).x;
-    float y = adjust->m_lookRate * (WINDOW(ModeState(mode)).y - WINDOW(adjust->m_from).y) +
+    float y = adjust->m_lookRate * (WINDOW(fn_8000DA1C(mode)).y - WINDOW(adjust->m_from).y) +
               WINDOW(adjust->m_from).y;
     WINDOW(adjust->m_state).x = x;
     WINDOW(adjust->m_state).y = y;
@@ -205,7 +206,7 @@ void fn_8000ACE4(CameraModeUser *mode, const Vec3f *up) {
 
 void fn_8000ABA8(CameraAdjust *adjust, CameraMode *mode) {
     const Vec3f *from = &adjust->m_from.m_up;
-    const Vec3f *to = &ModeState(mode).m_up;
+    const Vec3f *to = &fn_8000DA1C(mode).m_up;
     if (!fn_8000AD08(from, to)) {
         Vec3f axis;
         fn_800091EC(&axis, &(const Vec3f &)fn_8040CFB8(from, to));

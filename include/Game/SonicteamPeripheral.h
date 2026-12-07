@@ -35,9 +35,9 @@ class IManagerImp {
   public:
     virtual ~IManagerImp() {}
     virtual void Initialize() = 0;
-    virtual u32 GetPadCount() = 0;
+    virtual u32 fn_80358AE8() = 0;
     virtual bool Read(PadState *pads, u32 count) = 0;
-    virtual bool GetStickRange(int pad, StickRange *range) = 0;
+    virtual bool fn_80358908(int pad, StickRange *range) = 0;
 };
 
 /* One mouse as an IMouseManagerImp reports it. */

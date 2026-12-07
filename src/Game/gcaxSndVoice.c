@@ -78,7 +78,8 @@ int fn_8043D49C(void);
 GcaxVoice *fn_8043D4D8(GcaxGroup *group, u32 arg2, u32 arg3);
 
 /* 0x8056D098: attenuation in 0.375 dB steps (plus 3) for a 0..255 volume. */
-static u8 s_volumeSteps[0x100] = {
+// lbl_8056D098: volume steps
+static u8 lbl_8056D098[0x100] = {
     0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFB, 0xF7, 0xF3, 0xEF, 0xEB, 0xE7, 0xE3, 0xDF, 0xDB,
     0xD7, 0xD1, 0xCB, 0xC5, 0xC1, 0xBB, 0xB7, 0xB3, 0xB1, 0xAD, 0xA9, 0xA5, 0xA3, 0x9F, 0x9D, 0x99,
     0x97, 0x95, 0x93, 0x91, 0x8F, 0x8D, 0x8B, 0x89, 0x87, 0x85, 0x83, 0x81, 0x7F, 0x7D, 0x7B, 0x7A,
@@ -97,12 +98,14 @@ static u8 s_volumeSteps[0x100] = {
     0x07, 0x07, 0x06, 0x06, 0x06, 0x06, 0x05, 0x05, 0x05, 0x05, 0x04, 0x04, 0x04, 0x04, 0x03, 0x03,
 };
 /* 0x8056D198: pan of a region (0..31): two curves of 16. */
-static u8 s_regionPans[0x20] = {
+// lbl_8056D198: region pans
+static u8 lbl_8056D198[0x20] = {
     0x40, 0x54, 0x5C, 0x64, 0x6A, 0x6E, 0x72, 0x75, 0x77, 0x79, 0x7A, 0x7B, 0x7C, 0x7D, 0x7E, 0x7F,
     0x40, 0x2B, 0x23, 0x1B, 0x15, 0x11, 0x0D, 0x0A, 0x08, 0x06, 0x05, 0x04, 0x03, 0x02, 0x01, 0x00,
 };
 /* 0x8056D1B8: index of the left gain in s_panGains for a 0..127 pan; the right gain is at index ^ 0x10. */
-static u8 s_panSteps[0x80] = {
+// lbl_8056D1B8: pan steps
+static u8 lbl_8056D1B8[0x80] = {
     0x1F, 0x1E, 0x1D, 0x1C, 0x1B, 0x1A, 0x19, 0x19, 0x18, 0x18, 0x17, 0x17, 0x16, 0x16, 0x16, 0x16,
     0x15, 0x15, 0x15, 0x15, 0x14, 0x14, 0x14, 0x14, 0x13, 0x13, 0x13, 0x13, 0x13, 0x13, 0x13, 0x13,
     0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11,
@@ -113,21 +116,24 @@ static u8 s_panSteps[0x80] = {
     0x06, 0x06, 0x06, 0x06, 0x07, 0x07, 0x08, 0x08, 0x09, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,
 };
 /* 0x8056D238: 0..15 step for a 0..63 level, see AddLevelDecibels. */
-static u8 s_levelSteps[0x40] = {
+// lbl_8056D238: level steps
+static u8 lbl_8056D238[0x40] = {
     0x00, 0x01, 0x01, 0x02, 0x02, 0x03, 0x03, 0x03, 0x04, 0x04, 0x04, 0x05, 0x05, 0x05, 0x06, 0x06,
     0x06, 0x07, 0x07, 0x07, 0x08, 0x08, 0x08, 0x08, 0x09, 0x09, 0x09, 0x09, 0x0A, 0x0A, 0x0A, 0x0A,
     0x0A, 0x0B, 0x0B, 0x0B, 0x0B, 0x0B, 0x0C, 0x0C, 0x0C, 0x0C, 0x0C, 0x0D, 0x0D, 0x0D, 0x0D, 0x0D,
     0x0D, 0x0E, 0x0E, 0x0E, 0x0E, 0x0E, 0x0E, 0x0E, 0x0F, 0x0F, 0x0F, 0x0F, 0x0F, 0x0F, 0x0F, 0x0F,
 };
 /* 0x8056D278 */
-static float s_panGains[0x20] = {
+// lbl_8056D278: pan gains
+static float lbl_8056D278[0x20] = {
     1.0f, 0.708008f, 0.5f, 0.354004f, 0.25f, 0.177002f, 0.125f, 0.088501f,
     0.0625f, 0.0442505f, 0.03125f, 0.02212525f, 0.015625f, 0.011062625f, 0.0078125f, 0.0f,
     1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f,
     1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f,
 };
 /* 0x8056D2F8: envelope times (ms) by rate index. */
-static float s_attackTimes[0x40] = {
+// lbl_8056D2F8: attack times
+static float lbl_8056D2F8[0x40] = {
     1e+08f, 1e+08f, 8.1e+03f, 6.9e+03f, 6e+03f, 4.8e+03f, 4e+03f, 3.4e+03f,
     3e+03f, 2.4e+03f, 2e+03f, 1.7e+03f, 1.5e+03f, 1.2e+03f, 1e+03f, 8.6e+02f,
     7.6e+02f, 6e+02f, 5e+02f, 4.3e+02f, 3.8e+02f, 3e+02f, 2.5e+02f, 2.2e+02f,
@@ -138,7 +144,8 @@ static float s_attackTimes[0x40] = {
     0.85f, 0.65f, 0.53f, 0.44f, 0.4f, 0.35f, 0.0f, 0.0f,
 };
 /* 0x8056D3F8 */
-static float s_decayTimes[0x40] = {
+// lbl_8056D3F8: decay times
+static float lbl_8056D3F8[0x40] = {
     1e+08f, 1e+08f, 1.182e+05f, 1.013e+05f, 8.86e+04f, 7.09e+04f, 5.91e+04f, 5.07e+04f,
     4.43e+04f, 3.55e+04f, 2.96e+04f, 2.53e+04f, 2.22e+04f, 1.77e+04f, 1.48e+04f, 1.27e+04f,
     1.11e+04f, 8.9e+03f, 7.4e+03f, 6.3e+03f, 5.5e+03f, 4.4e+03f, 3.7e+03f, 2.8e+03f,
@@ -149,7 +156,8 @@ static float s_decayTimes[0x40] = {
     8.5f, 7.1f, 6.1f, 5.4f, 4.3f, 3.6f, 3.1f, 0.0f,
 };
 /* 0x8056D4F8: sine-law gains of a surround span. */
-static float s_spanGains[0x80] = {
+// lbl_8056D4F8: span gains
+static float lbl_8056D4F8[0x80] = {
     0.0f, 0.012368f, 0.024734f, 0.037097f, 0.049454f, 0.061803f, 0.074143f, 0.086471f,
     0.098786f, 0.111087f, 0.12337f, 0.135634f, 0.147877f, 0.160098f, 0.172295f, 0.184465f,
     0.196606f, 0.208718f, 0.220798f, 0.232844f, 0.244854f, 0.256827f, 0.268761f, 0.280654f,
@@ -179,7 +187,7 @@ static float s_spanGains[0x80] = {
         if (level > 0x3F) {                                                                        \
             level = 0x3F;                                                                          \
         }                                                                                          \
-        step = s_levelSteps[level];                                                                \
+        step = lbl_8056D238[level];                                                                \
         if (step == 0) {                                                                           \
             decibels += -96.0f;                                                                    \
         } else {                                                                                   \
@@ -496,7 +504,7 @@ void fn_8043CA7C(int bank, GcaxVoice *voice, GcaxLayer *layer, GcaxProgramBank *
     voice->m_velocity = velocity;
 
     voice->field_0x20 = r[0xA];
-    voice->m_pan = s_regionPans[r[0xB] & 0x1F];
+    voice->m_pan = lbl_8056D198[r[0xB] & 0x1F];
     voice->field_0x28 = r[0x16];
     voice->field_0x10 = 1.0f;
     voice->m_baseRatio = fn_8043D3BC(r[0xC], r[0xD], key);
@@ -536,7 +544,7 @@ void fn_8043CA7C(int bank, GcaxVoice *voice, GcaxLayer *layer, GcaxProgramBank *
     if (curveIndex > 0x3F) {
         curveIndex = 0x3F;
     }
-    ((float *)voice)[0x2D] = s_attackTimes[curveIndex];
+    ((float *)voice)[0x2D] = lbl_8056D2F8[curveIndex];
     curveIndex = r[0x15] + index + bit + r[0x11] * 2;
     if (curveIndex < 0) {
         curveIndex = 0;
@@ -544,7 +552,7 @@ void fn_8043CA7C(int bank, GcaxVoice *voice, GcaxLayer *layer, GcaxProgramBank *
     if (curveIndex > 0x3F) {
         curveIndex = 0x3F;
     }
-    ((float *)voice)[0x2E] = s_decayTimes[curveIndex];
+    ((float *)voice)[0x2E] = lbl_8056D3F8[curveIndex];
     curveIndex = r[0x15] + index + bit + r[0x12] * 2;
     if (curveIndex < 0) {
         curveIndex = 0;
@@ -552,7 +560,7 @@ void fn_8043CA7C(int bank, GcaxVoice *voice, GcaxLayer *layer, GcaxProgramBank *
     if (curveIndex > 0x3F) {
         curveIndex = 0x3F;
     }
-    ((float *)voice)[0x2F] = s_decayTimes[curveIndex];
+    ((float *)voice)[0x2F] = lbl_8056D3F8[curveIndex];
     curveIndex = r[0x15] + index + bit + r[0x14] * 2;
     if (curveIndex < 0) {
         curveIndex = 0;
@@ -560,7 +568,7 @@ void fn_8043CA7C(int bank, GcaxVoice *voice, GcaxLayer *layer, GcaxProgramBank *
     if (curveIndex > 0x3F) {
         curveIndex = 0x3F;
     }
-    ((float *)voice)[0x30] = s_decayTimes[curveIndex];
+    ((float *)voice)[0x30] = lbl_8056D3F8[curveIndex];
 
     if (((float *)voice)[0x2D] < 5.0f) {
         voice->m_attackRate = 1.0f;
@@ -832,7 +840,7 @@ void fn_8043C2A4(GcaxVoice *voice, GcaxPlayer *player) {
     if (index > 0xFF) {
         index = 0xFF;
     }
-    steps = s_volumeSteps[index] - 3;
+    steps = lbl_8056D098[index] - 3;
     if (steps > 0xFF) {
         steps = 0xFF;
     }
@@ -874,10 +882,10 @@ void fn_8043C2A4(GcaxVoice *voice, GcaxPlayer *player) {
     if (pan > 0x7F) {
         pan = 0x7F;
     }
-    pan = s_panSteps[pan];
+    pan = lbl_8056D1B8[pan];
     rightStep = pan ^ 0x10;
-    left = s_panGains[pan];
-    right = s_panGains[rightStep];
+    left = lbl_8056D278[pan];
+    right = lbl_8056D278[rightStep];
     if (lbl_805F1404->m_mono != 0) {
         float both = 0.707f * (left + right);
         if (both > 1.0f) {
@@ -906,8 +914,8 @@ void fn_8043C2A4(GcaxVoice *voice, GcaxPlayer *player) {
             mainLeft = voice->field_0x10 * player->m_channels[channel].m_gainLeft;
             mainRight = voice->field_0x10 * player->m_channels[channel].m_gainRight;
         } else {
-            mainLeft = s_spanGains[0x7F - span] * (voice->field_0x10 * gain);
-            mainRight = s_spanGains[span] * (voice->field_0x10 * gain);
+            mainLeft = lbl_8056D4F8[0x7F - span] * (voice->field_0x10 * gain);
+            mainRight = lbl_8056D4F8[span] * (voice->field_0x10 * gain);
         }
         if (player->m_channels[channel].m_depth <= 0x40) {
             voice->m_mix.vL = (32768.0f * mainLeft);
@@ -1045,7 +1053,7 @@ void fn_8043C05C(GcaxListNode **list) {
     fn_8043B44C(list, (void (*)(void *))fn_8043C084);
 }
 
-static inline void SetLevel(GcaxVoice *voice, float level) {
+static inline void fn_8034F01C(GcaxVoice *voice, float level) {
     voice->m_level = level;
     voice->m_decibels = -(96.0f - 96.0f * voice->m_level);
 }
@@ -1057,9 +1065,9 @@ void fn_8043BE6C(GcaxVoice *voice) {
     }
     switch (voice->m_state) {
     case 0:
-        SetLevel(voice, voice->m_level + voice->m_attackRate);
+        fn_8034F01C(voice, voice->m_level + voice->m_attackRate);
         if (voice->m_level >= 1.0f) {
-            SetLevel(voice, 1.0f);
+            fn_8034F01C(voice, 1.0f);
             voice->m_state++;
         }
         break;
@@ -1067,9 +1075,9 @@ void fn_8043BE6C(GcaxVoice *voice) {
         if (voice->m_decibels <= voice->m_sustainDecibels) {
             voice->m_state++;
         } else {
-            SetLevel(voice, voice->m_level - voice->m_decayRate);
+            fn_8034F01C(voice, voice->m_level - voice->m_decayRate);
             if (voice->m_level <= 0.0f) {
-                SetLevel(voice, 0.0f);
+                fn_8034F01C(voice, 0.0f);
             }
             if (voice->m_decibels <= voice->m_sustainDecibels) {
                 voice->m_state++;
@@ -1080,17 +1088,17 @@ void fn_8043BE6C(GcaxVoice *voice) {
     case 2:
         voice->m_state++;
     case 3:
-        SetLevel(voice, voice->m_level - voice->m_sustainRate);
+        fn_8034F01C(voice, voice->m_level - voice->m_sustainRate);
         if (voice->m_level <= 0.0f) {
-            SetLevel(voice, 0.0f);
+            fn_8034F01C(voice, 0.0f);
         }
         break;
     case 4:
         voice->m_state++;
     case 5:
-        SetLevel(voice, voice->m_level - voice->m_releaseRate);
+        fn_8034F01C(voice, voice->m_level - voice->m_releaseRate);
         if (voice->m_level <= 0.0f) {
-            SetLevel(voice, 0.0f);
+            fn_8034F01C(voice, 0.0f);
         }
         break;
     }

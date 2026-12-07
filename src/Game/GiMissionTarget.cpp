@@ -200,7 +200,7 @@ SIZE_ASSERT(GiMissionTarget, 0x4);
 inline void DeleteImpl(GiMissionTargetImpl *impl) {
     delete impl;
 }
-inline void DeleteTarget(GiMissionTarget *target) {
+inline void fn_801E7370(GiMissionTarget *target) {
     delete target;
 }
 
@@ -214,12 +214,13 @@ inline void checked_delete<GiMissionTargetImpl>(GiMissionTargetImpl *x) {
 }
 template <>
 inline void checked_delete<GiMissionTarget>(GiMissionTarget *x) {
-    DeleteTarget(x);
+    fn_801E7370(x);
 }
 } // namespace boost
 
 /* The two marker models. */
-static RpClump *s_models[2] = {0, 0};
+// lbl_805EBDB8: models
+static RpClump *lbl_805EBDB8[2] = {0, 0};
 
 /* Sets two and three floats to value (names inferred). */
 inline void Fill2(float *values, float value) {
@@ -259,10 +260,10 @@ GiMissionTargetImpl::GiMissionTargetImpl(int kind, int inverted)
     case 1:
         break;
     case 2:
-        model = s_models[1];
+        model = lbl_805EBDB8[1];
         break;
     case 0:
-        model = s_models[0];
+        model = lbl_805EBDB8[0];
         break;
     }
     if (model != 0) {
@@ -423,7 +424,7 @@ void fn_802B4194(int kind) {
     fn_80051830(path);
     if (stream != 0) {
         if (fn_8047CF50(stream, 0x10, 0, 0) != 0) {
-            s_models[index] = fn_80457698(stream);
+            lbl_805EBDB8[index] = fn_80457698(stream);
         }
         fn_8048124C(stream, 0);
     }
@@ -432,13 +433,13 @@ void fn_802B4194(int kind) {
 /* Releases both models. */
 void fn_802B4124(void) {
     for (int i = 0; i < 2; i++) {
-        if (s_models[i] != 0) {
-            void *world = fn_8046256C(s_models[i]);
+        if (lbl_805EBDB8[i] != 0) {
+            void *world = fn_8046256C(lbl_805EBDB8[i]);
             if (world != 0) {
-                fn_804623EC(world, s_models[i]);
+                fn_804623EC(world, lbl_805EBDB8[i]);
             }
-            fn_80457468(s_models[i]);
-            s_models[i] = 0;
+            fn_80457468(lbl_805EBDB8[i]);
+            lbl_805EBDB8[i] = 0;
         }
     }
 }

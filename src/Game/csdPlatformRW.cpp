@@ -34,12 +34,14 @@ void CPlatformRW::SetBlend(s32 blend, const void *state, s32 count) {
     lbl_805F15B4->fpRenderStateSet(rwRENDERSTATEDESTBLEND, (void *)dst);
 }
 
-void CPlatformRW::SetAlphaTest(s32 alpha, const void *state, s32 count) {
+// fn_803632A0: set alpha test
+void CPlatformRW::fn_803632A0(s32 alpha, const void *state, s32 count) {
     lbl_805F15B4->fpRenderStateSet(rwRENDERSTATEVERTEXALPHAENABLE, (void *)(alpha == 1 ? 1 : 0));
 }
 
 /* Draws a textured primitive (vertices are SVertexT). */
-void CPlatformRW::DrawTextured(const void *vertices, s32 count, const void *state, s32 count2) {
+// fn_803631DC: draw textured
+void CPlatformRW::fn_803631DC(const void *vertices, s32 count, const void *state, s32 count2) {
     if (count > 4) {
         fn_80361DC4("libcsd_rw ASSERT: CPlatformRW::DrawPrimitive2D VERTEX_BUFFER_SIZE over\n");
     } else {
@@ -64,7 +66,8 @@ void CPlatformRW::DrawTextured(const void *vertices, s32 count, const void *stat
     }
 }
 
-void CPlatformRW::SetAlphaTestOff(s32 alpha, const void *state, s32 count) {
+// fn_80363198: set alpha test off
+void CPlatformRW::fn_80363198(s32 alpha, const void *state, s32 count) {
     lbl_805F15B4->fpRenderStateSet(rwRENDERSTATEVERTEXALPHAENABLE, (void *)(alpha == 1 ? 1 : 0));
 }
 
@@ -117,13 +120,16 @@ void CPlatformRW::End() {
     fn_8048D0C4(m_texDictionary);
 }
 
-void CPlatformRW::Print(const char *message) {
+// fn_80362E7C: print
+void CPlatformRW::fn_80362E7C(const char *message) {
 }
 
-void CPlatformRW::BeginColored(const void *state, s32 count) {
+// fn_80362E78: begin colored
+void CPlatformRW::fn_80362E78(const void *state, s32 count) {
 }
 
-void CPlatformRW::BeginTextured(const void *state, s32 count) {
+// fn_80362E74: begin textured
+void CPlatformRW::fn_80362E74(const void *state, s32 count) {
 }
 
 CPlatformRW::~CPlatformRW() {

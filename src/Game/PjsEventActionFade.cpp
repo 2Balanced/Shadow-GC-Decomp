@@ -45,7 +45,7 @@ extern UnkGameState_8057D6A0 lbl_8057D6A0;
  * of. */
 struct UnkEventHolder_801723E0 {
     /* The task, if any (name inferred). */
-    Task *GetTask() {
+    Task *fn_80348F40() {
         return m_task ? m_task : 0;
     }
 
@@ -71,7 +71,8 @@ void fn_803285EC(void);
 }
 
 /* Set while fades may not start (name inferred). */
-static bool s_fadeLocked;
+// lbl_805F0B59: fade locked
+static bool lbl_805F0B59;
 
 /* The fade colours: the reset (transparent black), type 3's rectangle (translucent orange), and
  * types 1 (white) and 2 (black). */
@@ -100,8 +101,8 @@ SIZE_ASSERT(TPjsEventActionFade, 0x50);
 
 /* Starts a fade of type below the current event's task (name inferred). */
 extern "C" void fn_80328DDC(int type) {
-    if (!s_fadeLocked) {
-        Task *parent = fn_801723E0()->GetTask();
+    if (!lbl_805F0B59) {
+        Task *parent = fn_801723E0()->fn_80348F40();
         if (parent != 0) {
             new TPjsEventActionFade(parent, type);
         }
@@ -143,7 +144,7 @@ TPjsEventActionFade::~TPjsEventActionFade() {
 }
 
 void TPjsEventActionFade::Tick(float dt) {
-    if (m_type != 3 && s_fadeLocked) {
+    if (m_type != 3 && lbl_805F0B59) {
         m_flags |= 1;
     } else {
         switch (m_type) {
@@ -177,12 +178,12 @@ void TPjsEventActionFade::Draw(RednerDrawArgs &args) {
 
 /* Lets fades start again (name inferred). */
 extern "C" void fn_80328640(void) {
-    s_fadeLocked = false;
+    lbl_805F0B59 = false;
 }
 
 /* Stops fades from starting and resets the fade (name inferred). */
 extern "C" void fn_80328618(void) {
-    s_fadeLocked = true;
+    lbl_805F0B59 = true;
     fn_803285EC();
 }
 

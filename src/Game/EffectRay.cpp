@@ -119,8 +119,8 @@ class UnkEffectSystemView_8042A5D0 {
     virtual void *Finalize() = 0;
     virtual void *Allocate(u32 size) = 0;
     virtual void Free(void *memory) = 0;
-    virtual void Fill(void *memory, char value, u32 size) = 0;
-    virtual void Copy(void *to, const void *from, u32 size) = 0;
+    virtual void fn_800287A0(void *memory, char value, u32 size) = 0;
+    virtual void fn_80028774(void *to, const void *from, u32 size) = 0;
     virtual float Random() = 0;
 };
 
@@ -170,13 +170,13 @@ EffectRayExecUnit::EffectRayExecUnit(const UnkRayDesc_804298D4 *desc,
 EffectRayExecUnit::~EffectRayExecUnit() {
     EffectCommandExec *exec = m_commandHead;
     EffectCommandExec *next;
-    UnkEffectPool_8042A344 *previous = fn_8042A5D0()->SetPool(m_pool);
+    UnkEffectPool_8042A344 *previous = fn_8042A5D0()->fn_8042A5C0(m_pool);
     while (exec != 0) {
         next = exec->m_next;
         delete exec;
         exec = next;
     }
-    fn_8042A5D0()->SetPool(previous);
+    fn_8042A5D0()->fn_8042A5C0(previous);
 }
 
 void EffectRayExecUnit::ParseCommands() {
@@ -302,8 +302,8 @@ EffectRay::EffectRay(UnkEffectDesc_801D0AFC *desc, EffectLaunchInfo *info,
     m_size += m_unitPool->GetSize() + sizeof(UnkEffectPool_8042A344);
     s32 commandCount = params->m_commandCount;
     if (commandCount == 0) {
-        commandCount = m_unitCount * EffectCommandExec::CountCommands(params->m_rayCommands);
-        commandCount += EffectCommandExec::CountCommands(params->m_commands);
+        commandCount = m_unitCount * EffectCommandExec::fn_804220CC(params->m_rayCommands);
+        commandCount += EffectCommandExec::fn_804220CC(params->m_commands);
     }
     m_commandPool = new UnkEffectPool_8042A344(0x30, commandCount);
     if (m_commandPool == 0 || (commandCount != 0 && m_commandPool->GetSize() == 0)) {
@@ -315,7 +315,7 @@ EffectRay::EffectRay(UnkEffectDesc_801D0AFC *desc, EffectLaunchInfo *info,
 }
 
 EffectRay::~EffectRay() {
-    fn_8042A5D0()->SetPool(m_unitPool);
+    fn_8042A5D0()->fn_8042A5C0(m_unitPool);
     EffectRayExecUnit *ray = m_head;
     while (ray != 0) {
         EffectRayExecUnit *next = ray->m_next;
@@ -325,7 +325,7 @@ EffectRay::~EffectRay() {
     m_head = 0;
     m_tail = 0;
     EffectCommandExec *exec = m_commandHead;
-    fn_8042A5D0()->SetPool(m_commandPool);
+    fn_8042A5D0()->fn_8042A5C0(m_commandPool);
     while (exec != 0) {
         EffectCommandExec *next = exec->m_next;
         delete exec;
@@ -461,7 +461,7 @@ void EffectRay::Generate(float dt) {
         if (m_unitCount == m_activeCount) {
             return;
         }
-        fn_8042A5D0()->SetPool(m_unitPool);
+        fn_8042A5D0()->fn_8042A5C0(m_unitPool);
         EffectRayExecUnit *ray = new EffectRayExecUnit(
             reinterpret_cast<const UnkRayDesc_804298D4 *>(m_desc), m_commandPool);
         if (ray == 0) {
@@ -590,7 +590,7 @@ void EffectRay::Move(float dt) {
     EffectRayExecUnit *moving;
     EffectRayExecUnit *current;
     EffectRayExecUnit *ray = m_head;
-    fn_8042A5D0()->SetPool(m_commandPool);
+    fn_8042A5D0()->fn_8042A5C0(m_commandPool);
     while (ray != 0) {
         if (!(ray->m_state & 1)) {
             ray->ParseCommands();
@@ -622,7 +622,7 @@ void EffectRay::Move(float dt) {
         ray = ray->m_next;
     }
     current = m_head;
-    fn_8042A5D0()->SetPool(m_unitPool);
+    fn_8042A5D0()->fn_8042A5C0(m_unitPool);
     while (current != 0) {
         EffectRayExecUnit *following = current->m_next;
         if (current->m_state & 1) {
@@ -674,7 +674,7 @@ void EffectRay::Update(float dt) {
         m_flags &= ~1;
         return;
     }
-    fn_8042A5D0()->SetPool(m_commandPool);
+    fn_8042A5D0()->fn_8042A5C0(m_commandPool);
     ParseCommands();
     if (!(m_request & 1)) {
         EffectCommandExec *next;

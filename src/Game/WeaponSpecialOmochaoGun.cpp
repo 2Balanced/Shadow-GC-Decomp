@@ -71,21 +71,28 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
     {-1, 0x2328, 0x4F, -1, 0, 0},
 };
 
-static const u32 s_sounds[] = {0x2329};
+// lbl_805F7F88: sounds
+static const u32 lbl_805F7F88[] = {0x2329};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 1, s_sounds, 1};
+// lbl_804F73A8: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F73A8 = {s_effects, 1, lbl_805F7F88, 1};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_804F73B8: item effects
+static const UnkWeaponEffect_80063428 lbl_804F73B8[] = {
     {-1, 0x801, 0x4F, -1, 0, 0},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F7F8C: item sounds
+static const u32 lbl_805F7F8C[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 1, s_itemSounds, 2};
+// lbl_804F73D0: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F73D0 = {lbl_804F73B8, 1, lbl_805F7F8C, 2};
 
 /* The names are read by the static initializer. */
-static const char *s_name01 = "OmochaoGun01";
-static const char *s_name02 = "OmochaoGun02";
+// lbl_805EAAA8: name 01
+static const char *lbl_805EAAA8 = "OmochaoGun01";
+// lbl_805EAAAC: name 02
+static const char *lbl_805EAAAC = "OmochaoGun02";
 
 /* A distance (name inferred). As a call it is not a constant expression, so the records' values are
  * stored by the static initializer, as in retail. */
@@ -194,25 +201,25 @@ void WeaponSpecialOmochaoGun::Finalize() {}
 
 /* The records' callbacks (names inferred). */
 static Weapon::WeaponBase *Instantiate01(const boost::weak_ptr<CharInfo> &owner) {
-    return new OmochaoGun(owner, 0x3F, &s_effectSet);
+    return new OmochaoGun(owner, 0x3F, &lbl_804F73A8);
 }
 
 static Weapon::Item *CreateItem01() {
-    return new Weapon::Item(&s_itemEffectSet);
+    return new Weapon::Item(&lbl_804F73D0);
 }
 
 static Weapon::WeaponBase *Instantiate02(const boost::weak_ptr<CharInfo> &owner) {
-    return new OmochaoGun(owner, 0x40, &s_effectSet);
+    return new OmochaoGun(owner, 0x40, &lbl_804F73A8);
 }
 
 static Weapon::Item *CreateItem02() {
-    return new Weapon::Item(&s_itemEffectSet);
+    return new Weapon::Item(&lbl_804F73D0);
 }
 
 UnkWeaponTypeInfo lbl_8054D380 = {
-    s_name01, Instantiate01, CreateItem01, 0, Span(1.0f), Span(5.0f), 0xA, 1, 0x2002, 1.0f, 0.5f, 0,
+    lbl_805EAAA8, Instantiate01, CreateItem01, 0, Span(1.0f), Span(5.0f), 0xA, 1, 0x2002, 1.0f, 0.5f, 0,
 };
 
 UnkWeaponTypeInfo lbl_8054D3B0 = {
-    s_name02, Instantiate02, CreateItem02, 0, Span(1.0f), Span(5.0f), 0x14, 1, 0x2002, 1.0f, 0.5f, 0,
+    lbl_805EAAAC, Instantiate02, CreateItem02, 0, Span(1.0f), Span(5.0f), 0x14, 1, 0x2002, 1.0f, 0.5f, 0,
 };

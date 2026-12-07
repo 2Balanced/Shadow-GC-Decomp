@@ -80,17 +80,22 @@ void fn_803C7F50(void *obj, const char *msg, s32 x);
 
 s32 fn_803AC8DC(const void *a, const void *b, u32 n); /* compares n bytes */
 
-static const char cvfs_build[] = "\nCVFS/GC Ver.2.39 Build:Feb 28 2005 15:48:34\n";
-static const char *const volatile cvfs_build_ptr = cvfs_build;
+// lbl_80516100: cvfs build
+static const char lbl_80516100[] = "\nCVFS/GC Ver.2.39 Build:Feb 28 2005 15:48:34\n";
+static const char *const volatile cvfs_build_ptr = lbl_80516100;
 
 CvFsErrFunc lbl_805B6010;
 void *lbl_805B6014;
-s32 cvfs_curvol;
-char cvfs_vol[300];
+// lbl_805B6018: cvfs curvol
+s32 lbl_805B6018;
+// lbl_805B601C: cvfs vol
+char lbl_805B601C[300];
 char lbl_805B6148[12];   /* the default device */
 CvFsDev lbl_805B6154[32];
-CvFsHn cvfs_hn[40];
-s32 cvfs_x484;
+// lbl_805B6354: cvfs hn
+CvFsHn lbl_805B6354[40];
+// lbl_805B6494: cvfs x 484
+s32 lbl_805B6494;
 
 static inline void cvfs_Error(const char *msg) {
     if (lbl_805B6010 != NULL) {
@@ -111,13 +116,13 @@ void fn_803C6B98(CvFsErrFunc func, void *obj) {
 /* Stand-ins, not in the game (the linker drops them): they keep their messages in place, and the
  * first one the .bss order. */
 void cvFsSetDefVol(char *dev, char *vol) {
-    cvfs_curvol = 0;
-    cvfs_vol[0] = 0;
+    lbl_805B6018 = 0;
+    lbl_805B601C[0] = 0;
     lbl_805B6148[0] = 0;
     lbl_805B6154[0].vtbl = NULL;
-    cvfs_hn[0].vtbl = NULL;
-    cvfs_x484 = 0;
-    sprintf(cvfs_vol, "%s:%s", dev, vol);
+    lbl_805B6354[0].vtbl = NULL;
+    lbl_805B6494 = 0;
+    sprintf(lbl_805B601C, "%s:%s", dev, vol);
     cvfs_Error("cvFsSetDefVol #1:illegal device name");
     cvfs_Error("cvFsSetDefVol #2:illegal volume name");
     cvfs_Error("cvFsSetDefVol #3:device not found");
@@ -320,8 +325,8 @@ static inline void cvfs_AddVolume(char *dev, char *path) {
         ret = 0;
     }
     if (ret == 1) {
-        strcpy(cvfs_vol, path);
-        sprintf(path, "%s:%s", name, cvfs_vol);
+        strcpy(lbl_805B601C, path);
+        sprintf(path, "%s:%s", name, lbl_805B601C);
     }
 }
 
@@ -497,11 +502,11 @@ static inline CvFsHn *cvfs_AllocHn(void) {
     CvFsHn *hn;
     s32 i;
     for (i = 0; i < 40; i++) {
-        if (cvfs_hn[i].fh == NULL) {
+        if (lbl_805B6354[i].fh == NULL) {
             break;
         }
     }
-    hn = &cvfs_hn[i];
+    hn = &lbl_805B6354[i];
     if (i == 40) {
         hn = NULL;
     }

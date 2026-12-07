@@ -254,15 +254,21 @@ const char *lbl_8051D528[6] = {"_JP", "_EN", "_FR", "_SP", "_GE", "_IT"};
 /* The language (0 to 5). */
 s32 lbl_805EE180;
 
-static const RwV2d s_wideScale = {1.0f, 1.0f};
-static const RwV2d s_scale = {1.0666667f, 1.0f};
+// lbl_805F1CA0: wide scale
+static const RwV2d lbl_805F1CA0 = {1.0f, 1.0f};
+// lbl_805F1CA8: scale
+static const RwV2d lbl_805F1CA8 = {1.0666667f, 1.0f};
 
 static UnkMessageLayout_80573340 s_layout;
 /* The render states that drawing changes, kept to restore. */
-static void *s_srcBlend;
-static void *s_destBlend;
-static void *s_vertexAlpha;
-static u16 s_char[2] = {0, 0};
+// lbl_805EE184: src blend
+static void *lbl_805EE184;
+// lbl_805EE188: dest blend
+static void *lbl_805EE188;
+// lbl_805EE18C: vertex alpha
+static void *lbl_805EE18C;
+// lbl_805E38C8: char
+static u16 lbl_805E38C8[2] = {0, 0};
 
 
 /* Sets a texture's filtering (the texture dictionary callback). */
@@ -492,11 +498,11 @@ extern "C" void fn_8004A47C(TMessageDisp *self, const u16 *text) {
 extern "C" bool fn_8004A074(TMessageDisp *self, const u16 *text, float x, float y) {
     bool layout = true;
     const u16 *c;
-    x *= s_scale.x;
-    y *= s_scale.y;
+    x *= lbl_805F1CA8.x;
+    y *= lbl_805F1CA8.y;
     if (fn_80305BE8() != 0) {
-        x *= s_wideScale.x;
-        y *= s_wideScale.y;
+        x *= lbl_805F1CA0.x;
+        y *= lbl_805F1CA0.y;
     }
     fn_804747A0();
     fn_80473ECC();
@@ -530,9 +536,9 @@ extern "C" bool fn_8004A074(TMessageDisp *self, const u16 *text, float x, float 
     } else {
         fn_8004A534(self, &position, &width, &height);
     }
-    lbl_805F15B4->fpRenderStateGet(rwRENDERSTATESRCBLEND, &s_srcBlend);
-    lbl_805F15B4->fpRenderStateGet(rwRENDERSTATEDESTBLEND, &s_destBlend);
-    lbl_805F15B4->fpRenderStateGet(rwRENDERSTATEVERTEXALPHAENABLE, &s_vertexAlpha);
+    lbl_805F15B4->fpRenderStateGet(rwRENDERSTATESRCBLEND, &lbl_805EE184);
+    lbl_805F15B4->fpRenderStateGet(rwRENDERSTATEDESTBLEND, &lbl_805EE188);
+    lbl_805F15B4->fpRenderStateGet(rwRENDERSTATEVERTEXALPHAENABLE, &lbl_805EE18C);
     switch (self->m_align) {
     case 0:
         break;
@@ -573,9 +579,9 @@ extern "C" bool fn_8004A074(TMessageDisp *self, const u16 *text, float x, float 
             pen.y -= self->m_lineHeight;
         }
     }
-    lbl_805F15B4->fpRenderStateSet(rwRENDERSTATESRCBLEND, s_srcBlend);
-    lbl_805F15B4->fpRenderStateSet(rwRENDERSTATEDESTBLEND, s_destBlend);
-    lbl_805F15B4->fpRenderStateSet(rwRENDERSTATEVERTEXALPHAENABLE, s_vertexAlpha);
+    lbl_805F15B4->fpRenderStateSet(rwRENDERSTATESRCBLEND, lbl_805EE184);
+    lbl_805F15B4->fpRenderStateSet(rwRENDERSTATEDESTBLEND, lbl_805EE188);
+    lbl_805F15B4->fpRenderStateSet(rwRENDERSTATEVERTEXALPHAENABLE, lbl_805EE18C);
     fn_804748C8();
     return true;
 }
@@ -588,11 +594,11 @@ extern "C" bool fn_80049FB8(TMessageDisp *self, u16 c, RwV2d *position, bool dra
         return false;
     }
     fn_80049F68(self, font);
-    s_char[0] = c;
+    lbl_805E38C8[0] = c;
     if (draw) {
-        fn_80473D10(self->m_currentFont, s_char, position, self->m_scale, self->m_debugFont);
+        fn_80473D10(self->m_currentFont, lbl_805E38C8, position, self->m_scale, self->m_debugFont);
     }
-    position->x += fn_80473584(font, s_char, self->m_scale * fn_8047353C(font));
+    position->x += fn_80473584(font, lbl_805E38C8, self->m_scale * fn_8047353C(font));
     return true;
 }
 

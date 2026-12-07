@@ -158,7 +158,7 @@ class EggPawnBase : public EnemyWalker {
     virtual void vfDisp_0x40(EnemyMotionEventArg &arg);
 
     /* Called by EggPawnAI (names inferred). */
-    bool HasShield();
+    bool fn_8017C8B4();
     int GetWeaponType();
     int GetAppearType();
     /* The shield's group (name inferred). */

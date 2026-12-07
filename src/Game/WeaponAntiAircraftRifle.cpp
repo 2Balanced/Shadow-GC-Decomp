@@ -51,24 +51,29 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
     {-1, 0x2328, 0x3C, -1, 0, 0},
 };
 
-static const u32 s_sounds[] = {0x2329, 0x2332};
+// lbl_805F1E40: sounds
+static const u32 lbl_805F1E40[] = {0x2329, 0x2332};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 1, s_sounds, 2};
+// lbl_804ACA4C: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804ACA4C = {s_effects, 1, lbl_805F1E40, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_804ACA5C: item effects
+static const UnkWeaponEffect_80063428 lbl_804ACA5C[] = {
     {-1, 0x801, 0x3C, -1, 0, 0},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F1E48: item sounds
+static const u32 lbl_805F1E48[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 1, s_itemSounds, 2};
+// lbl_804ACA74: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804ACA74 = {lbl_804ACA5C, 1, lbl_805F1E48, 2};
 
 namespace Weapon {
 
 class AntiAircraftRifle : public WeaponGunBase {
   public:
     AntiAircraftRifle(const boost::weak_ptr<CharInfo> &owner) : WeaponGunBase(owner, 4) {
-        m_model = new UnkWeaponModel_80063428(owner, &s_effectSet);
+        m_model = new UnkWeaponModel_80063428(owner, &lbl_804ACA4C);
     }
     virtual ~AntiAircraftRifle();
     virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
@@ -151,11 +156,12 @@ Weapon::WeaponBase *Weapon::AntiAircraftRifle::Instantiate(const boost::weak_ptr
 }
 
 Weapon::Item *Weapon::AntiAircraftRifle::CreateItem() {
-    return new Item(&s_itemEffectSet);
+    return new Item(&lbl_804ACA74);
 }
 
 /* The type record's firing effect, with no owner. */
-static void FireEffect(const Mtx34f *muzzle) {
+// fn_8005C0E4: fire effect
+static void fn_8005C0E4(const Mtx34f *muzzle) {
     PlayFireEffect(muzzle, lbl_805EF980);
 }
 
@@ -164,7 +170,7 @@ UnkWeaponTaskInfo lbl_8051E410 = {
 };
 
 UnkWeaponTypeInfo lbl_8051E434 = {
-    s_taskName, Weapon::AntiAircraftRifle::Instantiate, Weapon::AntiAircraftRifle::CreateItem, FireEffect,
+    s_taskName, Weapon::AntiAircraftRifle::Instantiate, Weapon::AntiAircraftRifle::CreateItem, fn_8005C0E4,
     Span(1.0f), Span(5.0f), 0x1E, 1, 0x2002, 0.66666f, 0.5f, 0,
 };
 

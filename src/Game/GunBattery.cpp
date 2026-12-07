@@ -44,20 +44,22 @@ struct UnkTypeRecord_80542080 {
 };
 SIZE_ASSERT(UnkTypeRecord_80542080, 0x30);
 
-static void GunBatteryEffect(const Vec3f *position) {
+// fn_801F653C: gun battery effect
+static void fn_801F653C(const Vec3f *position) {
     fn_801D560C(fn_80053164(), 0x200B, 0, 0);
     fn_8005E418(position, 0x18C, lbl_805EF980);
 }
 
-static void BKBatteryEffect(const Vec3f *position) {
+// fn_801F6488: bk battery effect
+static void fn_801F6488(const Vec3f *position) {
     fn_801D560C(fn_80053164(), 0x201B, 0, 0);
     fn_8005E418(position, 0x192, lbl_805EF980);
 }
 
 UnkTypeRecord_80542080 lbl_80542080 = {
-    "GunBattery", 0, 0, GunBatteryEffect, Seconds(1.0f), Seconds(5.0f), 0, 1, 0, 0, 0.2f, 1.0f,
+    "GunBattery", 0, 0, fn_801F653C, Seconds(1.0f), Seconds(5.0f), 0, 1, 0, 0, 0.2f, 1.0f,
 };
 
 UnkTypeRecord_80542080 lbl_805420B0 = {
-    "BKBattery", 0, 0, BKBatteryEffect, Seconds(1.0f), Seconds(5.0f), 0, 1, 0, 0, 0.2f, 1.0f,
+    "BKBattery", 0, 0, fn_801F6488, Seconds(1.0f), Seconds(5.0f), 0, 1, 0, 0, 0.2f, 1.0f,
 };

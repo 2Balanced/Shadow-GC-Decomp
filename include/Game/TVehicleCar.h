@@ -69,13 +69,13 @@ class TVehicleCar : public TVehicleBase {
     void Release();
     void LoadMotion();
     void CreateModel(int row);
-    void DestroyModel();
+    void fn_801B9078();
     void CreatePart(int index);
-    void CreateParts();
-    void CreateRowPart(int row, int index);
-    void CreateRow(int row);
+    void fn_801B8E90();
+    void fn_801B8CEC(int row, int index);
+    void fn_801B8C68(int row);
     void DestroyParts();
-    void DestroyRow(int row);
+    void fn_801B8AFC(int row);
 
     /* 0x09C */ s32 m_started;
     /* 0x0A0 */ s32 m_base;

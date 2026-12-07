@@ -39,7 +39,8 @@ float fn_802D96FC(Boss::Diablon::Diablon *diablon);
 typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
 
 /* The highest charge level (name inferred). */
-const s32 kMaxCharge = 5;
+// lbl_805F8F60: k max charge
+const s32 lbl_805F8F60 = 5;
 
 namespace Boss {
 namespace Diablon {
@@ -113,7 +114,7 @@ extern "C" void fn_802D96B0(Diablon *diablon, int amount) {
 /* Changes the charge level by amount (name inferred). */
 extern "C" void fn_802D9664(Diablon *diablon, int amount) {
     diablon->field_0xD0 += amount;
-    diablon->field_0xD0 = fn_8016F21C(diablon->field_0xD0, 0, kMaxCharge);
+    diablon->field_0xD0 = fn_8016F21C(diablon->field_0xD0, 0, lbl_805F8F60);
 }
 
 /* The cosine of the angle between the boss's facing and the player, -1 without a player (name

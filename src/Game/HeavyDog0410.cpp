@@ -60,39 +60,47 @@ inline BossVarParam::~BossVarParam() {}
 inline HeavyDogVarParam::~HeavyDogVarParam() {}
 
 /* Never used; it starts the unit's .bss. */
-static u8 s_unused[0x30];
+// lbl_80583E68: unused
+static u8 lbl_80583E68[0x30];
 /* The boss's collision spheres, its target and the point the camera looks at (names inferred). */
-static UnkSphere_80035CEC s_bodySphere(Vec3f(0.0f, 0.0f, 0.0f), 35.0f);
-static UnkSphere_80035CEC s_canopySphere(Vec3f(0.0f, 0.0f, 0.0f), 10.0f);
-static Vec3f s_target(0.0f, 0.0f, 0.0f);
-static Vec3f s_focusPoint(0.0f, 37.0f, 0.0f);
+static UnkSphere_80035CEC lbl_80583E98(Vec3f(0.0f, 0.0f, 0.0f), 35.0f);
+static UnkSphere_80035CEC lbl_80583EA8(Vec3f(0.0f, 0.0f, 0.0f), 10.0f);
+static Vec3f lbl_80583EB8(0.0f, 0.0f, 0.0f);
+static Vec3f lbl_80583EC4(0.0f, 37.0f, 0.0f);
 /* Never used; it ends the unit's .bss. */
-static u8 s_unused2[0x98];
+// lbl_80583ED0: unused 2
+static u8 lbl_80583ED0[0x98];
 
 /* The shapes of the two collisions, each ended by an empty entry. */
-static const UnkBossColliShape s_bodyShapes[2] = {
-    {0, &s_bodySphere, 0x80, 0xFAA},
+// lbl_804F4290: body shapes
+static const UnkBossColliShape lbl_804F4290[2] = {
+    {0, &lbl_80583E98, 0x80, 0xFAA},
     {0},
 };
-static const UnkBossColliShape s_canopyShapes[2] = {
-    {0, &s_canopySphere, 0x100000, 0x1324},
+// lbl_804F42B0: canopy shapes
+static const UnkBossColliShape lbl_804F42B0[2] = {
+    {0, &lbl_80583EA8, 0x100000, 0x1324},
     {0},
 };
 
-static UnkBossColli s_collis[3] = {
-    {s_bodyShapes, -1, 4, 1.0f, 1, 1, 1, 1, 1},
-    {s_canopyShapes, -1, 4, 1.0f, 1, 1, 1, 1, 1},
+// lbl_80549098: collis
+static UnkBossColli lbl_80549098[3] = {
+    {lbl_804F4290, -1, 4, 1.0f, 1, 1, 1, 1, 1},
+    {lbl_804F42B0, -1, 4, 1.0f, 1, 1, 1, 1, 1},
     {0, -1, 0, 1.0f, 6, 0, 0, 6, 0},
 };
 
-static UnkBossTargetEntry s_targets[2] = {
-    {0x2C00, 0x1324, &s_target},
+// lbl_80549104: targets
+static UnkBossTargetEntry lbl_80549104[2] = {
+    {0x2C00, 0x1324, &lbl_80583EB8},
     {0, 0, 0},
 };
 
-static UnkBossFocus s_focus = {&s_focusPoint, 36.0f};
+// lbl_805EA290: focus
+static UnkBossFocus lbl_805EA290 = {&lbl_80583EC4, 36.0f};
 
-static UnkBossDef s_def = {3, 4, 5, 1, 1, s_collis, s_targets, &s_focus};
+// lbl_8054911C: def
+static UnkBossDef lbl_8054911C = {3, 4, 5, 1, 1, lbl_80549098, lbl_80549104, &lbl_805EA290};
 
 /* HEAVY_DOG_0410 has no parameters: its table holds only the end entry. */
 static GadgetParamDesc s_params[1] = {
@@ -205,7 +213,7 @@ inline HeavyDog0410ModeCtrlUnit::HeavyDog0410ModeCtrlUnit(HeavyDog0410VarParam *
 
 void HeavyDog0410::Init() {
     fn_8027DE28(this);
-    m_param.m_def = &s_def;
+    m_param.m_def = &lbl_8054911C;
     new BossCtrl(this, &m_param);
     m_param.m_maxHealth = 140.0f;
     m_param.m_health = m_param.m_maxHealth;

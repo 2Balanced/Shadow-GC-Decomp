@@ -72,7 +72,8 @@ inline const UnkStageInfo_804C4A18 &StageInfo(int index) {
 typedef std::map<std::string, UnkStoryLine_801ABDB8> LineMap;
 
 /* The key of a line (name inferred). */
-static char s_lineName[32];
+// lbl_80581038: line name
+static char lbl_80581038[32];
 
 /* Not called anywhere: the linker strips it from the game. Retail pools the node allocator's
  * message ahead of the tree's ("tree::insert length error"), GC/2.7 in the order it compiles the
@@ -113,8 +114,8 @@ bool fn_801ABDB8(StoryCheck *check) {
                     line.m_from = info.m_id;
                     line.m_to = StageInfo(info.m_missions[j].field_0x0).m_id;
                     line.m_flags |= 1;
-                    sprintf(s_lineName, "line%3d-%3d", line.m_from, line.m_to);
-                    std::string name = std::string(s_lineName);
+                    sprintf(lbl_80581038, "line%3d-%3d", line.m_from, line.m_to);
+                    std::string name = std::string(lbl_80581038);
                     LineMap::iterator it = check->m_lines.find(name);
                     if (it == check->m_lines.end()) {
                         check->m_lines.insert(
@@ -139,8 +140,8 @@ bool fn_801ABDB8(StoryCheck *check) {
         }
         line.m_to = StageInfo(index).m_id;
         line.m_flags |= 2;
-        sprintf(s_lineName, "line%3d-%3d", line.m_from, line.m_to);
-        std::string name = std::string(s_lineName);
+        sprintf(lbl_80581038, "line%3d-%3d", line.m_from, line.m_to);
+        std::string name = std::string(lbl_80581038);
         LineMap::iterator it = check->m_lines.find(name);
         if (it == check->m_lines.end()) {
             check->m_lines.insert(LineMap::value_type(name, line));

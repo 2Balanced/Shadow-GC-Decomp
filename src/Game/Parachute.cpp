@@ -145,7 +145,7 @@ class Parachute : public Task {
     void Fall(float dt);
     void OnCommand(CharCommand &command);
 
-    static bool IsLandable(UnkCollision_80021E24 *hit);
+    static bool fn_802937E4(UnkCollision_80021E24 *hit);
 
     /* 0x28 */ boost::shared_ptr<GadgetCharInfo> m_chara;
     /* 0x30 */ boost::shared_ptr<GadgetModelInfo> m_model;
@@ -172,11 +172,12 @@ struct UnkStaticFloat {
 
 /* How far below the parachute the ground probe reaches, and a turn speed of 2 degrees that
  * nothing reads (names inferred). */
-static UnkStaticFloat s_probeLength(20.0f);
+static UnkStaticFloat lbl_805F032C(20.0f);
 static UnkStaticFloat s_turnSpeed(2.0f * (lbl_805FAD38 / 180.0f));
 
 /* The ground probe's filter: not characters of types 1, 2 and 0xD (name inferred). */
-bool Parachute::IsLandable(UnkCollision_80021E24 *hit) {
+// fn_802937E4: is landable
+bool Parachute::fn_802937E4(UnkCollision_80021E24 *hit) {
     if (hit->m_owner != 0) {
         u16 type = hit->m_owner->GetType();
         if (type == 1 || type == 2 || type == 0xD) {
@@ -274,10 +275,10 @@ void Parachute::Fall(float dt) {
     fn_800091EC(&top, &m_chara->m_position);
     Vec3f bottom;
     fn_800091EC(&bottom, &top);
-    bottom.y -= s_probeLength.m_value;
+    bottom.y -= lbl_805F032C.m_value;
     u8 segment[0x18];
     fn_80020A20(segment, &top, &bottom);
-    UnkCollision_80021E24 *hit = fn_80021E24(fn_80020D40(), segment, 3, 8, IsLandable, 0);
+    UnkCollision_80021E24 *hit = fn_80021E24(fn_80020D40(), segment, 3, 8, fn_802937E4, 0);
     if (hit != 0) {
         if (hit->m_object != 0) {
             m_status.Set(0);

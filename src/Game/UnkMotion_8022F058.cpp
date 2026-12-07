@@ -102,7 +102,7 @@ SIZE_ASSERT(UnkClumpFade_80027D5C, 0x2C);
  * Game/BossCtrlUnit.cpp). */
 class UnkStage_8003A840 {
   public:
-    void *GetWorld(int area);
+    void *fn_800593D0(int area);
 };
 
 /* What CharInfo's word at 0x60 points to (struct name unknown; see Game/DiablonPartsBody.cpp). */
@@ -267,7 +267,8 @@ struct UnkMotionSound_8022F7BC {
     /* 0x4 */ s32 m_rumble;
 };
 
-static const UnkMotionSound_8022F7BC s_sounds[] = {
+// lbl_804F2458: sounds
+static const UnkMotionSound_8022F7BC lbl_804F2458[] = {
     {0x204F, -1}, {0x2050, 1}, {0x204C, -1}, {0x2051, -1}, {0x2056, -1}, {0x2057, -1},
 };
 
@@ -317,9 +318,9 @@ class UnkMotion_8022F058::Impl {
     bool HasEnded();
     void SetFade(const UnkClumpFade_80027D5C *source);
     /* Tells the rider which motions to play with the vehicle's. */
-    void UpdateRider();
+    void fn_8022F9CC();
     /* Passes the events of work's motion on. */
-    void ProcessEvents(_stMtnPlayWork *work);
+    void fn_8022F7BC(_stMtnPlayWork *work);
     void LoadParts(s32 slot, const BirdMotionTable *table);
     void DestroyParts();
     void SetupPart(s32 slot, Part *part, const BirdMotionSet *set);
@@ -411,7 +412,7 @@ void UnkMotion_8022F058::Impl::SetPlacement(const Vec3f *position, const Vec3f *
 }
 
 void UnkMotion_8022F058::Impl::Update(float dt) {
-    boost::shared_ptr<CharInfo> rider = m_owner->GetRider().lock();
+    boost::shared_ptr<CharInfo> rider = m_owner->fn_801B67C4().lock();
     float speed;
     if (rider.get() != 0) {
         speed = reinterpret_cast<UnkCharTime *&>(rider->field_0x60)->m_speed;
@@ -429,7 +430,7 @@ void UnkMotion_8022F058::Impl::Update(float dt) {
             if (fn_80416F28(part->m_motion, 0, 3, 1) != 0) {
                 SetMotion(part->m_next, 0.0f);
             }
-            ProcessEvents(part->m_motion);
+            fn_8022F7BC(part->m_motion);
         } else if (part->m_clump != 0) {
             RwFrame *frame = fn_804872D8(part->m_clump->frame);
             frame->modelling = *RwFrameGetLTM(part->m_attach);
@@ -440,7 +441,7 @@ void UnkMotion_8022F058::Impl::Update(float dt) {
         }
     }
     UpdateNodes();
-    UpdateRider();
+    fn_8022F9CC();
     if (m_fadeSource != 0) {
         m_fade = *m_fadeSource;
     }
@@ -528,9 +529,10 @@ void UnkMotion_8022F058::Impl::SetFade(const UnkClumpFade_80027D5C *source) {
     }
 }
 
-void UnkMotion_8022F058::Impl::UpdateRider() {
+// fn_8022F9CC: update rider
+void UnkMotion_8022F058::Impl::fn_8022F9CC() {
     if (m_riderFrames != 0) {
-        boost::shared_ptr<CharInfo> rider = m_owner->GetRider().lock();
+        boost::shared_ptr<CharInfo> rider = m_owner->fn_801B67C4().lock();
         if (rider.get() != 0 && fn_80014E34(&m_owner->m_vehicleFlags, 0)) {
             if (m_riderState != m_state) {
                 m_riderState = m_state;
@@ -552,7 +554,8 @@ void UnkMotion_8022F058::Impl::UpdateRider() {
     }
 }
 
-void UnkMotion_8022F058::Impl::ProcessEvents(_stMtnPlayWork *work) {
+// fn_8022F7BC: process events
+void UnkMotion_8022F058::Impl::fn_8022F7BC(_stMtnPlayWork *work) {
     /* The key the looped sounds are started under. It is a const copy: with this itself used
      * for the members, both live through the loop, this keeps a parameter move of its own and
      * the 0xD004 the loop hoists is formed in r3 behind it, as retail (see the header). */
@@ -565,18 +568,18 @@ void UnkMotion_8022F058::Impl::ProcessEvents(_stMtnPlayWork *work) {
         case 0x5003: {
             s32 *const value = data;
             int index = value[0];
-            if (s_sounds[index].m_sound >= 0) {
-                fn_801D54F4(fn_80053164(), s_sounds[index].m_sound, m_owner, 0, 1);
+            if (lbl_804F2458[index].m_sound >= 0) {
+                fn_801D54F4(fn_80053164(), lbl_804F2458[index].m_sound, m_owner, 0, 1);
             }
-            if (s_sounds[value[0]].m_rumble != -1 && !m_owner->GetRider().expired()) {
-                fn_8034DF48(s_sounds[value[0]].m_rumble, m_owner->GetRider().lock()->field_0x54);
+            if (lbl_804F2458[value[0]].m_rumble != -1 && !m_owner->fn_801B67C4().expired()) {
+                fn_8034DF48(lbl_804F2458[value[0]].m_rumble, m_owner->fn_801B67C4().lock()->field_0x54);
             }
             break;
         }
         case 0xD004: {
             int index = data[0];
-            if (s_sounds[index].m_sound >= 0) {
-                fn_801D53C4(fn_80053164(), s_sounds[index].m_sound, 0, soundKey, 2, 0, 5);
+            if (lbl_804F2458[index].m_sound >= 0) {
+                fn_801D53C4(fn_80053164(), lbl_804F2458[index].m_sound, 0, soundKey, 2, 0, 5);
             }
             break;
         }
@@ -604,7 +607,7 @@ void UnkMotion_8022F058::Impl::LoadParts(s32 slot, const BirdMotionTable *table)
             part->m_clump = fn_80457090(model);
             fn_80038C84(part->m_clump);
             int area = fn_80169350(fn_80169364(part->m_clump));
-            SetWorldClump(stage->GetWorld(area), part->m_clump);
+            SetWorldClump(stage->fn_800593D0(area), part->m_clump);
             if (set->field_0x0 >= 0) {
                 part->m_attach = fn_80038D24(m_parts[0].m_clump, set->field_0x0);
             }

@@ -60,7 +60,7 @@ const float &fn_80070460(const float &value, const float &low, const float &high
 int fn_80093C60(const boost::shared_ptr<Player::PlayerBase> *player, const Vec3f *velocity);
 }
 
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -72,18 +72,21 @@ inline float Span(float length) {
 
 /* How far the aim looks for targets, the turn at full speed and the turn per second (names
  * inferred). */
-static float s_searchRange = Span(150.0f);
-static float s_maxTurn = DegToRad(40.0f);
-static float s_turnSpeed = DegToRad(200.0f);
+// lbl_805EFC38: search range
+static float lbl_805EFC38 = Span(150.0f);
+// lbl_805EFC3C: max turn
+static float lbl_805EFC3C = fn_8000AB90(40.0f);
+static float s_turnSpeed = fn_8000AB90(200.0f);
 /* The speed at which the turn is full (name inferred). */
-static float s_fullTurnSpeed = 1.0f;
+// lbl_805E9298: full turn speed
+static float lbl_805E9298 = 1.0f;
 
 namespace Player {
 
 SIZE_ASSERT(PlayerTargetBase, 0x18);
 
 /* The frame time a character's word at 0x60 points at (as in EggLastMechArea.cpp). */
-inline float FrameTime(PlayerBase *player) {
+inline float fn_80087F84(PlayerBase *player) {
     return **reinterpret_cast<float *const *>(player->field_0x60);
 }
 
@@ -121,7 +124,7 @@ void PlayerTargetBase::vf_0x0C() {
     }
     float turn = 0.0f;
     if (fn_8006CD78(m_player->m_stateBits, 0x42) && fn_8006CD78(m_player->m_stateBits, 0x1B)) {
-        turn = s_maxTurn * fn_800704AC(fn_8040CF50(&Velocity(m_player.get())), s_fullTurnSpeed);
+        turn = lbl_805EFC3C * fn_800704AC(fn_8040CF50(&Velocity(m_player.get())), lbl_805E9298);
         switch (fn_80093C60(&m_player, &Velocity(m_player.get()))) {
         case 1:
             turn = -turn;
@@ -130,7 +133,7 @@ void PlayerTargetBase::vf_0x0C() {
             break;
         }
     }
-    float step = s_turnSpeed * FrameTime(m_player.get());
+    float step = s_turnSpeed * fn_80087F84(m_player.get());
     m_turn = fn_80070460(turn, m_turn - step, m_turn + step);
 }
 
@@ -164,7 +167,8 @@ Vec3f PlayerTargetBase::ToAimSpace(const Vec3f &vector) {
     return fn_80079628(m_player.get(), &vector);
 }
 
-float PlayerTargetBase::GetTurn() {
+// fn_80206AD4: get turn
+float PlayerTargetBase::fn_80206AD4() {
     return m_turn;
 }
 
@@ -185,10 +189,10 @@ extern "C" boost::weak_ptr<Target> fn_80206814(Player::PlayerTargetBase *aim,
     }
     if (fn_8040CF2C(direction) > 0.09f) {
         fn_801E7FB4(list.get(), &aim->m_player->m_position, 0.0f, &(const Vec3f &)fn_8040CEE8(direction));
-        fn_801E8218(list.get(), &aim->m_player->m_position, s_searchRange);
+        fn_801E8218(list.get(), &aim->m_player->m_position, lbl_805EFC38);
         fn_801E81B0(list.get(), aim->m_player.get());
         boost::weak_ptr<Target> nearest = fn_801E848C(list.get(), &aim->m_player->m_position);
-        float cosAngle = std::cos(DegToRad(45.0f));
+        float cosAngle = std::cos(fn_8000AB90(45.0f));
         fn_801E7FB4(list.get(), &aim->m_player->m_position, cosAngle,
                     &(const Vec3f &)fn_8040CEE8(direction));
         boost::weak_ptr<Target> target = fn_801E848C(list.get(), &aim->m_player->m_position);
@@ -197,10 +201,10 @@ extern "C" boost::weak_ptr<Target> fn_80206814(Player::PlayerTargetBase *aim,
         }
         return target;
     } else {
-        float cosAngle = std::cos(DegToRad(90.0f));
+        float cosAngle = std::cos(fn_8000AB90(90.0f));
         fn_801E7FB4(list.get(), &aim->m_player->m_position, cosAngle,
                     &(const Vec3f &)fn_800796DC(aim->m_player.get()));
-        fn_801E8218(list.get(), &aim->m_player->m_position, s_searchRange);
+        fn_801E8218(list.get(), &aim->m_player->m_position, lbl_805EFC38);
         fn_801E81B0(list.get(), aim->m_player.get());
         boost::weak_ptr<Target> target = fn_801E848C(list.get(), &aim->m_player->m_position);
         return target;

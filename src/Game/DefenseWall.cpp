@@ -116,7 +116,8 @@ void fn_8015A794(Gadget *gadget);
 inline float DynamicFloat(float value) {
     return value;
 }
-static const float s_sunkDepth = DynamicFloat(80.0f);
+// lbl_805EFE34: sunk depth
+static const float lbl_805EFE34 = DynamicFloat(80.0f);
 
 namespace DefenseWall {
 
@@ -262,7 +263,7 @@ void SetDefenseWall::LoadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_state = 0;
     m_hitPoints = 4.0f;
     m_hitTimer = 0.0f;
-    m_depth = s_sunkDepth;
+    m_depth = lbl_805EFE34;
     fn_800091D0(&m_chara->m_position, &m_position);
     m_chara->m_position.y += m_depth;
     fn_800091D0(&m_colliderPosition, &m_position);

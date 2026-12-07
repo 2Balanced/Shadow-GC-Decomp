@@ -38,20 +38,21 @@ extern "C" void fn_801E2C9C(LineTarget *target, const void *segment) {
     fn_8002CCF0(&target->m_line, segment);
 }
 
-TargetPosition LineTarget::GetPosition(const Vec3f *from) {
+fn_80061F0C LineTarget::GetPosition(const Vec3f *from) {
     AssignVector(m_position, fn_8040FC3C(&m_line, from));
     return m_position;
 }
 
 /* The deleter of the shared_ptrs line targets are created in (name inferred). */
-static void DeleteLineTarget(LineTarget *target) {
+// fn_801E2C0C: delete line target
+static void fn_801E2C0C(LineTarget *target) {
     delete target;
     fn_801E7A20(fn_80060058());
 }
 
 /* Creates a line target for owner (name inferred). */
 extern "C" boost::shared_ptr<LineTarget> fn_801E29D8(const boost::weak_ptr<CharInfo> &owner, u32 flags) {
-    boost::shared_ptr<LineTarget> target(new LineTarget(owner, flags), DeleteLineTarget);
+    boost::shared_ptr<LineTarget> target(new LineTarget(owner, flags), fn_801E2C0C);
     fn_801E7AF4(fn_80060058(), target);
     return target;
 }

@@ -25,9 +25,12 @@ namespace Boss {
 namespace Diablon {
 namespace Parts {
 
-static const ModelNode s_shoulderNodes[2] = {{16, 0}, {17, 0}};
-static const s32 s_shoulderMotions[1] = {4110};
-static const ModelDesc s_shoulderModel = {4, 11, s_shoulderNodes, 2, s_shoulderMotions, 1};
+// lbl_80501E80: shoulder nodes
+static const ModelNode lbl_80501E80[2] = {{16, 0}, {17, 0}};
+// lbl_805F8F30: shoulder motions
+static const s32 lbl_805F8F30[1] = {4110};
+// lbl_80501E90: shoulder model
+static const ModelDesc lbl_80501E90 = {4, 11, lbl_80501E80, 2, lbl_805F8F30, 1};
 
 class Shoulder : public ModelBase {
   public:
@@ -50,7 +53,7 @@ class Shoulder : public ModelBase {
 SIZE_ASSERT(Shoulder, 0x44);
 
 Shoulder::Shoulder(PartsBase *parent, const boost::shared_ptr<Diablon> &owner, const Mtx34f *node)
-    : ModelBase(parent, "Shoulder", owner, &s_shoulderModel, node) {
+    : ModelBase(parent, "Shoulder", owner, &lbl_80501E90, node) {
     const Mtx34f *matrix = GetNodeMatrix(0);
     m_effect = fn_802DC998(owner->field_0x6C, matrix, 5);
     m_state = 0;
@@ -94,7 +97,7 @@ void Shoulder::Tick(float dt) {
 }
 
 void Shoulder::Open() {
-    if (GetMotionIndex() != 1) {
+    if (fn_802DA800() != 1) {
         PlayMotion(1, 0.0f);
     }
     const Mtx34f *matrix = GetNodeMatrix(0);
@@ -104,7 +107,7 @@ void Shoulder::Open() {
 }
 
 void Shoulder::Close() {
-    if (GetMotionIndex() != 0) {
+    if (fn_802DA800() != 0) {
         PlayMotion(0, 0.0f);
     }
     if (!m_openEffect.expired()) {

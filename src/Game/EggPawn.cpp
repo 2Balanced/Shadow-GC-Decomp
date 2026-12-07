@@ -19,12 +19,13 @@
 
 /* The ten zero words .rodata starts with (meaning and type unknown; the bytes are reproduced, as
  * in BkSoldier.cpp). */
-static const float s_zeros[10] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+// lbl_804C60A0: zeros
+static const float lbl_804C60A0[10] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
 /* Declared ahead of Game/EggPawn.h's function templates: GC/2.7 emits the instances in the
  * reverse of the order of the templates' first declarations, and retail has this one last. */
 class UnkLabelQuery_800CBC20;
 template <class Walker>
-const char *WalkerParamLabel(UnkLabelQuery_800CBC20 *query, const char **actionTypes);
+const char *fn_8017D810(UnkLabelQuery_800CBC20 *query, const char **actionTypes);
 
 /* The order of the casts sets the order of the RTTI base lists in .data. */
 #include "Game/CharaColliBaseCharInfo.h"
@@ -124,7 +125,8 @@ void fn_801A9508(EnemyCharaColliModule *status, int arg);
 }
 
 /* Small functions the header declares; they are inline (weak copies, first emitted here). */
-inline float Enemy::GetFrameTime() {
+// fn_8017C3B0: get frame time
+inline float Enemy::fn_8017C3B0() {
     return (*reinterpret_cast<float **>(m_chara->field_0x60))[0];
 }
 
@@ -332,7 +334,8 @@ inline int EnemyDispCommon::vfDisp_0x14() {
 
 /* EnemyMoveFunc's own slot, emitted here after EnemyMoveCommon's virtuals (EnemyMoveCommon
  * inherits it): its first copy in the game. */
-inline float EnemyMoveFunc::vfMove_0x24() {
+// fn_8017B5A0: vf move 0x 24
+inline float EnemyMoveFunc::fn_8017B5A0() {
     return 0.0f;
 }
 
@@ -540,7 +543,8 @@ inline u8 IsOnGround(const EnemyWalkerCommon *walker) {
 }
 
 /* Plays the effect of the ground the walker stands on (behaviour inferred). */
-inline void PlayGroundEffect(EnemyWalkerCommon *walker) {
+// fn_8017CBAC: play ground effect
+inline void fn_8017CBAC(EnemyWalkerCommon *walker) {
     CollisionEffect *effect = walker->m_collision.get();
     if (effect != 0) {
         fn_803444E0(effect, walker->GetPosition(),
@@ -560,7 +564,7 @@ void EggPawnBase::vfDisp_0x10(float dt) {
         if (!IsOnGround(this)) {
             fn_8019AA40(this, 0x601A, 1);
         }
-        PlayGroundEffect(this);
+        fn_8017CBAC(this);
     }
     field_0x2F1 = 0;
 }
@@ -616,7 +620,8 @@ int EggPawnBase::GetWeaponType() {
     return m_params.WeaponType;
 }
 
-bool EggPawnBase::HasShield() {
+// fn_8017C8B4: has shield
+bool EggPawnBase::fn_8017C8B4() {
     return AsBool(field_0x270);
 }
 
@@ -776,7 +781,7 @@ void EggPawnBase::vfStat_0x38() {
             m_enemy->m_status->vfStat_0x3C(true);
             return;
         }
-        if ((field_0x2EC -= GetFrameTime()) >= 0.0f) {
+        if ((field_0x2EC -= fn_8017C3B0()) >= 0.0f) {
             if (!field_0x2F0) {
                 field_0x2F0 = 1;
                 vfDisp_0x50();
@@ -850,7 +855,8 @@ void EggPawn::Instantiate(UnkPlacement_800C9CD0 *placement) {
 /* The labels of the parameters from WaitActMoveType on, for the walking enemies (their units
  * each have a copy; behaviour inferred). */
 template <class Walker>
-const char *WalkerParamLabel(UnkLabelQuery_800CBC20 *query, const char **actionTypes) {
+// fn_8017D810: walker param label
+const char *fn_8017D810(UnkLabelQuery_800CBC20 *query, const char **actionTypes) {
     static const char *s_moveTypes[4] = {
         "WaitActMoveType : STAND",
         "WaitActMoveType : LINEAR",
@@ -953,7 +959,7 @@ extern "C" const char *fn_8017B8F4(UnkLabelQuery_800CBC20 *query) {
     static char s_buffer[0x80];
     static int s_appearType = 0;
 
-    strcpy(s_buffer, WalkerParamLabel<EggPawnBase>(query, s_actionTypes));
+    strcpy(s_buffer, fn_8017D810<EggPawnBase>(query, s_actionTypes));
     switch (query->index) {
     case 9:
         s_appearType = query->value;

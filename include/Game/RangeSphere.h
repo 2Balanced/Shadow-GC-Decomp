@@ -48,10 +48,10 @@ class RangeSphere : public RangeBase {
     virtual void SetMatrix(Mtx34f *matrix);
     virtual void UpdateBounds();
     /* The sphere's radius (slots 0x60, 0x64). */
-    virtual float GetRadius() {
+    virtual float fn_8002A6FC() {
         return m_sphere.m_radius;
     }
-    virtual void SetRadius(float radius);
+    virtual void fn_80034B30(float radius);
 
     /* 0x2C */ RangeSphereData m_sphere;
 };

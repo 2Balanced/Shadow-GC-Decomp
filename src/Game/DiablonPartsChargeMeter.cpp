@@ -22,10 +22,14 @@ namespace Diablon {
 namespace Parts {
 
 /* The effects of each charge level, the models, and both by side (names inferred). */
-static const s32 s_leftEffects[6] = {0x1D, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F};
-static const s32 s_rightEffects[6] = {0x1B, 0x26, 0x27, 0x28, 0x29, 0x2A};
-static const ModelDesc s_leftModel = {5, -1, 0, 0, 0, 0};
-static const ModelDesc s_rightModel = {6, -1, 0, 0, 0, 0};
+// lbl_80501D38: left effects
+static const s32 lbl_80501D38[6] = {0x1D, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F};
+// lbl_80501D50: right effects
+static const s32 lbl_80501D50[6] = {0x1B, 0x26, 0x27, 0x28, 0x29, 0x2A};
+// lbl_80501D68: left model
+static const ModelDesc lbl_80501D68 = {5, -1, 0, 0, 0, 0};
+// lbl_80501D80: right model
+static const ModelDesc lbl_80501D80 = {6, -1, 0, 0, 0, 0};
 
 struct ChargeMeterSide {
     const ModelDesc *m_model;
@@ -33,8 +37,8 @@ struct ChargeMeterSide {
 };
 
 static ChargeMeterSide s_sides[2] = {
-    {&s_leftModel, s_leftEffects},
-    {&s_rightModel, s_rightEffects},
+    {&lbl_80501D68, lbl_80501D38},
+    {&lbl_80501D80, lbl_80501D50},
 };
 
 class ChargeMeter : public ModelBase {
@@ -44,9 +48,11 @@ class ChargeMeter : public ModelBase {
     virtual ~ChargeMeter();
     virtual void Tick(float dt);
 
-    static PartsBase *InstantiateLeft(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
+    // fn_802D80A0: instantiate left
+    static PartsBase *fn_802D80A0(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
                                       const Mtx34f *node);
-    static PartsBase *InstantiateRight(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
+    // fn_802D8044: instantiate right
+    static PartsBase *fn_802D8044(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
                                        const Mtx34f *node);
 
     /* 0x28 */ const s32 *m_effects;
@@ -76,17 +82,17 @@ void ChargeMeter::Tick(float dt) {
             m_effect.lock()->Kill();
             m_effect.reset();
         }
-        const Mtx34f *node = GetParentMatrix();
+        const Mtx34f *node = fn_802DA7E8();
         m_effect = fn_802DC998(m_owner->field_0x6C, node, m_effects[m_level]);
     }
 }
 
-PartsBase *ChargeMeter::InstantiateLeft(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
+PartsBase *ChargeMeter::fn_802D80A0(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
                                         const Mtx34f *node) {
     return new ChargeMeter(parent, owner, 0, node);
 }
 
-PartsBase *ChargeMeter::InstantiateRight(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
+PartsBase *ChargeMeter::fn_802D8044(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
                                          const Mtx34f *node) {
     return new ChargeMeter(parent, owner, 1, node);
 }

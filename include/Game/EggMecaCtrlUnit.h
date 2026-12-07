@@ -269,10 +269,10 @@ class EggMecaCtrlUnit_Laser : public EggMecaCtrlUnit {
     void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
     void UpdateBeam();
     void Fire(bool attack);
-    void PlaceHitEffect(boost::shared_ptr<Effect::System::EffectElement> effect, bool attack);
-    Vec3f GetAngles();
+    void fn_802A3018(boost::shared_ptr<Effect::System::EffectElement> effect, bool attack);
+    Vec3f fn_802A3070();
     void Aim();
-    void UpdateMuzzle();
+    void fn_802A31A4();
     void StopEffects();
 
     /* 0x0C */ Vec3f m_angles;
@@ -298,7 +298,7 @@ class EggMecaCtrlUnit_IronBall : public EggMecaCtrlUnit {
     EggMecaCtrlUnit_IronBall(EggMecaVarParam *param);
     virtual ~EggMecaCtrlUnit_IronBall();
     virtual int Tick(float dt);
-    bool GetThrowVelocity(const Vec3f *from, const Vec3f *to, Vec3f *velocity, float height,
+    bool fn_802A3490(const Vec3f *from, const Vec3f *to, Vec3f *velocity, float height,
                           float gravity);
     void OnEnd(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
     void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);

@@ -138,9 +138,9 @@ class SpinDash : public Behavior {
     bool ChangeHeight(bool lower);
     void StopEffect();
     void StartEffect();
-    void UpdateRoll(float dt);
-    void UpdateCharge(float dt);
-    void UpdateCrouch();
+    void fn_8008ED8C(float dt);
+    void fn_8008F044(float dt);
+    void fn_8008F1AC();
 
     static const char *s_name;
 
@@ -157,7 +157,8 @@ SIZE_ASSERT(SpinDash, 0x54);
 const char *SpinDash::s_name = "SpinDash";
 
 /* The fastest a roll leaves the ground (name inferred). */
-static float s_maxRollSpeed = 270.0f;
+// lbl_805E4484: max roll speed
+static float lbl_805E4484 = 270.0f;
 
 /* The height the spin dash lowers the player to and the change per frame (names inferred; const,
  * as the game hoists their loads above stack stores). The game sets them in __sinit rather than in
@@ -229,13 +230,13 @@ void SpinDash::vf_0x18(CharCommand *command) {
 void SpinDash::Update(float dt) {
     switch (m_mode) {
     case 0:
-        UpdateCrouch();
+        fn_8008F1AC();
         break;
     case 1:
-        UpdateCharge(dt);
+        fn_8008F044(dt);
         break;
     case 2:
-        UpdateRoll(dt);
+        fn_8008ED8C(dt);
         break;
     }
     fn_80079720(m_player.get());
@@ -256,9 +257,9 @@ void SpinDash::Update(float dt) {
                     &FieldsOf(m_player.get())->m_groundNormal);
         float acrossSpeed = fn_8040CF2C(&across);
         if (fn_8040CF2C(&along) > acrossSpeed && CanStand()) {
-            if (fn_8040CF2C(&along) > s_maxRollSpeed * s_maxRollSpeed) {
+            if (fn_8040CF2C(&along) > lbl_805E4484 * lbl_805E4484) {
                 fn_800091D0(&along, &(const Vec3f &)fn_8040CDA8(&(const Vec3f &)fn_8040CEE8(&along),
-                                                                s_maxRollSpeed));
+                                                                lbl_805E4484));
                 fn_800091D0(&m_player.px->field_0x18, &(const Vec3f &)fn_8040CDD0(&along, &across));
             }
             fn_800A7F14(m_player.get()->m_behaviors, &(const InitializeArgs &)InitializeArgs(2));
@@ -272,13 +273,15 @@ void SpinDash::Update(float dt) {
     }
 }
 
-void SpinDash::UpdateCrouch() {
+// fn_8008F1AC: update crouch
+void SpinDash::fn_8008F1AC() {
     if (ChangeHeight(true)) {
         m_mode = 1;
     }
 }
 
-void SpinDash::UpdateCharge(float dt) {
+// fn_8008F044: update charge
+void SpinDash::fn_8008F044(float dt) {
     m_charge += dt;
     if (m_charge > 10.0f) {
         fn_800A7F14(m_player.get()->m_behaviors, &(const InitializeArgs &)InitializeArgs(0));
@@ -299,7 +302,8 @@ void SpinDash::UpdateCharge(float dt) {
     }
 }
 
-void SpinDash::UpdateRoll(float dt) {
+// fn_8008ED8C: update roll
+void SpinDash::fn_8008ED8C(float dt) {
     if (fn_8006CD78(m_player.get()->m_stateBits, 0x1B)) {
         /* On a slope the velocity turns with the player: into the old rotation's frame, then out
          * of the new one's (as in Game/PlayerBehaviorSliding.cpp). */

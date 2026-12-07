@@ -92,9 +92,9 @@ class TurnOver : public Behavior {
     static void Release();
 
     void OnMotion(MotionEventArgs &args);
-    void SendReady();
-    void SendUse();
-    void SendCancel();
+    void fn_800905D0();
+    void fn_800904FC();
+    void fn_800903D8();
 
     static const char *s_name;
 
@@ -130,7 +130,7 @@ void TurnOver::Enter(int prevId, const InitializeArgs &args) {
         MotionEventCallback(boost::bind(&TurnOver::OnMotion, this, _1));
     boost::shared_ptr<Target> target = turn.m_target.lock();
     m_object = target->m_owner.lock();
-    SendReady();
+    fn_800905D0();
     m_flags.Reset();
     m_step = 0;
 }
@@ -139,7 +139,7 @@ void TurnOver::Leave(int nextId) {
     fn_8006127C(&m_player.get()->m_flags, 1);
     PlayerMotionEventCallback(m_player.get()).Clear();
     if (!m_flags.Test(1)) {
-        SendCancel();
+        fn_800903D8();
     }
     m_object.reset();
 }
@@ -176,7 +176,7 @@ void TurnOver::Update(float dt) {
             break;
         case 1:
             if (m_flags.Test(3)) {
-                SendUse();
+                fn_800904FC();
                 fn_800AA7B8(m_player.get()->m_motion, 1.0f);
                 m_step++;
             }
@@ -188,7 +188,7 @@ void TurnOver::Update(float dt) {
             break;
         }
         if (m_flags.Test(2)) {
-            SendCancel();
+            fn_800903D8();
             m_flags.Set(4);
         }
     }
@@ -209,14 +209,16 @@ void TurnOver::OnMotion(MotionEventArgs &args) {
     }
 }
 
-void TurnOver::SendReady() {
+// fn_800905D0: send ready
+void TurnOver::fn_800905D0() {
     boost::shared_ptr<CharInfo> object = m_object.lock();
     if (object) {
         object->PushCommand(new ReadyCommand(m_player.get()->m_self));
     }
 }
 
-void TurnOver::SendUse() {
+// fn_800904FC: send use
+void TurnOver::fn_800904FC() {
     boost::shared_ptr<CharInfo> object = m_object.lock();
     if (object) {
         object->PushCommand(new UseCommand(m_player.get()->m_self));
@@ -224,7 +226,8 @@ void TurnOver::SendUse() {
     m_flags.Set(1);
 }
 
-void TurnOver::SendCancel() {
+// fn_800903D8: send cancel
+void TurnOver::fn_800903D8() {
     boost::shared_ptr<CharInfo> object = m_object.lock();
     if (object) {
         object->PushCommand(new CancelCommand(m_player.get()->m_self));

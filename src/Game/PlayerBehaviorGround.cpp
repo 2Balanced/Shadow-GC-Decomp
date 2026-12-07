@@ -131,7 +131,7 @@ inline float Lerp(float a, float b, float t) {
 }
 
 /* Degrees to radians (name inferred; as in Game/BalloonGenerator.cpp). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -152,25 +152,27 @@ class Ground : public Behavior {
     static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
     static void Release();
 
-    void ResetSpeed();
-    void SetSpeedRange();
+    void fn_80082C48();
+    void fn_80082CC8();
     void ReleasePath();
     void SetPath(const UnkCircuitTarget_800ABCE8 &path);
-    int ChooseMode(const Vec3f *input);
-    void Skid(float dt);
+    int fn_80082DF0(const Vec3f *input);
+    void fn_80082F04(float dt);
     void Slide(float dt);
     void Run(float dt);
 
     /* velocity scaled down to the slide's top speed from speed (an inline helper: the game reads
      * the top speed again after the out-of-line operator-> call). */
     void LimitSlideSpeed(Vec3f &velocity, float speed) {
-        fn_8040CE38(&velocity, s_slideSpeed / speed);
+        fn_8040CE38(&velocity, lbl_805EE418 / speed);
     }
 
     static const char *s_name;
-    static float s_stopSpeed;
+    // lbl_805EE410: stop speed
+    static float lbl_805EE410;
     static float s_fastSpeed;
-    static float s_slideSpeed;
+    // lbl_805EE418: slide speed
+    static float lbl_805EE418;
 
     /* 0x1C */ s32 m_mode; /* 0 running, 1 sliding, 2 and 3 skidding */
     /* 0x20 */ s32 m_step; /* the step of the mode */
@@ -192,12 +194,12 @@ const char *Ground::s_name = "Ground";
 inline float DynamicFloat(float value) {
     return value;
 }
-float Ground::s_stopSpeed = DynamicFloat(1.0f - 0.8f);
+float Ground::lbl_805EE410 = DynamicFloat(1.0f - 0.8f);
 float Ground::s_fastSpeed = DynamicFloat(200.0f);
-float Ground::s_slideSpeed = DynamicFloat(30.0f);
+float Ground::lbl_805EE418 = DynamicFloat(30.0f);
 
 Ground::Ground(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 1) {
-    SetSpeedRange();
+    fn_80082CC8();
     m_speed = m_minSpeed;
     m_turnRate = 2.0f;
 }
@@ -231,11 +233,11 @@ bool Ground::vf_0x0C(int prevId, const InitializeArgs &args) {
 }
 
 void Ground::Enter(int prevId, const InitializeArgs &args) {
-    SetSpeedRange();
+    fn_80082CC8();
     if (static_cast<const InitializeArgsGround &>(args).m_fullSpeed) {
         m_speed = m_maxSpeed;
     } else {
-        ResetSpeed();
+        fn_80082C48();
     }
     m_mode = 0;
     m_step = 0;
@@ -272,8 +274,8 @@ void Ground::Leave(int nextId) {
 }
 
 void Ground::Update(float dt) {
-    SetSpeedRange();
-    if (fn_8006CD78(m_player.get()->m_stateBits, 0x1F) && m_player.get()->m_weapon->IsFiring()) {
+    fn_80082CC8();
+    if (fn_8006CD78(m_player.get()->m_stateBits, 0x1F) && m_player.get()->m_weapon->fn_8023AEDC()) {
         boost::shared_ptr<Weapon::WeaponBase> weapon = m_player.get()->m_weapon->GetWeapon();
         float recoil = 0.0f;
         if (weapon.get() != 0) {
@@ -291,7 +293,7 @@ void Ground::Update(float dt) {
         break;
     case 2:
     case 3:
-        Skid(dt);
+        fn_80082F04(dt);
         break;
     }
     float speedSq = fn_8040CF2C(&m_player.get()->field_0x18);
@@ -327,7 +329,7 @@ void Ground::Update(float dt) {
             fn_800091D0(&m_player.px->field_0x18,
                         &(const Vec3f &)fn_8040CDA8(&FieldsOf(m_player.get())->field_0x1C8, 100.0f));
             fn_800A7F14(m_player.get()->m_behaviors, &(const InitializeArgs &)InitializeArgs(2));
-        } else if (speedSq < s_stopSpeed * s_stopSpeed) {
+        } else if (speedSq < lbl_805EE410 * lbl_805EE410) {
             fn_800A7F14(m_player.get()->m_behaviors, &(const InitializeArgs &)InitializeArgs(0));
         }
     }
@@ -361,15 +363,15 @@ void Ground::Run(float dt) {
             ReleasePath();
         }
     }
-    int mode = ChooseMode(&input);
+    int mode = fn_80082DF0(&input);
     if (mode != m_mode) {
         m_mode = mode;
         m_step = 0;
-        Skid(dt);
+        fn_80082F04(dt);
         return;
     }
     if (!fn_8006CD78(m_player.get()->m_stateBits, 0x1B)) {
-        ResetSpeed();
+        fn_80082C48();
     } else if (fn_8040CF2C(&input) < 0.9f * 0.9f) {
         m_speed *= 0.9f;
         if (m_speed < m_minSpeed) {
@@ -522,22 +524,23 @@ void Ground::Slide(float dt) {
     fn_80093BA0(&m_player, &(Vec3f &)fn_80093FC0(&m_player), m_turnRate * dt);
     fn_8009728C(&m_player, 0);
     float speed = fn_8040CF50(&m_player.get()->field_0x18);
-    if (speed >= s_slideSpeed) {
+    if (speed >= lbl_805EE418) {
         LimitSlideSpeed(m_player->field_0x18, speed);
     }
-    float rate = speed / s_slideSpeed;
+    float rate = speed / lbl_805EE418;
     if (rate > 1.0f) {
         rate = 1.0f;
     }
     fn_800AA7B8(m_player.get()->m_motion, rate);
     if (!fn_8006CD78(m_player.get()->m_stateBits, 0x1B) &&
-        fn_8040CF2C(&m_player.get()->field_0x18) < s_stopSpeed * s_stopSpeed) {
+        fn_8040CF2C(&m_player.get()->field_0x18) < lbl_805EE410 * lbl_805EE410) {
         fn_800A7F14(m_player.get()->m_behaviors, &(const InitializeArgs &)InitializeArgs(0));
     }
 }
 
 /* A skid on a sharp turn at speed (mode 2, or 3). */
-void Ground::Skid(float dt) {
+// fn_80082F04: skid
+void Ground::fn_80082F04(float dt) {
     switch (m_step) {
     case 0: {
         m_player.get()->m_sound->StopVoice(7);
@@ -564,7 +567,8 @@ void Ground::Skid(float dt) {
 }
 
 /* The mode the input asks for: a skid (2) when it turns the running player sharply round. */
-int Ground::ChooseMode(const Vec3f *input) {
+// fn_80082DF0: choose mode
+int Ground::fn_80082DF0(const Vec3f *input) {
     if (fn_8007646C(&m_path)) {
         return 0;
     }
@@ -580,7 +584,7 @@ int Ground::ChooseMode(const Vec3f *input) {
     Vec3f front;
     fn_800091EC(&front, &(const Vec3f &)fn_800796DC(m_player.get()));
     float cosine = fn_8040CF90(&front, &(const Vec3f &)fn_8040CEE8(input));
-    if (cosine > std::cos(DegToRad(90.0f))) {
+    if (cosine > std::cos(fn_8000AB90(90.0f))) {
         return 0;
     }
     return 2;
@@ -620,7 +624,8 @@ void Ground::ReleasePath() {
  * both speeds through locals, or the two-step `*=` form.  Only this function builds the table's
  * address in the unit, so the difference cannot come from a shared allocation. */
 #pragma opt_propagation off
-void Ground::SetSpeedRange() {
+// fn_80082CC8: set speed range
+void Ground::fn_80082CC8() {
     if (fn_8006CD78(m_player.get()->m_stateBits, 0x1E)) {
         m_minSpeed = 1000.0f;
         m_maxSpeed = 3000.0f;
@@ -632,16 +637,18 @@ void Ground::SetSpeedRange() {
 #pragma opt_propagation reset
 
 /* The largest share of the top speed the velocity sets (name inferred). */
-static float s_maxRatio = 1.0f;
+// lbl_805E4264: max ratio
+static float lbl_805E4264 = 1.0f;
 
 /* The speed of the run from the player's velocity. */
-void Ground::ResetSpeed() {
+// fn_80082C48: reset speed
+void Ground::fn_80082C48() {
     float speed = fn_8040CF50(&m_player.get()->field_0x18);
     if (speed < 30.0f) {
         m_speed = m_minSpeed;
     } else {
         float t = speed / 750.0f;
-        t = fn_800704AC(t, s_maxRatio);
+        t = fn_800704AC(t, lbl_805E4264);
         m_speed = Lerp(m_minSpeed, m_maxSpeed, t);
     }
 }

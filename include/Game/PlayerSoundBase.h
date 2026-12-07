@@ -29,7 +29,7 @@ class SoundBase : public Task {
     virtual UnkSoundHandle_801D3DC8 PlayVoice(s32 index, s32 arg) = 0;
 
     /* Plays entry, offset by arg (0x802DBBE0; name inferred). */
-    void PlayEntry(const UnkSoundEntry_80305C50 *entry, int arg);
+    void fn_802DBBE0(const UnkSoundEntry_80305C50 *entry, int arg);
 
     /* 0x28 */ boost::shared_ptr<PlayerBase> m_player;
     /* 0x30 */ s32 field_0x30; /* counts the plays of entries with variations */

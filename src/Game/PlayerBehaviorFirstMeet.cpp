@@ -84,7 +84,7 @@ class FirstMeet : public Behavior {
     static void Release();
 
     /* Method names are inferred. */
-    bool IsEventReady();
+    bool fn_801FCBC0();
     void Begin();
     void End();
     void StartCamera();
@@ -105,7 +105,8 @@ class FirstMeet : public Behavior {
 SIZE_ASSERT(FirstMeet, 0x44);
 
 /* The camera path of each NPC character, or -1 for none (name inferred). */
-static const s32 s_cameraPaths[20] = {-1, 10, 12, 8, 10, 6, 6, 10, 12, 10, 12, 13, 6, -1, -1};
+// lbl_804EBE00: camera paths
+static const s32 lbl_804EBE00[20] = {-1, 10, 12, 8, 10, 6, 6, 10, 12, 10, 12, 13, 6, -1, -1};
 
 const char *FirstMeet::s_name = "FirstMeet";
 
@@ -131,7 +132,7 @@ void FirstMeet::Leave() {
 void FirstMeet::vf_0x18(CharCommand *command) {}
 
 void FirstMeet::Update(float dt) {
-    if (!m_active && IsEventReady()) {
+    if (!m_active && fn_801FCBC0()) {
         Begin();
     }
     fn_80079720(m_player.get());
@@ -145,7 +146,8 @@ void FirstMeet::Update(float dt) {
     }
 }
 
-bool FirstMeet::IsEventReady() {
+// fn_801FCBC0: is event ready
+bool FirstMeet::fn_801FCBC0() {
     UnkObject_80074470 *state = fn_80074470();
     if (state->m_mode == 3 && state->field_0xC == 0) {
         return true;
@@ -173,7 +175,7 @@ void FirstMeet::End() {
 void FirstMeet::StartCamera() {
     void *loader = fn_800122D4();
     void *resource = fn_80078C4C(m_npc.get());
-    s32 index = s_cameraPaths[reinterpret_cast<UnkNpcFields_8032D0FC *>(m_npc.get())->m_kind];
+    s32 index = lbl_804EBE00[reinterpret_cast<UnkNpcFields_8032D0FC *>(m_npc.get())->m_kind];
     if (index < 0) {
         return;
     }

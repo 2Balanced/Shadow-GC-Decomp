@@ -29,12 +29,15 @@ static const char *s_statusNames[7] = {"Loading One",     "Load One Finish", "Lo
 
 /* The extensions and the prop tag the scene sorts its files by (the .SNB, .SNN and .CEN ones are
  * their units'). */
-static const char s_asobiTag[] = "ASOBI";
-static const char s_txdExtension[] = ".TXD";
-static const char s_adbExtension[] = ".ADB";
+// lbl_805F4C28: asobi tag
+static const char lbl_805F4C28[] = "ASOBI";
+// lbl_805F4C30: txd extension
+static const char lbl_805F4C30[] = ".TXD";
+// lbl_805F4C38: adb extension
+static const char lbl_805F4C38[] = ".ADB";
 
 /* Game/AdbManager.cpp: no texture-change frame pinned. */
-void ResetTextureChangeTime();
+void fn_8005001C();
 
 const char *TPjsEventActionScene::s_taskName = "TPjsEventActionScene";
 
@@ -56,10 +59,11 @@ TPjsEventActionScene::~TPjsEventActionScene() {
     m_props.Clear();
     m_asobi.Clear();
     Release();
-    ResetTextureChangeTime();
+    fn_8005001C();
 }
 
-bool TPjsEventActionScene::StartLoad() {
+// fn_801717BC: start load
+bool TPjsEventActionScene::fn_801717BC() {
     char nextName[0x48];
     void *buffer;
     if (m_state != 1) {
@@ -103,7 +107,7 @@ bool TPjsEventActionScene::StartLoad() {
         archive = fn_8004CFB0(archive, 0, 0);
     }
     m_archive = archive;
-    fn_8004CC6C(m_archive, m_fileName, OnArchiveOpened, this, buffer, m_fileSize);
+    fn_8004CC6C(m_archive, m_fileName, fn_801716E0, this, buffer, m_fileSize);
     m_state = 2;
     return true;
 }
@@ -133,11 +137,13 @@ void TPjsEventActionScene::Release() {
     }
 }
 
-void TPjsEventActionScene::OnArchiveOpened(void *user) {
+// fn_801716E0: on archive opened
+void TPjsEventActionScene::fn_801716E0(void *user) {
     ((TPjsEventActionScene *)user)->m_state = 3;
 }
 
-bool TPjsEventActionScene::SortFiles() {
+// fn_801715C8: sort files
+bool TPjsEventActionScene::fn_801715C8() {
     int i;
     bool loadingTextures;
     if (m_state != 3 || !fn_8004CAF8(m_archive)) {
@@ -147,11 +153,11 @@ bool TPjsEventActionScene::SortFiles() {
     loadingTextures = false;
     int count = m_archive->m_header->m_count;
     for (i = 2; i < count + 2; i++) {
-        if (IsTxdFile(fn_8004CA28(m_archive, i))) {
+        if (fn_80170F94(fn_8004CA28(m_archive, i))) {
             fn_8004BF40(m_archive, i, OnTexturesLoaded, this);
             loadingTextures = true;
-        } else if (IsAdbFile(fn_8004CA28(m_archive, i))) {
-            fn_8004C358(m_archive, i, OnAdbLoaded, this);
+        } else if (fn_80170DF8(fn_8004CA28(m_archive, i))) {
+            fn_8004C358(m_archive, i, fn_80171544, this);
         }
     }
     if (!loadingTextures) {
@@ -171,7 +177,8 @@ void TPjsEventActionScene::OnTexturesLoaded(void *data, void *user) {
     }
 }
 
-void TPjsEventActionScene::OnAdbLoaded(void *data, void *user) {
+// fn_80171544: on adb loaded
+void TPjsEventActionScene::fn_80171544(void *data, void *user) {
     ((TPjsEventActionScene *)user)->m_adb = fn_8004FE88(fn_80013BC4(), data);
 }
 
@@ -186,17 +193,17 @@ bool TPjsEventActionScene::LoadFiles() {
         fn_8048D0C4(m_textures);
     }
     for (i = 2; i < count + 2; i++) {
-        if (IsTxdFile(fn_8004CA28(m_archive, i))) {
-        } else if (IsSnbFile(fn_8004CA28(m_archive, i))) {
+        if (fn_80170F94(fn_8004CA28(m_archive, i))) {
+        } else if (fn_80170F2C(fn_8004CA28(m_archive, i))) {
             m_camera.Load(m_archive, i);
-        } else if (IsCenFile(fn_8004CA28(m_archive, i))) {
+        } else if (fn_80170E5C(fn_8004CA28(m_archive, i))) {
             fn_80329420(&m_cen, m_archive, i);
-        } else if (IsSnnFile(fn_8004CA28(m_archive, i))) {
+        } else if (fn_80170EC4(fn_8004CA28(m_archive, i))) {
             fn_8022887C(&m_snn, m_archive, i);
-        } else if (IsEventChara(fn_8004CA28(m_archive, i))) {
+        } else if (fn_80172EB8(fn_8004CA28(m_archive, i))) {
             m_charas.Load(m_archive, i);
         } else {
-            bool isAsobi = fn_803AC6C0(fn_8004CA28(m_archive, i), s_asobiTag) != 0;
+            bool isAsobi = fn_803AC6C0(fn_8004CA28(m_archive, i), lbl_805F4C28) != 0;
             if (isAsobi) {
                 m_asobi.Load(m_archive, i);
             } else {
@@ -204,7 +211,7 @@ bool TPjsEventActionScene::LoadFiles() {
             }
         }
     }
-    m_charas.LinkParts();
+    m_charas.fn_80172930();
     m_state = 6;
     return true;
 }
@@ -232,8 +239,8 @@ void TPjsEventActionScene::Tick(float dt) {
             } else {
                 lbl_805EF2A8 = 60.0f * dt + previous;
             }
-            if (lbl_805EF2BC && lbl_805EF2A8 >= m_camera.GetEndTime()) {
-                lbl_805EF2A8 = m_camera.GetEndTime() - 1.0f;
+            if (lbl_805EF2BC && lbl_805EF2A8 >= m_camera.fn_80171B38()) {
+                lbl_805EF2A8 = m_camera.fn_80171B38() - 1.0f;
             }
             m_time = lbl_805EF2A8 - m_startTime;
             if (m_time < 0.0f) {
@@ -254,7 +261,7 @@ void TPjsEventActionScene::Tick(float dt) {
             }
         }
     } else {
-        UpdateLoading();
+        fn_80170FF8();
     }
 }
 
@@ -272,15 +279,16 @@ extern "C" bool fn_80171124(TPjsEventActionScene *scene) {
     return false;
 }
 
-void TPjsEventActionScene::UpdateLoading() {
+// fn_80170FF8: update loading
+void TPjsEventActionScene::fn_80170FF8() {
     switch (m_state) {
     case 1:
-        if (!lbl_805EF2B4 && StartLoad()) {
+        if (!lbl_805EF2B4 && fn_801717BC()) {
             lbl_805EF2B4 = 1;
         }
         break;
     case 3:
-        SortFiles();
+        fn_801715C8();
         break;
     case 5:
         LoadFiles();
@@ -303,42 +311,47 @@ void TPjsEventActionScene::UpdateLoading() {
                 lbl_805EF2B4 = 0;
             }
             m_state = 7;
-            m_endTime = m_camera.GetEndTime();
+            m_endTime = m_camera.fn_80171B38();
         }
         break;
     }
 }
 
-bool TPjsEventActionScene::IsTxdFile(const char *name) {
-    if (IsExtension(name, s_txdExtension)) {
+// fn_80170F94: is txd file
+bool TPjsEventActionScene::fn_80170F94(const char *name) {
+    if (IsExtension(name, lbl_805F4C30)) {
         return true;
     }
     return false;
 }
 
-bool TPjsEventActionScene::IsSnbFile(const char *name) {
+// fn_80170F2C: is snb file
+bool TPjsEventActionScene::fn_80170F2C(const char *name) {
     if (IsExtension(name, lbl_805F4C60)) {
         return true;
     }
     return false;
 }
 
-bool TPjsEventActionScene::IsSnnFile(const char *name) {
+// fn_80170EC4: is snn file
+bool TPjsEventActionScene::fn_80170EC4(const char *name) {
     if (IsExtension(name, lbl_805F6F80)) {
         return true;
     }
     return false;
 }
 
-bool TPjsEventActionScene::IsCenFile(const char *name) {
+// fn_80170E5C: is cen file
+bool TPjsEventActionScene::fn_80170E5C(const char *name) {
     if (IsExtension(name, lbl_805F9CA8)) {
         return true;
     }
     return false;
 }
 
-bool TPjsEventActionScene::IsAdbFile(const char *name) {
-    if (IsExtension(name, s_adbExtension)) {
+// fn_80170DF8: is adb file
+bool TPjsEventActionScene::fn_80170DF8(const char *name) {
+    if (IsExtension(name, lbl_805F4C38)) {
         return true;
     }
     return false;

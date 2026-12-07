@@ -310,11 +310,11 @@ extern "C" bool fn_8003FB10(TPjsCsd &csd) {
     }
     if (scene != lbl_805EE118) {
         if (csd.m_requests->m_loop) {
-            if (scene->GetEndMode() != 0) {
+            if (scene->fn_803659D4() != 0) {
                 fn_803659DC(scene.Get(), 0);
             }
         } else {
-            if (scene->GetEndMode() != 1) {
+            if (scene->fn_803659D4() != 1) {
                 fn_803659DC(scene.Get(), 1);
             }
         }

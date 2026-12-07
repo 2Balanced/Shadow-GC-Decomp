@@ -21,7 +21,8 @@ UnkPad_8040DB6C *fn_8040DB6C(void *manager, u32 index);
 }
 
 /* The pad's button bits for each of the game's buttons. */
-static const u32 sButtonMasks[22] = {
+// lbl_804B2B30: s button masks
+static const u32 lbl_804B2B30[22] = {
     0x400, 0x400, 0x2, 0x1, 0x1, 0x2, 0x8, 0x10, 0x2000, 0x100, 0x80,
     0x200, 0x40, 0x80, 0x100, 0x200, 0x20, 0x4, 0x1000, 0x2000, 0x4000, 0x8000,
 };
@@ -35,7 +36,7 @@ UnkPlayerInput_800A85B0::UnkPlayerInput_800A85B0() {
     m_released = 0;
     m_idleTime = 0.0f;
     for (int i = 0; i < 22; i++) {
-        m_masks[i] = sButtonMasks[i];
+        m_masks[i] = lbl_804B2B30[i];
     }
 }
 
@@ -52,11 +53,12 @@ extern "C" void fn_800A871C(UnkPlayerInput_800A85B0 *input, int pad) {
     }
 }
 
-static float sMaxIdleTime = 1000.0f;
+// lbl_805E4960: s max idle time
+static float lbl_805E4960 = 1000.0f;
 
 void UnkPlayerInput_800A85B0::Update(float dt) {
     m_idleTime += dt;
-    m_idleTime = fn_800704AC(m_idleTime, sMaxIdleTime);
+    m_idleTime = fn_800704AC(m_idleTime, lbl_805E4960);
     m_previous = m_held;
     m_held = 0;
     UnkPad_8040DB6C *pad = m_padObject;

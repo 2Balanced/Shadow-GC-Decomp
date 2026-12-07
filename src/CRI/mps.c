@@ -104,13 +104,18 @@ int fn_803D4874(unsigned char *p);
 void fn_803D35F4(MpsHn *hn, unsigned char *buf, int *size, int mode);
 void fn_803D3DE0(MpsHn *hn, unsigned char *buf, int *size);
 
-static const char mps_build[] =
+// lbl_80518270: mps build
+static const char lbl_80518270[] =
     "\nCRI MPS/GC Ver.1.924 Build:Feb 28 2005 19:36:08\n\0Append: MW2407 GC20Apr2004Patch2\n";
-static const unsigned int mps_endian = 0x01020304;
+// lbl_805182C4: mps endian
+static const unsigned int lbl_805182C4 = 0x01020304;
 
-static MpsHn *mps_cur = 0;
-static const char *mps_version = 0;
-static MpsWork *mps_work;
+// lbl_805C8C98: mps cur
+static MpsHn *lbl_805C8C98 = 0;
+// lbl_805C8C9C: mps version
+static const char *lbl_805C8C9C = 0;
+// lbl_805C8CA0: mps work
+static MpsWork *lbl_805C8CA0;
 
 int fn_803D4D3C(MpsHn *hn);
 int fn_803D4E20(MpsHn *hn, int code);
@@ -558,7 +563,7 @@ void fn_803D4B20(void) {
 }
 
 static inline int mps_ChkHn(MpsHn *hn) {
-    mps_cur = hn;
+    lbl_805C8C98 = hn;
     if (hn == 0) {
         return -1;
     }
@@ -570,7 +575,7 @@ static inline int mps_ChkHn(MpsHn *hn) {
 
 static inline int mps_SetErr(MpsHn *hn, int code) {
     if (hn == 0) {
-        MpsWork *work = mps_work;
+        MpsWork *work = lbl_805C8CA0;
         work->err_code = code;
         if (code != 0 && work->err_func != 0) {
             work->err_func(work->err_obj, code);
@@ -602,9 +607,9 @@ int fn_803D4B24(MpsHn *hn) {
 }
 
 static inline MpsHn *mps_SearchFree(void) {
-    MpsHn *hn = mps_work->hn;
+    MpsHn *hn = lbl_805C8CA0->hn;
     int i;
-    for (i = 0; i < mps_work->count; i++, hn++) {
+    for (i = 0; i < lbl_805C8CA0->count; i++, hn++) {
         if (hn->stat == 1) {
             return hn;
         }
@@ -679,7 +684,7 @@ MpsHn *fn_803D4BBC(void) {
 
 /* Checks a handle (and remembers it). */
 int fn_803D4D3C(MpsHn *hn) {
-    mps_cur = hn;
+    lbl_805C8C98 = hn;
     if (hn == 0) {
         return -1;
     }
@@ -692,7 +697,7 @@ int fn_803D4D3C(MpsHn *hn) {
 /* Sets the error callback of a handle, or the module's with a null handle. */
 int fn_803D4D6C(MpsHn *hn, MpsErrFunc func, void *obj) {
     if (hn == 0) {
-        MpsWork *work = mps_work;
+        MpsWork *work = lbl_805C8CA0;
         work->err_func = func;
         work->err_obj = obj;
     } else {
@@ -711,9 +716,9 @@ int fn_803D4E20(MpsHn *hn, int code) {
 
 /* Finish. */
 void fn_803D4EAC(void) {
-    MpsHn *hn = mps_work->hn;
+    MpsHn *hn = lbl_805C8CA0->hn;
     int i = 0;
-    int n = mps_work->count;
+    int n = lbl_805C8CA0->count;
     for (; i < n; hn++, i++) {
         if (hn->stat != 1) {
             mps_Destroy(hn);
@@ -740,17 +745,17 @@ static inline void mps_InitHn(MpsHn *hn, int n) {
 int fn_803D4F90(int n, MpsWork *work) {
     MpsHn *hn;
     int i;
-    mps_version = mps_build;
-    if (*(const unsigned char *)&mps_endian != 1) {
+    lbl_805C8C9C = lbl_80518270;
+    if (*(const unsigned char *)&lbl_805182C4 != 1) {
         for (;;) {
             ((void (*)(void))-1)();
         }
     }
-    mps_work = work;
+    lbl_805C8CA0 = work;
     fn_804022CC(work, 0, (sizeof(MpsWork) + (n - 1) * sizeof(MpsHn)) / 4);
-    mps_ResetErr(mps_work);
-    mps_work->count = n;
-    mps_InitHn(mps_work->hn, n);
+    mps_ResetErr(lbl_805C8CA0);
+    lbl_805C8CA0->count = n;
+    mps_InitHn(lbl_805C8CA0->hn, n);
     fn_803D4870();
     fn_803D4B20();
     return 0;

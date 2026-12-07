@@ -25,7 +25,8 @@ struct RednerDrawArgs {
 /* A Render's draw function (Render's 0x14; struct name unknown, as in Game/WeaponLockonMark.cpp,
  * which assigns it). */
 struct UnkRenderCallback_80062CD0 {
-    bool Empty() {
+    // fn_8004E3F0: empty
+    bool fn_8004E3F0() {
         return m_function.empty();
     }
     void Call(RednerDrawArgs &args) {
@@ -120,7 +121,7 @@ void RenderUnit::Tick(float dt) {
     if (m_render->m_callback) {
         m_render->m_callback(m_render);
     }
-    if (!m_render->m_drawCallbacks.Empty()) {
+    if (!m_render->m_drawCallbacks.fn_8004E3F0()) {
         RednerDrawArgs args;
         args.m_render = m_render;
         args.m_dt = dt;

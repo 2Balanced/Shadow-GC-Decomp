@@ -49,25 +49,30 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
     {0x233C, -1, 0x33, -1, 0, 0},
 };
 
-static const u32 s_sounds[] = {0x2329, 0x2332};
+// lbl_805F64C0: sounds
+static const u32 lbl_805F64C0[] = {0x2329, 0x2332};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 2, s_sounds, 2};
+// lbl_804EB4B8: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804EB4B8 = {s_effects, 2, lbl_805F64C0, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_804EB4C8: item effects
+static const UnkWeaponEffect_80063428 lbl_804EB4C8[] = {
     {-1, 0x801, 0x32, -1, 0, 0},
     {0x233C, -1, 0x33, -1, 0, 0},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F64C8: item sounds
+static const u32 lbl_805F64C8[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 2, s_itemSounds, 2};
+// lbl_804EB4F8: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804EB4F8 = {lbl_804EB4C8, 2, lbl_805F64C8, 2};
 
 namespace Weapon {
 
 class EggGun : public WeaponGunBase {
   public:
     EggGun(const boost::weak_ptr<CharInfo> &owner) : WeaponGunBase(owner, 7) {
-        m_model = new UnkWeaponModel_80063428(owner, &s_effectSet);
+        m_model = new UnkWeaponModel_80063428(owner, &lbl_804EB4B8);
     }
     virtual ~EggGun();
     virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
@@ -138,7 +143,7 @@ Weapon::WeaponBase *Weapon::EggGun::Instantiate(const boost::weak_ptr<CharInfo> 
 }
 
 Weapon::Item *Weapon::EggGun::CreateItem() {
-    return new Item(&s_itemEffectSet);
+    return new Item(&lbl_804EB4F8);
 }
 
 /* The type's load and release hooks (names inferred). */

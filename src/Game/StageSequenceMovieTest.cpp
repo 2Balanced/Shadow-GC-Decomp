@@ -168,14 +168,17 @@ static const char *s_rodataPool[] = {
 };
 
 /* The directory listed, the movie files' extension, and the format of a status line. */
-static const char s_movieDirectory[] = ".";
-static const char s_movieExtension[] = ".sfd";
-static const char s_statusFormat[] = "%16s\t%d";
+// lbl_805F9E50: movie directory
+static const char lbl_805F9E50[] = ".";
+// lbl_805F9E54: movie extension
+static const char lbl_805F9E54[] = ".sfd";
+// lbl_805F9E5C: status format
+static const char lbl_805F9E5C[] = "%16s\t%d";
 
 /* Prints name and value on line y of the status display (name inferred). */
 inline void PrintStatus(const char *name, s32 value, int y) {
     char text[64];
-    sprintf(text, s_statusFormat, name, value);
+    sprintf(text, lbl_805F9E5C, name, value);
     fn_80051400(lbl_805EE170, text, 0x28, y, 1);
 }
 
@@ -265,12 +268,12 @@ void phaseImpl::Draw(RednerDrawArgs &args) {
 
 void phaseImpl::LoadFiles() {
     UnkDirEntry_80044EAC *entries;
-    int count = fn_80044EAC(fn_800371D8(), &entries, s_movieDirectory, 0);
+    int count = fn_80044EAC(fn_800371D8(), &entries, lbl_805F9E50, 0);
     m_count = 0;
     m_cursor = 0;
     if (entries != 0) {
         for (int i = 0; i < count; i++) {
-            if ((entries[i].m_flags & 2) && fn_803AC6C0(entries[i].m_name, s_movieExtension) != 0) {
+            if ((entries[i].m_flags & 2) && fn_803AC6C0(entries[i].m_name, lbl_805F9E54) != 0) {
                 m_files[m_count] = entries[i].m_name;
                 m_count++;
             }

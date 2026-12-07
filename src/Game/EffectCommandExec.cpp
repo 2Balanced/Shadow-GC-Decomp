@@ -758,7 +758,7 @@ bool EffCmdLaunchExec::Exec(float dt) {
         return false;
     }
     EffectElement *parent = m_parent;
-    if (parent->IsStopped() && !element->IsStopped()) {
+    if (parent->fn_802FAC7C() && !element->fn_802FAC7C()) {
         element->Stop();
     }
     if (parent->IsHidden() && !element->IsHidden()) {
@@ -794,10 +794,10 @@ bool EffCmdLaunchExec::Exec(float dt) {
     if (m_delay > 0.0001f && m_elapsed > m_delay) {
         const UnkEffectLaunchCommand_80422750 *c =
             static_cast<const UnkEffectLaunchCommand_80422750 *>(reinterpret_cast<const UnkEffectCommand_80421834 *>(m_data));
-        if (c->m_opcode == 0x12 && c->m_stopOnEnd != 0 && !element->IsStopped()) {
+        if (c->m_opcode == 0x12 && c->m_stopOnEnd != 0 && !element->fn_802FAC7C()) {
             element->Stop();
         }
-        if (!element->IsStopped()) {
+        if (!element->fn_802FAC7C()) {
             EndCommand(this);
             return false;
         }
@@ -826,7 +826,8 @@ bool EffCmdRequestStopExec::Exec(float dt) {
     return false;
 }
 
-int EffectCommandExec::CountCommands(const u8 *data) {
+// fn_804220CC: count commands
+int EffectCommandExec::fn_804220CC(const u8 *data) {
     int count = 0;
     while (data != 0) {
         u32 size = 0;

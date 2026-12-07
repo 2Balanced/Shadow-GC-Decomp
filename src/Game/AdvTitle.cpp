@@ -223,20 +223,20 @@ class Screen {
     bool Tick();
     bool Draw();
 
-    bool CanPlay2P();
+    bool fn_802BCC8C();
     void Refresh();
     void Setup();
     bool LoadProject();
-    void StartHard(bool resume);
-    void Play2P();
-    void Demo();
-    void HardMenu();
-    void StoryMenu();
-    void MainMenu();
+    void fn_802BD2C4(bool resume);
+    void fn_802BD464();
+    void fn_802BD4E8();
+    void fn_802BD510();
+    void fn_802BD808();
+    void fn_802BDB18();
     void Advertise();
-    void TitleScreen();
+    void fn_802BDE90();
     void Load();
-    void WaitCard();
+    void fn_802BE08C();
     void Next();
     void SetState(int state, bool start);
 
@@ -286,9 +286,12 @@ namespace Title {
 /* The project's two scenes, and the items of the menus. */
 static const char *const s_sceneNames[2] = {"Title", "Menu"};
 static const char *s_projectName = "csdFiles/honban";
-static const char *s_mainItems[3] = {"Menu_1P", "Menu_2P", "Menu_Options"};
-static const char *s_storyItems[3] = {"1P_Story", "1P_Selct", "1P_Hard"};
-static const char *s_hardItems[2] = {"Hard_new", "Hard_Resume"};
+// lbl_80557940: main items
+static const char *lbl_80557940[3] = {"Menu_1P", "Menu_2P", "Menu_Options"};
+// lbl_8055794C: story items
+static const char *lbl_8055794C[3] = {"1P_Story", "1P_Selct", "1P_Hard"};
+// lbl_805EBF2C: hard items
+static const char *lbl_805EBF2C[2] = {"Hard_new", "Hard_Resume"};
 
 static Cursor s_cursor;
 
@@ -317,31 +320,31 @@ Screen::~Screen() {
 bool Screen::Tick() {
     switch (m_state) {
     case STATE_WAIT_CARD:
-        WaitCard();
+        fn_802BE08C();
         return 1;
     case STATE_LOAD:
         Load();
         break;
     case STATE_TITLE:
-        TitleScreen();
+        fn_802BDE90();
         break;
     case STATE_MAIN:
-        MainMenu();
+        fn_802BDB18();
         break;
     case STATE_STORY:
-        StoryMenu();
+        fn_802BD808();
         break;
     case STATE_HARD:
-        HardMenu();
+        fn_802BD510();
         break;
     case STATE_DEMO:
-        Demo();
+        fn_802BD4E8();
         break;
     case STATE_ADVERTISE:
         Advertise();
         break;
     case STATE_2P:
-        Play2P();
+        fn_802BD464();
         break;
     case STATE_RESTART:
         SetState(STATE_TITLE, true);
@@ -366,7 +369,8 @@ void Screen::Next() {
     SetState(m_nextState, m_nextStart);
 }
 
-void Screen::WaitCard() {
+// fn_802BE08C: wait card
+void Screen::fn_802BE08C() {
     if (fn_802E5810(fn_80117514())) {
         m_state = STATE_LOAD;
     }
@@ -382,7 +386,8 @@ void Screen::Load() {
     }
 }
 
-void Screen::TitleScreen() {
+// fn_802BDE90: title screen
+void Screen::fn_802BDE90() {
     switch (m_step) {
     case 0:
         fn_8003CE5C(&m_scenes);
@@ -427,7 +432,8 @@ void Screen::Advertise() {
     }
 }
 
-void Screen::MainMenu() {
+// fn_802BDB18: main menu
+void Screen::fn_802BDB18() {
     CursorValues &values = s_cursor.m_values;
     switch (m_step) {
     case 0:
@@ -441,7 +447,7 @@ void Screen::MainMenu() {
     case 1:
         if (fn_802E5810(fn_80117514())) {
             if (fn_802B7D5C(1, 4)) {
-                if (values.m_main == 1 && !CanPlay2P()) {
+                if (values.m_main == 1 && !fn_802BCC8C()) {
                     m_step = 3;
                     PlaySound(0xE004);
                 } else {
@@ -464,7 +470,7 @@ void Screen::MainMenu() {
             }
         }
         if (s_cursor.Changed()) {
-            fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play(s_mainItems[values.m_main], 1);
+            fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play(lbl_80557940[values.m_main], 1);
             fn_8003C8D8(&m_scenes, s_sceneNames[0], 0);
             fn_8003C8D8(&m_scenes, s_sceneNames[1], 1);
             s_cursor.Save();
@@ -493,7 +499,8 @@ void Screen::MainMenu() {
     }
 }
 
-void Screen::StoryMenu() {
+// fn_802BD808: story menu
+void Screen::fn_802BD808() {
     CursorValues &values = s_cursor.m_values;
     int last = m_hardOpen ? 1 : 0;
     switch (m_step) {
@@ -525,7 +532,7 @@ void Screen::StoryMenu() {
             }
         }
         if (s_cursor.Changed()) {
-            fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play(s_storyItems[values.m_story], 1);
+            fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play(lbl_8055794C[values.m_story], 1);
             fn_8003C8D8(&m_scenes, s_sceneNames[0], 0);
             fn_8003C8D8(&m_scenes, s_sceneNames[1], 1);
             s_cursor.Save();
@@ -564,7 +571,8 @@ void Cursor::Save() {
     m_changed = 0;
 }
 
-void Screen::HardMenu() {
+// fn_802BD510: hard menu
+void Screen::fn_802BD510() {
     CursorValues &values = s_cursor.m_values;
     switch (m_step) {
     case 0:
@@ -579,7 +587,7 @@ void Screen::HardMenu() {
         if (fn_802B7D5C(1, 4)) {
             s_cursor.m_lastState = m_state;
             PlaySound(0xE003);
-            StartHard(values.m_hard != 0);
+            fn_802BD2C4(values.m_hard != 0);
             Leave(STATE_ADVERTISE, false);
             fn_80051734()->field_0x11C = fn_802B7CE0();
         } else if (fn_802B7D5C(2, 4)) {
@@ -598,7 +606,7 @@ void Screen::HardMenu() {
             }
         }
         if (s_cursor.Changed()) {
-            fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play(s_hardItems[values.m_hard], 1);
+            fn_8003CEAC(&m_scenes, s_sceneNames[1])->Play(lbl_805EBF2C[values.m_hard], 1);
             fn_8003C8D8(&m_scenes, s_sceneNames[0], 0);
             fn_8003C8D8(&m_scenes, s_sceneNames[1], 1);
             s_cursor.Save();
@@ -612,15 +620,17 @@ void Screen::HardMenu() {
     }
 }
 
-void Screen::Demo() {
+// fn_802BD4E8: demo
+void Screen::fn_802BD4E8() {
     fn_802B7528(fn_801E5E00(), 10);
 }
 
-void Screen::Play2P() {
+// fn_802BD464: play 2 p
+void Screen::fn_802BD464() {
     switch (m_step) {
     case 0:
     case 1:
-        if (CanPlay2P() == true) {
+        if (fn_802BCC8C() == true) {
             m_step = 2;
         } else {
             fn_802E585C(fn_80117514(), 0x4A, 0, 0);
@@ -646,9 +656,10 @@ bool Screen::Draw() {
     return 1;
 }
 
-void Screen::StartHard(bool resume) {
+// fn_802BD2C4: start hard
+void Screen::fn_802BD2C4(bool resume) {
     fn_801E5858(fn_801E2128(), 5);
-    StageSequence::Manager::SetNext(6);
+    StageSequence::Manager::fn_802CF1DC(6);
     if (resume) {
         lbl_80584720.m_resume = 1;
     } else {
@@ -719,7 +730,8 @@ void Screen::Refresh() {
     }
 }
 
-bool Screen::CanPlay2P() {
+// fn_802BCC8C: can play 2 p
+bool Screen::fn_802BCC8C() {
     u32 count = 0;
     for (u32 i = 0; i < 2; i++) {
         UnkPad_80051734 *pad = fn_80051734()->m_pads[i];

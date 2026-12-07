@@ -14,7 +14,8 @@ int fn_80012608(void *loader, int slot, int id);
 }
 
 /* The three files of each type. */
-static const UnkCarFiles s_files[4][6] = {
+// lbl_804CE270: files
+static const UnkCarFiles lbl_804CE270[4][6] = {
     {{14, 0, 7}, {15, 1, 8}, {16, 2, 9}, {17, 3, 10}, {18, 4, 11}, {19, 5, 12}},
     {{14, 0, 7}, {15, 1, 8}, {16, 2, 9}, {17, 3, 10}, {18, 4, 11}, {19, 5, 12}},
     {{14, 0, 7}, {15, 1, 8}, {16, 2, 9}, {17, 3, 10}, {18, 4, 11}, {19, 5, 12}},
@@ -39,9 +40,10 @@ void UnkCarResource_801B9950::Reset() {
     m_loaded = false;
 }
 
-const UnkCarFiles *UnkCarResource_801B9950::GetFiles(int type, int index) {
+// fn_801B982C: get files
+const UnkCarFiles *UnkCarResource_801B9950::fn_801B982C(int type, int index) {
     static UnkCarFiles s_result;
-    s_result = s_files[type][index];
+    s_result = lbl_804CE270[type][index];
     int base;
     if (type == 3) {
         base = fn_80012608(fn_800122D4(), 3, 0x5E);

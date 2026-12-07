@@ -168,10 +168,10 @@ class ColliShapeList : public UnkPtrList_8001B5B8 {
         return iterator(fn_8001B674(this));
     }
     const_iterator begin() const {
-        return const_iterator(UnkPtrListPosition_8001B674(BeginPosition()));
+        return const_iterator(UnkPtrListPosition_8001B674(fn_800C1F30()));
     }
     const_iterator end() const {
-        return const_iterator(UnkPtrListPosition_8001B674(EndPosition()));
+        return const_iterator(UnkPtrListPosition_8001B674(fn_800C1E4C()));
     }
     void push_back(SonicteamUSA::System::Range::RangeBase *const &value) {
         ColliShapeListKeep();
@@ -183,10 +183,10 @@ class ColliShapeList : public UnkPtrList_8001B5B8 {
         ColliShapeListKeep();
         return const_cast<UnkPtrListLink_8001B5B8 *>(&m_end);
     }
-    UnkPtrListPosition_8001B674 BeginPosition() const {
+    UnkPtrListPosition_8001B674 fn_800C1F30() const {
         return UnkPtrListPosition_8001B674(EndNode()->next);
     }
-    UnkPtrListPosition_8001B674 EndPosition() const {
+    UnkPtrListPosition_8001B674 fn_800C1E4C() const {
         return UnkPtrListPosition_8001B674(EndNode());
     }
 };

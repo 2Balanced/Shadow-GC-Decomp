@@ -39,7 +39,7 @@ class Thread {
     virtual ~Thread();
     /* One step of the thread's work; false ends the thread. */
     virtual bool Run();
-    virtual void OnExit();
+    virtual void fn_8035925C();
 };
 SIZE_ASSERT(Thread, 0x32C);
 
@@ -59,8 +59,8 @@ class UnkThreadList_801E2178 {
     ~UnkThreadList_801E2178();
 
     /* Sleeps until woken, then deletes the threads that have finished. */
-    void Reap();
-    void Unregister(s32 id);
+    void fn_8035947C();
+    void fn_80359510(s32 id);
     /* Adds thread and returns its id. */
     s32 Register(SonicteamUSA::System::Thread *thread);
 

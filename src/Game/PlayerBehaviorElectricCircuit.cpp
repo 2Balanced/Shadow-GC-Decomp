@@ -109,7 +109,7 @@ inline void ScaleVector(float scale, Vec3f &vector) {
 }
 
 /* Degrees to radians (name inferred). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -133,7 +133,7 @@ class ElectricCircuit : public Behavior {
     /* Moves along the circuit; false once it has ended. */
     bool Advance(float dt);
     /* Puts the player where the circuit target is. */
-    void MoveAlong(float dt);
+    void fn_80076318(float dt);
 
     static const char *s_name;
 
@@ -153,7 +153,8 @@ inline float DynamicFloat(float value) {
     return value;
 }
 static float s_maxSpeed = DynamicFloat(800.0f);
-static float s_jumpSpeed = DynamicFloat(250.0f);
+// lbl_805EE35C: jump speed
+static float lbl_805EE35C = DynamicFloat(250.0f);
 
 inline Behavior::Behavior(const boost::shared_ptr<PlayerBase> &player, const char *name, int id)
     : m_player(player), m_name(name), m_id(id) {}
@@ -213,7 +214,7 @@ void ElectricCircuit::Leave(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0x34);
     fn_80076CC8(m_player.get()->m_stateBits, 0x38);
     fn_8007684C(&m_target);
-    float angle = DegToRad(0.0f);
+    float angle = fn_8000AB90(0.0f);
     m_player.get()->m_rotation.x = angle;
     m_player.get()->m_rotation.z = angle;
     fn_800A2A78(reinterpret_cast<void *>(m_player.get()->field_0x23C));
@@ -256,7 +257,7 @@ void ElectricCircuit::Update(float dt) {
         fn_800A7F14(m_player.get()->m_behaviors, &InitializeArgsJump(direction));
         float speed = fn_8040CF50(&FieldsOf(m_player.get())->m_velocity);
         if (0.0f != speed) {
-            ScaleVector(s_jumpSpeed / speed, FieldsOf(m_player.operator->())->m_velocity);
+            ScaleVector(lbl_805EE35C / speed, FieldsOf(m_player.operator->())->m_velocity);
         }
         break;
     }
@@ -277,7 +278,7 @@ namespace Behavior {
 bool ElectricCircuit::Advance(float dt) {
     m_speed += 0.05f * (s_maxSpeed - m_speed);
     if (fn_8007646C(&m_target) && fn_800ABB14(&m_target, dt * m_speed)) {
-        MoveAlong(dt);
+        fn_80076318(dt);
     } else {
         return false;
     }
@@ -291,7 +292,8 @@ bool ElectricCircuit::Advance(float dt) {
     return true;
 }
 
-void ElectricCircuit::MoveAlong(float dt) {
+// fn_80076318: move along
+void ElectricCircuit::fn_80076318(float dt) {
     Vec3f position;
     fn_800ABAE8(&m_target, &position, &m_forward, &m_up);
     fn_800091D0(&FieldsOf(m_player.get())->m_position, &position);

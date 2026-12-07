@@ -32,7 +32,7 @@ extern UnkWorldEntry_8051D208 lbl_8051D208[];
 
 /* The clump manager (see Game/HintRing.cpp). */
 class UnkUVAnimManager_801EB994;
-UnkUVAnimManager_801EB994 *GetUVAnimManager();
+UnkUVAnimManager_801EB994 *fn_8010A458();
 
 extern "C" {
 /* RenderWare clumps and their worlds (see Game/BlackDoomCtrlUnit.cpp). */
@@ -92,7 +92,7 @@ EffectObjectPJS::EffectObjectPJS(const UnkEffectDesc_801D0AFC *desc, EffectLaunc
         if (m_uvAnim != 0 && m_clump != 0) {
             sprintf(path, "%x", m_clump);
             m_uvAnimName = std::string(path);
-            fn_801EB660(GetUVAnimManager(), m_uvAnimName, m_clump);
+            fn_801EB660(fn_8010A458(), m_uvAnimName, m_clump);
         }
     }
 }
@@ -105,7 +105,7 @@ EffectObjectPJS::~EffectObjectPJS() {
         }
     }
     if (m_uvAnim != 0) {
-        fn_801EB550(GetUVAnimManager(), m_uvAnimName);
+        fn_801EB550(fn_8010A458(), m_uvAnimName);
     }
 }
 

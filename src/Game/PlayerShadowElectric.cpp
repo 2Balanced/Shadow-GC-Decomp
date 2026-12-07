@@ -37,8 +37,10 @@ const float &fn_800704AC(const float &a, const float &b);
 
 /* The bounds of the aura's level (retail keeps them in .sdata). */
 #pragma explicit_zero_data on
-static float s_levelMax = 1.0f;
-static float s_levelMin = 0.0f;
+// lbl_805EB160: level max
+static float lbl_805EB160 = 1.0f;
+// lbl_805EB164: level min
+static float lbl_805EB164 = 0.0f;
 #pragma explicit_zero_data reset
 
 namespace Player {
@@ -110,7 +112,7 @@ bool Electric::Impl::Update(float dt) {
         break;
     case 1:
         m_level += dt / 0.3f;
-        m_level = fn_800704AC(m_level, s_levelMax);
+        m_level = fn_800704AC(m_level, lbl_805EB160);
         break;
     case 2:
         return FadeOut(dt);
@@ -121,7 +123,7 @@ bool Electric::Impl::Update(float dt) {
 
 bool Electric::Impl::FadeOut(float dt) {
     m_level -= dt / 0.3f;
-    m_level = fn_80070494(m_level, s_levelMin);
+    m_level = fn_80070494(m_level, lbl_805EB164);
     if (m_effect.expired() && m_level <= 0.0f) {
         return false;
     }

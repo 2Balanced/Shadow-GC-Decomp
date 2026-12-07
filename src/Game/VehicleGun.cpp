@@ -67,7 +67,7 @@ SIZE_ASSERT(UnkClumpFade_80027D5C, 0x2C);
  * Game/BossCtrlUnit.cpp). */
 class UnkStage_8003A840 {
   public:
-    void *GetWorld(int area);
+    void *fn_800593D0(int area);
 };
 
 /* Target (class name from RTTI; as in Game/PlayerShadowWeaponGun.cpp): a point other objects can
@@ -219,7 +219,8 @@ inline void SetClumpWorld(RpClump *clump, void *world) {
 }
 
 /* How fast the gun turns (name inferred). */
-static float s_turnRate = ToRadian(300.0f);
+// lbl_805F0D90: turn rate
+static float lbl_805F0D90 = ToRadian(300.0f);
 
 /* The flags of the gun (names inferred). */
 enum {
@@ -295,12 +296,12 @@ class UnkVehicleGun_80347A18 {
     UnkVehicleGun_80347A18(TVehicleBase *vehicle, const Mtx34f *parent);
     ~UnkVehicleGun_80347A18();
     void Update(float dt);
-    void StartFire();
-    void StopFire();
-    void StartAim();
-    void StopAim();
-    void HideWithCamera();
-    void ShowAlways();
+    void fn_8034790C();
+    void fn_803478E0();
+    void fn_803478B4();
+    void fn_80347888();
+    void fn_8034785C();
+    void fn_8034781C();
     void Hide();
     void Show();
     UnkVehicleGunImpl_8034808C *GetImpl();
@@ -325,7 +326,8 @@ template <> inline void checked_delete<UnkVehicleGunImpl_8034808C>(UnkVehicleGun
 
 /* The direction from the matrix to the nearest target in front of it within reach, or the
  * matrix's forward direction kept level (name inferred). */
-static UnkCopyVector3_800091EC FindAim(const Mtx34f *matrix) {
+// fn_803484BC: find aim
+static UnkCopyVector3_800091EC fn_803484BC(const Mtx34f *matrix) {
     Vec3f position;
     fn_800091D0(&position, &Ref(fn_8040FB08(matrix)));
     Vec3f forward;
@@ -360,7 +362,8 @@ static UnkCopyVector3_800091EC FindAim(const Mtx34f *matrix) {
 }
 
 /* The slides' node callback: kicks the slide back after a shot and lets it creep forward. */
-static void MoveSlide(_stMtnCallbackParam *param) {
+// fn_80348404: move slide
+static void fn_80348404(_stMtnCallbackParam *param) {
     UnkGunSlide *slide = (UnkGunSlide *)param->m_data;
     Mtx34f matrix;
     fn_80016370(&matrix, param->m_frame);
@@ -393,7 +396,8 @@ float UnkVehicleGunAimWidth(void) {
 }
 
 /* The barrels' node callback: keeps the barrel's matrix, muzzle and direction. */
-static void ReadBarrel(_stMtnCallbackParam *param) {
+// fn_80348388: read barrel
+static void fn_80348388(_stMtnCallbackParam *param) {
     UnkGunBarrel *barrel = (UnkGunBarrel *)param->m_data;
     fn_80016370(&barrel->m_matrix, param->m_frame);
     fn_800091D0(&barrel->m_position, &Ref(fn_8040FB08(&barrel->m_matrix)));
@@ -401,12 +405,13 @@ static void ReadBarrel(_stMtnCallbackParam *param) {
 }
 
 /* The gun's node callback: turns the gun toward its target. */
-static void TurnGun(_stMtnCallbackParam *param) {
+// fn_803481C0: turn gun
+static void fn_803481C0(_stMtnCallbackParam *param) {
     UnkGunAim *aim = (UnkGunAim *)param->m_data;
     Mtx34f matrix;
     fn_80016370(&matrix, param->m_frame);
     if (aim->m_aim) {
-        fn_800091D0(&aim->m_target, &Ref(FindAim(&matrix)));
+        fn_800091D0(&aim->m_target, &Ref(fn_803484BC(&matrix)));
     } else {
         fn_800091D0(&aim->m_target, &Ref(fn_8040B618(&matrix, &Vec3f(0.0f, 0.0f, 1.0f))));
     }
@@ -414,7 +419,7 @@ static void TurnGun(_stMtnCallbackParam *param) {
     fn_800091EC(&local, &Ref(fn_8040B618(&RefM(fn_8040BEF8(&matrix)), &aim->m_target)));
     float angle = fn_80015D68(fn_8040CF90(&aim->m_direction, &local));
     if (!fn_8000A950(angle)) {
-        float turn = fn_800704AC(s_turnRate * aim->m_dt / angle, 0.5f);
+        float turn = fn_800704AC(lbl_805F0D90 * aim->m_dt / angle, 0.5f);
         Vec3f axis;
         fn_800091EC(&axis, &Ref(fn_8040CEE8(&Ref(fn_8040CFB8(&aim->m_direction, &local)))));
         Mtx34f rotation;
@@ -479,7 +484,7 @@ void UnkVehicleGunImpl_8034808C::Update(float dt) {
     if (fn_80014E34(&m_flags, kGunFire) && 0.0f == m_cooldown) {
         m_cooldown = 0.25f;
         {
-            Weapon::ShotInfo shot(m_vehicle->GetShooter(), false, m_barrels[m_barrel].m_position,
+            Weapon::ShotInfo shot(m_vehicle->fn_801B66EC(), false, m_barrels[m_barrel].m_position,
                                   m_barrels[m_barrel].m_direction);
             fn_80051C34(4, &shot);
             Mtx34f muzzle;
@@ -488,8 +493,8 @@ void UnkVehicleGunImpl_8034808C::Update(float dt) {
             fn_8005B84C(4, &muzzle);
             m_barrels[m_barrel].m_slide->m_kick = 1;
         }
-        if (!m_vehicle->GetRider().expired()) {
-            fn_8034DF48(2, m_vehicle->GetRider().lock()->field_0x54);
+        if (!m_vehicle->fn_801B67C4().expired()) {
+            fn_8034DF48(2, m_vehicle->fn_801B67C4().lock()->field_0x54);
         }
         m_barrel++;
         if (m_barrel >= 4) {
@@ -528,19 +533,19 @@ void UnkVehicleGunImpl_8034808C::Load() {
         clump = fn_80457090(clump);
         fn_80038C84(clump);
         int area = fn_80169350(fn_80169364(clump));
-        SetClumpWorld(clump, stage->GetWorld(area));
+        SetClumpWorld(clump, stage->fn_800593D0(area));
         m_updater = new UnkClumpUpdater_80015A7C(clump, m_motion);
-        fn_80415808(m_motion, 0x6E, MoveSlide, &m_slides[0]);
-        fn_80415808(m_motion, 0x78, MoveSlide, &m_slides[1]);
+        fn_80415808(m_motion, 0x6E, fn_80348404, &m_slides[0]);
+        fn_80415808(m_motion, 0x78, fn_80348404, &m_slides[1]);
         m_barrels[0].m_slide = &m_slides[0];
         m_barrels[1].m_slide = &m_slides[1];
         m_barrels[2].m_slide = &m_slides[0];
         m_barrels[3].m_slide = &m_slides[1];
-        fn_80415808(m_motion, 0x6F, ReadBarrel, &m_barrels[0]);
-        fn_80415808(m_motion, 0x79, ReadBarrel, &m_barrels[1]);
-        fn_80415808(m_motion, 0x70, ReadBarrel, &m_barrels[2]);
-        fn_80415808(m_motion, 0x7A, ReadBarrel, &m_barrels[3]);
-        fn_80415808(m_motion, 0x66, TurnGun, &m_aim);
+        fn_80415808(m_motion, 0x6F, fn_80348388, &m_barrels[0]);
+        fn_80415808(m_motion, 0x79, fn_80348388, &m_barrels[1]);
+        fn_80415808(m_motion, 0x70, fn_80348388, &m_barrels[2]);
+        fn_80415808(m_motion, 0x7A, fn_80348388, &m_barrels[3]);
+        fn_80415808(m_motion, 0x66, fn_803481C0, &m_aim);
     }
 }
 
@@ -583,27 +588,33 @@ void UnkVehicleGun_80347A18::Update(float dt) {
     m_impl->Update(dt);
 }
 
-void UnkVehicleGun_80347A18::StartFire() {
+// fn_8034790C: start fire
+void UnkVehicleGun_80347A18::fn_8034790C() {
     fn_80014E1C(&m_impl->m_flags, kGunFire);
 }
 
-void UnkVehicleGun_80347A18::StopFire() {
+// fn_803478E0: stop fire
+void UnkVehicleGun_80347A18::fn_803478E0() {
     fn_8006127C(&m_impl->m_flags, kGunFire);
 }
 
-void UnkVehicleGun_80347A18::StartAim() {
+// fn_803478B4: start aim
+void UnkVehicleGun_80347A18::fn_803478B4() {
     fn_80014E1C(&m_impl->m_flags, kGunAim);
 }
 
-void UnkVehicleGun_80347A18::StopAim() {
+// fn_80347888: stop aim
+void UnkVehicleGun_80347A18::fn_80347888() {
     fn_8006127C(&m_impl->m_flags, kGunAim);
 }
 
-void UnkVehicleGun_80347A18::HideWithCamera() {
+// fn_8034785C: hide with camera
+void UnkVehicleGun_80347A18::fn_8034785C() {
     fn_80014E1C(&m_impl->m_flags, kGunCamera);
 }
 
-void UnkVehicleGun_80347A18::ShowAlways() {
+// fn_8034781C: show always
+void UnkVehicleGun_80347A18::fn_8034781C() {
     fn_8006127C(&m_impl->m_flags, kGunCamera);
     m_impl->Show();
 }

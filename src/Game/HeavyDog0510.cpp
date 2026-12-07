@@ -61,36 +61,43 @@ inline BossVarParam::~BossVarParam() {}
 inline HeavyDogVarParam::~HeavyDogVarParam() {}
 
 /* Never used; it starts the unit's .bss. */
-static u8 s_unused[0x30];
+// lbl_80583F68: unused
+static u8 lbl_80583F68[0x30];
 /* The boss's collision spheres and its target (names inferred). */
-static UnkSphere_80035CEC s_bodySphere(Vec3f(0.0f, 0.0f, 0.0f), 35.0f);
-static UnkSphere_80035CEC s_canopySphere(Vec3f(0.0f, 0.0f, 0.0f), 10.0f);
-static Vec3f s_target(0.0f, 0.0f, 0.0f);
+static UnkSphere_80035CEC lbl_80583F98(Vec3f(0.0f, 0.0f, 0.0f), 35.0f);
+static UnkSphere_80035CEC lbl_80583FA8(Vec3f(0.0f, 0.0f, 0.0f), 10.0f);
+static Vec3f lbl_80583FB8(0.0f, 0.0f, 0.0f);
 /* Never used; it ends the unit's .bss. */
-static u8 s_unused2[0x94];
+// lbl_80583FC4: unused 2
+static u8 lbl_80583FC4[0x94];
 
 /* The shapes of the two collisions, each ended by an empty entry. */
-static const UnkBossColliShape s_bodyShapes[2] = {
-    {0, &s_bodySphere, 0x80, 0xFAA},
+// lbl_804F47E8: body shapes
+static const UnkBossColliShape lbl_804F47E8[2] = {
+    {0, &lbl_80583F98, 0x80, 0xFAA},
     {0},
 };
-static const UnkBossColliShape s_canopyShapes[2] = {
-    {0, &s_canopySphere, 0x100000, 0x1324},
+// lbl_804F4808: canopy shapes
+static const UnkBossColliShape lbl_804F4808[2] = {
+    {0, &lbl_80583FA8, 0x100000, 0x1324},
     {0},
 };
 
-static UnkBossColli s_collis[3] = {
-    {s_bodyShapes, -1, 4, 1.0f, 1, 1, 1, 1, 1},
-    {s_canopyShapes, -1, 4, 1.0f, 1, 1, 1, 1, 1},
+// lbl_80549968: collis
+static UnkBossColli lbl_80549968[3] = {
+    {lbl_804F47E8, -1, 4, 1.0f, 1, 1, 1, 1, 1},
+    {lbl_804F4808, -1, 4, 1.0f, 1, 1, 1, 1, 1},
     {0, -1, 0, 1.0f, 6, 0, 0, 6, 0},
 };
 
-static UnkBossTargetEntry s_targets[2] = {
-    {0x2C00, 0x1324, &s_target},
+// lbl_805499D4: targets
+static UnkBossTargetEntry lbl_805499D4[2] = {
+    {0x2C00, 0x1324, &lbl_80583FB8},
     {0, 0, 0},
 };
 
-static UnkBossDef s_def = {3, 4, 5, 1, 1, s_collis, s_targets, 0};
+// lbl_805499EC: def
+static UnkBossDef lbl_805499EC = {3, 4, 5, 1, 1, lbl_80549968, lbl_805499D4, 0};
 
 /* HEAVY_DOG_0510 has no parameters: its table holds only the end entry. */
 static GadgetParamDesc s_params[1] = {
@@ -168,7 +175,7 @@ inline HeavyDog0510ModeCtrlUnit::HeavyDog0510ModeCtrlUnit(HeavyDog0510VarParam *
 
 void HeavyDog0510::Init() {
     fn_8027DE28(this);
-    m_param.m_def = &s_def;
+    m_param.m_def = &lbl_805499EC;
     new BossCtrl(this, &m_param);
     m_param.m_maxHealth = 140.0f;
     m_param.m_turnDistance = 0.5f * m_param.m_barrierHeight;

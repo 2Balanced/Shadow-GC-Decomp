@@ -88,7 +88,7 @@ class GoalAction : public IAction {
     /* Starts the goal: fades to white and finds the mission cleared (name inferred). */
     void Begin();
     /* Records the result in the save data (name inferred). */
-    void SaveResult();
+    void fn_80204D00();
 
     /* 0x04 */ s32 m_timer;
     /* 0x08 */ s32 m_prevTimer; /* m_timer at the end of the last Execute */
@@ -256,12 +256,12 @@ struct StageActionManager {
     StageActionManager();
 
     /* Sets how the stage ended (name and meaning inferred). */
-    void SetResult(int result) {
+    void fn_802E477C(int result) {
         field_0x10 = result;
     }
     /* True unless the current action is still running (name inferred; Game/ShootingGameManager.cpp
      * defines it). */
-    bool IsActionDone();
+    bool fn_8013D33C();
 
     /* 0x00 */ boost::shared_ptr<StageAction::IAction> m_action;
     /* 0x08 */ s32 m_prevState;

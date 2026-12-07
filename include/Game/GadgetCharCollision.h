@@ -57,7 +57,7 @@ class GadgetCharCollision {
     ~GadgetCharCollision();
 
     /* True when every character touching the collider is in m_ignore (name inferred). */
-    bool IsAllIgnored(UnkColliContacts_8001EE04 *contacts);
+    bool fn_8015BB28(UnkColliContacts_8001EE04 *contacts);
 
     /* Bit 0: m_timer runs (see fn_8015BE9C); bit 1: contacts are not reported; bit 2: characters
      * are touching (meanings inferred). */
@@ -75,7 +75,7 @@ class GadgetCharCollision {
         m_flags &= ~FLAG_DISABLED;
     }
     /* Stops the reports for time (name inferred; see fn_8015BE9C). */
-    void StartTimer(float time) {
+    void fn_801CFFDC(float time) {
         m_flags |= FLAG_TIMER;
         m_timer = time;
     }

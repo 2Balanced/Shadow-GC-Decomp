@@ -16,14 +16,14 @@ class CPlatformRW : public CPlatform {
   public:
     CPlatformRW() {}
     virtual ~CPlatformRW();
-    virtual void Print(const char *message);
+    virtual void fn_80362E7C(const char *message);
     virtual void SetBlend(s32 blend, const void *state, s32 count);
-    virtual void SetAlphaTest(s32 alpha, const void *state, s32 count);
-    virtual void DrawTextured(const void *vertices, s32 count, const void *state, s32 count2);
-    virtual void BeginTextured(const void *state, s32 count);
-    virtual void SetAlphaTestOff(s32 alpha, const void *state, s32 count);
+    virtual void fn_803632A0(s32 alpha, const void *state, s32 count);
+    virtual void fn_803631DC(const void *vertices, s32 count, const void *state, s32 count2);
+    virtual void fn_80362E74(const void *state, s32 count);
+    virtual void fn_80363198(s32 alpha, const void *state, s32 count);
     virtual void Draw(const void *vertices, s32 count, const void *state, s32 count2);
-    virtual void BeginColored(const void *state, s32 count);
+    virtual void fn_80362E78(const void *state, s32 count);
     virtual void Begin();
     virtual void End();
 

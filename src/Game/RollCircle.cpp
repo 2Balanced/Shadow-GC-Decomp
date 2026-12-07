@@ -111,7 +111,7 @@ typedef Vector3 (*VectorTurnFn)(const Vec3f *v, float angle);
 typedef Vec3f (*VectorSubtractFn)(const Vec3f *a, const Vec3f *b);
 
 /* Converts degrees to radians (name inferred; as in Game/ElecFootingRotate.cpp). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -205,7 +205,7 @@ class RollCircle : public Gadget {
     /* Copies the owner's position, rotation and parameters. */
     void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
     /* Gives every object its full health again. */
-    void ResetState();
+    void fn_800D5A88();
     /* Makes the objects that are not broken anew. */
     void CreateObjs();
     /* Whether object index was broken this frame, and records that it was. */
@@ -230,14 +230,16 @@ class RollCircle : public Gadget {
 SIZE_ASSERT(RollCircle, 0x98);
 
 /* The debris model of each model (name inferred). */
-static const char *s_debrisFiles[] = {
+// lbl_80523370: debris files
+static const char *lbl_80523370[] = {
     "CN0201ROLLCIRCLEBIGBRK.DFF",
     "CN0201ROLLCIRCLESMLBRK.DFF",
     "CN0000ROLLOBJECTHEADBRK.DFF",
 };
 
 /* The health of an object of each model (name inferred). */
-static const float s_objHealth[] = {4.0f, 2.0f, 2.0f};
+// lbl_804B7424: obj health
+static const float lbl_804B7424[] = {4.0f, 2.0f, 2.0f};
 
 RollCircleSetState::RollCircleSetState(u32 count) {
     m_health = new float[count];
@@ -316,7 +318,7 @@ void RollCircleObj::UpdateMatrix() {
 
 void RollCircleObj::Break() {
     UnkDebrisParam_8015F0B8 debris(m_chara, 0);
-    debris.model = fn_80012700(fn_800122D4(), 1, s_debrisFiles[m_parent->m_params.model]);
+    debris.model = fn_80012700(fn_800122D4(), 1, lbl_80523370[m_parent->m_params.model]);
     debris.scale = 1.0f;
     debris.field_0x4A = 0;
     debris.field_0x54 = 1;
@@ -378,7 +380,7 @@ RollCircle::RollCircle(Task *parent, UnkPlacement_800C9CD0 *owner)
     m_broken.clear();
     LoadFromOwner(owner);
     if (owner->m_adapterState == 0) {
-        ResetState();
+        fn_800D5A88();
     }
     CreateObjs();
 }
@@ -404,7 +406,7 @@ void RollCircle::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     u32 objNum = m_params.objNum;
     LoadFromOwner(owner);
     if (objNum != m_params.objNum || model != m_params.model) {
-        ResetState();
+        fn_800D5A88();
         CreateObjs();
     }
     for (std::list<boost::shared_ptr<RollCircleObj> >::iterator it = m_objs.begin();
@@ -418,10 +420,10 @@ void RollCircle::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     fn_800C9ED4(owner, &m_rotation);
     fn_800C9DBC(owner, &m_params, sizeof(m_params));
     m_params.radius = 10.0f * m_params.radius;
-    m_params.circleSpeed = DegToRad(m_params.circleSpeed);
-    m_params.objAngleSpeedX = DegToRad(m_params.objAngleSpeedX);
-    m_params.objAngleSpeedY = DegToRad(m_params.objAngleSpeedY);
-    m_params.objAngleSpeedZ = DegToRad(m_params.objAngleSpeedZ);
+    m_params.circleSpeed = fn_8000AB90(m_params.circleSpeed);
+    m_params.objAngleSpeedX = fn_8000AB90(m_params.objAngleSpeedX);
+    m_params.objAngleSpeedY = fn_8000AB90(m_params.objAngleSpeedY);
+    m_params.objAngleSpeedZ = fn_8000AB90(m_params.objAngleSpeedZ);
     m_broken.reserve(m_params.objNum);
     fn_8040CE60(AsVec3f(m_offset));
     m_offset.z -= m_params.radius;
@@ -429,7 +431,8 @@ void RollCircle::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     fn_8040E970(&m_objAngle);
 }
 
-void RollCircle::ResetState() {
+// fn_800D5A88: reset state
+void RollCircle::fn_800D5A88() {
     if (m_params.objNum != 0) {
         if (m_owner->m_adapterState != 0) {
             fn_800C9894(m_owner);
@@ -438,7 +441,7 @@ void RollCircle::ResetState() {
         float *health = state->m_health;
         fn_800C9930(m_owner, state);
         for (u32 i = 0; i < m_params.objNum; i++) {
-            health[i] = s_objHealth[m_params.model];
+            health[i] = lbl_804B7424[m_params.model];
         }
     }
 }

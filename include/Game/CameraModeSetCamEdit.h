@@ -19,8 +19,8 @@ class CameraModeSetCamEdit : public PJSCameraMode {
     virtual void vf_0x14(UnkCameraArg_800098E4 *arg);
 
     /* The two ways of moving: with the enabled controls, and freely. */
-    void MoveEdit();
-    void MoveFree();
+    void fn_801C593C();
+    void fn_801C562C();
 
     /* Creates the mode for the camera factory (name inferred). */
     static SonicteamUSA::System::Camera::CameraMode *Create(UnkCameraOwner_8000E9BC *owner,

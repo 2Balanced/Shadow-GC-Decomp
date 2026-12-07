@@ -35,8 +35,8 @@
  * splits it into its own nodes (151 -> 184 rows) (probes/CRI_sfxcnv_W54c6a..c.py). */
 #include "CRI/c3.h"
 
-extern const char sfx_tag_sfxz[];    /* sfxtag.c */
-extern const char sfx_tag_sfxinfe[]; /* sfxtag.c */
+extern const char lbl_80517DF8[];    /* sfxtag.c */
+extern const char lbl_80517E00[]; /* sfxtag.c */
 
 typedef struct SfxRange {
     char *data;
@@ -97,7 +97,7 @@ void fn_803CFA6C(SfxHn *hn, char *data, int len) {
     hn->zinf_hi = len;
     mem.data = data;
     mem.len = len;
-    if (fn_803CACD0(&mem, sfx_tag_sfxz, sfx_tag_sfxinfe, &found) == 0) {
+    if (fn_803CACD0(&mem, lbl_80517DF8, lbl_80517E00, &found) == 0) {
         fn_803D2614(zhn, 0, 0);
     } else {
         fn_803D2614(zhn, (int)found.data, found.len);
@@ -175,14 +175,15 @@ void fn_803CFCB0(SfxHn *hn, int bpp) {
     hn->bpp = bpp;
 }
 
-void sfxcnv_MakeCftSrcBuf(SfxHn *hn, SfxFrm *frm, CftBuf *src);
+void fn_803CFE18(SfxHn *hn, SfxFrm *frm, CftBuf *src);
 
-void sfxcnv_ExecCopyAlphaByCbFunc(SfxHn *hn, SfxFrm *frm, CftBuf *dst) {
+// fn_803CFCB8: sfxcnv exec copy alpha by cb func
+void fn_803CFCB8(SfxHn *hn, SfxFrm *frm, CftBuf *dst) {
     CftBuf src;
     CftBuf prm;
     CftPrm tbl;
     int half;
-    sfxcnv_MakeCftSrcBuf(hn, frm, &src);
+    fn_803CFE18(hn, frm, &src);
     switch (frm->fmt) {
     case 3:
         half = (src.plane[0].pitch * src.plane[0].height) / 2;
@@ -218,7 +219,8 @@ void sfxcnv_ExecCopyAlphaByCbFunc(SfxHn *hn, SfxFrm *frm, CftBuf *dst) {
     }
 }
 
-void sfxcnv_MakeCftSrcBuf(SfxHn *hn, SfxFrm *frm, CftBuf *src) {
+// fn_803CFE18: sfxcnv make cft src buf
+void fn_803CFE18(SfxHn *hn, SfxFrm *frm, CftBuf *src) {
     switch (frm->fmt) {
     case 1:
         src->type = 1;
@@ -286,7 +288,7 @@ static inline void sfxcnv_ExecCnvByCbFunc(SfxHn *hn, SfxFrm *frm, CftBuf *dst, i
     CftBuf src;
     CftPrm prm;
     memset(&src, 0, sizeof(src));
-    sfxcnv_MakeCftSrcBuf(hn, frm, &src);
+    fn_803CFE18(hn, frm, &src);
     if (use_tbl) {
         prm.tbl = hn->tbl0;
     } else {
@@ -396,7 +398,7 @@ static inline void sfxcnv_UpdateTable(SfxHn *hn, SfxFrm *frm, int mode) {
 
 static inline void sfxcnv_ExecCnvAlpha(SfxHn *hn, SfxFrm *frm, CftBuf *dst) {
     sfxcnv_ExecCnvByCbFunc(hn, frm, dst, 0);
-    sfxcnv_ExecCopyAlphaByCbFunc(hn, frm, dst);
+    fn_803CFCB8(hn, frm, dst);
 }
 
 void fn_803CFF44(SfxHn *hn, SfxFrm *frm, CftBuf *dst) {

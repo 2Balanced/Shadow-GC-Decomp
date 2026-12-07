@@ -53,8 +53,8 @@ class folderPause {
     /* Opens the menu (name inferred). */
     void Open();
     /* Follows the manager's cursor and player (names inferred). */
-    void UpdateCursor();
-    void UpdatePlayer();
+    void fn_800BA110();
+    void fn_800B9FAC();
 
     /* 0x00 */ s32 m_state;
     /* 0x04 */ u8 m_showStoryRoute; /* whether the story route is shown (meaning inferred) */
@@ -88,9 +88,9 @@ class folderStoryRoute {
     void InitScenes(Chao::CSD::CProject *project, s32 player);
     /* Shows the stages and endings reached, the lines gone along and the player icons (names
      * inferred). */
-    void UpdateStages();
+    void fn_800BB7A4();
     void UpdateLines();
-    void UpdateIcons();
+    void fn_800BAF94();
 
     /* 0x00 */ s32 m_state;
     /* 0x04 */ UnkCsdHandle_80042DF0 m_sceneList;
@@ -127,10 +127,10 @@ class folderTargetWindow {
     /* Finds the scenes and loads the font (name inferred). */
     void InitScenes(Chao::CSD::CProject *project);
     /* Draws the count of panel index's mission (name inferred). */
-    void DrawCount(int index);
+    void fn_800BC364(int index);
     /* Sets up the number display, and scales its digits (names inferred). */
-    void InitNumbers();
-    void SetNumberScale(float scale);
+    void fn_800BC040();
+    void fn_800BC004(float scale);
 
     /* 0x000 */ UnkCsdHandle_80042DF0 m_sceneList;
     /* 0x004 */ Panel m_panels[2];
@@ -155,11 +155,11 @@ class TGiPause : public Task {
     virtual void Tick(float dt);
 
     /* The path of the pause menu's project (name inferred). */
-    static const char *GetProjectPath();
+    static const char *fn_800B8970();
     /* Loads the projects and the textures; true on success (name inferred). */
     bool Load();
     /* Loads the texture dictionary in file path (name inferred). */
-    bool LoadTextures(const char *path);
+    bool fn_800B8740(const char *path);
     /* The Render's draw callback (name inferred). */
     void Draw(RednerDrawArgs &args);
 

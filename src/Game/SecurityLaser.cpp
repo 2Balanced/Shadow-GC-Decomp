@@ -102,7 +102,7 @@ class UnkLabelQuery_800CBC20 {
 };
 
 /* Degrees to radians: an out-of-line function of the game (0x8000AB90). */
-float DegToRad(float degrees);
+float fn_8000AB90(float degrees);
 
 /* The float overloads of std::sin and std::cos, out of line in the game (as in BAMine.cpp). */
 namespace std {
@@ -181,16 +181,19 @@ extern "C" void fn_8040CDD0(Vec3f *out, const Vec3f *a, const Vec3f *b);
 inline float DynamicFloat(float value) {
     return value;
 }
-static const float s_defaultLength = DynamicFloat(100.0f);
-static const float s_beamTrim = DynamicFloat(10.0f);
-static const float s_unused = DynamicFloat(3.0f);
+// lbl_805EFE74: default length
+static const float lbl_805EFE74 = DynamicFloat(100.0f);
+// lbl_805EFE78: beam trim
+static const float lbl_805EFE78 = DynamicFloat(10.0f);
+// lbl_805EFE7C: unused
+static const float lbl_805EFE7C = DynamicFloat(3.0f);
 
 namespace SecurityLaser {
 
 /* The parameters of the owner record (names from the parameter table). */
 struct SetSecurityLaserParams {
     SetSecurityLaserParams()
-        : model(0), length(s_defaultLength), rotTime(0.0f), rotY(0.0f), moveSec(0.0f), x(0.0f),
+        : model(0), length(lbl_805EFE74), rotTime(0.0f), rotY(0.0f), moveSec(0.0f), x(0.0f),
           y(0.0f), z(0.0f), type(0) {}
 
     /* 0x00 */ s32 model;
@@ -243,7 +246,7 @@ class SetSecurityLaser : public Gadget {
     /* Finds where the beam ends and moves its collision and effect. */
     void UpdateBeam();
     /* Looks up the model's loop sound ("<model name>_lp"). */
-    void FindSound();
+    void fn_8022C4F8();
     /* The callbacks of the attack collision (both empty). */
     void OnHit(AttackCallbackParam &param);
     void OnHitEnd(AttackCallbackParam &param);
@@ -284,7 +287,8 @@ inline float ToRadians(float degrees) {
 }
 
 /* The probe's filter: anything but the laser's own collider (name inferred). */
-static bool IsNotSelf(UnkCollision_80021E24 *hit) {
+// fn_8022D864: is not self
+static bool fn_8022D864(UnkCollision_80021E24 *hit) {
     if (hit->field_0x8 != 0 && hit->field_0x8 == hit->field_0x10) {
         return false;
     }
@@ -315,7 +319,7 @@ SetSecurityLaser::SetSecurityLaser(Task *parent, UnkPlacement_800C9CD0 *owner)
         Vec3f direction(0.0f, 0.0f, -1.0f);
         m_effect = fn_80168C48(&position, &direction, 0x4D);
     }
-    FindSound();
+    fn_8022C4F8();
     RebuildTransform();
 }
 
@@ -461,7 +465,7 @@ void SetSecurityLaser::UpdateMotion(float dt) {
         Vec3f offset(m_params.x, m_params.y, m_params.z);
         float length = fn_8040CF50(&offset);
         AssignVector(offset, fn_8040CEE8(&offset));
-        fn_8040CE38(&offset, length * std::sin(DegToRad(angle)));
+        fn_8040CE38(&offset, length * std::sin(fn_8000AB90(angle)));
         AssignVector(m_chara.px->m_position, ((VectorOpFn)fn_8040CDD0)(&m_position, &offset));
     }
     if (m_params.rotTime > 0.0f) {
@@ -498,7 +502,7 @@ void SetSecurityLaser::UpdateBeam() {
         boost::shared_ptr<CharaColliBase> collider = m_collider.lock();
         if (collider.get() != 0) {
             UnkCollision_80021E24 *hit =
-                fn_80021E24(fn_80020D40(), segment, 3, 8, IsNotSelf, collider.get());
+                fn_80021E24(fn_80020D40(), segment, 3, 8, fn_8022D864, collider.get());
             if (hit != 0) {
                 Vec3f position;
                 fn_800091EC(&position, fn_8001E9BC(hit->m_object));
@@ -509,7 +513,7 @@ void SetSecurityLaser::UpdateBeam() {
             }
         }
     }
-    m_beamLength -= s_beamTrim;
+    m_beamLength -= lbl_805EFE78;
     if (m_beamLength < 0.0f) {
         m_beamLength = 0.0f;
     }
@@ -530,7 +534,8 @@ void SetSecurityLaser::UpdateBeam() {
     }
 }
 
-void SetSecurityLaser::FindSound() {
+// fn_8022C4F8: find sound
+void SetSecurityLaser::fn_8022C4F8() {
     if (m_model.px != 0) {
         const char *modelName = fn_801626D8(m_model.px);
         m_soundId = -1;
@@ -578,7 +583,7 @@ void SetSecurityLaser::Instantiate(UnkPlacement_800C9CD0 *owner) {
 
 static GadgetParamDesc lbl_80546C5C[] = {
     {1, "model", 0, 0, 1, 0.0f, 0.0f, 0.0f, fn_800CBC20, 0},
-    {4, "length", 0, 0, 0, s_defaultLength, -65536.0f, 65536.0f, fn_800CBC20, 0},
+    {4, "length", 0, 0, 0, lbl_805EFE74, -65536.0f, 65536.0f, fn_800CBC20, 0},
     {4, "rot time(sec)", 0, 0, 0, 0.0f, -65536.0f, 65536.0f, fn_800CBC20, 0},
     {4, "rot Y(deg)", 0, 0, 0, 0.0f, -65536.0f, 65536.0f, fn_800CBC20, 0},
     {4, "move sec", 0, 0, 0, 0.0f, -65536.0f, 65536.0f, fn_800CBC20, 0},

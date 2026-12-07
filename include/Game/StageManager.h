@@ -27,11 +27,11 @@ class StageManager : public StageBase::Base {
     bool WaitLoad();
     bool Run();
     bool Finish();
-    bool LoadStageData(bool async);
+    bool fn_801774B4(bool async);
     void ReleasePath();
-    void SetUpBlocks();
-    void ReleaseBlocks();
-    static void OnStageDataLoaded(StageManager *manager);
+    void fn_801773E4();
+    void fn_801773AC();
+    static void fn_801775B0(StageManager *manager);
 
     /* The manager playing, or 0. */
     static StageManager *s_instance;

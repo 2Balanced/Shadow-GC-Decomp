@@ -97,26 +97,26 @@ void RenderDiv::Tick(float dt) {
     lbl_8057D6A0.m_screen = 0;
     if (split == 0) {
         lbl_8057D6A0.m_viewport = 0;
-        screen->SetViewport(0);
-        screen->PlaceCameraFor(lbl_8057D6A0.m_players[lbl_8057D6A0.m_screen]);
+        screen->fn_80271D28(0);
+        screen->fn_80271BA8(lbl_8057D6A0.m_players[lbl_8057D6A0.m_screen]);
     } else if (split == 1) {
         lbl_8057D6A0.m_viewport = 1;
-        screen->SetViewport(1);
-        screen->PlaceCameraFor(lbl_8057D6A0.m_players[lbl_8057D6A0.m_screen]);
+        screen->fn_80271D28(1);
+        screen->fn_80271BA8(lbl_8057D6A0.m_players[lbl_8057D6A0.m_screen]);
         fn_8004EC68(this, dt);
         lbl_8057D6A0.m_viewport = 2;
         lbl_8057D6A0.m_screen++;
-        screen->SetViewport(2);
-        screen->PlaceCameraFor(lbl_8057D6A0.m_players[lbl_8057D6A0.m_screen]);
+        screen->fn_80271D28(2);
+        screen->fn_80271BA8(lbl_8057D6A0.m_players[lbl_8057D6A0.m_screen]);
     } else if (split == 2) {
         lbl_8057D6A0.m_viewport = 3;
-        screen->SetViewport(3);
-        screen->PlaceCameraFor(lbl_8057D6A0.m_players[lbl_8057D6A0.m_screen]);
+        screen->fn_80271D28(3);
+        screen->fn_80271BA8(lbl_8057D6A0.m_players[lbl_8057D6A0.m_screen]);
         fn_8004EC68(this, dt);
         lbl_8057D6A0.m_viewport = 4;
         lbl_8057D6A0.m_screen++;
-        screen->SetViewport(4);
-        screen->PlaceCameraFor(lbl_8057D6A0.m_players[lbl_8057D6A0.m_screen]);
+        screen->fn_80271D28(4);
+        screen->fn_80271BA8(lbl_8057D6A0.m_players[lbl_8057D6A0.m_screen]);
     }
 }
 
@@ -128,12 +128,13 @@ void RenderStatic::Tick(float dt) {
     UnkScreenHolder_8000DCC0 *screen = fn_8000DCC0();
     lbl_8057D6A0.m_screen = 0;
     lbl_8057D6A0.m_viewport = 0;
-    screen->SetViewport(0);
-    screen->PlaceCameraFor(lbl_8057D6A0.m_players[lbl_8057D6A0.m_screen]);
+    screen->fn_80271D28(0);
+    screen->fn_80271BA8(lbl_8057D6A0.m_players[lbl_8057D6A0.m_screen]);
 }
 
 UnkRenderOwner_80046178::UnkRenderOwner_80046178() {
-    static const RenderLevel s_levels[] = {
+    // lbl_804D1424: levels
+    static const RenderLevel lbl_804D1424[] = {
         {"RenderLevel_PreRender", false, 0x0, 0, 0},
         {"RenderLevel_OpeqWorld", false, 0x0, 0, 1},
         {"RenderLevel_Opeq", true, 0x20, 0, 1},
@@ -172,17 +173,17 @@ UnkRenderOwner_80046178::UnkRenderOwner_80046178() {
     Task *root = m_roots[2];
     field_0x58 = new Task(root);
     field_0x58->m_flags |= 0x100;
-    field_0x58->m_name = s_levels[22].name;
+    field_0x58->m_name = lbl_804D1424[22].name;
     int i;
     for (i = 0; i <= 18; i++) {
-        levels[i] = new Task(m_roots[s_levels[i].root]);
+        levels[i] = new Task(m_roots[lbl_804D1424[i].root]);
         levels[i]->m_flags |= 0x100;
-        levels[i]->m_name = s_levels[i].name;
+        levels[i]->m_name = lbl_804D1424[i].name;
     }
 
     new RenderStart(levels[0]);
     for (i = 1; i < 18; i++) {
-        switch (s_levels[i].matrix) {
+        switch (lbl_804D1424[i].matrix) {
         case 0:
             break;
         case 1:
@@ -192,8 +193,8 @@ UnkRenderOwner_80046178::UnkRenderOwner_80046178() {
             new CameraMatrixChangeFor2D(levels[i], false);
             break;
         }
-        if (s_levels[i].render) {
-            new CameraRender(levels[i], s_levels[i].area);
+        if (lbl_804D1424[i].render) {
+            new CameraRender(levels[i], lbl_804D1424[i].area);
             new CameraRenderClose(levels[i + 1]);
         }
     }
@@ -203,7 +204,7 @@ UnkRenderOwner_80046178::UnkRenderOwner_80046178() {
         Task *parent = levels[14];
         levels[i] = new Task(parent);
         levels[i]->m_flags |= 0x100;
-        levels[i]->m_name = s_levels[i].name;
+        levels[i]->m_name = lbl_804D1424[i].name;
     }
 }
 

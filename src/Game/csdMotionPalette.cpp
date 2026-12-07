@@ -67,48 +67,55 @@ __declspec(weak) extern const s32 kCsdWeakRodataHead = 0;
 namespace Chao {
 namespace CSD {
 
-void InitCast(void *cast);
-s32 FindIndex(const SNameIndex *table, s32 count, const char *name);
-void ScaleCorner(float *x, float *y);
-void GetCharSize(float *w, float *h);
+void fn_8035C294(void *cast);
+s32 fn_8035BA28(const SNameIndex *table, s32 count, const char *name);
+void fn_80361B7C(float *x, float *y);
+void fn_80361AE4(float *w, float *h);
 
 /* The pool the casts' companion matrices come from while a scene is set up. */
-static f32 *s_matrixPool;
-static s32 s_matrixPoolSize;
-static s32 s_matrixPoolUsed;
+// lbl_80585990: matrix pool
+static f32 *lbl_80585990;
+// lbl_80585994: matrix pool size
+static s32 lbl_80585994;
+// lbl_80585998: matrix pool used
+static s32 lbl_80585998;
 
-void ResetMatrixPool() {
-    s_matrixPool = 0;
+// fn_803605E8: reset matrix pool
+void fn_803605E8() {
+    lbl_80585990 = 0;
 }
 
-void SetMatrixPool(f32 *pool, s32 size) {
-    s_matrixPool = pool;
-    s_matrixPoolSize = size;
-    s_matrixPoolUsed = 0;
+// fn_803605F8: set matrix pool
+void fn_803605F8(f32 *pool, s32 size) {
+    lbl_80585990 = pool;
+    lbl_80585994 = size;
+    lbl_80585998 = 0;
 }
 
 /* Marks the casts that need their own companion matrices: those not both scale-locked
  * (0x400 | 0x800) and keeping their parent's scale (2), and the parents of such casts. */
-void MarkCastTree(SLayer *layer, s32 index, const SLayerInfo *info, SCast *parent) {
+// fn_80360614: mark cast tree
+void fn_80360614(SLayer *layer, s32 index, const SLayerInfo *info, SCast *parent) {
     SCast *cast = &layer->m_casts[index];
     u32 mode = info->m_casts[index]->m_mode;
     if (!(mode & 0x400) || !(mode & 0x800) || !(mode & 2)) {
         cast->m_matrix.m_scale = (f32 *)1;
     }
     if (info->m_tree[index].m_child >= 0) {
-        MarkCastTree(layer, info->m_tree[index].m_child, info, cast);
+        fn_80360614(layer, info->m_tree[index].m_child, info, cast);
     }
     if (parent != 0 && cast->m_matrix.m_scale != 0) {
         parent->m_matrix.m_scale = (f32 *)1;
     }
     if (info->m_tree[index].m_sibling >= 0) {
-        MarkCastTree(layer, info->m_tree[index].m_sibling, info, parent);
+        fn_80360614(layer, info->m_tree[index].m_sibling, info, parent);
     }
 }
 
-void MarkLayer(SLayer *layer, const SLayerInfo *info) {
+// fn_80360804: mark layer
+void fn_80360804(SLayer *layer, const SLayerInfo *info) {
     if (info->m_root >= 0) {
-        MarkCastTree(layer, info->m_root, info, 0);
+        fn_80360614(layer, info->m_root, info, 0);
     }
 }
 
@@ -122,14 +129,15 @@ inline void ClearMatrices(SSceneState *state) {
     }
 }
 
-s32 CountMatrices(SSceneState *state, const SSceneInfo *info) {
+// fn_80360838: count matrices
+s32 fn_80360838(SSceneState *state, const SSceneInfo *info) {
     s32 count;
     SLayerInfo *layers;
     ClearMatrices(state);
     layers = info->m_layers;
     count = info->m_layerCount;
     for (s32 i = 0; i < count; i++) {
-        MarkLayer(&state->m_layers[i], &layers[i]);
+        fn_80360804(&state->m_layers[i], &layers[i]);
     }
     s32 n = 0;
     for (s32 i = 0; i < state->m_layerCount; i++) {
@@ -145,10 +153,11 @@ s32 CountMatrices(SSceneState *state, const SSceneInfo *info) {
 
 /* Clears the done flag of a cast and its parents, and the updated flags of the topmost one's
  * layer and scene. */
-void ClearCastDone(SCast *cast) {
+// fn_803609D4: clear cast done
+void fn_803609D4(SCast *cast) {
     cast->m_changed &= ~0x100000;
     if (cast->m_parent != 0) {
-        ClearCastDone(cast->m_parent);
+        fn_803609D4(cast->m_parent);
     } else {
         SLayer *layer = cast->m_layer;
         layer->m_updated = 0;
@@ -157,7 +166,8 @@ void ClearCastDone(SCast *cast) {
     }
 }
 
-void DestroyCast(SCast *cast) {
+// fn_80360A6C: destroy cast
+void fn_80360A6C(SCast *cast) {
     cast->m_matrix.m_base = 0;
     cast->m_matrix.m_scale = 0;
     if (cast->m_overrideValues != 0) {
@@ -170,11 +180,12 @@ void DestroyCast(SCast *cast) {
     }
 }
 
-void DestroyScene(SSceneState *state) {
+// fn_80360ADC: destroy scene
+void fn_80360ADC(SSceneState *state) {
     for (s32 i = 0; i < state->m_layerCount; i++) {
         for (s32 j = 0; j < state->m_layers[i].m_castCount; j++) {
             SCast *cast = &state->m_layers[i].m_casts[j];
-            DestroyCast(cast);
+            fn_80360A6C(cast);
         }
     }
     if (state->m_matrices != 0) {
@@ -185,13 +196,14 @@ void DestroyScene(SSceneState *state) {
 
 
 inline f32 *AllocMatrix() {
-    f32 *p = s_matrixPool;
-    s_matrixPool += 6;
-    s_matrixPoolUsed++;
+    f32 *p = lbl_80585990;
+    lbl_80585990 += 6;
+    lbl_80585998++;
     return p;
 }
 
-void AllocMatrices(SCast *cast) {
+// fn_80360BB4: alloc matrices
+void fn_80360BB4(SCast *cast) {
     if (cast->m_matrix.m_base != 0 && cast->m_matrix.m_scale != 0) {
         return;
     }
@@ -200,23 +212,24 @@ void AllocMatrices(SCast *cast) {
 }
 
 #pragma dont_inline on
-void InitCastTree(SLayer *layer, s32 index, const SLayerInfo *info, SCast *parent, const SSceneInfo *scene,
+// fn_80360C18: init cast tree
+void fn_80360C18(SLayer *layer, s32 index, const SLayerInfo *info, SCast *parent, const SSceneInfo *scene,
                   void *texList) {
     SCast *cast = &layer->m_casts[index];
     SCastInfo *castInfo = info->m_casts[index];
-    InitCastFromInfo(cast, castInfo, scene, texList);
+    fn_80361380(cast, castInfo, scene, texList);
     u32 mode = castInfo->m_mode;
     if (!(mode & 0x400) || !(mode & 0x800) || !(mode & 2)) {
-        AllocMatrices(cast);
+        fn_80360BB4(cast);
     }
     if (info->m_tree[index].m_child >= 0) {
-        InitCastTree(layer, info->m_tree[index].m_child, info, cast, scene, texList);
+        fn_80360C18(layer, info->m_tree[index].m_child, info, cast, scene, texList);
     }
     if (parent != 0 && cast->m_matrix.m_scale != 0) {
-        AllocMatrices(parent);
+        fn_80360BB4(parent);
     }
     if (info->m_tree[index].m_sibling >= 0) {
-        InitCastTree(layer, info->m_tree[index].m_sibling, info, parent, scene, texList);
+        fn_80360C18(layer, info->m_tree[index].m_sibling, info, parent, scene, texList);
     }
 }
 
@@ -241,7 +254,7 @@ struct SFontList {
     SNameIndex *m_names;
 };
 
-int CompareInt(const s32 *a, const s32 *b);
+int fn_803616B4(const s32 *a, const s32 *b);
 
 /* Whether c is the first byte of a two-byte Shift-JIS character. */
 inline int IsLeadByte(u8 c) {
@@ -253,7 +266,8 @@ inline int IsLeadByte(u8 c) {
 }
 
 /* Builds the quads of a text cast from its string and font. */
-void InitTextCast(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, void *fontList) {
+// fn_80360D18: init text cast
+void fn_80360D18(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, void *fontList) {
     SFontList *fonts = (SFontList *)fontList;
     if (fonts == 0) {
         return;
@@ -281,7 +295,7 @@ void InitTextCast(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, v
     if (cast->m_font != 0) {
         font = cast->m_font;
     }
-    s32 fontIndex = FindIndex(fonts->m_names, fonts->m_count, font);
+    s32 fontIndex = fn_8035BA28(fonts->m_names, fonts->m_count, font);
     SFont *f = &fonts->m_fonts[fontIndex];
     s32 len = strlen(text);
     if (len <= 0) {
@@ -301,7 +315,7 @@ void InitTextCast(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, v
     float height = info->m_corners[1].m_y - info->m_corners[0].m_y;
     float w = 16.0f;
     float h = 16.0f;
-    GetCharSize(&w, &h);
+    fn_80361AE4(&w, &h);
     u8 *buffer = (u8 *)fn_80360564(len * 4 + len * 0xA0, "csdMotionPalette.cpp", 0x1BA);
     cast->m_vertices = buffer;
     cast->m_transformed = buffer + len * 0x50;
@@ -325,7 +339,7 @@ void InitTextCast(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, v
         key.m_pattern = -1;
         p++;
         SFontChar *found = (SFontChar *)fn_803A7B40(&key, f->m_chars, f->m_count, sizeof(SFontChar),
-                                                    (int (*)(const void *, const void *))CompareInt);
+                                                    (int (*)(const void *, const void *))fn_803616B4);
         s32 pattern = found != 0 ? found->m_pattern : -1;
         if (pattern < 0) {
             SVertexT *q = &v[nv];
@@ -399,7 +413,7 @@ void InitTextCast(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, v
     for (q = 0; q < n; q++) {
         for (s32 k = 0; k < 4; k++) {
             v[j + k].m_pos.m_x += offset;
-            ScaleCorner(&v[j + k].m_pos.m_x, &v[j + k].m_pos.m_y);
+            fn_80361B7C(&v[j + k].m_pos.m_x, &v[j + k].m_pos.m_y);
             ((SVertexT *)cast->m_transformed)[j + k].m_uv.m_x = v[j + k].m_uv.m_x;
             ((SVertexT *)cast->m_transformed)[j + k].m_uv.m_y = v[j + k].m_uv.m_y;
             ((SVertexT *)cast->m_transformed)[j + k].m_color = -1;
@@ -415,7 +429,8 @@ void InitTextCast(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, v
     cast->m_attrColor = -1;
 }
 
-void InitSpriteCast(SCast *cast, const SCastInfo *info) {
+// fn_8036127C: init sprite cast
+void fn_8036127C(SCast *cast, const SCastInfo *info) {
     if (cast->m_textures != 0) {
         if (cast->m_allocated != 0) {
             fn_80360528(cast->m_vertices);
@@ -436,60 +451,64 @@ void InitSpriteCast(SCast *cast, const SCastInfo *info) {
     v[2].m_pos = info->m_corners[2];
     v[3].m_pos = info->m_corners[3];
     for (s32 i = 0; i < 4; i++) {
-        ScaleCorner(&v[i].m_pos.m_x, &v[i].m_pos.m_y);
+        fn_80361B7C(&v[i].m_pos.m_x, &v[i].m_pos.m_y);
     }
     cast->m_pattern = -100000.0f;
     cast->m_changed = 0;
     cast->m_updated = 0;
 }
 
-void InitCastFromInfo(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, void *texList) {
+// fn_80361380: init cast from info
+void fn_80361380(SCast *cast, const SCastInfo *info, const SSceneInfo *scene, void *texList) {
     switch (info->m_type) {
     case 0:
-        InitSpriteCast(cast, info);
+        fn_8036127C(cast, info);
         break;
     case 1:
-        InitSpriteCast(cast, info);
+        fn_8036127C(cast, info);
         break;
     case 2:
-        InitTextCast(cast, info, scene, texList);
+        fn_80360D18(cast, info, scene, texList);
         break;
     }
 }
 
-void InitLayerTree(SLayer *layer, const SLayerInfo *info, const SSceneInfo *scene, void *texList) {
+// fn_803613D8: init layer tree
+void fn_803613D8(SLayer *layer, const SLayerInfo *info, const SSceneInfo *scene, void *texList) {
     if (info->m_root >= 0) {
-        InitCastTree(layer, info->m_root, info, 0, scene, texList);
+        fn_80360C18(layer, info->m_root, info, 0, scene, texList);
     }
 }
 
 #pragma dont_inline on
-void InitLayers(SSceneState *state, const SSceneInfo *info, void *texList) {
+// fn_80361418: init layers
+void fn_80361418(SSceneState *state, const SSceneInfo *info, void *texList) {
     s32 count;
     SLayerInfo *layers;
     layers = info->m_layers;
     count = info->m_layerCount;
     for (s32 i = 0; i < count; i++) {
-        InitLayerTree(&state->m_layers[i], &layers[i], info, texList);
+        fn_803613D8(&state->m_layers[i], &layers[i], info, texList);
     }
     float x;
     float y;
-    GetScreenSize(&x, &y);
+    fn_80361ACC(&x, &y);
     state->m_screenSize[0] = x;
     state->m_screenSize[1] = y;
-    GetScreenBase(&x, &y);
+    fn_80361AB4(&x, &y);
     state->m_screenBase[0] = x;
     state->m_screenBase[1] = y;
     float ox;
     float oy;
-    GetScreenOffset(&ox, &oy);
+    fn_80361A78(&ox, &oy);
     state->m_screenOffset[0] = ox;
     state->m_screenOffset[1] = oy;
 }
 
 #pragma dont_inline reset
 
-void InitScene(SSceneState *state, const SSceneInfo *info, void *texList) {
+// fn_803614D8: init scene
+void fn_803614D8(SSceneState *state, const SSceneInfo *info, void *texList) {
     s32 castIndex = 0;
     state->m_layerCount = info->m_layerCount;
     state->m_layers = (SLayer *)(state + 1);
@@ -498,7 +517,7 @@ void InitScene(SSceneState *state, const SSceneInfo *info, void *texList) {
         state->m_layers[i].m_casts =
             (SCast *)((u8 *)state + state->m_layerCount * sizeof(SLayer) + castIndex * sizeof(SCast) + sizeof(SSceneState));
         for (s32 j = 0; j < state->m_layers[i].m_castCount; j++) {
-            InitCast(&state->m_layers[i].m_casts[j]);
+            fn_8035C294(&state->m_layers[i].m_casts[j]);
             state->m_layers[i].m_casts[j].m_layer = &state->m_layers[i];
         }
         castIndex += info->m_layers[i].m_castCount;
@@ -512,17 +531,18 @@ void InitScene(SSceneState *state, const SSceneInfo *info, void *texList) {
     state->m_refresh = 0;
     state->m_motion = 0;
     state->m_matrices = 0;
-    s32 n = CountMatrices(state, info);
+    s32 n = fn_80360838(state, info);
     if (n > 0) {
         state->m_matrices = fn_80360564(n * 0x18, "csdMotionPalette.cpp", 0xEA);
     }
-    SetMatrixPool((f32 *)state->m_matrices, n);
-    InitLayers(state, info, texList);
-    ResetMatrixPool();
+    fn_803605F8((f32 *)state->m_matrices, n);
+    fn_80361418(state, info, texList);
+    fn_803605E8();
 }
 
 /* The size of the run-time state of a scene. */
-s32 GetSceneStateSize(const SSceneInfo *info) {
+// fn_80361674: get scene state size
+s32 fn_80361674(const SSceneInfo *info) {
     s32 count = info->m_layerCount;
     s32 casts = 0;
     for (s32 i = 0; i < count; i++) {
@@ -533,38 +553,46 @@ s32 GetSceneStateSize(const SSceneInfo *info) {
 
 
 
-int CompareInt(const s32 *a, const s32 *b) {
+// fn_803616B4: compare int
+int fn_803616B4(const s32 *a, const s32 *b) {
     if (*a < *b) {
         return -1;
     }
     return *a > *b;
 }
 
-s32 GetWrapT(const SCastInfo *info) {
+// fn_803616E4: get wrap t
+s32 fn_803616E4(const SCastInfo *info) {
     return (info->m_flags >> 18) & 3;
 }
 
-s32 GetWrapS(const SCastInfo *info) {
+// fn_803616F0: get wrap s
+s32 fn_803616F0(const SCastInfo *info) {
     return (info->m_flags >> 16) & 3;
 }
 
-s32 IsFlipY(const SCastInfo *info) {
+// fn_803616FC: is flip y
+s32 fn_803616FC(const SCastInfo *info) {
     return (info->m_flags >> 11) & 1;
 }
 
-s32 IsFlipX(const SCastInfo *info) {
+// fn_80361708: is flip x
+s32 fn_80361708(const SCastInfo *info) {
     return (info->m_flags >> 10) & 1;
 }
 
-s32 GetFilter(const SCastInfo *info) {
+// fn_80361714: get filter
+s32 fn_80361714(const SCastInfo *info) {
     return (info->m_flags >> 12) & 3;
 }
 
-s32 GetAlphaMode(const SCastInfo *info) {
+// fn_80361720: get alpha mode
+s32 fn_80361720(const SCastInfo *info) {
     return (info->m_flags >> 8) & 3;
 }
 
-s32 GetBlendMode(const SCastInfo *info) {
+// fn_8036172C: get blend mode
+s32 fn_8036172C(const SCastInfo *info) {
     return info->m_flags & 0xFF;
 }
 

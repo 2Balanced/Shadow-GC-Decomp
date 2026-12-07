@@ -96,7 +96,8 @@ class CsdOneShot : public Task {
 };
 SIZE_ASSERT(CsdOneShot, 0x138);
 
-static CsdOneShotRequest s_request;
+// lbl_80585898: request
+static CsdOneShotRequest lbl_80585898;
 
 /* Creates a CsdOneShot playing motion of scene of the project file file, or nothing when the file
  * does not exist. */
@@ -144,12 +145,12 @@ void CsdOneShot::Draw(RednerDrawArgs &args) {
 }
 
 void CsdOneShot::Load() {
-    s_request.m_path = fn_800423B8(fn_8003F8D4(), m_file, 0);
-    s_request.m_data = 0;
-    s_request.m_size = 0;
-    s_request.m_user = this;
-    s_request.m_callback = OnLoaded;
-    fn_80045044(fn_800371D8(), &s_request, 1);
+    lbl_80585898.m_path = fn_800423B8(fn_8003F8D4(), m_file, 0);
+    lbl_80585898.m_data = 0;
+    lbl_80585898.m_size = 0;
+    lbl_80585898.m_user = this;
+    lbl_80585898.m_callback = OnLoaded;
+    fn_80045044(fn_800371D8(), &lbl_80585898, 1);
     m_state = 2;
     fn_8025D1C4(fn_80014B90(), this, 1, "CsdOneShot");
 }

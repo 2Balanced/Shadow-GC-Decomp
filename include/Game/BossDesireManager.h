@@ -23,7 +23,7 @@ class DesireManager {
     void Init(int count);
     void Set(int index, const boost::shared_ptr<DesireBase> &desire);
     /* Flag bit 0 stops the desires from growing, bit 1 from being chosen. */
-    void SetFlag(int bit, bool on);
+    void fn_80337300(int bit, bool on);
     void Tick(float dt);
 
     /* 0x0 */ boost::scoped_ptr<Impl> m_impl;

@@ -141,9 +141,9 @@ class Score : public Gadget {
     /* Places the model (name inferred). */
     void RebuildTransform();
     /* Clears the model's motion and state (name inferred). */
-    void ResetModel();
+    void fn_8013DA24();
     /* Shows model variant: 0 idle, 1 "hit", 2 "act" with its lamps (name inferred). */
-    void SetVariant(int variant);
+    void fn_8013DD50(int variant);
     /* The attack callback of the model's collision (name inferred). */
     void OnAttack(AttackCallbackParam &param);
 
@@ -174,7 +174,7 @@ Score::Score(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner)
     m_model = fn_8015F800(1, s_fileName);
     if (lbl_805EEFC0 != 0 && IsEntryState(lbl_805EEFC0, m_id, 1)) {
         if (!fn_8013D4D8(lbl_805EEFC0, m_id)) {
-            SetVariant(1);
+            fn_8013DD50(1);
             m_model->fn_80160BA0("hit");
             m_model->fn_8015FF60();
             fn_801609F8(m_model.get(), "hit");
@@ -185,7 +185,7 @@ Score::Score(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner)
             }
             m_state = 2;
         } else {
-            SetVariant(2);
+            fn_8013DD50(2);
             m_model->fn_80160BA0("act");
             m_model->fn_8015FF60();
             fn_801609F8(m_model.get(), "act");
@@ -197,7 +197,7 @@ Score::Score(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner)
             m_state = 3;
         }
     } else {
-        SetVariant(0);
+        fn_8013DD50(0);
     }
     RebuildTransform();
 }
@@ -213,8 +213,8 @@ void Score::Behave(float dt) {
     case 1:
         if (lbl_805EEFC0 != 0) {
             if (IsEntryState(lbl_805EEFC0, m_id, 1)) {
-                ResetModel();
-                SetVariant(1);
+                fn_8013DA24();
+                fn_8013DD50(1);
                 m_model->fn_80160BA0("hit");
                 m_model->fn_8015FF60();
                 fn_801609F8(m_model.get(), "hit");
@@ -237,8 +237,8 @@ void Score::Behave(float dt) {
             boost::shared_ptr<_stMtnPlayWork> motion = work.lock();
             if (fn_80416F28(motion.get(), 0, 3, 1) != 0) {
                 m_state = 3;
-                ResetModel();
-                SetVariant(2);
+                fn_8013DA24();
+                fn_8013DD50(2);
                 m_model->fn_80160BA0("act");
                 m_model->fn_8015FF60();
                 fn_801609F8(m_model.get(), "act");
@@ -378,7 +378,8 @@ void Score::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-void Score::SetVariant(int variant) {
+// fn_8013DD50: set variant
+void Score::fn_8013DD50(int variant) {
     m_model->fn_80162A68(variant, 0);
     fn_80161FC8(m_model.get(), 0, m_chara);
     boost::weak_ptr<CharaColliAttack> attack = fn_80161428(m_model.get(), 0);
@@ -395,7 +396,8 @@ void Score::SetVariant(int variant) {
     }
 }
 
-void Score::ResetModel() {
+// fn_8013DA24: reset model
+void Score::fn_8013DA24() {
     fn_8016232C(m_model.get());
     m_model->fn_80161880();
     m_model->fn_801604FC();

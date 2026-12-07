@@ -41,7 +41,7 @@ bool FogTable::Load() {
         fn_80049B34(m_areas);
         m_areas = 0;
     }
-    MakeFileName();
+    fn_8016A200();
     FogRequest request;
     request.m_path = m_fileName;
     request.m_data = 0;
@@ -64,7 +64,8 @@ void FogTable::Release() {
     }
 }
 
-void FogTable::MakeFileName() {
+// fn_8016A200: make file name
+void FogTable::fn_8016A200() {
     sprintf(m_fileName, "stg%04d/stg%04d.fog", lbl_8057D6A0.m_stageFile, lbl_8057D6A0.m_stageFile);
 }
 

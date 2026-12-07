@@ -275,7 +275,7 @@ inline void AssignVector(Vec3f &vector, const Vec3f &value) {
 
 /* Turns current toward target by at most step (see AngleUtil.h; the copy the game keeps is
  * UpDownReel's). */
-float TurnAngleToward(float target, float current, float step);
+float fn_8012773C(float target, float current, float step);
 
 /* An empty character pointer (meaning inferred; several gadgets pass it to the collider setup). */
 extern boost::shared_ptr<CharInfo> lbl_805EE698;
@@ -293,7 +293,7 @@ inline void GetYaw(float *yaw, const Vec3f &rotation) {
 }
 
 /* Degrees to radians (name inferred). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -377,7 +377,7 @@ class Coaster : public Gadget {
     /* Builds the car's and the seat's matrices (name inferred). */
     void UpdateMatrix();
     /* Finds the path and puts the car at its start (name inferred). */
-    void InitPath();
+    void fn_80131C6C();
     /* Copies the owner's parameters (name inferred). */
     void LoadParams(UnkPlacement_800C9CD0 *owner);
 
@@ -427,7 +427,7 @@ Coaster::Coaster(Task *parent, UnkPlacement_800C9CD0 *owner)
     m_model = fn_8015F800(1, "COASTER.BIN");
     m_model->fn_80162A68(0, m_fading);
     fn_80161FC8(m_model.get(), 0, boost::weak_ptr<CharInfo>(m_chara));
-    InitPath();
+    fn_80131C6C();
     UpdateMatrix();
     {
         boost::shared_ptr<CharaColliBase> collider(fn_800C7EA8(
@@ -488,8 +488,8 @@ void Coaster::Behave(float dt) {
         }
 
         if (!fn_8000B044(m_tilt)) {
-            m_tilt = TurnAngleToward(0.0f, m_tilt, DegToRad(240.0f * dt));
-            m_tilt = fn_80070460(m_tilt, DegToRad(-90.0f), DegToRad(90.0f));
+            m_tilt = fn_8012773C(0.0f, m_tilt, fn_8000AB90(240.0f * dt));
+            m_tilt = fn_80070460(m_tilt, fn_8000AB90(-90.0f), fn_8000AB90(90.0f));
         }
 
         switch (m_state) {
@@ -510,7 +510,7 @@ void Coaster::Behave(float dt) {
                 float pitch = m_params.launchAngle;
                 float yaw = m_rotation.y;
                 if (m_backward == 1) {
-                    yaw += DegToRad(180.0f);
+                    yaw += fn_8000AB90(180.0f);
                 }
                 AssignVector(velocity, fn_8040D118(&velocity, pitch));
                 AssignVector(velocity, fn_8040D0AC(&velocity, yaw));
@@ -631,7 +631,7 @@ void Coaster::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     LoadParams(owner);
     if (previous.pathNo != m_params.pathNo) {
         m_state = 0;
-        InitPath();
+        fn_80131C6C();
         m_handle->TurnOn();
     }
     UpdateMatrix();
@@ -698,10 +698,11 @@ void Coaster::LoadParams(UnkPlacement_800C9CD0 *owner) {
     }
     m_params.moveSpeed = MetresToUnits(m_params.moveSpeed);
     m_params.launchSpeed = MetresToUnits(m_params.launchSpeed);
-    m_params.launchAngle = DegToRad(m_params.launchAngle);
+    m_params.launchAngle = fn_8000AB90(m_params.launchAngle);
 }
 
-void Coaster::InitPath() {
+// fn_80131C6C: init path
+void Coaster::fn_80131C6C() {
     m_path.reset();
     m_path = boost::shared_ptr<PathCtrl>(new PathCtrl);
     if (!fn_8001C7B4(fn_8001B494(), m_path.get(), lbl_805EEEC0->paths[m_params.pathNo])) {
@@ -891,7 +892,7 @@ void Coaster::OnCommand(CharCommand &command) {
                 if (std::fabs(local.x) > limit) {
                     side = local.x;
                 }
-                m_tilt += DegToRad(speed * side);
+                m_tilt += fn_8000AB90(speed * side);
             }
         }
         break;

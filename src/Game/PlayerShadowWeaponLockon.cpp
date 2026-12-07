@@ -72,7 +72,7 @@ ControlLockon::ControlLockon(ShadowWeapon *owner,
 
 ControlLockon::~ControlLockon() {
     m_owner->m_flags.Clear(2);
-    m_owner->LowerArm();
+    m_owner->fn_8023AC40();
 }
 
 void ControlLockon::Update(float dt) {
@@ -86,7 +86,7 @@ void ControlLockon::Update(float dt) {
             }
         } else if (m_owner->m_flags.Test(0)) {
             m_owner->m_flags.Set(2);
-            m_owner->RaiseArm();
+            m_owner->fn_8023ACA4();
             m_state++;
         }
         break;
@@ -119,16 +119,16 @@ void ControlLockon::Update(float dt) {
     case STATE_END:
         m_state = STATE_WAIT;
         m_owner->m_flags.Clear(2);
-        m_owner->LowerArm();
+        m_owner->fn_8023AC40();
         break;
     }
     int shots = fn_8005F9A0(m_lockon.get());
     if (shots) {
         m_owner->m_flags.Set(3);
-        m_owner->AddAmmo(-shots);
+        m_owner->fn_8023AB30(-shots);
     }
-    if (!m_owner->HasAmmo()) {
-        m_owner->DropWeapon();
+    if (!m_owner->fn_8023AAB4()) {
+        m_owner->fn_8023AFF0();
     }
 }
 
@@ -137,7 +137,8 @@ void ControlLockon::Update(float dt) {
 namespace Player {
 namespace Shadow {
 
-ControlWeaponBase *CreateControlLockon(ShadowWeapon *owner,
+// fn_8023D150: create control lockon
+ControlWeaponBase *fn_8023D150(ShadowWeapon *owner,
                                        const boost::shared_ptr<Weapon::WeaponBase> &weapon) {
     return new ControlLockon(owner, weapon);
 }

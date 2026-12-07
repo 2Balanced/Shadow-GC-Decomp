@@ -70,27 +70,33 @@ SIZE_ASSERT(DarkHammer, 0x74);
 static const char *s_taskName = "DarkHammer";
 
 /* The effects of the weapon model and of the item's model (meanings inferred). */
-static const UnkWeaponEffectSub_80063428 s_effectSubs[] = {
+// lbl_8050922C: effect subs
+static const UnkWeaponEffectSub_80063428 lbl_8050922C[] = {
     {0x6D, 0, 0},
 };
 
 static const UnkWeaponEffect_80063428 s_effects[] = {
     {-1, 0x2328, 0x1C, -1, 0, 0},
-    {0x233C, -1, 0x1D, 0x5E, s_effectSubs, 1},
+    {0x233C, -1, 0x1D, 0x5E, lbl_8050922C, 1},
 };
 
-static const u32 s_sounds[] = {0x233C, 0x233D};
+// lbl_805F93C0: sounds
+static const u32 lbl_805F93C0[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 2, s_sounds, 2};
+// lbl_80509268: effect set
+static const UnkWeaponEffectSet_80063428 lbl_80509268 = {s_effects, 2, lbl_805F93C0, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_80509278: item effects
+static const UnkWeaponEffect_80063428 lbl_80509278[] = {
     {-1, 0x801, 0x1C, -1, 0, 0},
-    {0x233C, -1, 0x1D, 0x5E, s_effectSubs, 1},
+    {0x233C, -1, 0x1D, 0x5E, lbl_8050922C, 1},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F93C8: item sounds
+static const u32 lbl_805F93C8[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 2, s_itemSounds, 2};
+// lbl_805092A8: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_805092A8 = {lbl_80509278, 2, lbl_805F93C8, 2};
 
 /* A distance (name inferred). As a call it is not a constant expression, so the records' values are
  * stored by the static initializer, as in retail. */
@@ -103,7 +109,7 @@ namespace Weapon {
 DarkHammer::DarkHammer(const boost::weak_ptr<CharInfo> &owner)
     : WeaponStickBase(owner, 0x20, 6.0f), m_lastRotation(0.0f, 0.0f, 0.0f) {
     m_hidden = false;
-    m_model = new UnkWeaponModel_80063428(owner, &s_effectSet);
+    m_model = new UnkWeaponModel_80063428(owner, &lbl_80509268);
     m_trail = 0;
 }
 
@@ -195,7 +201,7 @@ Weapon::WeaponBase *Weapon::DarkHammer::Instantiate(const boost::weak_ptr<CharIn
 }
 
 Weapon::Item *Weapon::DarkHammer::CreateItem() {
-    return new Item(&s_itemEffectSet);
+    return new Item(&lbl_805092A8);
 }
 
 UnkWeaponTaskInfo lbl_80559DB0 = {

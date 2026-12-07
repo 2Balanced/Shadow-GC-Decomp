@@ -60,7 +60,8 @@ struct UnkLensFlarePart_8053C9C0 {
 };
 SIZE_ASSERT(UnkLensFlarePart_8053C9C0, 0x24);
 
-static UnkLensFlarePart_8053C9C0 s_lensFlareParts[7] = {
+// lbl_8053C9C0: lens flare parts
+static UnkLensFlarePart_8053C9C0 lbl_8053C9C0[7] = {
     {"ef_lensf", 0x80, 0x80, 1.0f, 0.0f, 0.5f, 0.0f, 0.5f, 0xFF, 0xFF, 0xFF, 0xFF, 0},
     {"ef_lensf", 0x80, 0x80, 0.6f, 0.5f, 1.0f, 0.0f, 0.5f, 0xFF, 0xFF, 0xFF, 0x80, 0},
     {"ef_lensf", 0x40, 0x40, 0.4f, 0.0f, 0.25f, 0.5f, 0.75f, 0xFF, 0xFF, 0xFF, 0x80, 0},
@@ -347,7 +348,7 @@ class EffectDrawGlobalLensFlareTask : public Task {
                 return;
             }
             m_textures = m_file->GetFile("LENSFLARE.TXD");
-            fn_80432148(fn_800A31F0(), m_textures, s_lensFlareParts, 7);
+            fn_80432148(fn_800A31F0(), m_textures, lbl_8053C9C0, 7);
             m_another = new EffectDrawGlobalLensFlareAnotherTask();
         }
         fn_8043224C(fn_800A31F0());

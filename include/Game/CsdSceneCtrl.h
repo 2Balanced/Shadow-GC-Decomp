@@ -31,7 +31,7 @@ class TPjsSceneTour {
     /* The scene (fn_8003CBEC) and setting it (fn_800BAC10). */
     Chao::CSD::RCPtr<Chao::CSD::CScene> GetScene() const;
 #endif
-    void SetScene(const Chao::CSD::RCPtr<Chao::CSD::CScene> &scene);
+    void fn_800BAC10(const Chao::CSD::RCPtr<Chao::CSD::CScene> &scene);
     /* Plays the queued motions; returns whether they have ended (fn_8003D914). */
     bool Update(bool arg);
     /* Rewinds the scene to its first frame (fn_8003D9B0). */

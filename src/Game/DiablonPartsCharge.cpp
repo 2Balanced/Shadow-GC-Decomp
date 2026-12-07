@@ -17,7 +17,7 @@
 using Effect::System::EffectElement;
 
 class UnkHintManager_801FB180;
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 extern "C" {
 /* A 32-bit flag word (see Game/EggLastMech.h); fn_8006127C clears bit. */
@@ -43,7 +43,8 @@ namespace Diablon {
 namespace Parts {
 
 /* The glow effect of each charge level; none when negative (name inferred). */
-static s32 s_levelEffects[6] = {-1, -1, -1, 0x21, 0x21, 0x54};
+// lbl_80558AF0: level effects
+static s32 lbl_80558AF0[6] = {-1, -1, -1, 0x21, 0x21, 0x54};
 
 class Charge : public PartsBase {
   public:
@@ -91,7 +92,7 @@ void Charge::Tick(float dt) {
     if (m_owner->m_flags.Test(1) && m_owner->field_0xD0 < 5) {
         if (fn_80014E34(&m_flags, 0)) {
             fn_8006127C(&m_flags, 0);
-            UnkHintManager_801FB180 *hint = GetHintManager();
+            UnkHintManager_801FB180 *hint = fn_80109D64();
             fn_801FAF00(hint, m_owner->m_params->field_0xB8, 0, 1, 0);
         }
         if (m_sound.m_id == 0) {
@@ -103,7 +104,7 @@ void Charge::Tick(float dt) {
             fn_802D9664(m_owner.get(), 1);
             m_flash = fn_802DC998(m_owner->field_0x6C, m_node, 0x1F);
             if (m_owner->field_0xD0 >= 5) {
-                UnkHintManager_801FB180 *hint = GetHintManager();
+                UnkHintManager_801FB180 *hint = fn_80109D64();
                 fn_801FAF00(hint, m_owner->m_params->field_0xBC, 0, 1, 0);
                 fn_801D54F4(fn_80053164(), 0x7E2F, m_owner.get(), 0, 1);
             }
@@ -112,9 +113,9 @@ void Charge::Tick(float dt) {
         m_sound.fn_801D455C();
     }
     s32 level = m_owner->field_0xD0;
-    if (m_effectId != s_levelEffects[level]) {
+    if (m_effectId != lbl_80558AF0[level]) {
         StopEffect();
-        m_effectId = s_levelEffects[level];
+        m_effectId = lbl_80558AF0[level];
         if (m_effectId >= 0) {
             m_effect = fn_802DC998(m_owner->field_0x6C, m_node, m_effectId);
         }

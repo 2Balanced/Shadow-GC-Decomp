@@ -76,7 +76,7 @@ void fn_800A2C00(UnkPlayerEffect_800A29E4 *effect);
 inline CharCommandUnit *GetCommandUnit(PlayerBase *player) {
     return *reinterpret_cast<CharCommandUnit **>(reinterpret_cast<u8 *>(player) + 0x21C);
 }
-inline UnkPlayerEffect_800A29E4 *GetEffect(PlayerBase *player) {
+inline UnkPlayerEffect_800A29E4 *fn_800A3F18(PlayerBase *player) {
     return reinterpret_cast<UnkPlayerEffect_800A29E4 *>(player->field_0x23C);
 }
 
@@ -90,10 +90,10 @@ class ShadowExecuter : public Executer {
     virtual void Tick(float dt);
 
     void OnCommand(CharCommand &command);
-    void UpdatePickup();
-    void UpdateRingEffects();
-    void UpdateGauge();
-    void UpdateRingLoss();
+    void fn_800AF480();
+    void fn_800AF3D0();
+    void fn_800AF2BC();
+    void fn_800AF224();
 
     /* 0x50 */ float m_gaugeTime;
     /* 0x54 */ u32 field_0x54;
@@ -111,10 +111,10 @@ ShadowExecuter::ShadowExecuter(Task *parent, const shared_ptr<PlayerBase> &playe
 ShadowExecuter::~ShadowExecuter() {}
 
 void ShadowExecuter::Tick(float dt) {
-    UpdatePickup();
-    UpdateRingEffects();
-    UpdateGauge();
-    UpdateRingLoss();
+    fn_800AF480();
+    fn_800AF3D0();
+    fn_800AF2BC();
+    fn_800AF224();
     fn_800A7D78(this);
 }
 
@@ -126,7 +126,7 @@ void ShadowExecuter::OnCommand(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x106:
         if (fn_8006CD78(m_player->m_stateBits, 0x15)) {
-            fn_800A29E4(GetEffect(m_player.get()));
+            fn_800A29E4(fn_800A3F18(m_player.get()));
             command.Flags() |= 2;
         }
         break;
@@ -169,19 +169,19 @@ void ShadowExecuter::OnCommand(CharCommand &command) {
         break;
     case 0x115:
         if (fn_8006CD78(m_player->m_stateBits, 0x1F)) {
-            m_player->m_weapon->BeginUse();
+            m_player->m_weapon->fn_8023B0E8();
         }
         command.Flags() |= 2;
         break;
     case 0x116:
         if (fn_8006CD78(m_player->m_stateBits, 0x1F)) {
-            m_player->m_weapon->BeginAltUse();
+            m_player->m_weapon->fn_8023B098();
         }
         command.Flags() |= 2;
         break;
     case 0x117:
         if (fn_8006CD78(m_player->m_stateBits, 0x1F)) {
-            m_player->m_weapon->EndUse();
+            m_player->m_weapon->fn_8023B054();
         }
         command.Flags() |= 2;
         break;
@@ -195,7 +195,8 @@ void ShadowExecuter::OnCommand(CharCommand &command) {
     }
 }
 
-void ShadowExecuter::UpdatePickup() {
+// fn_800AF480: update pickup
+void ShadowExecuter::fn_800AF480() {
     shared_ptr<Player> player = boost::dynamic_pointer_cast<Player>(m_player);
     if (fn_8006CD78(player->m_stateBits, 0x1E)) {
         if (player->vf_0x4C().expired()) {
@@ -204,19 +205,21 @@ void ShadowExecuter::UpdatePickup() {
     }
 }
 
-void ShadowExecuter::UpdateRingEffects() {
+// fn_800AF3D0: update ring effects
+void ShadowExecuter::fn_800AF3D0() {
     if (!fn_8006CD78(m_player->m_stateBits, 0x10) && !fn_8006CD78(m_player->m_stateBits, 0x23) &&
         !fn_8006CD78(m_player->m_stateBits, 0x22)) {
         UnkStageData_80079808 *data = fn_80079808();
         if (data->m_life >= data->m_lifeLimit) {
-            fn_800A2C00(GetEffect(m_player.get()));
+            fn_800A2C00(fn_800A3F18(m_player.get()));
         } else if (data->m_rings >= data->m_ringLimit) {
-            fn_800A2BD8(GetEffect(m_player.get()));
+            fn_800A2BD8(fn_800A3F18(m_player.get()));
         }
     }
 }
 
-void ShadowExecuter::UpdateGauge() {
+// fn_800AF2BC: update gauge
+void ShadowExecuter::fn_800AF2BC() {
     if (fn_8006CD78(m_player->m_stateBits, 0x24)) {
         UnkGauge_80178B5C *gauge = fn_80178B5C(fn_80079808(), m_player->field_0x54);
         if (gauge != 0) {
@@ -232,17 +235,18 @@ void ShadowExecuter::UpdateGauge() {
                     Behavior::InitializeArgs args(0x1F);
                     fn_800A7F14(this, &args);
                 } else {
-                    fn_800A2B44(GetEffect(m_player.get()));
+                    fn_800A2B44(fn_800A3F18(m_player.get()));
                 }
             }
         }
     }
 }
 
-void ShadowExecuter::UpdateRingLoss() {
+// fn_800AF224: update ring loss
+void ShadowExecuter::fn_800AF224() {
     if (fn_8006CD78(m_player->m_stateBits, 0x15)) {
         if (fn_80079808()->m_rings <= 0.0f || !fn_8006CD78(m_player->m_stateBits, 0x22)) {
-            fn_800A29E4(GetEffect(m_player.get()));
+            fn_800A29E4(fn_800A3F18(m_player.get()));
         }
     }
 }

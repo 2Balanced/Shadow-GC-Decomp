@@ -169,7 +169,8 @@ void fn_8040CDD0(Vec3f *destination, const Vec3f *a, const Vec3f *b);
 }
 
 /* A tenth of the vacuum objects' length (name and meaning unknown; see VacuumObject.h). */
-static float s_vacuumLength = lbl_805F72B0 / 10.0f;
+// lbl_805F0814: vacuum length
+static float lbl_805F0814 = lbl_805F72B0 / 10.0f;
 
 /* A length (name inferred). As a call it is not a constant expression, so the constants below are
  * stored by a static initializer, as in retail. */
@@ -178,8 +179,10 @@ inline float Span(float length) {
 }
 
 /* The height of the positioned object above the bomb, and its range (names inferred). */
-static float s_soundHeight = Span(16.0f);
-static float s_soundRange = Span(400.0f);
+// lbl_805F0818: sound height
+static float lbl_805F0818 = Span(16.0f);
+// lbl_805F081C: sound range
+static float lbl_805F081C = Span(400.0f);
 
 /* The flag word at 0x60 (struct name unknown). */
 struct CityBombFlags {
@@ -286,7 +289,7 @@ CityBombSmall::CityBombSmall(Task *parent, UnkPlacement_800C9CD0 *owner)
     m_target = fn_801E7128(m_chara, 0xA480);
     if (lbl_8057D6A0.m_stage == 12) {
         m_sound = fn_802B4254(2, 0);
-        fn_802B4498(m_sound.px, s_soundRange);
+        fn_802B4498(m_sound.px, lbl_805F081C);
         fn_802B4510(m_sound.px, 1);
     }
     RebuildTransform();
@@ -416,7 +419,7 @@ void CityBombSmall::RebuildTransform() {
         m_target->fn_800CCE38(&m_chara->m_position);
     }
     if (m_sound.get() != 0) {
-        Vec3f offset(0.0f, s_soundHeight, 0.0f);
+        Vec3f offset(0.0f, lbl_805F0818, 0.0f);
         Vec3f position;
 
         fn_8040CDD0(&position, &offset, &m_chara->m_position);
@@ -504,7 +507,7 @@ void VacuumCityBombSmall::Tick(float dt) {
         m_model->fn_80162FB0(dt);
     }
     if (m_sound.get() != 0) {
-        Vec3f offset(0.0f, s_soundHeight, 0.0f);
+        Vec3f offset(0.0f, lbl_805F0818, 0.0f);
 
         fn_802B44C8(m_sound.px, &(const Vec3f &)((VectorAddFn)fn_8040CDD0)(&position, &offset));
     }

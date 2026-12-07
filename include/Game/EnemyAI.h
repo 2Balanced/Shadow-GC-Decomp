@@ -319,37 +319,37 @@ class EnemyBaseAI : public virtual EnemyReferer, public EnemyCtrlFunc {
     virtual void vfAI_0x28();    /* 0x8019DC9C */
 #endif
     virtual void vfAI_0x2C();    /* 0x8019E798 */
-    virtual void vfAI_0x30();    /* 0x8019E794 */
-    virtual void vfAI_0x34();    /* 0x8019D504 */
+    virtual void fn_8019E794();    /* 0x8019E794 */
+    virtual void fn_8019D504();    /* 0x8019D504 */
     virtual void vfAI_0x38();    /* 0x8019D4D8 */
     virtual void vfAI_0x3C();    /* 0x8019D428 */
-    virtual void vfAI_0x40();    /* 0x8019D378 */
+    virtual void fn_8019D378();    /* 0x8019D378 */
     virtual void vfAI_0x44();    /* 0x8019D278 */
     virtual void vfAI_0x48();    /* 0x8019D1C8 */
-    virtual void vfAI_0x4C();    /* 0x8019D0C8 */
+    virtual void fn_8019D0C8();    /* 0x8019D0C8 */
     virtual void vfAI_0x50();    /* 0x8019CF6C */
-    virtual void vfAI_0x54();    /* 0x8019CE10 */
+    virtual void fn_8019CE10();    /* 0x8019CE10 */
     virtual void vfAI_0x58();    /* 0x8019CCB4 */
-    virtual void vfAI_0x5C();    /* 0x8019CCB0 */
+    virtual void fn_8019CCB0();    /* 0x8019CCB0 */
     virtual void vfAI_0x60();    /* 0x8019CB4C */
 
 #ifdef ENEMY_BASE_AI_STATES
     /* The states' objects (names inferred). Their statics come out in .sbss and .bss with every
      * unit that sees them (MWCC lays a class's out last first, hence the order), so they are
      * behind a macro: units that define it are the AI units, whose sections hold them. */
-    static TEnemyAIState *GetRecoverState() {
+    static TEnemyAIState *fn_8019CC04() {
         static EnemyAIState_EnemyBaseAI_Recover s_state;
         return &s_state;
     }
-    static TEnemyAIState *GetDeadState() {
+    static TEnemyAIState *fn_8019CD64() {
         static EnemyAIState_EnemyBaseAI_Dead s_state;
         return &s_state;
     }
-    static TEnemyAIState *GetWaitFinishFallingState() {
+    static TEnemyAIState *fn_8019EA5C() {
         static EnemyAIState_EnemyBaseAI_WaitFinishFalling s_state;
         return &s_state;
     }
-    static TEnemyAIState *GetWaitFinishDamagedState() {
+    static TEnemyAIState *fn_8019CEC0() {
         static EnemyAIState_EnemyBaseAI_WaitFinishDamaged s_state;
         return &s_state;
     }
@@ -376,7 +376,7 @@ class EnemyBaseAI : public virtual EnemyReferer, public EnemyCtrlFunc {
         return &s_state;
     }
 #endif
-    static TEnemyAIState *GetGuardState() {
+    static TEnemyAIState *fn_8019D01C() {
         static EnemyAIState_EnemyBaseAI_Guard s_state;
         return &s_state;
     }
@@ -384,19 +384,19 @@ class EnemyBaseAI : public virtual EnemyReferer, public EnemyCtrlFunc {
         static EnemyAIState_EnemyBaseAI_Wait s_state;
         return &s_state;
     }
-    static TEnemyAIState *GetWarpWaitState() {
+    static TEnemyAIState *fn_8019E664() {
         static EnemyAIState_EnemyBaseAI_WarpWait s_state;
         return &s_state;
     }
-    static TEnemyAIState *GetCaptureWaitState() {
+    static TEnemyAIState *fn_8019E5B8() {
         static EnemyAIState_EnemyBaseAI_CaptureWait s_state;
         return &s_state;
     }
-    static TEnemyAIState *GetIdleState() {
+    static TEnemyAIState *fn_8019D5B4() {
         static EnemyAIState_EnemyBaseAI_Idle s_state;
         return &s_state;
     }
-    static TEnemyAIState *GetNoneState() {
+    static TEnemyAIState *fn_8019F228() {
         static EnemyAIState_EnemyBaseAI_None s_state;
         return &s_state;
     }
@@ -425,7 +425,7 @@ class EnemyBaseAI : public virtual EnemyReferer, public EnemyCtrlFunc {
         return up;
     }
     /* The frame time (name inferred; weak copy first at 0x80181F28). */
-    float GetDeltaTime() {
+    float fn_80181F28() {
         return field_0x20;
     }
 #endif

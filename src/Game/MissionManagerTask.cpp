@@ -77,17 +77,18 @@ void MissionManager::Init(Task *parent, int stage) {
         fn_80336FD0(lbl_8057D6A0.m_timer);
         lbl_8057D6A0.m_timerShown = 0;
     }
-    MarkStartMission();
+    fn_8016E070();
     m_task = new MissionManagerTask(parent);
 }
 
 /* Mission 0x1C (meaning unknown) starts flagged and makes its player the current one. */
-void MissionManager::MarkStartMission() {
+// fn_8016E070: mark start mission
+void MissionManager::fn_8016E070() {
     for (int i = 0; i < 3; i++) {
         if (m_missions[i].get() != 0) {
             switch (m_missions[i]->GetId()) {
             case 0x1C:
-                m_missions[i]->SetFlag();
+                m_missions[i]->fn_80337300();
                 m_missions[i]->m_savedFlag = 1;
                 m_currentPlayer = m_savedPlayer = i;
                 SetPlayer(m_currentPlayer);
@@ -113,7 +114,8 @@ extern "C" void fn_8016DFF8(Mission::MissionManager *manager) {
 
 namespace Mission {
 
-void MissionManager::RestoreAll() {
+// fn_8016DF7C: restore all
+void MissionManager::fn_8016DF7C() {
     for (int i = 0; i < 3; i++) {
         if (m_missions[i].get() != 0) {
             m_missions[i]->Restore();
@@ -125,7 +127,8 @@ void MissionManager::RestoreAll() {
     SetPlayer(m_savedPlayer);
 }
 
-void MissionManager::ResetAll() {
+// fn_8016DEF4: reset all
+void MissionManager::fn_8016DEF4() {
     for (int i = 0; i < 3; i++) {
         if (m_missions[i].get() != 0) {
             m_missions[i]->Reset();
@@ -135,7 +138,7 @@ void MissionManager::ResetAll() {
         fn_80336FC0(lbl_8057D6A0.m_timer, m_timeLimit);
     }
     SetPlayer(1);
-    MarkStartMission();
+    fn_8016E070();
 }
 
 void MissionManager::SetPlayer(int player) {
@@ -154,7 +157,8 @@ void MissionManager::SetPlayer(int player) {
     }
 }
 
-u8 MissionManager::IsFlagSet(int player) {
+// fn_8016DDC4: is flag set
+u8 MissionManager::fn_8016DDC4(int player) {
     if (lbl_8057D6A0.field_0xB1) {
         return false;
     }
@@ -199,7 +203,8 @@ extern "C" bool fn_8016DA34(Mission::MissionManager *manager) {
 
 namespace Mission {
 
-void MissionManager::CheckAllFailed() {
+// fn_8016D9D8: check all failed
+void MissionManager::fn_8016D9D8() {
     for (int i = 0; i < 3; i++) {
         if (m_missions[i].get() != 0 && m_missions[i]->m_state != 2) {
             return;

@@ -135,7 +135,8 @@ void TGiPause::Tick(float dt) {
     }
 }
 
-const char *TGiPause::GetProjectPath() {
+// fn_800B8970: get project path
+const char *TGiPause::fn_800B8970() {
     static char s_path[32];
     if (lbl_8057D6A0.field_0xB1 || lbl_8057D6A0.field_0x125 ||
         (fn_80176C3C(fn_800B74B4(), -1)->m_flags & 0x10) ||
@@ -149,7 +150,7 @@ const char *TGiPause::GetProjectPath() {
 
 bool TGiPause::Load() {
     bool loaded = false;
-    if (fn_8036E114(&m_projects.m_pause, GetProjectPath()) &&
+    if (fn_8036E114(&m_projects.m_pause, fn_800B8970()) &&
         fn_8036E114(&m_projects.m_window, fn_800423B8(fn_8003F8D4(), "CsdFiles/TWindow", 0))) {
         loaded = true;
     }
@@ -163,7 +164,7 @@ bool TGiPause::Load() {
         } else {
             sprintf(path, "CsdFiles/pause/pause%04d", lbl_8057D6A0.field_0xA8);
         }
-        if (LoadTextures(fn_800C02CC(path))) {
+        if (fn_800B8740(fn_800C02CC(path))) {
             fn_8003F8D4();
             fn_800421BC(&m_projects.m_pause, m_textures);
             fn_8003F8D4();
@@ -173,7 +174,8 @@ bool TGiPause::Load() {
     return m_projects.m_loaded != 0;
 }
 
-bool TGiPause::LoadTextures(const char *path) {
+// fn_800B8740: load textures
+bool TGiPause::fn_800B8740(const char *path) {
     const char *name = fn_80051810(path);
     bool loaded = false;
     if (fn_800371D8()->Exists(name)) {

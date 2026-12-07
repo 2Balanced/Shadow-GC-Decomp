@@ -64,7 +64,7 @@ inline float Pi() {
     return lbl_805FAD38;
 }
 
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (Pi() / 180.0f);
 }
 
@@ -253,7 +253,7 @@ void TargetSwitch::UpdatePosition(float angle) {
     Vec3f direction(m_params.x, m_params.y, m_params.z);
     float halfLength = 0.5f * fn_8040CF50(&direction);
     AssignVector(direction, fn_8040CEE8(direction));
-    fn_8040CE38(&direction, halfLength - halfLength * std::cos(DegToRad(angle)));
+    fn_8040CE38(&direction, halfLength - halfLength * std::cos(fn_8000AB90(angle)));
     const Vec3f &position = fn_8040CDD0(&direction, &origin);
     fn_800091D0(&m_chara->m_position, &position);
 }

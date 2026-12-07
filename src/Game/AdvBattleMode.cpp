@@ -153,7 +153,8 @@ void *memset(void *dst, int value, unsigned long count);
 static const char *s_projectName = "csdFiles/BattleMode";
 
 /* The stages of the three-stage match (name inferred). */
-static const s32 s_matchStages[3] = {0x320, 0x321, 0x322};
+// lbl_804FF7F4: match stages
+static const s32 lbl_804FF7F4[3] = {0x320, 0x321, 0x322};
 
 static const char *s_rodataPool[] = {
     "shadow_1p",
@@ -188,32 +189,55 @@ static const char *s_rodataPool[] = {
 
 /* The colours of the screen's texts and shadows: grey (0x646464FF), white and dark red (names
  * inferred, in retail's order). */
-static u32 s_select2pOff = 0x646464FF;
-static u32 s_select2pShadowOff = 0x646464FF;
-static u32 s_chosen1pOff = 0x646464FF;
-static u32 s_chosen2pOn = 0xFFFFFFFF;
-static u32 s_chosen1pShadowOff = 0x646464FF;
-static u32 s_chosen2pShadowOn = 0xFFFFFFFF;
-static u32 s_cancel1pOn = 0xFFFFFFFF;
-static u32 s_cancel2pOff = 0x646464FF;
-static u32 s_cancel1pShadowOn = 0xFFFFFFFF;
-static u32 s_cancel2pShadowOff = 0x646464FF;
-static u32 s_done1pOn = 0xFFFFFFFF;
-static u32 s_done2pOn = 0xFFFFFFFF;
-static u32 s_done1pShadowOn = 0xFFFFFFFF;
-static u32 s_done2pShadowOn = 0xFFFFFFFF;
-static u32 s_arena1MatchOn = 0xFFFFFFFF;
-static u32 s_arena3MatchOn = 0xFFFFFFFF;
+// lbl_805EBF84: select 2p off
+static u32 lbl_805EBF84 = 0x646464FF;
+// lbl_805EBF88: select 2p shadow off
+static u32 lbl_805EBF88 = 0x646464FF;
+// lbl_805EBF8C: chosen 1p off
+static u32 lbl_805EBF8C = 0x646464FF;
+// lbl_805EBF90: chosen 2p on
+static u32 lbl_805EBF90 = 0xFFFFFFFF;
+// lbl_805EBF94: chosen 1p shadow off
+static u32 lbl_805EBF94 = 0x646464FF;
+// lbl_805EBF98: chosen 2p shadow on
+static u32 lbl_805EBF98 = 0xFFFFFFFF;
+// lbl_805EBF9C: cancel 1p on
+static u32 lbl_805EBF9C = 0xFFFFFFFF;
+// lbl_805EBFA0: cancel 2p off
+static u32 lbl_805EBFA0 = 0x646464FF;
+// lbl_805EBFA4: cancel 1p shadow on
+static u32 lbl_805EBFA4 = 0xFFFFFFFF;
+// lbl_805EBFA8: cancel 2p shadow off
+static u32 lbl_805EBFA8 = 0x646464FF;
+// lbl_805EBFAC: done 1p on
+static u32 lbl_805EBFAC = 0xFFFFFFFF;
+// lbl_805EBFB0: done 2p on
+static u32 lbl_805EBFB0 = 0xFFFFFFFF;
+// lbl_805EBFB4: done 1p shadow on
+static u32 lbl_805EBFB4 = 0xFFFFFFFF;
+// lbl_805EBFB8: done 2p shadow on
+static u32 lbl_805EBFB8 = 0xFFFFFFFF;
+// lbl_805EBFBC: arena 1 match on
+static u32 lbl_805EBFBC = 0xFFFFFFFF;
+// lbl_805EBFC0: arena 3 match on
+static u32 lbl_805EBFC0 = 0xFFFFFFFF;
 
 /* The players' shadows and cursor names, and the grid's boxes. */
-static const char *s_shadowNames[2] = {"shadow_1p", "shadow_2p"};
-static const char *s_cursorNames[2] = {"1p", "2p"};
-static const char *s_boxNames[6] = {"box1", "box2", "box3", "box4", "box5", "box6"};
+// lbl_805EBFC4: shadow names
+static const char *lbl_805EBFC4[2] = {"shadow_1p", "shadow_2p"};
+// lbl_805EBFCC: cursor names
+static const char *lbl_805EBFCC[2] = {"1p", "2p"};
+// lbl_80557A60: box names
+static const char *lbl_80557A60[6] = {"box1", "box2", "box3", "box4", "box5", "box6"};
 
-static u32 s_matchShown = 0xFFFFFFFF;
-static u32 s_matchHidden = 0x660000FF;
-static u32 s_arenaHidden = 0x660000FF;
-static u32 s_arenaShown = 0xFFFFFFFF;
+// lbl_805EBFD4: match shown
+static u32 lbl_805EBFD4 = 0xFFFFFFFF;
+// lbl_805EBFD8: match hidden
+static u32 lbl_805EBFD8 = 0x660000FF;
+// lbl_805EBFDC: arena hidden
+static u32 lbl_805EBFDC = 0x660000FF;
+// lbl_805EBFE0: arena shown
+static u32 lbl_805EBFE0 = 0xFFFFFFFF;
 
 namespace AdvReal {
 namespace BattleMode {
@@ -228,7 +252,8 @@ template <int N> struct Cursor {
     s32 &Value(int i) {
         return m_values[i];
     }
-    s32 *Values() {
+    // fn_802C1024: values
+    s32 *fn_802C1024() {
         return &Value(0);
     }
 
@@ -263,12 +288,12 @@ class Screen {
     bool Draw();
 
     void StartMatch();
-    void StartBattle();
-    void UpdateDisplay();
-    bool MoveCursor(s32 *cursor, int pad);
+    void fn_802C0F94();
+    void fn_802C1028();
+    bool fn_802C1A14(s32 *cursor, int pad);
     bool Leave();
-    bool SelectArena();
-    bool SelectCharacters();
+    bool fn_802C1BA0();
+    bool fn_802C2238();
     bool Open();
     void Setup();
     bool LoadProject();
@@ -335,10 +360,10 @@ bool Screen::Tick() {
         result = Open();
         break;
     case 1:
-        result = SelectCharacters();
+        result = fn_802C2238();
         break;
     case 2:
-        result = SelectArena();
+        result = fn_802C1BA0();
         break;
     case 3:
         result = Leave();
@@ -450,14 +475,15 @@ bool Screen::Open() {
     return 1;
 }
 
-bool Screen::SelectCharacters() {
+// fn_802C2238: select characters
+bool Screen::fn_802C2238() {
     RCPtr<CScene> scene;
     RCPtr<CNode> node;
     switch (m_step) {
     case 0: {
         scene = fn_8036D660(m_project, "Kazari");
         node = fn_803666B4(scene.Get(), "tx_2p");
-        fn_8036ACCC(node.Get(), &s_select2pOff);
+        fn_8036ACCC(node.Get(), &lbl_805EBF84);
         scene = fn_8036D660(m_project, "1PCharaSelect");
         fn_80367238(scene.Get(), "1POpen");
         CScene *s = scene.Get();
@@ -474,7 +500,7 @@ bool Screen::SelectCharacters() {
         fn_80366740(s, fn_803644A0(scene.Get(), "2POpen"));
         fn_803659E4(scene.Get());
         node = fn_803666B4(scene.Get(), "shadow_2p");
-        fn_8036ACCC(node.Get(), &s_select2pShadowOff);
+        fn_8036ACCC(node.Get(), &lbl_805EBF88);
         m_player = 0;
         m_shown = 0;
         m_step = 1;
@@ -514,7 +540,7 @@ bool Screen::SelectCharacters() {
                 PlaySound(0xE004);
                 m_nextPhase = 1;
                 SetState(3, true);
-            } else if (MoveCursor(&m_cursor.m_values[0], 4)) {
+            } else if (fn_802C1A14(&m_cursor.m_values[0], 4)) {
                 PlaySound(0xE002);
             }
         }
@@ -533,15 +559,15 @@ bool Screen::SelectCharacters() {
             fn_803659E4(scene.Get());
             scene = fn_8036D660(m_project, "Kazari");
             node = fn_803666B4(scene.Get(), "tx_1p");
-            fn_8036ACCC(node.Get(), &s_chosen1pOff);
+            fn_8036ACCC(node.Get(), &lbl_805EBF8C);
             node = fn_803666B4(scene.Get(), "tx_2p");
-            fn_8036ACCC(node.Get(), &s_chosen2pOn);
+            fn_8036ACCC(node.Get(), &lbl_805EBF90);
             scene = fn_8036D660(m_project, "1PCharaSelect");
             node = fn_803666B4(scene.Get(), "shadow_1p");
-            fn_8036ACCC(node.Get(), &s_chosen1pShadowOff);
+            fn_8036ACCC(node.Get(), &lbl_805EBF94);
             scene = fn_8036D660(m_project, "2PCharaSelect");
             node = fn_803666B4(scene.Get(), "shadow_2p");
-            fn_8036ACCC(node.Get(), &s_chosen2pShadowOn);
+            fn_8036ACCC(node.Get(), &lbl_805EBF98);
             m_player = 1;
             m_step = 3;
             m_shown = 0;
@@ -587,17 +613,17 @@ bool Screen::SelectCharacters() {
             fn_803659E4(scene.Get());
             scene = fn_8036D660(m_project, "Kazari");
             node = fn_803666B4(scene.Get(), "tx_1p");
-            fn_8036ACCC(node.Get(), &s_cancel1pOn);
+            fn_8036ACCC(node.Get(), &lbl_805EBF9C);
             node = fn_803666B4(scene.Get(), "tx_2p");
-            fn_8036ACCC(node.Get(), &s_cancel2pOff);
+            fn_8036ACCC(node.Get(), &lbl_805EBFA0);
             scene = fn_8036D660(m_project, "1PCharaSelect");
             node = fn_803666B4(scene.Get(), "shadow_1p");
-            fn_8036ACCC(node.Get(), &s_cancel1pShadowOn);
+            fn_8036ACCC(node.Get(), &lbl_805EBFA4);
             scene = fn_8036D660(m_project, "2PCharaSelect");
             node = fn_803666B4(scene.Get(), "shadow_2p");
-            fn_8036ACCC(node.Get(), &s_cancel2pShadowOff);
+            fn_8036ACCC(node.Get(), &lbl_805EBFA8);
             m_step = 1;
-        } else if (MoveCursor(&m_cursor.m_values[1], 5)) {
+        } else if (fn_802C1A14(&m_cursor.m_values[1], 5)) {
             PlaySound(0xE002);
         }
         break;
@@ -608,15 +634,15 @@ bool Screen::SelectCharacters() {
         }
         scene = fn_8036D660(m_project, "Kazari");
         node = fn_803666B4(scene.Get(), "tx_1p");
-        fn_8036ACCC(node.Get(), &s_done1pOn);
+        fn_8036ACCC(node.Get(), &lbl_805EBFAC);
         node = fn_803666B4(scene.Get(), "tx_2p");
-        fn_8036ACCC(node.Get(), &s_done2pOn);
+        fn_8036ACCC(node.Get(), &lbl_805EBFB0);
         scene = fn_8036D660(m_project, "1PCharaSelect");
         node = fn_803666B4(scene.Get(), "shadow_1p");
-        fn_8036ACCC(node.Get(), &s_done1pShadowOn);
+        fn_8036ACCC(node.Get(), &lbl_805EBFB4);
         scene = fn_8036D660(m_project, "2PCharaSelect");
         node = fn_803666B4(scene.Get(), "shadow_2p");
-        fn_8036ACCC(node.Get(), &s_done2pShadowOn);
+        fn_8036ACCC(node.Get(), &lbl_805EBFB8);
         m_player = 0;
         m_shown = 0;
         m_step = 5;
@@ -654,11 +680,12 @@ bool Screen::SelectCharacters() {
         break;
     }
     }
-    UpdateDisplay();
+    fn_802C1028();
     return 1;
 }
 
-bool Screen::SelectArena() {
+// fn_802C1BA0: select arena
+bool Screen::fn_802C1BA0() {
     RCPtr<CScene> scene;
     RCPtr<CNode> node;
     switch (m_step) {
@@ -690,9 +717,9 @@ bool Screen::SelectArena() {
             scene = fn_8036D660(m_project, "Arena");
             if (m_cursor.m_values[2] == 0) {
                 fn_8036ACA8(fn_803666B4(scene.Get(), "tx_3match").Get());
-                fn_8036ACCC(fn_803666B4(scene.Get(), "tx_1match").Get(), &s_arena1MatchOn);
+                fn_8036ACCC(fn_803666B4(scene.Get(), "tx_1match").Get(), &lbl_805EBFBC);
             } else {
-                fn_8036ACCC(fn_803666B4(scene.Get(), "tx_3match").Get(), &s_arena3MatchOn);
+                fn_8036ACCC(fn_803666B4(scene.Get(), "tx_3match").Get(), &lbl_805EBFC0);
                 fn_8036ACA8(fn_803666B4(scene.Get(), "tx_1match").Get());
             }
         }
@@ -701,7 +728,7 @@ bool Screen::SelectArena() {
             if (m_cursor.m_values[2] == 0) {
                 StartMatch();
             } else {
-                StartBattle();
+                fn_802C0F94();
             }
             m_cursor.m_lastState = m_state;
             m_nextPhase = 0;
@@ -732,7 +759,7 @@ bool Screen::SelectArena() {
         }
         break;
     }
-    UpdateDisplay();
+    fn_802C1028();
     return 1;
 }
 
@@ -752,7 +779,8 @@ bool Screen::Leave() {
 }
 
 /* Moves cursor about the 2 x 3 grid with pad; returns whether it moved (name inferred). */
-bool Screen::MoveCursor(s32 *cursor, int pad) {
+// fn_802C1A14: move cursor
+bool Screen::fn_802C1A14(s32 *cursor, int pad) {
     int column = *cursor % 2;
     int row = *cursor / 2;
     bool moved = false;
@@ -786,7 +814,8 @@ bool Screen::MoveCursor(s32 *cursor, int pad) {
 }
 
 /* Places the cursors and shadows on the picked characters and shows the arena choice. */
-void Screen::UpdateDisplay() {
+// fn_802C1028: update display
+void Screen::fn_802C1028() {
     RCPtr<CScene> kazari;
     RCPtr<CScene> cursor;
     RCPtr<CScene> select;
@@ -802,7 +831,7 @@ void Screen::UpdateDisplay() {
     x += position.x;
     y += position.y;
     for (int i = 0; i < 6; i++) {
-        fn_8036AD78(fn_803666B4(kazari.Get(), s_boxNames[i]).Get(), 0);
+        fn_8036AD78(fn_803666B4(kazari.Get(), lbl_80557A60[i]).Get(), 0);
     }
     int character;
     for (int i = 0; i < 2; i++) {
@@ -815,22 +844,22 @@ void Screen::UpdateDisplay() {
         }
         character = m_cursor.m_values[i];
         if (i <= m_player) {
-            node = fn_803666B4(kazari.Get(), s_boxNames[character]);
+            node = fn_803666B4(kazari.Get(), lbl_80557A60[character]);
             fn_8036AD78(node.Get(), 1);
         }
         position = fn_8036AE98(node.operator->());
         position.x += x;
         position.y += y;
-        node = fn_803666B4(cursor.Get(), s_cursorNames[i]);
+        node = fn_803666B4(cursor.Get(), lbl_805EBFCC[i]);
         fn_8036AE70(node.Get(), &position);
-        node = fn_803666B4(select.Get(), s_shadowNames[i]);
+        node = fn_803666B4(select.Get(), lbl_805EBFC4[i]);
         fn_8036AD14(node.Get(), character);
     }
     RCPtr<CScene> arena = fn_8036D660(m_project, "Arena");
     if (m_cursor.m_values[2] == 0) {
         for (int i = 0; i < 4; i++) {
-            fn_8036AC60(fn_803666B4(arena.Get(), "tx_3match").Get(), i, &s_matchShown);
-            fn_8036AC60(fn_803666B4(arena.Get(), "tx_1match").Get(), i, &s_matchHidden);
+            fn_8036AC60(fn_803666B4(arena.Get(), "tx_3match").Get(), i, &lbl_805EBFD4);
+            fn_8036AC60(fn_803666B4(arena.Get(), "tx_1match").Get(), i, &lbl_805EBFD8);
         }
         fn_8036AD14(fn_803666B4(arena.Get(), "pic1").Get(), 1);
         fn_8036AD14(fn_803666B4(arena.Get(), "pic2").Get(), 1);
@@ -840,8 +869,8 @@ void Screen::UpdateDisplay() {
         fn_8036AD78(fn_803666B4(arena.Get(), "pic3_on").Get(), 1);
     } else {
         for (int i = 0; i < 4; i++) {
-            fn_8036AC60(fn_803666B4(arena.Get(), "tx_3match").Get(), i, &s_arenaHidden);
-            fn_8036AC60(fn_803666B4(arena.Get(), "tx_1match").Get(), i, &s_arenaShown);
+            fn_8036AC60(fn_803666B4(arena.Get(), "tx_3match").Get(), i, &lbl_805EBFDC);
+            fn_8036AC60(fn_803666B4(arena.Get(), "tx_1match").Get(), i, &lbl_805EBFE0);
         }
         fn_8036AD14(fn_803666B4(arena.Get(), "pic1").Get(), 0);
         fn_8036AD14(fn_803666B4(arena.Get(), "pic2").Get(), 0);
@@ -853,10 +882,11 @@ void Screen::UpdateDisplay() {
 }
 
 /* Starts the three-stage match. */
-void Screen::StartBattle() {
+// fn_802C0F94: start battle
+void Screen::fn_802C0F94() {
     fn_801E5858(fn_801E2128(), 5);
-    StageSequence::Manager::SetNext(3);
-    lbl_80584720.m_stage = s_matchStages[m_cursor.Values()[2] - 1];
+    StageSequence::Manager::fn_802CF1DC(3);
+    lbl_80584720.m_stage = lbl_804FF7F4[m_cursor.fn_802C1024()[2] - 1];
     fn_802062FC(lbl_8057D6A0.m_record);
     fn_800CBBFC(lbl_8057D6A0.field_0x148, 1, 3);
 }
@@ -864,9 +894,9 @@ void Screen::StartBattle() {
 /* Starts a battle on the chosen arena. */
 void Screen::StartMatch() {
     fn_801E5858(fn_801E2128(), 5);
-    StageSequence::Manager::SetNext(4);
+    StageSequence::Manager::fn_802CF1DC(4);
     for (int i = 0; i < 3; i++) {
-        lbl_80584720.m_stages[i] = s_matchStages[i];
+        lbl_80584720.m_stages[i] = lbl_804FF7F4[i];
     }
     fn_802062FC(lbl_8057D6A0.m_record);
     fn_800CBBFC(lbl_8057D6A0.field_0x148, 1, 3);

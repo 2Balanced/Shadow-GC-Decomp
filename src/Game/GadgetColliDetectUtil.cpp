@@ -45,7 +45,7 @@ class UnkCharInfoTest_0x28 {
 };
 
 /* The word at 0x50 of a character (as GetKind in BombServer.cpp; meaning unknown). */
-inline s32 GetKind(CharInfo *info) {
+inline s32 fn_802380AC(CharInfo *info) {
     return *(s32 *)&info->field_0x3C[0x50 - 0x3C];
 }
 
@@ -90,7 +90,7 @@ extern "C" bool fn_8015B544(ColliDetectArgs &args, int kind, int id) {
         if (boost::shared_ptr<CharaColliBase> colliderRef = collider.lock()) {
             owner = fn_800C4568(fn_80021B08(), colliderRef);
             if (boost::shared_ptr<CharInfo> hit = owner.lock()) {
-                if (kind == hit->field_0x5C && id == GetKind(hit.get())) {
+                if (kind == hit->field_0x5C && id == fn_802380AC(hit.get())) {
                     return true;
                 }
             }

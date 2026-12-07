@@ -50,11 +50,11 @@ void ControlStick::Update(float) {
     }
     if (fn_80067894(m_stick.get()) > 0) {
         m_owner->m_flags.Set(4);
-        m_owner->AddAmmo(-fn_80067894(m_stick.get()));
+        m_owner->fn_8023AB30(-fn_80067894(m_stick.get()));
         fn_8034DF48(1, m_owner->m_player->field_0x54);
     }
-    if (!m_owner->HasAmmo()) {
-        m_owner->DropWeapon();
+    if (!m_owner->fn_8023AAB4()) {
+        m_owner->fn_8023AFF0();
     }
 }
 
@@ -63,7 +63,8 @@ void ControlStick::Update(float) {
 namespace Player {
 namespace Shadow {
 
-ControlWeaponBase *CreateControlStick(ShadowWeapon *owner,
+// fn_8023D560: create control stick
+ControlWeaponBase *fn_8023D560(ShadowWeapon *owner,
                                       const boost::shared_ptr<Weapon::WeaponBase> &weapon) {
     return new ControlStick(owner, weapon);
 }

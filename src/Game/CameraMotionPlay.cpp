@@ -30,10 +30,10 @@ struct UnkCameraMotion_8000F9E8 {
  * flags of those set. */
 struct UnkCameraMotionState_8000F9E8 {
     UnkCameraMotionState_8000F9E8() {
-        Nothing();
+        fn_800A82E8();
     }
 
-    static void Nothing() {}
+    static void fn_800A82E8() {}
 
     /* 0x00 */ float m_values[6];
     /* 0x18 */ s32 m_angles[2];
@@ -72,7 +72,7 @@ inline void AssignVector(Vec3f &vector, const Vec3f &value) {
 }
 
 /* The placement of a mode (first copy in Game/CameraManager.cpp). */
-inline CameraState *ModeState(const boost::shared_ptr<CameraMode> &mode) {
+inline CameraState *fn_8000DA1C(const boost::shared_ptr<CameraMode> &mode) {
     return reinterpret_cast<CameraState *>(mode.get());
 }
 
@@ -227,7 +227,7 @@ extern "C" void fn_8000FBFC(const boost::shared_ptr<CameraMode> &mode, UnkCamera
     }
     if (state.m_set & 0x80) {
         fov = ANGLE(state.m_angles[1]);
-        fn_8000A3F0(ModeState(mode), fov);
+        fn_8000A3F0(fn_8000DA1C(mode), fov);
     }
     Vec3f up(0.0f, 1.0f, 0.0f);
     Vec3f direction;
@@ -250,6 +250,6 @@ extern "C" void fn_8000FBFC(const boost::shared_ptr<CameraMode> &mode, UnkCamera
     }
     AssignVector(up, fn_8040B618(matrix, &up));
     angles = fn_8040F364(&direction, &up);
-    fn_8000A5D4(reinterpret_cast<CameraMode *>(ModeState(mode)), &eye, &target);
-    fn_8000A304(ModeState(mode), &angles);
+    fn_8000A5D4(reinterpret_cast<CameraMode *>(fn_8000DA1C(mode)), &eye, &target);
+    fn_8000A304(fn_8000DA1C(mode), &angles);
 }

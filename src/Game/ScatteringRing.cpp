@@ -205,7 +205,7 @@ inline UnkColliContacts_8001EE04 *GetContacts(CharaColliBase *collider) {
 }
 
 /* Converts degrees to radians (name inferred). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -288,7 +288,7 @@ class ScatteringRing : public Task {
 
     /* Method names are inferred. */
     bool TestHit(ColliDetectArgs &args);
-    float GetGroundHeight(const Vec3f &position);
+    float fn_80119F50(const Vec3f &position);
     void Draw(RednerDrawArgs &args);
     void OnCommand(CharCommand &command);
 
@@ -318,12 +318,12 @@ void ScatteringRing::Instantiate(UnkScatterRequest_800B7E40 &request, bool flag)
     } else {
         count = 10;
     }
-    float step = DegToRad(360.0f / count);
+    float step = fn_8000AB90(360.0f / count);
 
     fn_8040C148(&matrix, &lbl_805E0720);
     RpClump *clump = fn_8001277C(fn_800122D4(), 0, 0x7C);
     fn_8040B6F8(&matrix);
-    fn_8040B848(&matrix, DegToRad(360.0f * fn_8040EE90()));
+    fn_8040B848(&matrix, fn_8000AB90(360.0f * fn_8040EE90()));
     for (int i = 0; i < count; i++) {
         fn_8040B848(&matrix, step);
         AssignVector(velocity, fn_8040B67C(&matrix, &direction));
@@ -418,7 +418,7 @@ void ScatteringRing::Tick(float dt) {
         return;
     }
 
-    m_params.groundY = 5.0f + GetGroundHeight(m_params.position);
+    m_params.groundY = 5.0f + fn_80119F50(m_params.position);
     m_params.velocity.x += 0.015627f * -m_params.velocity.x;
     m_params.velocity.y += 0.1f * -m_params.velocity.y - 0.12138f;
     m_params.velocity.z += 0.015627f * -m_params.velocity.z;
@@ -430,7 +430,7 @@ void ScatteringRing::Tick(float dt) {
         m_params.velocity.z *= 0.9f;
         m_status.Set(0);
     }
-    m_params.rotation.y += DegToRad(1.5f);
+    m_params.rotation.y += fn_8000AB90(1.5f);
     if (m_collider.get() != 0) {
         m_collider->SetCharInfo(reinterpret_cast<CharInfo *>(&m_params.position));
     }
@@ -447,7 +447,8 @@ bool ScatteringRing::TestHit(ColliDetectArgs &args) {
     return context.m_hit;
 }
 
-float ScatteringRing::GetGroundHeight(const Vec3f &position) {
+// fn_80119F50: get ground height
+float ScatteringRing::fn_80119F50(const Vec3f &position) {
     u8 segment[0x18];
     Vec3f start;
     fn_800091EC(&start, &position);

@@ -457,8 +457,8 @@ class ElecBar : public Gadget {
         m_appearTime = m_params.movingSecond * m_params.appearingRatio;
         m_period = m_params.movingSecond + m_params.hidingSecond;
     }
-    void CreateBars();
-    void ClearBars();
+    void fn_801526AC();
+    void fn_8015245C();
 
     static const char *s_taskName;
 
@@ -484,7 +484,7 @@ class ElecBarSub {
     /* Method names are inferred. */
     void Tick(float dt);
     /* Copies the gadget's position and rotation. */
-    void UpdatePlacement();
+    void fn_80150E24();
     /* Places the model, the line and the collider at the bar's way out. */
     void UpdateMatrix();
     /* The command unit's callback: remembers or forgets the character riding the bar. */
@@ -520,18 +520,19 @@ SIZE_ASSERT(ElecBarHitContext, 0x10);
 const char *ElecBar::s_taskName = "ElecBar";
 
 /* The labels of the type parameter. */
-static const char *s_typeLabels[2] = {"type< Vertical   >", "type< Horizontal >"};
+// lbl_805E640C: type labels
+static const char *lbl_805E640C[2] = {"type< Vertical   >", "type< Horizontal >"};
 
 ElecBar::ElecBar(Task *parent, UnkPlacement_800C9CD0 *owner)
     : Gadget(parent, owner), m_rotation(0.0f, 0.0f, 0.0f) {
     m_name = s_taskName;
     LoadFromOwner(owner);
     m_barCount = m_params.numberOfBars;
-    CreateBars();
+    fn_801526AC();
 }
 
 ElecBar::~ElecBar() {
-    ClearBars();
+    fn_8015245C();
 }
 
 void ElecBar::Behave(float dt) {
@@ -545,12 +546,12 @@ void ElecBar::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     LoadFromOwner(owner);
     __set<ElecBarSub *>::iterator it;
     for (it = m_bars.begin(); it != m_bars.end(); it++) {
-        (*it)->UpdatePlacement();
+        (*it)->fn_80150E24();
     }
     if (m_barCount != m_params.numberOfBars) {
-        ClearBars();
+        fn_8015245C();
         m_barCount = m_params.numberOfBars;
-        CreateBars();
+        fn_801526AC();
     }
 }
 
@@ -576,7 +577,8 @@ void ElecBar::fn_800CBC1C(float dt) {
     fn_802E0E5C(&center, &size, &m_rotation, 0);
 }
 
-void ElecBar::CreateBars() {
+// fn_801526AC: create bars
+void ElecBar::fn_801526AC() {
     for (int i = 0; i < m_barCount; i++) {
         ElecBarSub *bar = new ElecBarSub(this);
         if (bar != 0) {
@@ -586,7 +588,8 @@ void ElecBar::CreateBars() {
     }
 }
 
-void ElecBar::ClearBars() {
+// fn_8015245C: clear bars
+void ElecBar::fn_8015245C() {
     __set<ElecBarSub *>::iterator it;
     for (it = m_bars.begin(); it != m_bars.end(); it++) {
         delete *it;
@@ -617,7 +620,7 @@ extern "C" const char *fn_801523B0(UnkLabelQuery_800CBC20 *cursor) {
 
     switch (fields->index) {
     case 0:
-        return s_typeLabels[fields->value];
+        return lbl_805E640C[fields->value];
     }
     return 0;
 }
@@ -770,7 +773,8 @@ void ElecBarSub::Tick(float dt) {
     fn_8015BE9C(m_handle.get(), dt);
 }
 
-void ElecBarSub::UpdatePlacement() {
+// fn_80150E24: update placement
+void ElecBarSub::fn_80150E24() {
     fn_800091D0(&m_chara->m_position, &m_parent->m_position);
     CopyRotation(m_chara->m_rotation, m_parent->m_rotation);
 }

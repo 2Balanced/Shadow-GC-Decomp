@@ -48,7 +48,8 @@ static s32 adxt_exec_main_thrd(void *obj);
 static s32 adxt_exec_tsvr(void *obj);
 static s32 adxt_exec_fssvr(void *obj);
 
-static const char adxt_build[] = "\nADXT/GC Ver.9.44 Build:Feb 28 2005 15:48:49\n\0Append: MW2407 GC20Apr2004Patch2\n";
+// lbl_80514558: adxt build
+static const char lbl_80514558[] = "\nADXT/GC Ver.9.44 Build:Feb 28 2005 15:48:49\n\0Append: MW2407 GC20Apr2004Patch2\n";
 
 s32 lbl_805A5850 = 0;
 s32 lbl_805A5854 = 0;
@@ -91,7 +92,7 @@ void fn_803B61F0(void) {
 }
 
 void fn_803B6288(void) {
-    lbl_805A64A8 = adxt_build;
+    lbl_805A64A8 = lbl_80514558;
     if (lbl_805A5850 == 0) {
         fn_803BC268();
         fn_803BC218();

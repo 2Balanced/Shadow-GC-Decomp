@@ -65,13 +65,13 @@ SoundBase::~SoundBase() {
 /* Plays sound index of table, offset by arg. */
 extern "C" void fn_802DBD4C(Player::SoundBase *sound, const UnkSoundTable_80305BF0 *table,
                             s32 index, s32 arg) {
-    sound->PlayEntry(&table->m_sounds[index], arg);
+    sound->fn_802DBBE0(&table->m_sounds[index], arg);
 }
 
 /* Plays voice index of table. */
 extern "C" void fn_802DBD1C(Player::SoundBase *sound, const UnkSoundTable_80305BF0 *table,
                             s32 index) {
-    sound->PlayEntry(&table->m_voices[index], 0);
+    sound->fn_802DBBE0(&table->m_voices[index], 0);
 }
 
 /* Plays voice index of table on its own, and returns its handle (an empty one if the voice has
@@ -93,7 +93,8 @@ extern "C" UnkSoundHandle_801D3DC8 fn_802DBC8C(Player::SoundBase *sound,
 
 namespace Player {
 
-void SoundBase::PlayEntry(const UnkSoundEntry_80305C50 *entry, int arg) {
+// fn_802DBBE0: play entry
+void SoundBase::fn_802DBBE0(const UnkSoundEntry_80305C50 *entry, int arg) {
     if (entry != 0 && entry->m_present) {
         if (entry->m_id >= 0) {
             u16 id = entry->m_id + arg;

@@ -94,8 +94,8 @@ class UnkPlayerHistory_800A82C8 {
   public:
     UnkPlayerHistory_800A82C8(Player::PlayerBase *player);
     ~UnkPlayerHistory_800A82C8();
-    void Record();
-    void Nothing();
+    void fn_800A82EC();
+    void fn_800A82E8();
     UnkPlayerRecord_800A849C *Get(int back);
 
     /* 0x00 */ Player::PlayerBase *m_player;
@@ -123,7 +123,8 @@ UnkPlayerHistory_800A82C8::~UnkPlayerHistory_800A82C8() {
     delete[] m_records;
 }
 
-void UnkPlayerHistory_800A82C8::Record() {
+// fn_800A82EC: record
+void UnkPlayerHistory_800A82C8::fn_800A82EC() {
     m_index++;
     if (m_index >= 120) {
         m_index = 0;
@@ -131,7 +132,8 @@ void UnkPlayerHistory_800A82C8::Record() {
     m_records[m_index].Set(m_player);
 }
 
-void UnkPlayerHistory_800A82C8::Nothing() {}
+// fn_800A82E8: nothing
+void UnkPlayerHistory_800A82C8::fn_800A82E8() {}
 
 UnkPlayerRecord_800A849C *UnkPlayerHistory_800A82C8::Get(int back) {
     int index = m_index - back;

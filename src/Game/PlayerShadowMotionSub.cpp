@@ -122,7 +122,7 @@ class MotionSubImpl {
     /* Adds the models to the world of their stage area. */
     void Attach();
     /* Takes the models out of their worlds. */
-    void Detach() {
+    void fn_80365958() {
         for (int i = 0; i < 3; i++) {
             if (m_clumps[i] != 0) {
                 void *world = fn_8046256C(m_clumps[i]);
@@ -188,7 +188,7 @@ MotionSubImpl::MotionSubImpl(const boost::shared_ptr<PlayerBase> &player, int ki
 }
 
 MotionSubImpl::~MotionSubImpl() {
-    Detach();
+    fn_80365958();
     for (int i = 0; i < 3; i++) {
         if (m_clumps[i] != 0) {
             fn_80457468(m_clumps[i]);
@@ -270,7 +270,7 @@ void MotionSub::Show() {
 }
 
 void MotionSub::Hide() {
-    m_impl->Detach();
+    m_impl->fn_80365958();
 }
 
 } // namespace Shadow

@@ -38,9 +38,11 @@ const float &fn_80070460(const float &value, const float &min, const float &max)
 
 /* The range the player's height is limited to (names inferred). Retail keeps the zero in .sdata. */
 #pragma explicit_zero_data on
-static float s_heightMin = 0.0f;
+// lbl_805ED330: height min
+static float lbl_805ED330 = 0.0f;
 #pragma explicit_zero_data reset
-static float s_heightMax = 1.0f;
+// lbl_805ED334: height max
+static float lbl_805ED334 = 1.0f;
 
 namespace {
 
@@ -137,11 +139,11 @@ void CameraControl::Tick(float dt) {
         boost::shared_ptr<CharInfo> player = m_owner->m_target.lock();
         if (player.get() != 0) {
             float height = (player->m_position.y - 5.0f) / 100.0f;
-            height = fn_80070460(height, s_heightMin, s_heightMax);
+            height = fn_80070460(height, lbl_805ED330, lbl_805ED334);
             float degToRad = lbl_805FAD38 / 180.0f;
             float low = -5.0f * degToRad;
             float range = -40.0f * degToRad;
-            m_ctrl->SetPitchLimits(height * range + low, 15.0f * degToRad);
+            m_ctrl->fn_8031A058(height * range + low, 15.0f * degToRad);
         }
     }
 }

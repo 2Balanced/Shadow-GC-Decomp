@@ -19,7 +19,8 @@
  * original headers in it (as in StretchGrass.cpp and HintRing.cpp): seven zero words after the
  * TNumEdit names, and the unit axes and a zero vector after the CharaColliBase names (their
  * meaning and types are unknown; the bytes are reproduced). */
-static const float s_zeros[7] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+// lbl_804C882C: zeros
+static const float lbl_804C882C[7] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
 /* After TNumEdit.h: the order of the casts sets the order of the RTTI base lists in .data. */
 #include "Game/CharaColliBaseCharInfo.h"
 extern "C" {
@@ -29,10 +30,14 @@ typedef struct RwV3d {
     float z;
 } RwV3d;
 }
-static const RwV3d s_xAxis = {1.0f, 0.0f, 0.0f};
-static const RwV3d s_yAxis = {0.0f, 1.0f, 0.0f};
-static const RwV3d s_zAxis = {0.0f, 0.0f, 1.0f};
-static const float s_zeroVector[3] = {0.0f, 0.0f, 0.0f};
+// lbl_804C88B8: x axis
+static const RwV3d lbl_804C88B8 = {1.0f, 0.0f, 0.0f};
+// lbl_804C88C4: y axis
+static const RwV3d lbl_804C88C4 = {0.0f, 1.0f, 0.0f};
+// lbl_804C88D0: z axis
+static const RwV3d lbl_804C88D0 = {0.0f, 0.0f, 1.0f};
+// lbl_804C88DC: zero vector
+static const float lbl_804C88DC[3] = {0.0f, 0.0f, 0.0f};
 #include "Game/BkSoldier.h"
 #include "Game/CharCommand.h"
 #include "Game/EnemyRender.h"
@@ -101,7 +106,8 @@ class EnemyWeapon {
 class UnkVehicleSlot_801B48D4 {
   public:
     /* The vehicle of the slot (inline; weak copy 0x8018DF2C; name inferred). */
-    boost::weak_ptr<Vehicle::TVehicleBase> GetVehicle() {
+    // fn_8018DF2C: get vehicle
+    boost::weak_ptr<Vehicle::TVehicleBase> fn_8018DF2C() {
         return m_vehicle;
     }
 
@@ -250,7 +256,7 @@ void BkSoldierBase::OnModelUpdate(void *data) {
     Vec3f position;
     fn_800091EC(&position, &(const Vec3f &)fn_8040FB08(&matrix));
     Vec2f angles(0.0f, 0.0f);
-    Matrix34 rotation = MakeRotation(self->GetRotation(), 0);
+    Matrix34 rotation = fn_8018F870(self->GetRotation(), 0);
     if (self->field_0x359 && self->fn_8018D120()) {
         fn_8040FA20(&rotation, &position);
         Vec3f local;
@@ -272,8 +278,8 @@ void BkSoldierBase::OnModelUpdate(void *data) {
             angles.y = -limit;
         }
     }
-    self->field_0x370.x = fn_8040F314(self->field_0x370.x, angles.x, 0.1f * self->GetFrameTime2());
-    self->field_0x370.y = fn_8040F314(self->field_0x370.y, angles.y, 0.1f * self->GetFrameTime2());
+    self->field_0x370.x = fn_8040F314(self->field_0x370.x, angles.x, 0.1f * self->fn_8018F860());
+    self->field_0x370.y = fn_8040F314(self->field_0x370.y, angles.y, 0.1f * self->fn_8018F860());
     Mtx34f turn;
     fn_8040B6F8(&turn);
     fn_8040B848(&turn, self->field_0x370.y + self->GetRotation()->y);
@@ -453,7 +459,7 @@ void BkSoldierBase::vfStat_0x38() {
             }
             return;
         }
-        if ((field_0x360 -= GetFrameTime()) >= 0.0f) {
+        if ((field_0x360 -= fn_8017C3B0()) >= 0.0f) {
             if (!field_0x364) {
                 field_0x364 = 1;
                 vfDisp_0x50();
@@ -501,7 +507,7 @@ void BkSoldierBase::vfDisp_0x08() {
             fn_800C9938(m_enemy->m_set->vfSet_0x2C());
             fn_801B5D1C(slot);
             fn_801B5D24(slot, m_enemy->GetPosition(), m_enemy->GetRotation());
-            m_vehicle = slot->GetVehicle();
+            m_vehicle = slot->fn_8018DF2C();
             boost::shared_ptr<Vehicle::TVehicleBase> vehicle = m_vehicle.lock();
             if (vehicle) {
                 fn_801B67CC(vehicle.get(), fn_8017D014(this));

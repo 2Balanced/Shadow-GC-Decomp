@@ -113,8 +113,8 @@ SSceneInfo *SearchScene(const char *name, const Project *project, const char **o
 /* Game/csdLoader.cpp */
 void LoadFile(void **project, u32 *projectSize, void **textures, u32 *texturesSize, void *data, u32 size);
 void LoadProject(SProjectRoot **project, void *data);
-void PrepareProject(SProjectRoot *project);
-SRenderState *GetRenderState();
+void fn_8035F7F8(SProjectRoot *project);
+SRenderState *fn_8035F25C();
 
 /* Game/csdFileSystem.cpp */
 void GetDirectory(char *buffer, u32 size);
@@ -206,22 +206,22 @@ class CProject : public CResourceBase<Project>, public CBase {
     RCPtr<CScene> CreateScene(SSceneInfo *info, const char *name, const UnkCsdHandle_80042DF0 &list,
                               CSceneFactory *factory);
     RCPtr<CScene> GetScene(const char *path, CSceneFactory *factory);
-    void ProcessRemovals();
+    void fn_8036C3AC();
     void SetFontList(const CFontList *fontList);
-    void Reorder(ReorderList::iterator &reorder);
-    void ProcessReorders();
+    void fn_8036C8E0(ReorderList::iterator &reorder);
+    void fn_8036CB58();
     iterator End();
     iterator Begin();
     RCPtr<CScene> FindScene(CScene *scene);
-    void RemoveOrder(const RCPtr<CScene> &scene);
-    void RemoveName(const RCPtr<CScene> &scene);
-    void RemoveScene(const RCPtr<CScene> &scene);
-    void AddScene(const RCPtr<CScene> &scene);
-    void AddListScene(SSceneInfo *info, const char *name, const UnkCsdHandle_80042DF0 &list, CSceneFactory *factory);
-    void AddListScenes(SSceneNode *node, const UnkCsdHandle_80042DF0 &list, CSceneFactory *factory);
+    void fn_8036CDB0(const RCPtr<CScene> &scene);
+    void fn_8036CE94(const RCPtr<CScene> &scene);
+    void fn_8036D054(const RCPtr<CScene> &scene);
+    void fn_8036D0BC(const RCPtr<CScene> &scene);
+    void fn_8036D1B0(SSceneInfo *info, const char *name, const UnkCsdHandle_80042DF0 &list, CSceneFactory *factory);
+    void fn_8036D238(SSceneNode *node, const UnkCsdHandle_80042DF0 &list, CSceneFactory *factory);
 
     /* Has the scene removed at the next update. */
-    void RequestRemove(CScene *scene) {
+    void fn_8036D700(CScene *scene) {
         RCPtr<CScene> found = FindScene(scene);
         if (found.Get() != 0) {
             m_removals.push_back(found);
@@ -230,8 +230,8 @@ class CProject : public CResourceBase<Project>, public CBase {
     /* Takes the project file data, with d to free it, and its font list (csdmProject.h). */
     template <class D>
     void Init(SProjectRoot *root, unsigned char *data, D d) {
-        PrepareProject(root);
-        SetData(root, data, d);
+        fn_8035F7F8(root);
+        fn_8036DEB0(root, data, d);
         if (m_resource->m_fontList != 0) {
             CFontList *fontList = new ("csdmProject.h", 0xc5) CFontList(m_resource->m_fontList, m_data);
             SetFontList(fontList);
@@ -239,7 +239,7 @@ class CProject : public CResourceBase<Project>, public CBase {
         }
     }
     template <class D>
-    void SetData(SProjectRoot *root, unsigned char *data, D d) {
+    void fn_8036DEB0(SProjectRoot *root, unsigned char *data, D d) {
         m_data.Attach(data, d);
         m_resource = (Project *)root;
     }

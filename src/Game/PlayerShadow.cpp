@@ -148,7 +148,8 @@ inline float Value(float value) {
     return value;
 }
 
-static const float s_value274 = Value(5.0f);
+// lbl_805EE5B8: value 274
+static const float lbl_805EE5B8 = Value(5.0f);
 
 namespace Player {
 
@@ -178,7 +179,7 @@ namespace Player {
 
 PlayerShadow::PlayerShadow(int kind) : Player(kind, fn_802285D4(kind)) {
     fn_800AD3A8(kind);
-    field_0x274 = s_value274;
+    field_0x274 = lbl_805EE5B8;
     *reinterpret_cast<void **>(field_0x60) = &lbl_8057D6A0[0x18];
     fn_8033A938();
 }

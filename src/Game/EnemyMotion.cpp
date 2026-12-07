@@ -64,7 +64,7 @@ void fn_804160F8(_stMtnPlayWork *work, int track, float dt);
 void fn_804172D8(_stMtnPlayWork *work, const void *node);
 void fn_8041734C(_stMtnPlayWork *work, const void *node);
 void fn_80415EA4(_stMtnPlayWork *work);
-int fn_80415854(_stMtnPlayWork *work, int arg1, u16 *type, EnemyMotionEventArg::Data **data, int arg4);
+int fn_80415854(_stMtnPlayWork *work, int arg1, u16 *type, EnemyMotionEventArg::fn_8010B27C **data, int arg4);
 /* A node's matrix and the node form of a matrix (see Game/BkSoldier.cpp). */
 void fn_80016370(Mtx34f *matrix, void *node);
 void fn_800163F4(void *node, const Mtx34f *matrix);
@@ -135,7 +135,7 @@ class UnkMotion_801A4D28 {
     }
 
     /* The rotation matrix of the Euler angles rotation, Y then X then Z (name inferred). */
-    Matrix34 Rotation(const Vec3f *rotation);
+    Matrix34 fn_801A4430(const Vec3f *rotation);
 
     /* 0x00 */ _stMtnPlayWork *m_work;
     /* 0x04 */ void *m_model;
@@ -187,7 +187,7 @@ extern "C" void fn_801A4934(UnkMotion_801A4D28 *motion) {
             return;
         }
         u16 type = 0;
-        EnemyMotionEventArg::Data *data = 0;
+        EnemyMotionEventArg::fn_8010B27C *data = 0;
         _stMtnPlayWork *work = motion->m_work;
         while (fn_80415854(work, 0, &type, &data, 0) != 0) {
             EnemyMotionEventArg arg;
@@ -246,7 +246,7 @@ extern "C" void fn_801A469C(UnkMotion_801A4D28 *motion, Vec3f *position) {
 /* Sets the root matrix from a position and Euler angles (name inferred). */
 extern "C" void fn_801A4604(UnkMotion_801A4D28 *motion, const Mtx34f *matrix);
 extern "C" void fn_801A4640(UnkMotion_801A4D28 *motion, const Vec3f *position, const Vec3f *rotation) {
-    Matrix34 matrix = motion->Rotation(rotation);
+    Matrix34 matrix = motion->fn_801A4430(rotation);
     fn_8040FA20(&matrix, position);
     fn_801A4604(motion, &matrix);
 }
@@ -264,7 +264,7 @@ extern "C" void fn_801A45E0(UnkMotion_801A4D28 *motion, const Vec3f *delta) {
 
 /* Sets the root's rotation from Euler angles (name inferred). */
 extern "C" void fn_801A4584(UnkMotion_801A4D28 *motion, const Vec3f *rotation) {
-    Matrix34 matrix = motion->Rotation(rotation);
+    Matrix34 matrix = motion->fn_801A4430(rotation);
     UnkMotionNode node;
     fn_800163F4(&node, &matrix);
     fn_8041734C(motion->m_work, &node);
@@ -288,7 +288,8 @@ extern "C" u16 fn_801A4494(UnkMotion_801A4D28 *motion) {
     return (u16)fn_80415CDC(motion->m_work, 0) - motion->m_base + 1;
 }
 
-Matrix34 UnkMotion_801A4D28::Rotation(const Vec3f *rotation) {
+// fn_801A4430: rotation
+Matrix34 UnkMotion_801A4D28::fn_801A4430(const Vec3f *rotation) {
     Matrix34 matrix;
     fn_8040B6F8(&matrix);
     fn_8040B848(&matrix, rotation->y);

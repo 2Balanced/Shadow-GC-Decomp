@@ -67,7 +67,8 @@ struct UnkStageGroundEffect {
     /* 0x4 */ UnkGroundEffect m_effect;
 };
 
-static const UnkGroundEffect s_defaultEffects[16] = {
+// lbl_805110C8: default effects
+static const UnkGroundEffect lbl_805110C8[16] = {
     {0x20, 0x56, -1, 0x7004},  {-1, -1, -1, 0x7005},     {-1, -1, -1, 0x7006},
     {0x22, 0x35, -1, 0x7007},  {0x21, 0x2E, -1, 0x7008}, {0x21, 0x2E, -1, 0x7009},
     {0x20, 0x32, -1, 0x700A},  {-1, -1, -1, 0x700B},     {-1, -1, -1, 0x700C},
@@ -103,8 +104,10 @@ static const int kStageLookups = 59;
 inline float Plain(float value) {
     return value;
 }
-static float s_restartDistance = Plain(2000.0f);
-static float s_restartAngle = 0.5f * lbl_805FAD38;
+// lbl_805F0D68: restart distance
+static float lbl_805F0D68 = Plain(2000.0f);
+// lbl_805F0D6C: restart angle
+static float lbl_805F0D6C = 0.5f * lbl_805FAD38;
 
 /* The effect's rate (the float at 0x10; name inferred). */
 inline void SetRate(EffectElement *effect, float rate) {
@@ -212,8 +215,8 @@ void CollisionEffectImpl::Update(const Vec3f *position, const Vec3f *normal, u32
             Vec3f moved;
             Vec3f offset;
             fn_8040CD74(&offset, &m_position, position);
-            if (fn_8040CF2C(fn_800091EC(&moved, &offset)) >= s_restartDistance * s_restartDistance ||
-                Dot(m_normal, *normal) <= std::cos(s_restartAngle)) {
+            if (fn_8040CF2C(fn_800091EC(&moved, &offset)) >= lbl_805F0D68 * lbl_805F0D68 ||
+                Dot(m_normal, *normal) <= std::cos(lbl_805F0D6C)) {
                 boost::shared_ptr<EffectElement> effect = m_effect.lock();
                 if (effect) {
                     effect->Stop();
@@ -294,7 +297,7 @@ void fn_80344420(void) {
 
 /* Gives kind 14 its default entry back. */
 void fn_803443CC(void) {
-    s_effects[kStageKind] = s_defaultEffects[kStageKind];
+    s_effects[kStageKind] = lbl_805110C8[kStageKind];
     fn_800A26F0(kStageKind);
 }
 

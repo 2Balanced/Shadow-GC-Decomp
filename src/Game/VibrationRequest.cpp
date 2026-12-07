@@ -49,7 +49,7 @@ bool fn_801C455C(float a, float b);
 
 RequestHandle::RequestHandle() {
     m_requests.clear();
-    m_requests.reserve(kPadCount);
+    m_requests.reserve(lbl_805FA370);
 }
 
 RequestHandle::~RequestHandle() {

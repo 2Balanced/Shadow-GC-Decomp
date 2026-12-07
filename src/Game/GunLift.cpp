@@ -229,7 +229,7 @@ class GunLift : public TVehicleBase {
     /* Finds the gun lift's path nearest position (name inferred). */
     void FindPath(const Vec3f *position);
     /* Moves along the path and places the models (name inferred). */
-    void UpdateTransforms(float dt);
+    void fn_8031641C(float dt);
     /* The camera mode's update handler (name inferred). */
     void OnCameraUpdate(CameraModeUser::UpdateEventArgs &args);
     /* The turret's and the gun's attack callback (name inferred). */
@@ -268,30 +268,41 @@ SIZE_ASSERT(GunLift, 0x1E0);
 using Vehicle::GunLift;
 using Vehicle::TVehicleBase;
 
-static TVehicleBase *CreateExpress(void *arg);
-static TVehicleBase *CreateLocal(void *arg);
+static TVehicleBase *fn_80316068(void *arg);
+static TVehicleBase *fn_8031601C(void *arg);
 
 /* The kinds' names and speeds. */
-static const char *s_expressName = "GunLiftExpress";
-static const char *s_localName = "GunLiftLocal";
-static const float s_expressMaxSpeed = 400.0f;
-static const float s_expressAccel = 200.0f;
-static const float s_expressCruiseSpeed = 100.0f;
-static const float s_expressCruiseAccel = 50.0f;
-static const float s_localMaxSpeed = 200.0f;
-static const float s_localAccel = 100.0f;
-static const float s_localCruiseSpeed = 50.0f;
-static const float s_localCruiseAccel = 50.0f;
-static const GunLiftSpec s_specs[2] = {
-    {s_expressMaxSpeed, s_expressAccel, s_expressCruiseSpeed, s_expressCruiseAccel},
-    {s_localMaxSpeed, s_localAccel, s_localCruiseSpeed, s_localCruiseAccel},
+// lbl_805ED0F8: express name
+static const char *lbl_805ED0F8 = "GunLiftExpress";
+// lbl_805ED0FC: local name
+static const char *lbl_805ED0FC = "GunLiftLocal";
+// lbl_805F9A2C: express max speed
+static const float lbl_805F9A2C = 400.0f;
+// lbl_805F9A28: express accel
+static const float lbl_805F9A28 = 200.0f;
+// lbl_805F9A24: express cruise speed
+static const float lbl_805F9A24 = 100.0f;
+// lbl_805F9A20: express cruise accel
+static const float lbl_805F9A20 = 50.0f;
+// lbl_805F9A1C: local max speed
+static const float lbl_805F9A1C = 200.0f;
+// lbl_805F9A18: local accel
+static const float lbl_805F9A18 = 100.0f;
+// lbl_805F9A14: local cruise speed
+static const float lbl_805F9A14 = 50.0f;
+// lbl_805F9A10: local cruise accel
+static const float lbl_805F9A10 = 50.0f;
+// lbl_8050C630: specs
+static const GunLiftSpec lbl_8050C630[2] = {
+    {lbl_805F9A2C, lbl_805F9A28, lbl_805F9A24, lbl_805F9A20},
+    {lbl_805F9A1C, lbl_805F9A18, lbl_805F9A14, lbl_805F9A10},
 };
 
 /* The muzzle and the camera's eye relative to the gun (names inferred). */
-static Vec3f s_muzzle(0.0f, 2.92f, -55.491f);
-static Vec3f s_eye(0.0f, 13.039f, 0.3f);
+static Vec3f lbl_80584F38(0.0f, 2.92f, -55.491f);
+static Vec3f lbl_80584F44(0.0f, 13.039f, 0.3f);
 
-GunLift::GunLift(int type, void *arg) : TVehicleBase(arg), m_type(type), m_spec(&s_specs[type]) {
+GunLift::GunLift(int type, void *arg) : TVehicleBase(arg), m_type(type), m_spec(&lbl_8050C630[type]) {
     field_0x5C = 6;
     field_0x30 = 1;
 }
@@ -318,7 +329,7 @@ void GunLift::Setup() {
     m_yaw = 0.0f;
     m_pitch = 0.0f;
     m_state.Clear();
-    SetField98Float(1.0f);
+    fn_801B6504(1.0f);
     m_bodyInfo = fn_8015CD90(0x5E, 4);
     m_bodyInfo->field_0x30 = 1;
     m_turretInfo = fn_8015CD90(0x5E, 4);
@@ -330,13 +341,13 @@ void GunLift::Setup() {
     fn_80161FC8(m_body.get(), 0, m_bodyInfo);
     m_turret = fn_8015F800(1, "GUNLIFT.BIN");
     m_turret->fn_80162A68(1, 0);
-    fn_80161FC8(m_turret.get(), 1, GetSelf());
+    fn_80161FC8(m_turret.get(), 1, fn_800E8CD4());
     m_gun = fn_8015F800(1, "GUNLIFT.BIN");
     m_gun->fn_80162A68(2, 0);
     fn_80161FC8(m_gun.get(), 2, m_gunInfo);
     {
         void *clump = fn_8001277C(fn_800122D4(), 1, 0x79);
-        SetClump(clump);
+        fn_801B641C(clump);
     }
     {
         boost::shared_ptr<CharaColliAttack> attack = fn_80161428(m_turret.get(), 1).lock();
@@ -373,7 +384,7 @@ void GunLift::Setup() {
 
 void GunLift::SetPlacement(const Vec3f *position, const Vec3f *rotation) {
     FindPath(position);
-    UpdateTransforms(0.0f);
+    fn_8031641C(0.0f);
 }
 
 void GunLift::GetSeat(Vec3f *position, Vec3f *rotation) {
@@ -431,7 +442,7 @@ void GunLift::OnGetOn() {
 }
 
 void GunLift::LetOff() {
-    boost::shared_ptr<CharInfo> rider = GetRider().lock();
+    boost::shared_ptr<CharInfo> rider = fn_801B67C4().lock();
     if (rider.get() != 0) {
         rider->PushCommand(new Player::StartJumpCommand(4));
     }
@@ -529,14 +540,14 @@ void GunLift::Tick(float dt) {
             }
         }
     }
-    UpdateTransforms(dt);
+    fn_8031641C(dt);
     if (fn_80014E34(&m_vehicleFlags, 0)) {
         Vec3f start;
         Vec3f direction(0.0f, 0.0f, -1.0f);
 
-        AssignVector(start, fn_8040B67C(&m_gunMatrix, &s_muzzle));
+        AssignVector(start, fn_8040B67C(&m_gunMatrix, &lbl_80584F38));
         AssignVector(direction, fn_8040B618(&m_gunMatrix, &direction));
-        Weapon::ShotInfo shot(GetShooter(), false, start, direction, m_bodyInfo->field_0x18);
+        Weapon::ShotInfo shot(fn_801B66EC(), false, start, direction, m_bodyInfo->field_0x18);
         Weapon::Bullet::HitResult hit = fn_80051AF0(0x1C, &shot, 5.0f);
         if (hit.m_hit) {
             boost::shared_ptr<EffectElement> sight = m_sight.lock();
@@ -577,18 +588,20 @@ void GunLift::Tick(float dt) {
 }
 
 /* The path search's filter: accepts the gun lift's paths (name inferred). */
-static u32 IsGunLiftPath(const UnkPathRecord_8001CDA0 *record) {
+// fn_8031675C: is gun lift path
+static u32 fn_8031675C(const UnkPathRecord_8001CDA0 *record) {
     return (record->flags >> 22) & 1;
 }
 
 void GunLift::FindPath(const Vec3f *position) {
-    fn_8001CDA0(fn_8001B494(), &m_path, position, &lbl_805E07A0, 0, IsGunLiftPath, 0, 0.0f);
+    fn_8001CDA0(fn_8001B494(), &m_path, position, &lbl_805E07A0, 0, fn_8031675C, 0, 0.0f);
     if (fn_800ABDCC(&m_path)) {
         fn_80018304(&m_path);
     }
 }
 
-void GunLift::UpdateTransforms(float dt) {
+// fn_8031641C: update transforms
+void GunLift::fn_8031641C(float dt) {
     if (fn_800ABDCC(&m_path)) {
         Vec3f previous;
         ConstructVector(&previous, m_bodyInfo.px->m_position);
@@ -636,7 +649,7 @@ void GunLift::UpdateTransforms(float dt) {
 }
 
 /* Degrees to radians (name inferred). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -644,9 +657,9 @@ void GunLift::OnCommand(CharCommand *command) {
     switch (command->TypeId()) {
     case 1: {
         AccelerateInputCommand *steer = static_cast<AccelerateInputCommand *>(command);
-        m_pitch += 1.5f * DegToRad(steer->m_direction.z);
-        m_yaw -= 1.5f * DegToRad(steer->m_direction.x);
-        m_pitch = fn_80070460(m_pitch, DegToRad(-10.0f), DegToRad(60.0f));
+        m_pitch += 1.5f * fn_8000AB90(steer->m_direction.z);
+        m_yaw -= 1.5f * fn_8000AB90(steer->m_direction.x);
+        m_pitch = fn_80070460(m_pitch, fn_8000AB90(-10.0f), fn_8000AB90(60.0f));
         command->Flags() |= 2;
         break;
     }
@@ -687,9 +700,9 @@ void GunLift::OnCameraUpdate(CameraModeUser::UpdateEventArgs &args) {
         Vec3f eye;
         Vec3f target;
 
-        AssignVector(eye, fn_8040B67C(&m_gunMatrix, &s_eye));
+        AssignVector(eye, fn_8040B67C(&m_gunMatrix, &lbl_80584F44));
         fn_8000DB78(m_camera.get(), &eye);
-        AssignVector(target, fn_8040B67C(&m_gunMatrix, &s_muzzle));
+        AssignVector(target, fn_8040B67C(&m_gunMatrix, &lbl_80584F38));
         Vec3f up(0.0f, 1.0f, 0.0f);
         AssignVector(up, fn_8040B618(&m_gunMatrix, &up));
         fn_8040CFF8(&target, &up);
@@ -701,7 +714,7 @@ void GunLift::OnAttack(AttackCallbackParam &param) {
     param.m_result = 5;
     if (fn_80014E34(&m_vehicleFlags, 0)) {
         param.m_result = 1;
-        boost::shared_ptr<CharInfo> rider = GetRider().lock();
+        boost::shared_ptr<CharInfo> rider = fn_801B67C4().lock();
         if (rider.get() != 0) {
             rider->PushCommand(new DamageCommand(Vec3f(0.0f, 1.0f, 0.0f), 4, 1.0f));
         }
@@ -723,14 +736,16 @@ GadgetClassDesc lbl_8055C06C = {
 
 /* The vehicle table's entries for the two kinds (it refers to them by address).
  * Defined here, after the functions: retail places them after Tick's constants. */
-UnkVehicleEntry lbl_805ED118 = {s_expressName, CreateExpress};
-UnkVehicleEntry lbl_805ED120 = {s_localName, CreateLocal};
+UnkVehicleEntry lbl_805ED118 = {lbl_805ED0F8, fn_80316068};
+UnkVehicleEntry lbl_805ED120 = {lbl_805ED0FC, fn_8031601C};
 
-static TVehicleBase *CreateExpress(void *arg) {
+// fn_80316068: create express
+static TVehicleBase *fn_80316068(void *arg) {
     return new GunLift(0, arg);
 }
 
-static TVehicleBase *CreateLocal(void *arg) {
+// fn_8031601C: create local
+static TVehicleBase *fn_8031601C(void *arg) {
     return new GunLift(1, arg);
 }
 

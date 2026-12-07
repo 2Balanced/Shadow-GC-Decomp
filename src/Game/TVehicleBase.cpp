@@ -41,7 +41,7 @@ class UnkCameraManager_80009548;
 extern u8 lbl_8057D6A0[0x150];
 
 /* A player's frame time (0x80087F84; see Game/PlayerBehaviorJump.cpp). */
-const float &FrameTime(Player::PlayerBase *player);
+const float &fn_80087F84(Player::PlayerBase *player);
 
 extern "C" {
 /* The 32-bit flag word (see Game/BAMine.cpp): fn_80014E04 initializes it, fn_80014E10 clears it,
@@ -113,7 +113,7 @@ inline UnkCharInfoSlots_8053B87C *Slots(CharInfo *chara) {
 }
 
 /* Sets the frame time a character follows (name inferred). */
-inline void SetFrameTime(CharInfo *chara, const float *time) {
+inline void fn_803649F8(CharInfo *chara, const float *time) {
     *reinterpret_cast<const float **>(chara->field_0x60) = time;
 }
 
@@ -124,8 +124,10 @@ inline const float *&FrameTimeOf(CharInfo *chara) {
 
 /* How long a vehicle may stand without a rider: it starts to warn, then it is deleted (seconds;
  * names inferred). */
-static float s_warnTime = 25.0f;
-static float s_deleteTime = 30.0f;
+// lbl_805E84D8: warn time
+static float lbl_805E84D8 = 25.0f;
+// lbl_805E84DC: delete time
+static float lbl_805E84DC = 30.0f;
 
 namespace Vehicle {
 
@@ -135,15 +137,15 @@ class VehicleBaseImpl {
     ~VehicleBaseImpl();
 
     void PushCommand(CharCommand *command);
-    boost::shared_ptr<CharaColliBase> GetCollider2() const;
-    void SetCollider2(boost::shared_ptr<CharaColliBase> collider);
-    boost::shared_ptr<CharaColliBase> GetCollider() const;
+    boost::shared_ptr<CharaColliBase> fn_801B6F78() const;
+    void fn_801B6F54(boost::shared_ptr<CharaColliBase> collider);
+    boost::shared_ptr<CharaColliBase> fn_801B6F30() const;
     void SetCollider(boost::shared_ptr<CharaColliBase> collider);
     void OnCommand(CharCommand &command);
     void CreateCollider(TVehicleBase *owner, void *clump);
     void ReleaseCollider();
-    void CreateCollider2(TVehicleBase *owner, void *clump);
-    void ReleaseCollider2();
+    void fn_801B6D30(TVehicleBase *owner, void *clump);
+    void fn_801B6CF0();
 
     void SetOwner(TVehicleBase *owner) {
         m_owner = owner;
@@ -192,15 +194,18 @@ void VehicleBaseImpl::PushCommand(CharCommand *command) {
     fn_801D9C0C(m_commandUnit, command);
 }
 
-boost::shared_ptr<CharaColliBase> VehicleBaseImpl::GetCollider2() const {
+// fn_801B6F78: get collider 2
+boost::shared_ptr<CharaColliBase> VehicleBaseImpl::fn_801B6F78() const {
     return m_collider2;
 }
 
-void VehicleBaseImpl::SetCollider2(boost::shared_ptr<CharaColliBase> collider) {
+// fn_801B6F54: set collider 2
+void VehicleBaseImpl::fn_801B6F54(boost::shared_ptr<CharaColliBase> collider) {
     m_collider2 = collider;
 }
 
-boost::shared_ptr<CharaColliBase> VehicleBaseImpl::GetCollider() const {
+// fn_801B6F30: get collider
+boost::shared_ptr<CharaColliBase> VehicleBaseImpl::fn_801B6F30() const {
     return m_collider;
 }
 
@@ -223,12 +228,14 @@ void VehicleBaseImpl::ReleaseCollider() {
     }
 }
 
-void VehicleBaseImpl::CreateCollider2(TVehicleBase *owner, void *clump) {
+// fn_801B6D30: create collider 2
+void VehicleBaseImpl::fn_801B6D30(TVehicleBase *owner, void *clump) {
     void *manager = fn_80021B08();
     m_collider2 = fn_800C81F4(manager, boost::weak_ptr<CharInfo>(owner->m_self), clump, 10, 0);
 }
 
-void VehicleBaseImpl::ReleaseCollider2() {
+// fn_801B6CF0: release collider 2
+void VehicleBaseImpl::fn_801B6CF0() {
     if (m_collider2) {
         fn_800C78B0(fn_80021B08(), &m_collider2);
     }
@@ -325,7 +332,7 @@ bool fn_801B67CC(TVehicleBase *vehicle, const boost::weak_ptr<CharInfo> &rider) 
         vehicle->m_rider = rider;
         vehicle->m_shooter.reset();
         if (!vehicle->m_rider.expired()) {
-            SetFrameTime(vehicle, &FrameTime(reinterpret_cast<Player::PlayerBase *>(
+            fn_803649F8(vehicle, &fn_80087F84(reinterpret_cast<Player::PlayerBase *>(
                                          vehicle->m_rider.lock().operator->())));
         }
         return true;
@@ -337,7 +344,8 @@ bool fn_801B67CC(TVehicleBase *vehicle, const boost::weak_ptr<CharInfo> &rider) 
 
 namespace Vehicle {
 
-boost::weak_ptr<CharInfo> &TVehicleBase::GetRider() {
+// fn_801B67C4: get rider
+boost::weak_ptr<CharInfo> &TVehicleBase::fn_801B67C4() {
     return m_rider;
 }
 
@@ -350,7 +358,7 @@ void fn_801B6718(TVehicleBase *vehicle, const boost::weak_ptr<CharInfo> &rider) 
     if (vehicle->m_rider.lock() == rider.lock()) {
         vehicle->m_rider.reset();
         vehicle->m_shooter.reset();
-        SetFrameTime(vehicle, reinterpret_cast<const float *>(&lbl_8057D6A0[0x20]));
+        fn_803649F8(vehicle, reinterpret_cast<const float *>(&lbl_8057D6A0[0x20]));
     }
 }
 
@@ -362,7 +370,8 @@ void fn_801B66F4(TVehicleBase *vehicle, const boost::weak_ptr<CharInfo> &shooter
 
 namespace Vehicle {
 
-boost::weak_ptr<CharInfo> &TVehicleBase::GetShooter() {
+// fn_801B66EC: get shooter
+boost::weak_ptr<CharInfo> &TVehicleBase::fn_801B66EC() {
     return m_shooter;
 }
 
@@ -437,20 +446,22 @@ float fn_801B6564(TVehicleBase *vehicle) {
 
 /* The life never goes below it (name inferred). Retail keeps the zero in .sdata. */
 #pragma explicit_zero_data on
-static float s_noLife = 0.0f;
+// lbl_805E84E8: no life
+static float lbl_805E84E8 = 0.0f;
 #pragma explicit_zero_data reset
 
 void fn_801B6510(TVehicleBase *vehicle, float delta) {
     vehicle->field_0x98->m_life += delta;
     float &life = vehicle->field_0x98->m_life;
-    life = fn_80070460(life, s_noLife, vehicle->field_0x98->m_maxLife);
+    life = fn_80070460(life, lbl_805E84E8, vehicle->field_0x98->m_maxLife);
 }
 
 } // extern "C"
 
 namespace Vehicle {
 
-void TVehicleBase::SetField98Float(float value) {
+// fn_801B6504: set field 98 float
+void TVehicleBase::fn_801B6504(float value) {
     field_0x98->m_life = value;
 }
 
@@ -468,22 +479,23 @@ void fn_801B64E8(TVehicleBase *vehicle) {
 
 /* The second collider: made from a model clump, set, released (names inferred). */
 void fn_801B64B8(TVehicleBase *vehicle, void *clump) {
-    vehicle->field_0x98->CreateCollider2(vehicle, clump);
+    vehicle->field_0x98->fn_801B6D30(vehicle, clump);
 }
 
 void fn_801B6470(TVehicleBase *vehicle, boost::shared_ptr<CharaColliBase> collider) {
-    vehicle->field_0x98->SetCollider2(collider);
+    vehicle->field_0x98->fn_801B6F54(collider);
 }
 
 void fn_801B644C(TVehicleBase *vehicle) {
-    vehicle->field_0x98->ReleaseCollider2();
+    vehicle->field_0x98->fn_801B6CF0();
 }
 
 } // extern "C"
 
 namespace Vehicle {
 
-void TVehicleBase::SetClump(void *clump) {
+// fn_801B641C: set clump
+void TVehicleBase::fn_801B641C(void *clump) {
     field_0x98->CreateCollider(this, clump);
 }
 
@@ -501,11 +513,11 @@ void fn_801B63B0(TVehicleBase *vehicle) {
 }
 
 boost::shared_ptr<CharaColliBase> fn_801B6380(const TVehicleBase *vehicle) {
-    return vehicle->field_0x98->GetCollider2();
+    return vehicle->field_0x98->fn_801B6F78();
 }
 
 boost::shared_ptr<CharaColliBase> fn_801B6350(const TVehicleBase *vehicle) {
-    return vehicle->field_0x98->GetCollider();
+    return vehicle->field_0x98->fn_801B6F30();
 }
 
 } // extern "C"
@@ -709,9 +721,9 @@ void VehicleTask::Tick(float dt) {
         if (m_vehicle->m_rider.expired()) {
             if (m_vehicle->vf_0x5C()) {
                 m_vehicle->field_0x98->m_idleTime += dt;
-                if (m_vehicle->field_0x98->m_idleTime >= s_deleteTime) {
+                if (m_vehicle->field_0x98->m_idleTime >= lbl_805E84DC) {
                     m_flags |= 1;
-                } else if (m_vehicle->field_0x98->m_idleTime >= s_warnTime) {
+                } else if (m_vehicle->field_0x98->m_idleTime >= lbl_805E84D8) {
                     if (!m_vehicle->vf_0x70()) {
                         m_vehicle->vf_0x68();
                     }

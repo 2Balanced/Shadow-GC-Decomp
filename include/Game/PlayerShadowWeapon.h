@@ -36,15 +36,15 @@ class ControlWeaponBase {
 
 /* The controls for each kind of weapon (one unit each; names inferred): kinds 1 and 6 (0x8023BEDC),
  * 2 (0x8023B734), 3 (0x8023D150), 5 (0x8023D560) and 4 (0x8023D7D0). */
-ControlWeaponBase *CreateControlGun(ShadowWeapon *owner,
+ControlWeaponBase *fn_8023BEDC(ShadowWeapon *owner,
                                     const boost::shared_ptr<Weapon::WeaponBase> &weapon);
-ControlWeaponBase *CreateControlCannon(ShadowWeapon *owner,
+ControlWeaponBase *fn_8023B734(ShadowWeapon *owner,
                                        const boost::shared_ptr<Weapon::WeaponBase> &weapon);
-ControlWeaponBase *CreateControlLockon(ShadowWeapon *owner,
+ControlWeaponBase *fn_8023D150(ShadowWeapon *owner,
                                        const boost::shared_ptr<Weapon::WeaponBase> &weapon);
-ControlWeaponBase *CreateControlStick(ShadowWeapon *owner,
+ControlWeaponBase *fn_8023D560(ShadowWeapon *owner,
                                       const boost::shared_ptr<Weapon::WeaponBase> &weapon);
-ControlWeaponBase *CreateControlVacuum(ShadowWeapon *owner,
+ControlWeaponBase *fn_8023D7D0(ShadowWeapon *owner,
                                        const boost::shared_ptr<Weapon::WeaponBase> &weapon);
 
 /* The flag word at 0x30 of ShadowWeapon (struct name unknown; bit meanings inferred: 0 in use,
@@ -78,23 +78,23 @@ class ShadowWeapon : public WeaponBase {
     ShadowWeapon(Task *parent, const boost::shared_ptr<PlayerBase> &player);
     virtual ~ShadowWeapon();
     virtual void Tick(float dt);
-    virtual void GiveWeaponType(int type, int ammo);
+    virtual void fn_8023B29C(int type, int ammo);
     virtual void GiveWeapon(const boost::shared_ptr<Weapon::WeaponBase> &weapon, int ammo);
     virtual boost::shared_ptr<Weapon::WeaponBase> GetWeapon();
     virtual int GetWeaponType();
-    virtual int GetWeaponKind();
-    virtual float GetWeaponValue();
-    virtual void BeginUse();
-    virtual void BeginAltUse();
-    virtual void EndUse();
-    virtual void DropWeapon();
-    virtual void DiscardWeapon();
-    virtual void HideWeapon();
-    virtual void ShowWeapon();
-    virtual bool CanUse();
-    virtual bool IsFlag2();
-    virtual bool IsFiring();
-    virtual bool IsFlag4();
+    virtual int fn_8023B178();
+    virtual float fn_8023B138();
+    virtual void fn_8023B0E8();
+    virtual void fn_8023B098();
+    virtual void fn_8023B054();
+    virtual void fn_8023AFF0();
+    virtual void fn_8023AFA4();
+    virtual void fn_8023AF6C();
+    virtual void fn_8023AF34();
+    virtual bool fn_8023AF2C();
+    virtual bool fn_8023AF04();
+    virtual bool fn_8023AEDC();
+    virtual bool fn_8023AEB4();
 
     /* Creates Shadow's weapon slot (0x80239FB0). */
     static WeaponBase *Create(Task *parent, const boost::shared_ptr<PlayerBase> &player);
@@ -102,21 +102,21 @@ class ShadowWeapon : public WeaponBase {
     /* The motion's inverse-kinematics callback: aims the arm at the weapon's sight. */
     void OnIK(IKEventArgs &args);
     /* Drops the weapon and its control. */
-    void RemoveWeapon();
-    void SetWeaponType(int type, int ammo);
+    void fn_8023A10C();
+    void fn_8023A248(int type, int ammo);
     void SetWeapon(const boost::shared_ptr<Weapon::WeaponBase> &weapon, int ammo);
     /* Places the weapon at the hand. */
     void UpdateTransform();
     /* Whether the weapon may be used: always with infinite ammo, else while ammo is left. */
-    bool HasAmmo();
-    void AddAmmo(int count);
-    void SetAmmo(int count);
-    int GetAmmo();
+    bool fn_8023AAB4();
+    void fn_8023AB30(int count);
+    void fn_8023ABA0(int count);
+    int fn_8023ABF0();
     /* Hands up and down while aiming (unless the weapon says otherwise). */
-    void LowerArm();
-    void RaiseArm();
+    void fn_8023AC40();
+    void fn_8023ACA4();
     /* Throws the weapon away. */
-    void ThrowWeapon();
+    void fn_8023AD08();
 
     /* 0x30 */ ShadowWeaponFlags m_flags;
     /* 0x34 */ boost::shared_ptr<Weapon::WeaponBase> m_weapon;

@@ -86,7 +86,7 @@ class UnkRenderer_800289B0 {
         }
     }
 
-    UnkLight_80047D60 *GetLight(s8 slot) {
+    UnkLight_80047D60 *fn_801ED890(s8 slot) {
         return m_lights[slot];
     }
 

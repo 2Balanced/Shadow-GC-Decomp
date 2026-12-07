@@ -44,34 +44,40 @@ boost::weak_ptr<Effect::System::EffectElement> fn_8005E418(const Mtx34f *matrix,
 static const char *s_taskName = "HeavyShot";
 
 /* The effects of the weapon model and of the item's model (meanings inferred). */
-static const UnkWeaponEffectSub_80063428 s_effectSubs[] = {
+// lbl_80509324: effect subs
+static const UnkWeaponEffectSub_80063428 lbl_80509324[] = {
     {0x6E, 0, 0},
 };
 
 static const UnkWeaponEffect_80063428 s_effects[] = {
     {-1, 0x2328, 0x13, -1, 0, 0},
-    {0x251C, -1, 0x1E, 0x5F, s_effectSubs, 1},
+    {0x251C, -1, 0x1E, 0x5F, lbl_80509324, 1},
 };
 
-static const u32 s_sounds[] = {0x2329};
+// lbl_805F93E0: sounds
+static const u32 lbl_805F93E0[] = {0x2329};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 2, s_sounds, 1};
+// lbl_80509360: effect set
+static const UnkWeaponEffectSet_80063428 lbl_80509360 = {s_effects, 2, lbl_805F93E0, 1};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_80509370: item effects
+static const UnkWeaponEffect_80063428 lbl_80509370[] = {
     {-1, 0x801, 0x13, -1, 0, 0},
-    {0x251C, -1, 0x1E, 0x5F, s_effectSubs, 1},
+    {0x251C, -1, 0x1E, 0x5F, lbl_80509324, 1},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F93E4: item sounds
+static const u32 lbl_805F93E4[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 2, s_itemSounds, 2};
+// lbl_805093A0: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_805093A0 = {lbl_80509370, 2, lbl_805F93E4, 2};
 
 namespace Weapon {
 
 class HeavyShot : public WeaponGunBase {
   public:
     HeavyShot(const boost::weak_ptr<CharInfo> &owner) : WeaponGunBase(owner, 0xB) {
-        m_model = new UnkWeaponModel_80063428(owner, &s_effectSet);
+        m_model = new UnkWeaponModel_80063428(owner, &lbl_80509360);
     }
     virtual ~HeavyShot();
     virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
@@ -155,7 +161,7 @@ Weapon::WeaponBase *Weapon::HeavyShot::Instantiate(const boost::weak_ptr<CharInf
 }
 
 Weapon::Item *Weapon::HeavyShot::CreateItem() {
-    return new Item(&s_itemEffectSet);
+    return new Item(&lbl_805093A0);
 }
 
 UnkWeaponTaskInfo lbl_80559E60 = {

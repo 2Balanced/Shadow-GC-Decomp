@@ -75,7 +75,7 @@ class EffectElement {
     bool IsPaused() const {
         return m_flags & 4;
     }
-    bool IsStopped() const {
+    bool fn_802FAC7C() const {
         return m_flags & 0x10;
     }
     void Pause() {

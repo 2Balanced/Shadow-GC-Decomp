@@ -172,7 +172,7 @@ inline Vec3f Arc(const Vec3f &from, const Vec3f &to, const Vec3f &up, float t) {
 }
 
 /* Degrees to radians (name inferred; as in Game/BalloonGenerator.cpp). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -193,7 +193,8 @@ void fn_80082AE4(u32 *flags, int bit) {
 
 /* from turned towards to by at most maxAngle (half of it, as the rotation is applied; name
  * inferred). */
-Vec3f TurnTowards(const Vec3f *from, const Vec3f *to, float maxAngle) {
+// fn_800829E8: turn towards
+Vec3f fn_800829E8(const Vec3f *from, const Vec3f *to, float maxAngle) {
     Vec3f axis;
     fn_800091D0(&axis, &(const Vec3f &)fn_8040CFB8(from, to));
     if (axis.x * axis.x + axis.y * axis.y + axis.z * axis.z < 0.0001f) {
@@ -262,10 +263,10 @@ class Grind : public Behavior {
     static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
     static void Release();
 
-    bool ChangeRail();
-    UnkCircuitTarget_800ABCE8 FindRail(int *side);
+    bool fn_80081080();
+    UnkCircuitTarget_800ABCE8 fn_80081788(int *side);
     void UpdateSpeed(float dt);
-    void UpdateChange(float dt);
+    void fn_800813D8(float dt);
     void Move(float dt);
     void OnMotion(MotionEventArgs &args);
 
@@ -295,8 +296,10 @@ inline float DynamicFloat(float value) {
     return value;
 }
 static float s_reach = DynamicFloat(9.0f);
-static float s_sideReach = DynamicFloat(30.0f);
-static float s_aheadReach = DynamicFloat(10.0f);
+// lbl_805EE3F8: side reach
+static float lbl_805EE3F8 = DynamicFloat(30.0f);
+// lbl_805EE3FC: ahead reach
+static float lbl_805EE3FC = DynamicFloat(10.0f);
 
 Grind::Grind(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 0x11) {}
 
@@ -362,8 +365,8 @@ void Grind::Leave(int nextId) {
     fn_80076CC8(m_player.get()->m_stateBits, 0x42);
     fn_80076CA8(m_player.get()->m_stateBits, 0x32);
     fn_8007684C(&m_rail);
-    m_player.get()->m_rotation.x = DegToRad(0.0f);
-    m_player.get()->m_rotation.z = DegToRad(0.0f);
+    m_player.get()->m_rotation.x = fn_8000AB90(0.0f);
+    m_player.get()->m_rotation.z = fn_8000AB90(0.0f);
     PlayerMotionEventCallback(m_player.get()).Clear();
     fn_800AA700(m_player.get()->m_motion, 0);
     fn_800A2C4C(reinterpret_cast<void *>(m_player.get()->field_0x23C));
@@ -432,7 +435,7 @@ void Grind::Update(float dt) {
             m_state = 2;
             fn_800ABAE8(&m_rail, 0, &m_forward, &m_up);
         } else if (m_flags.Test(2)) {
-            if (ChangeRail()) {
+            if (fn_80081080()) {
                 break;
             }
             Vec3f direction;
@@ -446,7 +449,7 @@ void Grind::Update(float dt) {
             fn_800A7F14(m_player.get()->m_behaviors, &args);
             return;
         } else if (m_flags.Test(3)) {
-            if (ChangeRail()) {
+            if (fn_80081080()) {
                 break;
             }
             m_flags.Flip(0);
@@ -454,7 +457,7 @@ void Grind::Update(float dt) {
         } else if (m_flags.Test(5)) {
             m_flags.Clear(5);
             if (fn_8006CD78(m_player.get()->m_stateBits, 0x1F)) {
-                switch (m_player.get()->m_weapon->GetWeaponKind()) {
+                switch (m_player.get()->m_weapon->fn_8023B178()) {
                 case 5:
                     m_player.get()->m_motion->vf_0x10(0x20, 2.0f);
                     m_flags.Clear(6);
@@ -486,7 +489,7 @@ void Grind::Update(float dt) {
         }
         break;
     case 3:
-        UpdateChange(dt);
+        fn_800813D8(dt);
         break;
     case 4:
         Move(dt);
@@ -530,7 +533,8 @@ void Grind::Update(float dt) {
 
 /* The rail beside the player on the side the input points to, and that side (1 or 2); an empty
  * target when there is none. */
-UnkCircuitTarget_800ABCE8 Grind::FindRail(int *side) {
+// fn_80081788: find rail
+UnkCircuitTarget_800ABCE8 Grind::fn_80081788(int *side) {
     if (fn_8006CD78(m_player.get()->m_stateBits, 0x1B)) {
         Vec3f offset;
         switch (fn_80093C60(&m_player, &FieldsOf(m_player.get())->field_0xB8)) {
@@ -558,10 +562,10 @@ UnkCircuitTarget_800ABCE8 Grind::FindRail(int *side) {
                                        &(const Vec3f &)fn_8040CDA8(
                                            &(const Vec3f &)Vec3f(0.0f, -1.0f, 0.0f),
                                            Height(m_player.px)),
-                                       &(const Vec3f &)Scale(offset, s_sideReach)))));
+                                       &(const Vec3f &)Scale(offset, lbl_805EE3F8)))));
         UnkCircuitTarget_800ABCE8 rail;
         int found = fn_800ABC0C(&rail, &m_player, &from,
-                                &(const Vec3f &)fn_800796DC(m_player.get()), 0, s_aheadReach);
+                                &(const Vec3f &)fn_800796DC(m_player.get()), 0, lbl_805EE3FC);
         if (found == 2 || found == 3) {
             return rail;
         }
@@ -597,9 +601,9 @@ void Grind::Move(float dt) {
     fn_800ABAE8(&m_rail, &position, &forward, &up);
     AddVector(m_offset, FieldsOf(m_player.operator->())->field_0xC4);
     if (m_state != 2) {
-        float angle = dt * DegToRad(360.0f);
-        AssignVector(m_up, TurnTowards(&m_up, &up, angle));
-        AssignVector(m_forward, TurnTowards(&m_forward, &forward, angle));
+        float angle = dt * fn_8000AB90(360.0f);
+        AssignVector(m_up, fn_800829E8(&m_up, &up, angle));
+        AssignVector(m_forward, fn_800829E8(&m_forward, &forward, angle));
         Vec3f side;
         fn_800091EC(&side, &(const Vec3f &)fn_8040CFB8(&m_forward, &m_up));
         fn_8040CE74(&m_up);
@@ -611,7 +615,8 @@ void Grind::Move(float dt) {
 }
 
 /* Moves the player over to the rail it is changing to, along an arc. */
-void Grind::UpdateChange(float dt) {
+// fn_800813D8: update change
+void Grind::fn_800813D8(float dt) {
     Vec3f position;
     Vec3f up;
     fn_800ABAE8(&m_rail, &position, &m_forward, &up);
@@ -641,7 +646,7 @@ void Grind::UpdateChange(float dt) {
 
 /* The speed: slower uphill and faster downhill, down to a floor; firing a weapon slows it. */
 void Grind::UpdateSpeed(float dt) {
-    if (fn_8006CD78(m_player.get()->m_stateBits, 0x1F) && m_player.get()->m_weapon->IsFiring()) {
+    if (fn_8006CD78(m_player.get()->m_stateBits, 0x1F) && m_player.get()->m_weapon->fn_8023AEDC()) {
         boost::shared_ptr<Weapon::WeaponBase> weapon = m_player.get()->m_weapon->GetWeapon();
         float recoil = 0.0f;
         if (weapon.get() != 0) {
@@ -665,9 +670,10 @@ void Grind::UpdateSpeed(float dt) {
 }
 
 /* Changes to the rail beside the player if there is one. */
-bool Grind::ChangeRail() {
+// fn_80081080: change rail
+bool Grind::fn_80081080() {
     int side;
-    UnkCircuitTarget_800ABCE8 rail = FindRail(&side);
+    UnkCircuitTarget_800ABCE8 rail = fn_80081788(&side);
     if (fn_8007646C(&rail)) {
         fn_800ABAE8(&m_rail, &m_position, 0, 0);
         m_rail = rail;

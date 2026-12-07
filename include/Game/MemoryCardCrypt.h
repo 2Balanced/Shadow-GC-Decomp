@@ -13,10 +13,10 @@ class CardMd5 {
   public:
     CardMd5();
     ~CardMd5();
-    void Transform(u32 *state, u32 *block);
+    void fn_802982F8(u32 *state, u32 *block);
     void Init();
     void Update(const void *input, u32 size);
-    void Final(u8 *digest);
+    void fn_80297FF4(u8 *digest);
 
     /* 0x00 */ u32 m_count[2]; /* message length in bits, low word first */
     /* 0x08 */ u32 m_state[4];
@@ -31,7 +31,7 @@ class CardDes {
     ~CardDes();
     void SetKey(const char *key);
     /* Encrypts (encrypt != 0) or decrypts one 8-byte block. */
-    void Crypt(const char *in, char *out, int encrypt);
+    void fn_80297AB0(const char *in, char *out, int encrypt);
 
     /* 0x000 */ char m_keys[16][48];
 };

@@ -123,7 +123,7 @@ struct Context {
 SIZE_ASSERT(Context, 0x30);
 
 /* A position on the screen. */
-struct Position {
+struct fn_801E7410 {
     s32 x;
     s32 y;
 };
@@ -136,11 +136,11 @@ class Font {
 
     void SetOffset(s32 x, s32 y);
     void SetColor(const RwRGBA &color);
-    void BindTexture();
-    void DrawLine(const Line *line);
-    void DrawGlyph(s32 *x, s32 y, u8 c);
-    void DrawLogo(s32 x, s32 y, const char *text);
-    const char *ParseEscape(const char *text);
+    void fn_80342CDC();
+    void fn_80342B94(const Line *line);
+    void fn_80342960(s32 *x, s32 y, u8 c);
+    void fn_80342794(s32 x, s32 y, const char *text);
+    const char *fn_803424B0(const char *text);
 
     /* The glyph of character c, or 0. */
     const Glyph *GetGlyph(char c) {
@@ -180,10 +180,10 @@ class Movie {
 
     void Update(Context *context);
     void Draw(const Context *context);
-    void UpdateMovie(Context *context);
-    void DrawFrame(s32 x, s32 y, float scale);
-    void DrawFade(s32 x, s32 y, float scale);
-    void BuildList(const Context *context);
+    void fn_80343568(Context *context);
+    void fn_80343228(s32 x, s32 y, float scale);
+    void fn_8034306C(s32 x, s32 y, float scale);
+    void fn_80342E90(const Context *context);
 
     /* 0x0 */ float m_time;
     /* 0x4 */ MovieEntry *m_entries;

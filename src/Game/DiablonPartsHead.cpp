@@ -32,7 +32,8 @@ namespace Boss {
 namespace Diablon {
 namespace Parts {
 
-static const ModelDesc s_headModel = {3, -1, 0, 0, 0, 0};
+// lbl_80501E08: head model
+static const ModelDesc lbl_80501E08 = {3, -1, 0, 0, 0, 0};
 
 class Head : public ModelBase {
   public:
@@ -54,8 +55,8 @@ SIZE_ASSERT(Head, 0x48);
 
 Head::Head(PartsBase *parent, const boost::shared_ptr<Diablon> &owner, const Mtx34f *node,
            const Mtx34f *targetNode)
-    : ModelBase(parent, "Head", owner, &s_headModel, node), m_targetNode(targetNode) {
-    const Mtx34f *matrix = GetParentMatrix();
+    : ModelBase(parent, "Head", owner, &lbl_80501E08, node), m_targetNode(targetNode) {
+    const Mtx34f *matrix = fn_802DA7E8();
     m_eyeEffect = fn_802DC998(owner->field_0x6C, matrix, 12);
     m_glowId = 0x1E;
     m_glow = fn_802DC998(owner->field_0x6C, matrix, m_glowId);
@@ -82,7 +83,7 @@ void Head::Tick(float dt) {
             m_glow.lock()->Stop();
         }
         m_glowId = glowId;
-        m_glow = fn_802DC998(m_owner->field_0x6C, GetParentMatrix(), m_glowId);
+        m_glow = fn_802DC998(m_owner->field_0x6C, fn_802DA7E8(), m_glowId);
     }
     Vec3f position;
     fn_800091EC(&position, &(const Vec3f &)fn_8040FB08(m_targetNode));

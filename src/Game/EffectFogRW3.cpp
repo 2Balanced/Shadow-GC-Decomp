@@ -90,7 +90,7 @@ UnkFogFilter_804386E4::UnkFogFilter_804386E4(EffectManager *manager,
     if (system == 0) {
         return;
     }
-    RwCamera *camera = static_cast<RwCamera *>(system->GetCamera());
+    RwCamera *camera = static_cast<RwCamera *>(system->fn_80028730());
     if (camera == 0) {
         return;
     }
@@ -158,7 +158,7 @@ void UnkFogFilter_804386E4::Draw() {
     if (system == 0) {
         return;
     }
-    RwCamera *camera = static_cast<RwCamera *>(system->GetCamera());
+    RwCamera *camera = static_cast<RwCamera *>(system->fn_80028730());
     if (camera == 0) {
         return;
     }

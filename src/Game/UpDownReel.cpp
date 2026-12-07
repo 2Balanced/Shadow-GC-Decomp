@@ -112,8 +112,10 @@ extern u32 lbl_805F1370;
 extern boost::shared_ptr<CharInfo> lbl_805EE698;
 
 /* The step the reel turns back by each frame (4 degrees), and pi (names inferred). */
-static float s_returnStep = 4.0f * (lbl_805FAD38 / 180.0f);
-static const float s_halfTurn = 180.0f * (lbl_805FAD38 / 180.0f);
+// lbl_805EEDE4: return step
+static float lbl_805EEDE4 = 4.0f * (lbl_805FAD38 / 180.0f);
+// lbl_805EEDE8: half turn
+static const float lbl_805EEDE8 = 180.0f * (lbl_805FAD38 / 180.0f);
 
 namespace UpDownReel {
 
@@ -295,11 +297,11 @@ void UpDownReel::Behave(float dt) {
             }
         } else if (boost::shared_ptr<CharInfo> rider = m_rider.lock()) {
             m_hangRotation = m_rotation;
-            m_hangRotation.y += s_halfTurn + m_chara->m_rotation.y;
+            m_hangRotation.y += lbl_805EEDE8 + m_chara->m_rotation.y;
             rider->PushCommand(new Player::TouchHangCommand(m_chara, &m_hangPosition, &m_hangRotation, 3, 4));
         }
     } else {
-        m_rotation.y = TurnAngleToward(0.0f, m_rotation.y, s_returnStep);
+        m_rotation.y = fn_8012773C(0.0f, m_rotation.y, lbl_805EEDE4);
     }
 }
 
@@ -453,7 +455,7 @@ void UpDownReel::OnCommand(CharCommand &command) {
             float pitch;
             fn_8003B9E8(&input->m_direction, &pitch, &yaw);
             yaw -= m_chara->m_rotation.y;
-            m_rotation.y = TurnAngleToward(yaw, m_rotation.y, s_turnStep);
+            m_rotation.y = fn_8012773C(yaw, m_rotation.y, s_turnStep);
         }
         break;
     }

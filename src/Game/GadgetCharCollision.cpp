@@ -29,7 +29,7 @@ using SonicteamUSA::System::CharaColli::CharaColliBase;
 struct UnkColliContactNode_800587A0;
 
 /* The word at 0x50 of a character (as GetKind in BombServer.cpp; meaning unknown). */
-inline s32 GetKind(CharInfo *info) {
+inline s32 fn_802380AC(CharInfo *info) {
     return *(s32 *)&info->field_0x3C[0x50 - 0x3C];
 }
 
@@ -83,7 +83,7 @@ extern "C" void fn_8015BE9C(GadgetCharCollision *handle, float dt) {
         UnkColliContacts_8001EE04 *contacts = reinterpret_cast<UnkColliContacts_8001EE04 *>(
             reinterpret_cast<u8 *>(handle->m_collider.get()) + 0xC);
         if (contacts != 0 && contacts->m_count > 0) {
-            if (handle->m_ignore.size() != 0 && handle->IsAllIgnored(contacts)) {
+            if (handle->m_ignore.size() != 0 && handle->fn_8015BB28(contacts)) {
                 /* Only ignored characters touch the collider: nothing is reported. */
             } else {
                 if (!(handle->m_flags & GadgetCharCollision::FLAG_TOUCHING)) {
@@ -143,7 +143,8 @@ inline s32 GetId(CharInfo *info) {
  * probes/Game_GadgetCharCollision_W41.py; some 80 shapes with propagation on kept 6 rows, see
  * probes/Game_GadgetCharCollision*.py). */
 #pragma opt_propagation off
-bool GadgetCharCollision::IsAllIgnored(UnkColliContacts_8001EE04 *contacts) {
+// fn_8015BB28: is all ignored
+bool GadgetCharCollision::fn_8015BB28(UnkColliContacts_8001EE04 *contacts) {
     UnkColliContactNode_800587A0 *it = fn_8001EE04(contacts);
     boost::weak_ptr<CharaColliBase> collider;
     boost::weak_ptr<CharInfo> owner;
@@ -154,7 +155,7 @@ bool GadgetCharCollision::IsAllIgnored(UnkColliContacts_8001EE04 *contacts) {
             if (boost::shared_ptr<CharInfo> hit = owner.lock()) {
                 bool found = false;
                 for (std::pair<s32, s32> *entry = m_ignore.begin(); entry != m_ignore.end(); entry++) {
-                    if (entry->first == GetId(hit.get()) && entry->second == GetKind(hit.get())) {
+                    if (entry->first == GetId(hit.get()) && entry->second == fn_802380AC(hit.get())) {
                         found = true;
                     }
                 }

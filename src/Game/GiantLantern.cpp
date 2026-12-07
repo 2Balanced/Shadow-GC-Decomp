@@ -131,11 +131,13 @@ static struct GiantLanternFlameDirection {
     }
 
     float m_value[3];
-} s_flameDirection;
+} lbl_80583D28;
 
 /* How high above the lantern the positioned object sits, and its range (names inferred). */
-static const float s_soundHeight = Span(13.0f);
-static const float s_soundRange = Span(400.0f);
+// lbl_805EFED4: sound height
+static const float lbl_805EFED4 = Span(13.0f);
+// lbl_805EFED8: sound range
+static const float lbl_805EFED8 = Span(400.0f);
 
 /* A 32-bit flag word (class name unknown). */
 struct GiantLanternFlags {
@@ -230,7 +232,7 @@ GiantLantern::GiantLantern(Task *parent, UnkPlacement_800C9CD0 *owner)
         }
     }
     if (m_state->m_flags.Test(0)) {
-        m_flame = fn_80168C48(&m_chara->m_position, s_flameDirection.Get(), 0x1E);
+        m_flame = fn_80168C48(&m_chara->m_position, lbl_80583D28.Get(), 0x1E);
         m_loopSound = fn_801D3E58(0x7430, m_chara.get(), this);
         boost::shared_ptr<CharaColliAttack> attack = fn_800C42D0(fn_80021B08(), m_collider).lock();
         if (attack.get() != 0) {
@@ -238,9 +240,9 @@ GiantLantern::GiantLantern(Task *parent, UnkPlacement_800C9CD0 *owner)
         }
     } else {
         m_sound = fn_802B4254(0, 0);
-        fn_802B4498(m_sound.get(), s_soundRange);
+        fn_802B4498(m_sound.get(), lbl_805EFED8);
         fn_802B4510(m_sound.get(), 1);
-        Vec3f offset(0.0f, s_soundHeight, 0.0f);
+        Vec3f offset(0.0f, lbl_805EFED4, 0.0f);
         fn_802B44C8(m_sound.px, &(const Vec3f &)fn_8040CDD0(&offset, &m_chara->m_position));
         boost::shared_ptr<CharaColliAttack> attack = fn_800C42D0(fn_80021B08(), m_collider).lock();
         if (attack.get() != 0) {
@@ -271,7 +273,7 @@ void GiantLantern::Instantiate(UnkPlacement_800C9CD0 *owner) {
 void GiantLantern::Behave(float dt) {
     if (m_flags.Test(0)) {
         if (m_flame.expired()) {
-            m_flame = fn_80168C48(&m_chara->m_position, s_flameDirection.Get(), 0x1E);
+            m_flame = fn_80168C48(&m_chara->m_position, lbl_80583D28.Get(), 0x1E);
         }
         fn_801D54F4(fn_80053164(), 0x7431, m_chara.get(), 0, 1);
         m_loopSound = fn_801D3E58(0x7430, m_chara.get(), this);
@@ -319,7 +321,7 @@ void GiantLantern::UpdatePositions() {
         }
     }
     if (m_sound.get() != 0) {
-        Vec3f offset(0.0f, s_soundHeight, 0.0f);
+        Vec3f offset(0.0f, lbl_805EFED4, 0.0f);
         fn_802B44C8(m_sound.px, &(const Vec3f &)fn_8040CDD0(&offset, &m_chara->m_position));
     }
 }

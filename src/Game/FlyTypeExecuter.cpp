@@ -45,7 +45,7 @@ using boost::shared_ptr;
 inline CharCommandUnit *GetCommandUnit(PlayerBase *player) {
     return *reinterpret_cast<CharCommandUnit **>(reinterpret_cast<u8 *>(player) + 0x21C);
 }
-inline const boost::weak_ptr<PlayerBase> &GetSelf(PlayerBase *player) {
+inline const boost::weak_ptr<PlayerBase> &fn_800E8CD4(PlayerBase *player) {
     return *reinterpret_cast<boost::weak_ptr<PlayerBase> *>(reinterpret_cast<u8 *>(player) + 0x260);
 }
 
@@ -119,7 +119,7 @@ void FlyTypeExecuter::OnCommand(CharCommand &command) {
         break;
     }
     if (!(command.Flags() & 2)) {
-        command.Reject(boost::weak_ptr<CharInfo>(GetSelf(m_player.get())));
+        command.Reject(boost::weak_ptr<CharInfo>(fn_800E8CD4(m_player.get())));
         /* Retail tests the flag once more here, with nothing left to skip. */
         if (command.Flags() & 2) {
             return;

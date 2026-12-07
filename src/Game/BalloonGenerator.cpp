@@ -111,7 +111,7 @@ inline bool IsEntryState(BalloonTable *table, int id, int state) {
 }
 
 /* Degrees to radians (inlined in the original; name inferred). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -142,7 +142,7 @@ template <class T> class RandomSampling {
     /* Removes and returns the last value (name inferred). */
     T Pop();
     /* Shuffles the kept values (name inferred). */
-    void Shuffle();
+    void fn_8013CDB0();
 
     /* 0x0 */ T *m_data;
     /* 0x4 */ int m_size;
@@ -178,7 +178,8 @@ template <class T> T RandomSampling<T>::Pop() {
     return m_data[--m_size];
 }
 
-template <class T> void RandomSampling<T>::Shuffle() {
+// fn_8013CDB0: shuffle
+template <class T> void RandomSampling<T>::fn_8013CDB0() {
     for (int i = 0; i < m_size; i++) {
         int j = m_size * fn_8040EE90();
         T value = m_data[i];
@@ -441,7 +442,7 @@ void BalloonGenerator::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     LoadFromOwner(owner);
 
     Vec3f rotation(0.0f, 0.0f, 0.0f);
-    rotation.x = DegToRad(90.0f);
+    rotation.x = fn_8000AB90(90.0f);
     float halfHeight = 0.5f * m_params.height;
     Vec3f position;
     fn_800091EC(&position, &m_chara->m_position);
@@ -489,7 +490,7 @@ void BalloonGenerator::Spawn(int count) {
     for (int i = 0; i < total; i++) {
         angles->Add(step * i + offset);
     }
-    angles->Shuffle();
+    angles->fn_8013CDB0();
 
     for (int i = 0; i < count; i++) {
         Mtx34f matrix;

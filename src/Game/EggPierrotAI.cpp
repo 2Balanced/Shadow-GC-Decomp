@@ -44,7 +44,7 @@ inline Vec3f *fn_8028F324(Enemy *enemy) {
 
 /* The enemy's home position (Enemy::field_0x48; name inferred). Inline: retail takes its address
  * after the call that comes before it in the arguments. */
-inline const Vec3f *GetHome(Enemy *enemy) {
+inline const Vec3f *fn_80322BCC(Enemy *enemy) {
     return &enemy->field_0x48;
 }
 
@@ -138,7 +138,8 @@ static inline TEnemyAIState *GetGoHomeState() {
     return &s_state;
 }
 
-static inline TEnemyAIState *GetOttotoState() {
+// fn_8028FBA4: get ottoto state
+static inline TEnemyAIState *fn_8028FBA4() {
     static EnemyAIState_EggPierrotAI_Ottoto s_state;
     return &s_state;
 }
@@ -148,7 +149,8 @@ static inline TEnemyAIState *GetDashAttackState() {
     return &s_state;
 }
 
-static inline TEnemyAIState *GetBakudanAttackState() {
+// fn_8028FA4C: get bakudan attack state
+static inline TEnemyAIState *fn_8028FA4C() {
     static EnemyAIState_EggPierrotAI_BakudanAttack s_state;
     return &s_state;
 }
@@ -205,11 +207,11 @@ EggPierrotAI::EggPierrotAI() {
 EggPierrotAI::~EggPierrotAI() {}
 
 void EggPierrotAI::vfAI_0x2C() {
-    if (m_body->IsBallWeak()) {
-        if (!IsInState(&m_stateMachine, ::EggPierrot::GetOttotoState())) {
-            ChangeState(::EggPierrot::GetOttotoState());
+    if (m_body->fn_80289CA4()) {
+        if (!IsInState(&m_stateMachine, ::EggPierrot::fn_8028FBA4())) {
+            ChangeState(::EggPierrot::fn_8028FBA4());
         }
-    } else if (IsInState(&m_stateMachine, ::EggPierrot::GetOttotoState())) {
+    } else if (IsInState(&m_stateMachine, ::EggPierrot::fn_8028FBA4())) {
         vfAI_0x3C();
     }
     EnemyBaseAI::vfAI_0x2C();
@@ -231,12 +233,12 @@ void EggPierrotAI::vfAI_0x3C() {
 }
 
 void EggPierrotAI::vfAI_0x48() {
-    if (m_body->IsBallWeak()) {
-        ChangeState(::EggPierrot::GetOttotoState());
+    if (m_body->fn_80289CA4()) {
+        ChangeState(::EggPierrot::fn_8028FBA4());
     } else if (m_body->m_targetInArea) {
         ChangeState(::EggPierrot::GetDashAttackState());
     } else {
-        ChangeState(::EggPierrot::GetBakudanAttackState());
+        ChangeState(::EggPierrot::fn_8028FA4C());
     }
 }
 
@@ -294,10 +296,10 @@ void EnemyAIState_EggPierrotAI_GoHome::Exit() {}
 
 void EnemyAIState_EggPierrotAI_Ottoto::Enter() {
     m_ai->m_enemy->m_status->vfStat_0x20(4, true);
-    m_ai->m_body->StopBakudan();
+    m_ai->m_body->fn_80289D08();
     Vec3f target;
     fn_800091EC(&target, &(const Vec3f &)fn_8040F268(m_ai->m_enemy->GetPosition(),
-                                                    GetHome(m_ai->m_enemy), 0.2f));
+                                                    fn_80322BCC(m_ai->m_enemy), 0.2f));
     fn_8017DE10(m_ai->m_enemy, &(const Vec3f &)fn_8019AADC(m_ai->m_enemy, &target, 5.0f));
     m_ai->SetTimer(3.0f);
     fn_8040CE60(fn_8028F324(m_ai->m_enemy));
@@ -309,7 +311,7 @@ void EnemyAIState_EggPierrotAI_Ottoto::Update() {
     Vec3f move;
     fn_800091EC(&move, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
                            &m_ai->m_enemy->field_0x6C, m_ai->m_enemy->GetPosition()));
-    float step = m_ai->m_enemy->m_para->vfPara_0x20() * m_ai->m_enemy->GetFrameTime();
+    float step = m_ai->m_enemy->m_para->vfPara_0x20() * m_ai->m_enemy->fn_8017C3B0();
     float distance = fn_8040CF50(&move);
     if (step > distance) {
         step = distance;
@@ -318,23 +320,23 @@ void EnemyAIState_EggPierrotAI_Ottoto::Update() {
     fn_8040CE38(&move, step);
     AddVector(fn_8028F324(m_ai->m_enemy), move);
     AddVector(fn_80181F0C(m_ai->m_enemy),
-              fn_800091A4(fn_8028F324(m_ai->m_enemy), m_ai->m_enemy->GetFrameTime()));
+              fn_800091A4(fn_8028F324(m_ai->m_enemy), m_ai->m_enemy->fn_8017C3B0()));
     if (m_ai->IsTimeUp() || fn_8019B298(m_ai->m_enemy, &m_ai->m_enemy->field_0x6C) < 2.0f) {
         m_ai->SetTimer(3.0f);
         Vec3f target;
         fn_800091EC(&target, &(const Vec3f &)fn_8040F268(m_ai->m_enemy->GetPosition(),
-                                                        GetHome(m_ai->m_enemy), 0.01f));
+                                                        fn_80322BCC(m_ai->m_enemy), 0.01f));
         fn_8017DE10(m_ai->m_enemy, &(const Vec3f &)fn_8019AADC(m_ai->m_enemy, &target, 5.0f));
     }
 }
 
 void EnemyAIState_EggPierrotAI_Ottoto::Exit() {
-    m_ai->m_body->StartBakudan();
+    m_ai->m_body->fn_80289CD4();
     fn_8040CE60(fn_8028F324(m_ai->m_enemy));
 }
 
 void EnemyAIState_EggPierrotAI_DashAttack::Enter() {
-    m_ai->m_body->StopBakudan();
+    m_ai->m_body->fn_80289D08();
     fn_8017DE10(m_ai->m_enemy, &(const Vec3f &)m_ai->vfCtrl_0x1C(-1.0f));
     m_ai->m_enemy->m_status->vfStat_0x20(2, true);
     m_ai->SetTimer(3.0f);
@@ -368,7 +370,7 @@ void EnemyAIState_EggPierrotAI_DashAttack::Update() {
 }
 
 void EnemyAIState_EggPierrotAI_DashAttack::Exit() {
-    m_ai->m_body->StartBakudan();
+    m_ai->m_body->fn_80289CD4();
 }
 
 void EnemyAIState_EggPierrotAI_BakudanAttack::Enter() {

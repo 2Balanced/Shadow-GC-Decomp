@@ -76,7 +76,7 @@ Vec3f fn_8000A610(const u8 *camera);
 
 /* The angles of camera index (name inferred; the shared out-of-line copy Game/HintRing.cpp
  * defines). */
-inline Vec3f GetCameraAngles(UnkCameraManager_80009548 *manager, int index) {
+inline Vec3f fn_80109B80(UnkCameraManager_80009548 *manager, int index) {
     return fn_8000A610(reinterpret_cast<const u8 *>(fn_8000D0F0(manager, index).get()) + 0x8);
 }
 
@@ -89,7 +89,8 @@ inline Vec3f Sub(const Vec3f &a, const Vec3f &b) {
 }
 
 /* Or-ed into field_0x9 when the sound starts (name inferred). */
-const u32 kChannelStarted = 0x80;
+// lbl_805F5E08: k channel started
+const u32 lbl_805F5E08 = 0x80;
 
 /* The group and voice of the channel's index: 16 voices to a group up to index 0x26, then one
  * group each (name inferred). */
@@ -316,7 +317,7 @@ s8 UnkSoundChannel_801D98FC::fn_801D9214(s8 *surround) {
     Vec3f camera;
     Vec3f offset(0.0f, 0.0f, 0.0f);
     fn_800091D0(&camera, fn_80010244(fn_80009548(), 0));
-    float yaw = GetCameraAngles(fn_80009548(), 0).y;
+    float yaw = fn_80109B80(fn_80009548(), 0).y;
     fn_800091D0(&offset, &(const Vec3f &)Sub(m_position, camera));
     offset.y = 0.0f;
     float pan = fn_8040CF50(&offset);
@@ -434,7 +435,7 @@ void UnkSoundChannel_801D98FC::fn_801D898C() {
         fn_80053164()->fn_801D5D80(m_pitch, group, voice);
         fn_80053164()->fn_801D5E98(m_bank, m_program, m_priority, group, voice, m_range);
         m_flags &= ~1;
-        field_0x9 |= kChannelStarted;
+        field_0x9 |= lbl_805F5E08;
         m_age++;
         return;
     }

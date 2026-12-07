@@ -25,7 +25,7 @@ void CScenePlayMode::OnEnd(CScene *scene) {
         fn_803659F0(scene);
         break;
     case 1:
-        fn_80366740(scene, scene->GetStartFrame());
+        fn_80366740(scene, scene->fn_80366730());
         break;
     case 2:
         fn_80367140(scene, -1.0f * fn_80367138(scene));

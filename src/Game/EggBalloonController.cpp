@@ -87,7 +87,7 @@ bool fn_8001C91C(UnkPathManager_8001B494 *manager, PathCtrl *path, int arg2, Cha
 }
 
 /* Degrees to radians (name inferred). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -95,7 +95,7 @@ namespace EggBalloonController {
 
 /* How far the balloon is turned from its path's direction (name inferred). A call, so the static
  * initializer stores it, as in retail. */
-static const float s_turn = DegToRad(180.0f);
+static const float s_turn = fn_8000AB90(180.0f);
 
 /* The five paths the balloon follows in turn: path id, the id of its alternative, and whether the
  * alternative is taken (as in BKTankController.cpp). */

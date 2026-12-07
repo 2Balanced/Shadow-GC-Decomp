@@ -50,7 +50,7 @@ struct UnkAudioState_801F1E24 {
 
     /* Starts playing (0x801F1E24) and keeps the last value (0x801F1E88). */
     void Start();
-    void Shift();
+    void fn_801F1E88();
     /* Stops playing (inline in the game). */
     void Stop();
 

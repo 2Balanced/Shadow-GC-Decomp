@@ -210,7 +210,7 @@ void ContainerSecret::Init(UnkPlacement_800C9CD0 *owner) {
                     boost::bind(&ContainerSecret::OnCommand, this, _1)));
     fn_801E4160(m_pickup.get(), m_pickup, 0x80, 30.0f);
     fn_801DC984(m_pickup.get(), "ContainerSecret");
-    m_pickup->SetKind(4);
+    m_pickup->fn_8007876C(4);
     m_pickup->m_grabCallback = boost::function1<void, PickupCharInfo::SetGrabPositionArgs &>(
         boost::bind(&ContainerSecret::OnSetGrabPosition, this, _1));
     m_model = fn_8015F800(0, s_fileName);

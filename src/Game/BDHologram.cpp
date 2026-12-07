@@ -29,7 +29,7 @@ class UnkPlayerManager_8006D6A8 {
 class UnkHintManager_801FB180;
 
 /* The out-of-line copy of the inline accessor HintRing.cpp defines (0x80109D64). */
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 extern "C" {
 /* GadgetModelInfo helpers (behaviour inferred; see BAMine.cpp and BAGunShip.cpp). */
@@ -65,13 +65,14 @@ inline float Span(float length) {
 }
 
 /* The default "distance" (name inferred). */
-static float s_defaultDistance = Span(500.0f);
+// lbl_805F0930: default distance
+static float lbl_805F0930 = Span(500.0f);
 
 namespace BDHologram {
 
 /* The parameters the owner supplies (names from the parameter table). */
 struct BDHologramParams {
-    BDHologramParams() : distance(s_defaultDistance), voiceId(0) {}
+    BDHologramParams() : distance(lbl_805F0930), voiceId(0) {}
 
     /* 0x0 */ float distance;
     /* 0x4 */ s32 voiceId;
@@ -158,7 +159,7 @@ void BDHologram::Behave(float dt) {
             m_state = 2;
             s32 branch = fn_801FAAC4(fn_8006D6A8()->field_0x20);
             if (branch != -1) {
-                fn_801FAF00(GetHintManager(), m_params.voiceId, branch, 0, 0);
+                fn_801FAF00(fn_80109D64(), m_params.voiceId, branch, 0, 0);
             }
             fn_801D54F4(fn_80053164(), 0x7941, m_chara.px, 0, 1);
         } else {
@@ -212,7 +213,7 @@ void BDHologram::Instantiate(UnkPlacement_800C9CD0 *owner) {
 } // namespace BDHologram
 
 static GadgetParamDesc lbl_8055ADE0[] = {
-    {4, "distance", 0, 0, 0, s_defaultDistance, 0.0f, 65536.0f, fn_800CBC20, 0},
+    {4, "distance", 0, 0, 0, lbl_805F0930, 0.0f, 65536.0f, fn_800CBC20, 0},
     {1, "voice id", 0, 0, 0x10000, 0.0f, 0.0f, 0.0f, fn_800CBC20, 0},
     {0},
 };

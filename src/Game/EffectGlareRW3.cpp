@@ -160,8 +160,8 @@ class UnkGlare_80430524 {
         }
     }
     void Draw();
-    void Blur(RwRaster_8042E208 **rasters, s32 *index, s32 countX, s32 countY, float step);
-    void SetQuad(float x, float y, float w, float h, float u0, float v0, float u1, float v1);
+    void fn_8042F29C(RwRaster_8042E208 **rasters, s32 *index, s32 countX, s32 countY, float step);
+    void fn_8042F800(float x, float y, float w, float h, float u0, float v0, float u1, float v1);
     void PostGlare();
     void PreGlare();
     UnkGlareParam_80430524 GetParam();
@@ -170,7 +170,7 @@ class UnkGlare_80430524 {
 
     inline void Add(RwRaster_8042E208 *dims, RwRaster_8042E208 *texture) {
         if (fn_804854DC(m_camera)) {
-            SetQuad(0.0f, 0.0f, dims->width, dims->height, m_u[m_index[0]][0], m_v[m_index[0]][0],
+            fn_8042F800(0.0f, 0.0f, dims->width, dims->height, m_u[m_index[0]][0], m_v[m_index[0]][0],
                     m_u[m_index[0]][1], m_v[m_index[0]][1]);
             RwRenderStateSet(rwRENDERSTATETEXTURERASTER_8042E208, texture->parent);
             RwRenderStateSet(rwRENDERSTATESRCBLEND_8042E208, 2);
@@ -196,7 +196,7 @@ class UnkGlare_80430524 {
             RwRenderStateSet(rwRENDERSTATETEXTURERASTER_8042E208, src->parent);
             RwRenderStateSet(rwRENDERSTATESRCBLEND_8042E208, 2);
             RwRenderStateSet(rwRENDERSTATEDESTBLEND_8042E208, 1);
-            SetQuad(-0.5f, -0.5f, dst->width, dst->height, m_u[m_index[0]][0],
+            fn_8042F800(-0.5f, -0.5f, dst->width, dst->height, m_u[m_index[0]][0],
                     m_v[m_index[0]][0], m_u[m_index[0]][1], m_v[m_index[0]][1]);
             RwIm2DRenderPrimitive(4, m_quad, 4);
             fn_804854B4(m_camera);
@@ -294,7 +294,7 @@ UnkGlare_80430524::UnkGlare_80430524(EffectManagerRW3 *manager,
     if (!system) {
         return;
     }
-    if (!(m_camera = (RwCamera_8042E208 *)system->GetCamera())) {
+    if (!(m_camera = (RwCamera_8042E208 *)system->fn_80028730())) {
         return;
     }
     for (int i = 0; i < 3; i++) {
@@ -380,7 +380,7 @@ void UnkGlare_80430524::PreGlare() {
     if (!system) {
         return;
     }
-    if (!(m_camera = (RwCamera_8042E208 *)system->GetCamera())) {
+    if (!(m_camera = (RwCamera_8042E208 *)system->fn_80028730())) {
         return;
     }
     RwRect_8042E208 rect;
@@ -479,7 +479,7 @@ void UnkGlare_80430524::PostGlare() {
     if (!system) {
         return;
     }
-    if (!(m_camera = (RwCamera_8042E208 *)system->GetCamera())) {
+    if (!(m_camera = (RwCamera_8042E208 *)system->fn_80028730())) {
         return;
     }
     int srcBlend;
@@ -512,7 +512,7 @@ void UnkGlare_80430524::PostGlare() {
     if (!fn_804854DC(m_camera)) {
         return;
     }
-    SetQuad(0.0f, 0.0f, m_frameBuffer->width, m_frameBuffer->height, m_u[0][0], m_v[0][0],
+    fn_8042F800(0.0f, 0.0f, m_frameBuffer->width, m_frameBuffer->height, m_u[0][0], m_v[0][0],
             m_u[0][1], m_v[0][1]);
     RwRenderStateSet(rwRENDERSTATESRCBLEND_8042E208, 2);
     RwRenderStateSet(rwRENDERSTATEDESTBLEND_8042E208, 2);
@@ -528,7 +528,8 @@ void UnkGlare_80430524::PostGlare() {
     fn_804854B4(m_camera);
 }
 
-void UnkGlare_80430524::SetQuad(float x, float y, float w, float h, float u0, float v0, float u1,
+// fn_8042F800: set quad
+void UnkGlare_80430524::fn_8042F800(float x, float y, float w, float h, float u0, float v0, float u1,
                                 float v1) {
     float left = 0.0f;
     if (x >= left) {
@@ -564,7 +565,8 @@ void UnkGlare_80430524::SetQuad(float x, float y, float w, float h, float u0, fl
     m_quad[3].v = v1;
 }
 
-void UnkGlare_80430524::Blur(RwRaster_8042E208 **rasters, s32 *index, s32 countX, s32 countY,
+// fn_8042F29C: blur
+void UnkGlare_80430524::fn_8042F29C(RwRaster_8042E208 **rasters, s32 *index, s32 countX, s32 countY,
                              float step) {
     RwRGBA_8042E208 clear = {0, 0, 0, 0xFF};
     if (countX) {
@@ -573,13 +575,13 @@ void UnkGlare_80430524::Blur(RwRaster_8042E208 **rasters, s32 *index, s32 countX
             RwRenderStateSet(rwRENDERSTATESRCBLEND_8042E208, 2);
             RwRenderStateSet(rwRENDERSTATEDESTBLEND_8042E208, 2);
             RwRenderStateSet(rwRENDERSTATETEXTURERASTER_8042E208, rasters[*index]->parent);
-            SetQuad(-0.5f, -0.5f, rasters[*index]->width, rasters[*index]->height,
+            fn_8042F800(-0.5f, -0.5f, rasters[*index]->width, rasters[*index]->height,
                     m_u[m_index[0]][0], m_v[m_index[0]][0], m_u[m_index[0]][1],
                     m_v[m_index[0]][1]);
             RwIm2DRenderPrimitive(4, m_quad, 4);
             float sign = 1.0f;
             for (int i = 0; i < countX; i++) {
-                SetQuad((i / 2 + 1) * (sign * step) - 0.5f, -0.5f, rasters[*index]->width,
+                fn_8042F800((i / 2 + 1) * (sign * step) - 0.5f, -0.5f, rasters[*index]->width,
                         rasters[*index]->height, m_u[m_index[0]][0], m_v[m_index[0]][0],
                         m_u[m_index[0]][1], m_v[m_index[0]][1]);
                 RwIm2DRenderPrimitive(4, m_quad, 4);
@@ -599,13 +601,13 @@ void UnkGlare_80430524::Blur(RwRaster_8042E208 **rasters, s32 *index, s32 countX
             RwRenderStateSet(rwRENDERSTATESRCBLEND_8042E208, 2);
             RwRenderStateSet(rwRENDERSTATEDESTBLEND_8042E208, 2);
             RwRenderStateSet(rwRENDERSTATETEXTURERASTER_8042E208, rasters[*index]->parent);
-            SetQuad(-0.5f, -0.5f, rasters[*index]->width, rasters[*index]->height,
+            fn_8042F800(-0.5f, -0.5f, rasters[*index]->width, rasters[*index]->height,
                     m_u[m_index[0]][0], m_v[m_index[0]][0], m_u[m_index[0]][1],
                     m_v[m_index[0]][1]);
             RwIm2DRenderPrimitive(4, m_quad, 4);
             float sign = 1.0f;
             for (int i = 0; i < countY; i++) {
-                SetQuad(-0.5f, (i / 2 + 1) * (sign * step) - 0.5f, rasters[*index]->width,
+                fn_8042F800(-0.5f, (i / 2 + 1) * (sign * step) - 0.5f, rasters[*index]->width,
                         rasters[*index]->height, m_u[m_index[0]][0], m_v[m_index[0]][0],
                         m_u[m_index[0]][1], m_v[m_index[0]][1]);
                 RwIm2DRenderPrimitive(4, m_quad, 4);
@@ -627,7 +629,7 @@ void UnkGlare_80430524::Draw() {
         Shrink(m_rasters[1][m_index[1]], m_rasters[0][0], m_param.largeColor * lbl_8056AC30);
         SetColor(0xFF, 0xFF, 0xFF, 0xFF);
         m_index[0] = 1;
-        Blur(m_rasters[1], &m_index[1], m_param.largeCountX, m_param.largeCountY,
+        fn_8042F29C(m_rasters[1], &m_index[1], m_param.largeCountX, m_param.largeCountY,
              m_param.largeStep);
     }
     if (m_param.small) {
@@ -645,7 +647,7 @@ void UnkGlare_80430524::Draw() {
             SetColor(0xFF, 0xFF, 0xFF, 0xFF);
         }
         m_index[0] = 2;
-        Blur(m_rasters[2], &m_index[2], m_param.smallCountX, m_param.smallCountY,
+        fn_8042F29C(m_rasters[2], &m_index[2], m_param.smallCountX, m_param.smallCountY,
              m_param.smallStep);
     }
     RwRGBA_8042E208 clear = {0, 0, 0, 0};

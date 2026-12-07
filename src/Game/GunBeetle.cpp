@@ -225,7 +225,7 @@ class GunBeetleGun {
             fn_801AA868(m_weapon);
         }
     }
-    void Drop(const Vec3f &offset) {
+    void fn_80221DD0(const Vec3f &offset) {
         if (m_weapon != 0) {
             fn_801AA8A0(m_weapon, &offset);
         }
@@ -338,7 +338,7 @@ void GunBeetleBase::vfStat_0xA0() {
             Vec3f offset;
             fn_800091EC(&offset, &(const Vec3f &)fn_8040D0AC(&(const Vec3f &)Vec3f(0.0f, 0.0f, 5.0f),
                                                             GetRotation()->y));
-            m_gun->Drop(offset);
+            m_gun->fn_80221DD0(offset);
         }
         delete m_gun;
         m_gun = 0;
@@ -369,7 +369,8 @@ Mtx34f *EnemyDispFunc::GetPartMatrix(int index) {
     return 0;
 }
 
-float GunBeetleBase::GetFieldEC() {
+// fn_80194484: get field ec
+float GunBeetleBase::fn_80194484() {
     return field_0xEC;
 }
 
@@ -377,7 +378,7 @@ void GunBeetleBase::vfDisp_0x10(float dt) {
     EnemyDispCommon::vfDisp_0x10(dt);
     if (m_gun != 0) {
         m_gun->m_matrix = m_enemy->m_disp->GetPartMatrix(3000);
-        m_gun->SetValue(GetFieldEC());
+        m_gun->SetValue(fn_80194484());
         m_gun->Update(dt);
     }
     if (m_sound.m_id == 0) {

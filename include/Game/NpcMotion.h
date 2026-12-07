@@ -45,12 +45,12 @@ class NpcMotion : public PlayerMotion {
      * motion, in the NPC's world. */
     static UnkClumpUpdater_80015A7C *CreatePart(boost::shared_ptr<PlayerBase> player,
                                                 _stMtnPlayWork *work, void *model, int index);
-    static void DestroyPart(UnkClumpUpdater_80015A7C *part);
+    static void fn_801FCFD4(UnkClumpUpdater_80015A7C *part);
 
     /* Moves the NPC by the motion's root. */
-    void MoveByRoot(const Vec3f &offset);
+    void fn_801FD130(const Vec3f &offset);
     /* Places the motion and the model's matrices on the NPC. */
-    void PlaceOnNpc(const Vec3f &offset);
+    void fn_801FD1C4(const Vec3f &offset);
     /* Finds the skeleton nodes (-1: the model's matrix, -2: the character's). */
     void BindNodes(const int *nodes);
     /* Loads the motion when the NPC's model resource is ready; whether it was. */

@@ -39,7 +39,8 @@ namespace BossSonic {
 using boost::shared_ptr;
 
 /* Sends the NPC jumping away from the player, across the line to the player (name inferred). */
-static void StartDodge(const shared_ptr<BossSonicWork> &work) {
+// fn_80339DF0: start dodge
+static void fn_80339DF0(const shared_ptr<BossSonicWork> &work) {
     if (!work->m_target.expired() && !work->m_player.expired()) {
         shared_ptr<Npc> npc = work->m_npc.lock();
         shared_ptr<CharInfo> target = work->m_target.lock();
@@ -63,7 +64,8 @@ static void StartDodge(const shared_ptr<BossSonicWork> &work) {
 }
 
 /* Clears the NPC's dodge bit (name inferred). */
-static void EndDodge(const shared_ptr<BossSonicWork> &work) {
+// fn_80339D8C: end dodge
+static void fn_80339D8C(const shared_ptr<BossSonicWork> &work) {
     shared_ptr<Npc> npc = work->m_npc.lock();
     fn_80076CC8(npc->m_stateBits, 0x3C);
 }
@@ -95,12 +97,12 @@ SubControlDodge::SubControlDodge(Task **slot, const shared_ptr<BossSonicWork> &w
         return;
     }
     m_work->m_mode.Lock();
-    StartDodge(m_work);
+    fn_80339DF0(m_work);
     m_wait = 0;
 }
 
 SubControlDodge::~SubControlDodge() {
-    EndDodge(m_work);
+    fn_80339D8C(m_work);
     m_work->m_mode.Unlock();
     if (m_slot != 0 && *m_slot == this) {
         *m_slot = 0;

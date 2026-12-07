@@ -680,7 +680,7 @@ inline int SetCallback(MotionModel *model, u32 key, void (*callback)(MotionCallb
     return 0;
 }
 
-inline MotionNode *FindNode(MotionModel *model, u32 key) {
+inline MotionNode *fn_8035BA84(MotionModel *model, u32 key) {
     MotionNode *found;
 
     if (key == model->m_header->m_key) {
@@ -2009,10 +2009,10 @@ extern "C" MotionNode *fn_8041D31C(const MotionModel *model, u32 key) {
     if (key == model->m_header->m_key) {
         return model->m_output;
     }
-    if (model->m_child && (found = FindNode(model->m_child, key))) {
+    if (model->m_child && (found = fn_8035BA84(model->m_child, key))) {
         return found;
     }
-    if (model->m_next && (found = FindNode(model->m_next, key))) {
+    if (model->m_next && (found = fn_8035BA84(model->m_next, key))) {
         return found;
     }
     return 0;

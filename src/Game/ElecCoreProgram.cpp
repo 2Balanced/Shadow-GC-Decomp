@@ -175,7 +175,7 @@ struct ElecCoreProgramFrameSearch {
 };
 
 /* The value at t of the line through (t0, v0) and (t1, v1) (name inferred). */
-inline float Interpolate(float t, float t0, float t1, float v0, float v1) {
+inline float fn_8035CA70(float t, float t0, float t1, float v0, float v1) {
     float rate = (t - t0) / (t1 - t0);
     return v0 + rate * (v1 - v0);
 }
@@ -200,9 +200,9 @@ class ElecCoreProgram : public Gadget {
     /* The attack callback (name inferred). */
     void OnAttack(AttackCallbackParam &param);
     /* Scales frames 0 and 8 by the time since the core broke (name inferred). */
-    void UpdateFrameScales();
+    void fn_801F4614();
     /* Turns frames 3 to 7 (name inferred). */
-    void UpdateRings(float dt);
+    void fn_801F493C(float dt);
     /* Places the model, the target and the sound object at the character info's position (name
      * inferred). */
     void RebuildTransform();
@@ -211,7 +211,7 @@ class ElecCoreProgram : public Gadget {
     /* State 0: pulses "mat1" and fades the hit flash of "mat2" (name inferred). */
     void UpdateIdle(float dt);
     /* State 1: fades the materials while the core breaks (name inferred). */
-    void UpdateBreak(float dt);
+    void fn_801F4E60(float dt);
 
     static const char *s_taskName;
 
@@ -300,7 +300,7 @@ void ElecCoreProgram::Behave(float dt) {
         m_model->fn_80162FB0(dt);
     }
     RebuildTransform();
-    UpdateRings(dt);
+    fn_801F493C(dt);
 
     switch (m_state) {
     case 0:
@@ -310,21 +310,22 @@ void ElecCoreProgram::Behave(float dt) {
         if (m_time >= 1.0f) {
             boost::shared_ptr<Mission::Mission> player = fn_800740E4(fn_8006D6A8(), 0).lock();
             if (player.get() != 0 && !player->IsState(1)) {
-                player->SetFlag();
+                player->fn_80337300();
                 fn_8016B2A4(player.get());
             }
             fn_8034DE08(9, &m_chara->m_position, -2);
             fn_8015A794(this);
             m_flags |= 1;
         } else {
-            UpdateBreak(dt);
-            UpdateFrameScales();
+            fn_801F4E60(dt);
+            fn_801F4614();
         }
         break;
     }
 }
 
-void ElecCoreProgram::UpdateBreak(float dt) {
+// fn_801F4E60: update break
+void ElecCoreProgram::fn_801F4E60(float dt) {
     static UnkColor_8040D2D8 color0(0xFE, 0xB2, 0xB2, 0xB2);
     static UnkColor_8040D2D8 color1(0xFE, 0x19, 0x19, 0x19);
     static UnkColor_8040D2D8 color2(0xFE, 0xFF, 0xFF, 0xFF);
@@ -475,7 +476,8 @@ static float lbl_80541F58[5][3] = {
     {-30.0f, -50.0f, 2.0f * lbl_805FAD38 / 0.9f},
 };
 
-void ElecCoreProgram::UpdateRings(float dt) {
+// fn_801F493C: update rings
+void ElecCoreProgram::fn_801F493C(float dt) {
     if (m_model != 0) {
         ElecCoreProgramFrameSearch search;
 
@@ -494,7 +496,8 @@ void ElecCoreProgram::UpdateRings(float dt) {
     }
 }
 
-void ElecCoreProgram::UpdateFrameScales() {
+// fn_801F4614: update frame scales
+void ElecCoreProgram::fn_801F4614() {
     if (m_model != 0) {
         ElecCoreProgramFrameSearch search;
 
@@ -513,11 +516,11 @@ void ElecCoreProgram::UpdateFrameScales() {
         if (m_frames[0] != 0) {
             float s;
             if (t < 0.2f) {
-                s = Interpolate(t, 0.0f, 0.2f, 1.0f, 0.1f);
+                s = fn_8035CA70(t, 0.0f, 0.2f, 1.0f, 0.1f);
             } else if (t < 0.8f) {
-                s = Interpolate(t, 0.2f, 0.8f, 0.1f, 20.0f);
+                s = fn_8035CA70(t, 0.2f, 0.8f, 0.1f, 20.0f);
             } else {
-                s = Interpolate(t, 0.8f, 1.0f, 20.0f, 30.0f);
+                s = fn_8035CA70(t, 0.8f, 1.0f, 20.0f, 30.0f);
             }
             RwV3d scale = {0.0f, 0.0f, 0.0f};
             scale.x = s;
@@ -529,11 +532,11 @@ void ElecCoreProgram::UpdateFrameScales() {
         if (m_frames[8] != 0) {
             float s;
             if (t < 0.1f) {
-                s = Interpolate(t, 0.0f, 0.1f, 1.0f, 20.0f);
+                s = fn_8035CA70(t, 0.0f, 0.1f, 1.0f, 20.0f);
             } else if (t < 0.8f) {
-                s = Interpolate(t, 0.1f, 0.8f, 20.0f, 160.0f);
+                s = fn_8035CA70(t, 0.1f, 0.8f, 20.0f, 160.0f);
             } else {
-                s = Interpolate(t, 0.8f, 1.0f, 160.0f, 200.0f);
+                s = fn_8035CA70(t, 0.8f, 1.0f, 160.0f, 200.0f);
             }
             RwV3d scale = {0.0f, 0.0f, 0.0f};
             scale.x = s;

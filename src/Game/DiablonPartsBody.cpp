@@ -30,7 +30,7 @@ using SonicteamUSA::System::CharaColli::CharaColliAttack;
 using SonicteamUSA::System::CharaColli::CharaColliBase;
 
 class UnkHintManager_801FB180;
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 /* What CharInfo's word at 0x60 points to (struct name unknown; see Game/DiablonController.cpp). */
 struct UnkCharTime {
@@ -128,7 +128,8 @@ inline float Span(float length) {
 }
 
 /* Unused (name inferred). */
-static float s_height = Span(10.0f);
+// lbl_805F069C: height
+static float lbl_805F069C = Span(10.0f);
 
 namespace Boss {
 namespace Diablon {
@@ -149,7 +150,8 @@ struct ColliderInfo {
     /* 0x8 */ s32 m_hitId;
 };
 
-static const ColliderInfo s_colliders[8] = {
+// lbl_805019CC: colliders
+static const ColliderInfo lbl_805019CC[8] = {
     {15.0f, 0, 1, -99}, {18.0f, 0, 0, -99}, {18.0f, 0, 0, -99}, {15.0f, 1, 0, -99},
     {14.0f, 1, 0, 1},   {17.0f, 1, 0, 1},   {14.0f, 1, 0, 0},   {17.0f, 1, 0, 0},
 };
@@ -165,7 +167,8 @@ static const s32 s_motions[21] = {
     5003, 5004, 4032, 4056, 4046, 4020, 4052, 4053, 4042, 4043,
 };
 
-static const ModelDesc s_modelDesc = {2, 10, s_nodes, 23, s_motions, 21};
+// lbl_80501B38: model desc
+static const ModelDesc lbl_80501B38 = {2, 10, s_nodes, 23, s_motions, 21};
 
 class Body : public ModelBase {
   public:
@@ -175,15 +178,15 @@ class Body : public ModelBase {
     virtual void OnAction(const Action &action);
 
     /* Names inferred. */
-    void HandleMotionEvents();
+    void fn_802D70B0();
     void StartEffects();
     void StopEffects();
-    void UpdateColliders();
+    void fn_802D6ED8();
     void CreateColliders();
-    void CreateCapsules();
+    void fn_802D6C18();
     boost::weak_ptr<CharaColliAttack> CreateAttack(const boost::shared_ptr<CharaColliBase> &collider,
                                                    const ColliderInfo *info);
-    void SetAttackKinds(int hitId);
+    void fn_802D6444(int hitId);
     void OnHitEnd(AttackCallbackParam &param);
     void OnHit(AttackCallbackParam &param);
     void OnDamage(AttackCallbackParam &param);
@@ -210,9 +213,9 @@ class Charge {
 class ChargeMeter {
   public:
     /* The meters on the left (node 1) and the right (node 2) (names inferred). */
-    static PartsBase *InstantiateLeft(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
+    static PartsBase *fn_802D80A0(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
                                       const Mtx34f *node);
-    static PartsBase *InstantiateRight(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
+    static PartsBase *fn_802D8044(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
                                        const Mtx34f *node);
 };
 class Head {
@@ -242,12 +245,12 @@ class Bomb {
 };
 
 Body::Body(PartsBase *parent, const boost::shared_ptr<Diablon> &owner, const Mtx34f *parentMatrix)
-    : ModelBase(parent, "Body", owner, &s_modelDesc, parentMatrix) {
+    : ModelBase(parent, "Body", owner, &lbl_80501B38, parentMatrix) {
     fn_80014E04(&m_flags);
     field_0x1C = 1;
     Head::Instantiate(this, owner, GetNodeMatrix(0), GetNodeMatrix(6));
-    ChargeMeter::InstantiateLeft(this, owner, GetNodeMatrix(1));
-    ChargeMeter::InstantiateRight(this, owner, GetNodeMatrix(2));
+    ChargeMeter::fn_802D80A0(this, owner, GetNodeMatrix(1));
+    ChargeMeter::fn_802D8044(this, owner, GetNodeMatrix(2));
     Shoulder::Instantiate(this, owner, GetNodeMatrix(3));
     Shoulder::Instantiate(this, owner, GetNodeMatrix(4));
     Charge::Instantiate(this, owner, GetNodeMatrix(7));
@@ -272,16 +275,16 @@ void Body::Tick(float dt) {
         min = m_turn - 0.05f;
         m_turn = fn_80070460(turn, min, max);
         m_turn = fn_800704AC(m_turn, 1.0f);
-        SetMotionSpeed(m_turn);
+        fn_802DA80C(m_turn);
     }
     ModelBase::Tick(dt);
-    if (fn_80014E34(GetModelFlags(), 3)) {
+    if (fn_80014E34(fn_802DA7AC(), 3)) {
         m_owner->m_flags.Set(4);
     } else {
         m_owner->m_flags.Reset(4);
     }
-    UpdateColliders();
-    HandleMotionEvents();
+    fn_802D6ED8();
+    fn_802D70B0();
     void *manager = fn_80020D40();
     Sonicteam::System::Geometry::Line line;
     fn_800091D0(&line.m_start, &Vec3f(m_owner->m_position.x, 10.0f, m_owner->m_position.z));
@@ -358,7 +361,7 @@ void Body::OnAction(const Action &action) {
         fn_802D96B0(m_owner.get(), -static_cast<const ActionDamage &>(action).m_damage);
         if (!m_owner->m_flags.Test(6)) {
             m_owner->m_flags.Set(6);
-            UnkHintManager_801FB180 *hint = GetHintManager();
+            UnkHintManager_801FB180 *hint = fn_80109D64();
             fn_801FAF00(hint, m_owner->m_params->field_0x94, 0, 1, 0);
             fn_801FAF00(hint, m_owner->m_params->field_0x98, 0, 0, 0);
         }
@@ -374,7 +377,7 @@ void Body::OnAction(const Action &action) {
         break;
     case 16:
         PlayMotion(20, 0.0f);
-        CreateCapsules();
+        fn_802D6C18();
         break;
     case 17:
         PlayMotion(21, 0.0f);
@@ -382,7 +385,8 @@ void Body::OnAction(const Action &action) {
     }
 }
 
-void Body::HandleMotionEvents() {
+// fn_802D70B0: handle motion events
+void Body::fn_802D70B0() {
     void *motion = GetMotion();
     int hitId = -1;
     u16 type;
@@ -413,7 +417,7 @@ void Body::HandleMotionEvents() {
             break;
         }
     }
-    SetAttackKinds(hitId);
+    fn_802D6444(hitId);
 }
 
 void Body::StartEffects() {
@@ -434,7 +438,8 @@ void Body::StopEffects() {
     m_sound.fn_801D455C();
 }
 
-void Body::UpdateColliders() {
+// fn_802D6ED8: update colliders
+void Body::fn_802D6ED8() {
     fn_80021B08();
     for (int i = 0; i < 8; i++) {
         if (m_colliders[i].get() != 0) {
@@ -451,25 +456,26 @@ void Body::CreateColliders() {
     void *manager = fn_80021B08();
     for (int i = 0; i < 8; i++) {
         m_colliders[i] = fn_800C7EA8(manager, &lbl_805E07A0, 0x202, 4, 0, m_owner, &lbl_805E07A0,
-                                     s_colliders[i].m_radius);
+                                     lbl_805019CC[i].m_radius);
         if (m_colliders[i].get() != 0) {
             m_colliders[i]->SetField2C(1);
-            m_attacks[i] = CreateAttack(m_colliders[i], &s_colliders[i]);
+            m_attacks[i] = CreateAttack(m_colliders[i], &lbl_805019CC[i]);
         }
     }
 }
 
-void Body::CreateCapsules() {
+// fn_802D6C18: create capsules
+void Body::fn_802D6C18() {
     void *manager = fn_80021B08();
     for (int i = 0; i < 8; i++) {
-        if (s_colliders[i].m_capsule) {
+        if (lbl_805019CC[i].m_capsule) {
             m_colliders[i] = fn_800C799C(
                 manager, &lbl_805E07A0,
                 &Vec3f(ToRadians(90.0f), ToRadians(0.0f), ToRadians(0.0f)), 0, 0x202, 4, 0, m_owner,
-                &Vec3f(0.0f, 0.0f, 80.0f), &lbl_805E07B8, 0, 80.0f, s_colliders[i].m_radius);
+                &Vec3f(0.0f, 0.0f, 80.0f), &lbl_805E07B8, 0, 80.0f, lbl_805019CC[i].m_radius);
             if (m_colliders[i].get() != 0) {
                 m_colliders[i]->SetField2C(1);
-                m_attacks[i] = CreateAttack(m_colliders[i], &s_colliders[i]);
+                m_attacks[i] = CreateAttack(m_colliders[i], &lbl_805019CC[i]);
             }
         }
     }
@@ -491,11 +497,12 @@ boost::weak_ptr<CharaColliAttack> Body::CreateAttack(const boost::shared_ptr<Cha
     return attack;
 }
 
-void Body::SetAttackKinds(int hitId) {
+// fn_802D6444: set attack kinds
+void Body::fn_802D6444(int hitId) {
     for (int i = 0; i < 8; i++) {
         if (!fn_80053538(reinterpret_cast<AttackCallbackParam *>(&m_attacks[i]))) {
             boost::shared_ptr<CharaColliAttack> attack = m_attacks[i].lock();
-            if (hitId == s_colliders[i].m_hitId) {
+            if (hitId == lbl_805019CC[i].m_hitId) {
                 attack->m_kind = 4;
             } else {
                 attack->m_kind = 1;

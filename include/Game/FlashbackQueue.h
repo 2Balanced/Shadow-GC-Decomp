@@ -19,7 +19,7 @@ SIZE_ASSERT(UnkFlashbackEntry_803546C0, 0x8);
 class UnkFlashbackQueue_803546C0 {
   public:
     /* The front entry, or null when the queue is empty (0x803546C0). */
-    UnkFlashbackEntry_803546C0 *Front();
+    UnkFlashbackEntry_803546C0 *fn_803546C0();
     /* Removes the front entry; returns a copy of the first entry ever popped (a function-local
      * static), or null when the queue is empty (0x803546D4). */
     UnkFlashbackEntry_803546C0 *Pop();

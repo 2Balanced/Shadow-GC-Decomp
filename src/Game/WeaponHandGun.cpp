@@ -44,33 +44,39 @@ boost::weak_ptr<Effect::System::EffectElement> fn_8005E418(const Mtx34f *matrix,
 static const char *s_taskName = "HandGun";
 
 /* The effects of the weapon model and of the item's model (meanings inferred). */
-static const UnkWeaponEffectSub_80063428 s_effectSubs[] = {
+// lbl_804AD3D8: effect subs
+static const UnkWeaponEffectSub_80063428 lbl_804AD3D8[] = {
     {-1, 0, 0},
     {0x74, 0, 0},
 };
 
 static const UnkWeaponEffect_80063428 s_effects[] = {
-    {-1, 0x2328, 0x39, 0x63, s_effectSubs, 2},
+    {-1, 0x2328, 0x39, 0x63, lbl_804AD3D8, 2},
 };
 
-static const u32 s_sounds[] = {0x2329, 0x2332};
+// lbl_805F1FB0: sounds
+static const u32 lbl_805F1FB0[] = {0x2329, 0x2332};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 1, s_sounds, 2};
+// lbl_804AD408: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804AD408 = {s_effects, 1, lbl_805F1FB0, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_804AD418: item effects
+static const UnkWeaponEffect_80063428 lbl_804AD418[] = {
     {-1, 0x801, 0x39, -1, 0, 0},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F1FB8: item sounds
+static const u32 lbl_805F1FB8[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 1, s_itemSounds, 2};
+// lbl_804AD430: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804AD430 = {lbl_804AD418, 1, lbl_805F1FB8, 2};
 
 namespace Weapon {
 
 class HandGun : public WeaponGunBase {
   public:
     HandGun(const boost::weak_ptr<CharInfo> &owner) : WeaponGunBase(owner, 1) {
-        m_model = new UnkWeaponModel_80063428(owner, &s_effectSet);
+        m_model = new UnkWeaponModel_80063428(owner, &lbl_804AD408);
     }
     virtual ~HandGun();
     virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
@@ -156,7 +162,7 @@ Weapon::WeaponBase *Weapon::HandGun::Instantiate(const boost::weak_ptr<CharInfo>
 }
 
 Weapon::Item *Weapon::HandGun::CreateItem() {
-    return new Item(&s_itemEffectSet);
+    return new Item(&lbl_804AD430);
 }
 
 UnkWeaponTaskInfo lbl_8051EB68 = {

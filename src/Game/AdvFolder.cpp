@@ -109,7 +109,7 @@ void AdvFolder::Start() {
     fn_802BF1BC(fn_801E5D48());
     fn_802C8338(fn_801E5CF8());
     fn_80353A90(UnkDisplayHolder_80353AB0::GetInstance());
-    switch (StageSequence::Manager::GetCurrent()) {
+    switch (StageSequence::Manager::fn_802CF1D4()) {
     case -1:
         fn_802B7528(fn_801E5E00(), 9);
         break;

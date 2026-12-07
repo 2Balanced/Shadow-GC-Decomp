@@ -39,7 +39,8 @@ shared_ptr<Player::Behavior::Factory> fn_80296A90(const shared_ptr<Npc> &npc);
 static const char s_name[] = "EggMonitor";
 
 /* The range the constructor sets at 0x274 and the one it passes on (names inferred). */
-static const float s_value274 = NpcValue(5.0f);
+// lbl_805EFCE0: value 274
+static const float lbl_805EFCE0 = NpcValue(5.0f);
 static const float s_range = NpcValue(2.0f);
 
 /* The game state (struct name unknown; see Game/MissionManager.h): the stage played. */
@@ -78,7 +79,7 @@ shared_ptr<Npc> NpcEggMonitor::Create() {
 }
 
 NpcEggMonitor::NpcEggMonitor() : Npc(2, 0xB, s_name, 0) {
-    field_0x274 = s_value274;
+    field_0x274 = lbl_805EFCE0;
     fn_80073820(this, s_range);
     if (lbl_8057D6A0.m_stage == 0x192) {
         fn_80073A14(this, 2);

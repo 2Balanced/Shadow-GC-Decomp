@@ -168,8 +168,8 @@ void TornadoCollision::Behave(float dt) {
                 boost::shared_ptr<CharInfo> target =
                     fn_800C4568(fn_80021B08(), fn_800587A0(it.m_node)).lock();
                 if (target.get() != 0 && (target->field_0x5C == 1 || target->field_0x5C == 2) &&
-                    target->GetKind() == 1) {
-                    if (target->GetKind() == 1) {
+                    target->fn_802380AC() == 1) {
+                    if (target->fn_802380AC() == 1) {
                         boost::shared_ptr<Player::Player> player =
                             boost::static_pointer_cast<Player::Player>(target);
                         if (fn_8006CD78(player->m_stateBits, 0x14)) {

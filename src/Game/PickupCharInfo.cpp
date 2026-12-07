@@ -24,12 +24,14 @@ inline void SetTargetRadius(Target *target, float radius) {
 }
 
 /* Whether callback is empty (name inferred). */
-inline bool IsGrabCallbackEmpty(const PickupCharInfo::GrabCallback &callback) {
+// fn_801E423C: is grab callback empty
+inline bool fn_801E423C(const PickupCharInfo::GrabCallback &callback) {
     return callback.m_function.empty();
 }
 
 /* Calls callback with args unless it is empty (name inferred). */
-inline void CallGrabCallback(const PickupCharInfo::GrabCallback &callback, PickupCharInfo::SetGrabPositionArgs &args) {
+// fn_801E4210: call grab callback
+inline void fn_801E4210(const PickupCharInfo::GrabCallback &callback, PickupCharInfo::SetGrabPositionArgs &args) {
     if (!callback.m_function.empty()) {
         callback.m_function(args);
     }
@@ -47,10 +49,10 @@ void PickupCharInfo::PushCommand(CharCommand *command) {
 
 /* Calls charInfo's grab-position callback with the carrier's hand matrix (name inferred). */
 extern "C" void fn_801E41C4(PickupCharInfo *charInfo, const Mtx34f *matrix) {
-    if (!IsGrabCallbackEmpty(charInfo->m_grabCallback)) {
+    if (!fn_801E423C(charInfo->m_grabCallback)) {
         PickupCharInfo::SetGrabPositionArgs args;
         args.m_matrix = matrix;
-        CallGrabCallback(charInfo->m_grabCallback, args);
+        fn_801E4210(charInfo->m_grabCallback, args);
     }
 }
 

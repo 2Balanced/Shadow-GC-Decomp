@@ -187,7 +187,7 @@ struct UnkPlayerFields_800930AC {
 
 
 
-static inline float DegToRad(float degrees) {
+static inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -195,14 +195,22 @@ static inline float DegToRad(float degrees) {
 /* Drag across and along the up axis, and in some states (read by fn_80093728); the steepest
  * ground the player stands up on (fn_8009330C); the slowest the player turns to its motion
  * (fn_80093AF8); and the most it tilts towards its ground in a frame (fn_8009339C). */
-static float s_dragAcross = 3.0f;
-static float s_dragAlong = 1.0f;
-static float s_dragFrozen = 10.0f;
-static float s_dragState2 = 20.0f;
-static float s_dragState7 = 1.0f;
-static float s_maxSlope = 30.0f;
-static float s_minTurnSpeed = 10.0f;
-static float s_maxTilt = 0.2f;
+// lbl_805E4580: drag across
+static float lbl_805E4580 = 3.0f;
+// lbl_805E4584: drag along
+static float lbl_805E4584 = 1.0f;
+// lbl_805E4588: drag frozen
+static float lbl_805E4588 = 10.0f;
+// lbl_805E458C: drag state 2
+static float lbl_805E458C = 20.0f;
+// lbl_805E4590: drag state 7
+static float lbl_805E4590 = 1.0f;
+// lbl_805E4594: max slope
+static float lbl_805E4594 = 30.0f;
+// lbl_805E4598: min turn speed
+static float lbl_805E4598 = 10.0f;
+// lbl_805E459C: max tilt
+static float lbl_805E459C = 0.2f;
 
 /* The game sets these in __sinit rather than in initial values, as an initializer that is not a
  * constant expression does; the inline call reproduces that (as in Game/CameraModeFixLook2.cpp). */
@@ -211,8 +219,10 @@ inline float DynamicFloat(float value) {
 }
 
 /* The shadow's fade (read by fn_8009325C). */
-static float s_shadowScale = DynamicFloat(15.0f);
-static float s_shadowRange = DynamicFloat(100.0f);
+// lbl_805EE500: shadow scale
+static float lbl_805EE500 = DynamicFloat(15.0f);
+// lbl_805EE504: shadow range
+static float lbl_805EE504 = DynamicFloat(100.0f);
 
 extern "C" void fn_80094070(void) {
 }
@@ -258,11 +268,11 @@ extern "C" Vec3f fn_80093DD0(boost::shared_ptr<PlayerBase> *player, const Vec3f 
     if (fn_80014E34(&Fields(player->px)->m_flags, 0)) {
         UnkPlayerMtx_800930AC matrix(fn_8040BEF8(&Fields(player->operator->())->field_0x1E4));
         fn_800091D0(&input, &(const Vec3f &)fn_8040B67C(&matrix, &input));
-        angle = fn_80016260(input.x, input.z) - DegToRad(180.0f);
+        angle = fn_80016260(input.x, input.z) - fn_8000AB90(180.0f);
     } else {
         UnkPlayerMtx_800930AC matrix(fn_8040BEF8(&Fields(player->operator->())->field_0x11C));
         fn_800091D0(&input, &(const Vec3f &)fn_8040B67C(&matrix, &input));
-        angle = fn_80016260(input.x, input.z) - DegToRad(180.0f);
+        angle = fn_80016260(input.x, input.z) - fn_8000AB90(180.0f);
     }
     return fn_8040D0AC(vector, angle);
 }
@@ -307,7 +317,7 @@ extern "C" void fn_80093BA0(boost::shared_ptr<PlayerBase> *player, const Vec3f *
     float pitch;
     float yaw;
     fn_8003B9E8(&local, &pitch, &yaw);
-    yaw += DegToRad(180.0f);
+    yaw += fn_8000AB90(180.0f);
     if (rate > 1.0f) {
         rate = 1.0f;
     }
@@ -323,7 +333,7 @@ extern "C" void fn_80093AF8(boost::shared_ptr<PlayerBase> *player, float rate) {
     } else {
         fn_8040F990(0, &direction, &Fields(player->px)->m_velocity,
                     &Fields(player->px)->m_groundUp);
-        if (fn_8040CF2C(&direction) < s_minTurnSpeed * s_minTurnSpeed) {
+        if (fn_8040CF2C(&direction) < lbl_805E4598 * lbl_805E4598) {
             return;
         }
     }
@@ -382,11 +392,11 @@ UnkShadow_8009368C::~UnkShadow_8009368C() {
 extern "C" void fn_80093728(Vec3f *position, Vec3f *velocity, const Vec3f *acceleration,
                             const Vec3f *up, u32 *stateBits, float dt) {
     if (fn_8006CD78(stateBits, 7) || fn_8006CD78(stateBits, 9)) {
-        fn_800938CC(position, velocity, acceleration, s_dragState7, dt);
+        fn_800938CC(position, velocity, acceleration, lbl_805E4590, dt);
     } else if (fn_8006CD78(stateBits, 2)) {
-        fn_800938CC(position, velocity, acceleration, s_dragState2, dt);
+        fn_800938CC(position, velocity, acceleration, lbl_805E458C, dt);
     } else if (fn_8006CD78(stateBits, 0x1D)) {
-        fn_800938CC(position, velocity, acceleration, s_dragFrozen, dt);
+        fn_800938CC(position, velocity, acceleration, lbl_805E4588, dt);
     } else {
         Vec3f velocityAcross;
         Vec3f velocityAlong;
@@ -394,8 +404,8 @@ extern "C" void fn_80093728(Vec3f *position, Vec3f *velocity, const Vec3f *accel
         Vec3f accelerationAcross;
         Vec3f accelerationAlong;
         fn_8040F990(&accelerationAlong, &accelerationAcross, acceleration, up);
-        fn_800938CC(position, &velocityAcross, &accelerationAcross, s_dragAcross, dt);
-        fn_800938CC(position, &velocityAlong, &accelerationAlong, s_dragAlong, dt);
+        fn_800938CC(position, &velocityAcross, &accelerationAcross, lbl_805E4580, dt);
+        fn_800938CC(position, &velocityAlong, &accelerationAlong, lbl_805E4584, dt);
         fn_800091D0(velocity, &(const Vec3f &)fn_8040CDD0(&velocityAcross, &velocityAlong));
     }
 }
@@ -476,7 +486,7 @@ extern "C" void fn_8009339C(const boost::shared_ptr<PlayerBase> *player, const V
     float rate = 15.0f * (lbl_805FAD38 / 180.0f) /
                  fn_80015D68(fn_8040CF90(&Fields(player->get())->field_0x17C,
                                          &Fields(player->get())->m_groundUp));
-    rate = fn_800704AC(rate, s_maxTilt);
+    rate = fn_800704AC(rate, lbl_805E459C);
     fn_8007A34C(&Fields(player->get())->field_0x188,
                 &(const Quatf &)fn_8040C3EC(&Fields(player->get())->field_0x188,
                                             &Fields(player->get())->field_0x1D4, rate));
@@ -494,7 +504,7 @@ extern "C" bool fn_8009330C(boost::shared_ptr<PlayerBase> *player) {
     bool flat = false;
     if (!fn_8006CD78(Fields(player->px)->m_stateBits, 0x1B)) {
         float cosine = fn_8040CF90(&Fields(player->px)->field_0xE8, &Fields(player->px)->m_groundUp);
-        if (cosine > std::cos(DegToRad(s_maxSlope))) {
+        if (cosine > std::cos(fn_8000AB90(lbl_805E4594))) {
             flat = true;
         }
     }
@@ -516,11 +526,11 @@ extern "C" float fn_8009325C(const boost::shared_ptr<PlayerBase> *player) {
     float strength;
     if (shadow->m_visible) {
         strength = std::fabs(fn_8040CF90(&Fields(player->px)->m_velocity, &shadow->m_normal)) /
-                   s_shadowRange;
+                   lbl_805EE504;
     } else {
         strength = 0.0f;
     }
-    return s_shadowScale * strength;
+    return lbl_805EE500 * strength;
 }
 
 extern "C" Vec3f fn_80093230(const Vec3f *vector, float scale) {

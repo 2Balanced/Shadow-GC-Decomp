@@ -90,15 +90,16 @@ inline float DynamicFloat(float value) {
 
 /* The rail's default distance and height (names inferred). */
 static const float s_distance = DynamicFloat(60.0f);
-static const float s_height = DynamicFloat(10.0f);
+// lbl_805EF87C: height
+static const float lbl_805EF87C = DynamicFloat(10.0f);
 
 /* The rail (struct name unknown; 0x2C bytes): the distance and height of the eye at both ends,
  * the rail's second point and the second point looked at, and where the followed position was on
  * it last (names inferred). */
 struct UnkLookRail_801C1804 {
     UnkLookRail_801C1804()
-        : m_startDistance(s_distance), m_startHeight(s_height), m_endDistance(s_distance),
-          m_endHeight(s_height) {
+        : m_startDistance(s_distance), m_startHeight(lbl_805EF87C), m_endDistance(s_distance),
+          m_endHeight(lbl_805EF87C) {
         CopyVector(m_end, lbl_8056EE28);
         CopyVector(m_lookEnd, lbl_8056EE34);
         m_t = 0.0f;
@@ -118,7 +119,7 @@ struct UnkLookRail_801C1804 {
 };
 
 /* A camera mode starts with a placement and keeps its arguments at 0x34. */
-inline UnkCameraState_8000AA70 *ModeState(CameraMode *mode) {
+inline UnkCameraState_8000AA70 *fn_8000DA1C(CameraMode *mode) {
     return reinterpret_cast<UnkCameraState_8000AA70 *>(mode);
 }
 
@@ -130,7 +131,7 @@ namespace PJSCamera {
 
 CameraModeFixLook2::CameraModeFixLook2(UnkCameraOwner_8000E9BC *owner, int number)
     : PJSCameraMode(owner, number), m_rail(new UnkLookRail_801C1804) {
-    *ModeState(this) = fn_8000B3B4(ModeArgs(this));
+    *fn_8000DA1C(this) = fn_8000B3B4(ModeArgs(this));
     m_rail->m_startDistance = field_0x80;
     m_rail->m_startHeight = field_0x84;
     m_rail->m_endDistance = *reinterpret_cast<float *>(field_0x88);

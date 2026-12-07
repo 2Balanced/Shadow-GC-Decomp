@@ -75,7 +75,7 @@ void UnkEventCamera_80171F80::Update() {
     fn_80008E1C(&position, lbl_80580218.x, lbl_80580218.y, lbl_80580218.z);
     m_time = (int)m_time;
     fn_80010010(m_data, &position, m_time);
-    Vec2f angles(DegToRad(lbl_805E6838[0]), DegToRad(lbl_805E6838[1]));
+    Vec2f angles(fn_8000AB90(lbl_805E6838[0]), fn_8000AB90(lbl_805E6838[1]));
     SetAngles(m_mode.operator->(), angles);
     step = 1.0f / lbl_8057D6A0.m_frameRate;
     m_time -= step;
@@ -92,7 +92,8 @@ void UnkEventCamera_80171F80::OnLoaded(void *data, void *user) {
     }
 }
 
-float UnkEventCamera_80171F80::GetEndTime() {
+// fn_80171B38: get end time
+float UnkEventCamera_80171F80::fn_80171B38() {
     if (m_data != 0) {
         return m_data->m_endTime;
     }

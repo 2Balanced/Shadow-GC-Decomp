@@ -59,16 +59,16 @@ bool Impl::Update() {
             break;
         case -3:
             m_state = 5;
-            UnkMemoryCard_802E472C::SetResult(1);
+            UnkMemoryCard_802E472C::fn_802E477C(1);
             break;
         case -2:
             m_state = 5;
-            UnkMemoryCard_802E472C::SetResult(5);
+            UnkMemoryCard_802E472C::fn_802E477C(5);
             break;
         case -128:
         default:
             m_state = 5;
-            UnkMemoryCard_802E472C::SetResult(10);
+            UnkMemoryCard_802E472C::fn_802E477C(10);
             break;
         }
         break;
@@ -78,7 +78,7 @@ bool Impl::Update() {
         }
         if (fn_80298E5C(ctrl) == 3) {
             m_state = 5;
-            UnkMemoryCard_802E472C::SetResult(1);
+            UnkMemoryCard_802E472C::fn_802E477C(1);
             break;
         }
         m_state = 3;
@@ -86,38 +86,38 @@ bool Impl::Update() {
         switch (fn_80298EB4(ctrl)) {
         case 3:
             m_state = 5;
-            UnkMemoryCard_802E472C::SetResult(1);
+            UnkMemoryCard_802E472C::fn_802E477C(1);
             break;
         case 4:
             m_state = 5;
-            UnkMemoryCard_802E472C::SetResult(5);
+            UnkMemoryCard_802E472C::fn_802E477C(5);
             break;
         default:
             m_state = 5;
-            UnkMemoryCard_802E472C::SetResult(6);
+            UnkMemoryCard_802E472C::fn_802E477C(6);
             break;
         case 6:
             m_state = 5;
-            UnkMemoryCard_802E472C::SetResult(3);
+            UnkMemoryCard_802E472C::fn_802E477C(3);
             break;
         case 11:
             m_state = 5;
-            UnkMemoryCard_802E472C::SetResult(7);
+            UnkMemoryCard_802E472C::fn_802E477C(7);
             break;
         case 8:
             m_state = 5;
-            UnkMemoryCard_802E472C::SetResult(8);
+            UnkMemoryCard_802E472C::fn_802E477C(8);
             break;
         case 7:
             m_state = 5;
-            UnkMemoryCard_802E472C::SetResult(4);
+            UnkMemoryCard_802E472C::fn_802E477C(4);
             break;
         case 9:
             m_state = 5;
             if (fn_80298E88(ctrl)) {
-                UnkMemoryCard_802E472C::SetResult(2);
+                UnkMemoryCard_802E472C::fn_802E477C(2);
             } else {
-                UnkMemoryCard_802E472C::SetResult(4);
+                UnkMemoryCard_802E472C::fn_802E477C(4);
             }
             break;
         case 0:
@@ -127,24 +127,24 @@ bool Impl::Update() {
             } else {
                 m_state = 5;
                 if (fn_80298E88(ctrl)) {
-                    UnkMemoryCard_802E472C::SetResult(2);
+                    UnkMemoryCard_802E472C::fn_802E477C(2);
                 } else {
-                    UnkMemoryCard_802E472C::SetResult(4);
+                    UnkMemoryCard_802E472C::fn_802E477C(4);
                 }
             }
             break;
         case 12:
             m_state = 5;
-            UnkMemoryCard_802E472C::SetResult(9);
+            UnkMemoryCard_802E472C::fn_802E477C(9);
             break;
         }
         break;
     case 4:
-        UnkMemoryCard_802E472C::SetCardUsable(1);
-        UnkMemoryCard_802E472C::SetResult(0);
+        UnkMemoryCard_802E472C::fn_802E478C(1);
+        UnkMemoryCard_802E472C::fn_802E477C(0);
         return false;
     case 5:
-        UnkMemoryCard_802E472C::SetCardUsable(0);
+        UnkMemoryCard_802E472C::fn_802E478C(0);
         return false;
     }
     return true;

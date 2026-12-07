@@ -75,7 +75,7 @@ class RangeBase {
     virtual void SetMatrix(Mtx34f *matrix) = 0;
     /* Recomputes the shape's bounds (slot 0x58), and its rotation flags (slot 0x5C). */
     virtual void UpdateBounds() = 0;
-    virtual void UpdateRotationFlags();
+    virtual void fn_80029178();
 
 #ifdef RANGE_UNIT
     /* Retail copies the position through the out-of-line vector copy (same layout as Vec3f). */
@@ -127,17 +127,17 @@ struct UnkColliContact_8001FF00 {
     void SetPosition(const Vec3f &position) {
         m_position = reinterpret_cast<const UnkAssignVector3_800091D0 &>(position);
     }
-    void SetNormal(const Vec3f &normal) {
+    void fn_8002B278(const Vec3f &normal) {
         m_normal = reinterpret_cast<const UnkAssignVector3_800091D0 &>(normal);
     }
-    void SetEdgeNormal(const Vec3f &normal) {
+    void fn_8002B24C(const Vec3f &normal) {
         field_0x20 = reinterpret_cast<const UnkAssignVector3_800091D0 &>(normal);
     }
-    const float &Distance() const {
+    const float &fn_80338DAC() const {
         return m_distance;
     }
-    float GetDistance() const {
-        return Distance();
+    float fn_8002B270() const {
+        return fn_80338DAC();
     }
 
     /* 0x00 */ UnkAssignVector3_800091D0 m_position;

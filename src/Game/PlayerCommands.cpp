@@ -58,7 +58,7 @@ class Manager {
   public:
     Manager();
     ~Manager();
-    void ShowItem(int player, int kind, int count);
+    void fn_80344E78(int player, int kind, int count);
 
     /* 0x00 */ u8 field_0x0[0x10];
 };
@@ -174,9 +174,12 @@ inline UnkPlayerMotionSlots_8009A65C *MotionSlots(PlayerBase *player) {
  * on first use (struct and names inferred). The pointers are defined after the accessors, as the
  * game has them after the objects' guards in .sbss. */
 struct UnkSingletons_8009978C {
-    static ItemIcon::Manager *s_itemIcons;
-    static UnkCameraManager_80099954 *s_cameras;
-    static UnkCharCommandManager_8009978C *s_commands;
+    // lbl_805EE544: item icons
+    static ItemIcon::Manager *lbl_805EE544;
+    // lbl_805EE548: cameras
+    static UnkCameraManager_80099954 *lbl_805EE548;
+    // lbl_805EE54C: commands
+    static UnkCharCommandManager_8009978C *lbl_805EE54C;
 };
 
 /* The static objects (inline functions, so that the accessors call one and stay out of line). */
@@ -198,29 +201,29 @@ inline UnkCameraManager_80099954 &CamerasObject() {
 /* The item icons, the command queues (see Game/CharCommandManagerTask.cpp) and the camera manager
  * of the player code (see Game/StageCameraList.h); other units call them by their fn_ names. */
 extern "C" inline ItemIcon::Manager *fn_8009B6A0(void) {
-    if (UnkSingletons_8009978C::s_itemIcons == 0) {
-        UnkSingletons_8009978C::s_itemIcons = &ItemIconsObject();
+    if (UnkSingletons_8009978C::lbl_805EE544 == 0) {
+        UnkSingletons_8009978C::lbl_805EE544 = &ItemIconsObject();
     }
-    return UnkSingletons_8009978C::s_itemIcons;
+    return UnkSingletons_8009978C::lbl_805EE544;
 }
 
 extern "C" inline UnkCharCommandManager_8009978C *fn_8009978C(void) {
-    if (UnkSingletons_8009978C::s_commands == 0) {
-        UnkSingletons_8009978C::s_commands = &CommandsObject();
+    if (UnkSingletons_8009978C::lbl_805EE54C == 0) {
+        UnkSingletons_8009978C::lbl_805EE54C = &CommandsObject();
     }
-    return UnkSingletons_8009978C::s_commands;
+    return UnkSingletons_8009978C::lbl_805EE54C;
 }
 
 extern "C" inline UnkCameraManager_80099954 *fn_80099954(void) {
-    if (UnkSingletons_8009978C::s_cameras == 0) {
-        UnkSingletons_8009978C::s_cameras = &CamerasObject();
+    if (UnkSingletons_8009978C::lbl_805EE548 == 0) {
+        UnkSingletons_8009978C::lbl_805EE548 = &CamerasObject();
     }
-    return UnkSingletons_8009978C::s_cameras;
+    return UnkSingletons_8009978C::lbl_805EE548;
 }
 
-ItemIcon::Manager *UnkSingletons_8009978C::s_itemIcons;
-UnkCameraManager_80099954 *UnkSingletons_8009978C::s_cameras;
-UnkCharCommandManager_8009978C *UnkSingletons_8009978C::s_commands;
+ItemIcon::Manager *UnkSingletons_8009978C::lbl_805EE544;
+UnkCameraManager_80099954 *UnkSingletons_8009978C::lbl_805EE548;
+UnkCharCommandManager_8009978C *UnkSingletons_8009978C::lbl_805EE54C;
 
 
 namespace Player {
@@ -331,11 +334,11 @@ void StartAttackCommand::Reject(const boost::weak_ptr<CharInfo> &receiver) {
     if (player.get() != 0) {
         if (fn_8006CD78(Fields(player.get())->m_stateBits, 2)) {
             if (fn_8006CD78(Fields(player.get())->m_stateBits, 0x1F)) {
-                switch (player->m_weapon->GetWeaponKind()) {
+                switch (player->m_weapon->fn_8023B178()) {
                 case 1:
                 case 3:
                 case 6:
-                    player->m_weapon->BeginUse();
+                    player->m_weapon->fn_8023B0E8();
                     break;
                 case 5: {
                     fn_800A7F14(player->m_behaviors, &Behavior::InitializeArgs(0x19));
@@ -491,7 +494,7 @@ void PickupWeaponCommand::Reject(const boost::weak_ptr<CharInfo> &receiver) {
             fn_800A7F14(player->m_behaviors, &Behavior::InitializeArgsPickupWeapon(m_weapon));
         } else {
             if (fn_8006CD78(Fields(player.get())->m_stateBits, 0x1F)) {
-                player->m_weapon->DropWeapon();
+                player->m_weapon->fn_8023AFF0();
             }
             boost::shared_ptr<CharInfo> weapon = m_weapon.lock();
             if (weapon.get() != 0) {
@@ -510,7 +513,7 @@ void CastWeaponCommand::Reject(const boost::weak_ptr<CharInfo> &receiver) {
                 !fn_8006CD78(Fields(player.get())->m_stateBits, 3)) {
                 fn_800A7F14(player->m_behaviors, &Behavior::InitializeArgsPickupWeapon());
             } else {
-                player->m_weapon->DropWeapon();
+                player->m_weapon->fn_8023AFF0();
             }
         }
         Flags() |= 2;
@@ -522,9 +525,9 @@ void AddWeaponCommand::Reject(const boost::weak_ptr<CharInfo> &receiver) {
     if (player.get() != 0) {
         if (fn_8006CD78(Fields(player.get())->m_stateBits, 0x1F) &&
             m_type != player->m_weapon->GetWeaponType()) {
-            player->m_weapon->DropWeapon();
+            player->m_weapon->fn_8023AFF0();
         }
-        player->m_weapon->GiveWeaponType(m_type, m_ammo);
+        player->m_weapon->fn_8023B29C(m_type, m_ammo);
         fn_8034DF48(6, Fields(player.get())->m_number);
         Flags() |= 2;
     }
@@ -572,7 +575,7 @@ void GetItemCommand::Reject(const boost::weak_ptr<CharInfo> &receiver) {
                 break;
             }
             if (m_showIcon) {
-                fn_8009B6A0()->ShowItem(number, m_item, m_value);
+                fn_8009B6A0()->fn_80344E78(number, m_item, m_value);
             }
             fn_800A2920(Fields(player.get())->m_effects, m_item);
         }
@@ -890,7 +893,7 @@ void ResetCameraCommand::Reject(const boost::weak_ptr<CharInfo> &receiver) {
     if (boost::shared_ptr<CharInfo> chara = receiver.lock()) {
         boost::shared_ptr<Player> player = boost::dynamic_pointer_cast<Player>(chara);
         if (player.get() != 0) {
-            fn_80099954()->ResetStageCamera(Fields(player.get())->m_number);
+            fn_80099954()->fn_801CF04C(Fields(player.get())->m_number);
         }
         Flags() |= 2;
     }
@@ -909,7 +912,7 @@ void ResetCommand::Reject(const boost::weak_ptr<CharInfo> &receiver) {
     boost::shared_ptr<PlayerBase> player = GetPlayer(receiver);
     if (player.get() != 0) {
         if (player->m_weapon != 0 && !fn_8006CD78(Fields(player.get())->m_stateBits, 0x33)) {
-            player->m_weapon->DiscardWeapon();
+            player->m_weapon->fn_8023AFA4();
         }
         player->vf_0x48();
         if (Fields(player.get())->m_effects != 0) {

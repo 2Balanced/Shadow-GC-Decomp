@@ -204,7 +204,8 @@ static inline void mwsfd_Pause(MwPly *ply, Sint32 sw) {
     ply->f072 = sw;
 }
 
-void mwPlyPause(MwPly *ply, Sint32 sw) {
+// fn_80406F64: mw ply pause
+void fn_80406F64(MwPly *ply, Sint32 sw) {
     mwsfd_PauseHn(ply, sw);
 }
 

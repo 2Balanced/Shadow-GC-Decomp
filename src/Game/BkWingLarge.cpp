@@ -161,28 +161,30 @@ static FlyingObjectMotion lbl_80532428 = {80.0f, 0, 0, 0, 1, -1};
 /* The unit's .bss is kept whole (the static initializer reaches it through one base address), and
  * retail has 0xD8 and 0x120 unreferenced bytes around the air cutter's statics (their objects and
  * types are unknown; the space is reproduced). */
-static u8 s_unknownBss0[0xD8];
+// lbl_80580B50: unknown bss 0
+static u8 lbl_80580B50[0xD8];
 
 /* The air cutter's attack: placed at the wing when one is fired. */
-static Vec3f s_cutterPosition(0.0f, 0.0f, 0.0f);
-static UnkRotation s_cutterRotation(0.0f, 0.0f, 0.0f);
-static AttackObjectParam s_cutterParam(5.0f, 0, 2, 6, 1.0f, 4, 0x40, 6,
-                                       *fn_800091EC(&(Vec3f &)Vec3f(), &s_cutterPosition),
-                                       s_cutterRotation);
-static u8 s_unknownBss1[0x120];
+static Vec3f lbl_80580C28(0.0f, 0.0f, 0.0f);
+static UnkRotation lbl_80580C34(0.0f, 0.0f, 0.0f);
+static AttackObjectParam lbl_80580C40(5.0f, 0, 2, 6, 1.0f, 4, 0x40, 6,
+                                       *fn_800091EC(&(Vec3f &)Vec3f(), &lbl_80580C28),
+                                       lbl_80580C34);
+// lbl_80580C78: unknown bss 1
+static u8 lbl_80580C78[0x120];
 
 BkWingLargeAirCutter *BkWingLargeAirCutter::Create(const Vec3f *position, const Vec3f *rotation) {
-    fn_800091D0(reinterpret_cast<Vec3f *>(&s_cutterParam.m_position), position);
-    s_cutterParam.m_rotation.x = rotation->x;
-    s_cutterParam.m_rotation.y = rotation->y;
-    s_cutterParam.m_rotation.z = rotation->z;
-    s_cutterParam.field_0x4 = reinterpret_cast<u32>(fn_8001277C(fn_800122D4(), 0xD, 7));
+    fn_800091D0(reinterpret_cast<Vec3f *>(&lbl_80580C40.m_position), position);
+    lbl_80580C40.m_rotation.x = rotation->x;
+    lbl_80580C40.m_rotation.y = rotation->y;
+    lbl_80580C40.m_rotation.z = rotation->z;
+    lbl_80580C40.field_0x4 = reinterpret_cast<u32>(fn_8001277C(fn_800122D4(), 0xD, 7));
     for (UnkAttackEntry_8001277C *entry =
-             reinterpret_cast<UnkAttackEntry_8001277C *>(s_cutterParam.field_0x4);
+             reinterpret_cast<UnkAttackEntry_8001277C *>(lbl_80580C40.field_0x4);
          entry->m_id != 0; entry++) {
         entry->m_flags = 0x100000;
     }
-    return new BkWingLargeAirCutter(&lbl_80532428, &s_cutterParam);
+    return new BkWingLargeAirCutter(&lbl_80532428, &lbl_80580C40);
 }
 
 BkWingLargeAirCutter::BkWingLargeAirCutter(const FlyingObjectMotion *motion,

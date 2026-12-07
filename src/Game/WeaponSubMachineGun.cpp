@@ -48,24 +48,29 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
     {-1, 0x2328, 0x3A, -1, 0, 0},
 };
 
-static const u32 s_sounds[] = {0x2329, 0x2332};
+// lbl_805F2230: sounds
+static const u32 lbl_805F2230[] = {0x2329, 0x2332};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 1, s_sounds, 2};
+// lbl_804AE6E8: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804AE6E8 = {s_effects, 1, lbl_805F2230, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_804AE6F8: item effects
+static const UnkWeaponEffect_80063428 lbl_804AE6F8[] = {
     {-1, 0x801, 0x3A, -1, 0, 0},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F2238: item sounds
+static const u32 lbl_805F2238[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 1, s_itemSounds, 2};
+// lbl_804AE710: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804AE710 = {lbl_804AE6F8, 1, lbl_805F2238, 2};
 
 namespace Weapon {
 
 class SubMachineGun : public WeaponGunBase {
   public:
     SubMachineGun(const boost::weak_ptr<CharInfo> &owner) : WeaponGunBase(owner, 2) {
-        m_model = new UnkWeaponModel_80063428(owner, &s_effectSet);
+        m_model = new UnkWeaponModel_80063428(owner, &lbl_804AE6E8);
     }
     virtual ~SubMachineGun();
     virtual void SetTransform(const Vec3f *position, const Vec3f *rotation);
@@ -148,7 +153,7 @@ Weapon::WeaponBase *Weapon::SubMachineGun::Instantiate(const boost::weak_ptr<Cha
 }
 
 Weapon::Item *Weapon::SubMachineGun::CreateItem() {
-    return new Item(&s_itemEffectSet);
+    return new Item(&lbl_804AE710);
 }
 
 UnkWeaponTaskInfo lbl_8051F810 = {

@@ -303,28 +303,33 @@ void Laser::OnAttackEnd(AttackCallbackParam &param) {
 } // namespace
 
 /* Creates a laser of each level (names inferred). */
-static void CreateLaser0(const ShotInfo &info) {
+// fn_80220288: create laser 0
+static void fn_80220288(const ShotInfo &info) {
     new Laser(info, 0);
 }
 
-static void CreateLaser1(const ShotInfo &info) {
+// fn_80220244: create laser 1
+static void fn_80220244(const ShotInfo &info) {
     new Laser(info, 1);
 }
 
-static void CreateLaser2(const ShotInfo &info) {
+// fn_80220200: create laser 2
+static void fn_80220200(const ShotInfo &info) {
     new Laser(info, 2);
 }
 
-static void CreateLaser3(const ShotInfo &info) {
+// fn_802201BC: create laser 3
+static void fn_802201BC(const ShotInfo &info) {
     new Laser(info, 3);
 }
 
-static void CreateLaser4(const ShotInfo &info) {
+// fn_80220178: create laser 4
+static void fn_80220178(const ShotInfo &info) {
     new Laser(info, 4);
 }
 
-UnkBulletType_80546018 lbl_80546018 = {0, 0, CreateLaser0, 0, Plain(300.0f)};
-UnkBulletType_80546018 lbl_8054602C = {0, 0, CreateLaser1, 0, Plain(400.0f)};
-UnkBulletType_80546018 lbl_80546040 = {0, 0, CreateLaser2, 0, Plain(800.0f)};
-UnkBulletType_80546018 lbl_80546054 = {0, 0, CreateLaser3, 0, Plain(800.0f)};
-UnkBulletType_80546018 lbl_80546068 = {0, 0, CreateLaser4, 0, Plain(800.0f)};
+UnkBulletType_80546018 lbl_80546018 = {0, 0, fn_80220288, 0, Plain(300.0f)};
+UnkBulletType_80546018 lbl_8054602C = {0, 0, fn_80220244, 0, Plain(400.0f)};
+UnkBulletType_80546018 lbl_80546040 = {0, 0, fn_80220200, 0, Plain(800.0f)};
+UnkBulletType_80546018 lbl_80546054 = {0, 0, fn_802201BC, 0, Plain(800.0f)};
+UnkBulletType_80546018 lbl_80546068 = {0, 0, fn_80220178, 0, Plain(800.0f)};

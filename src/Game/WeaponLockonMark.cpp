@@ -165,8 +165,8 @@ class LockonMarkImpl {
     bool Update(float dt);
     /* Tell the target's character that it is locked on (AnnounceAttackCommand 1, 4) and released
      * (2, 4). */
-    void NotifyLocked();
-    void NotifyReleased();
+    void fn_8006269C();
+    void fn_800625AC();
     /* State 0: fades the mark in and shrinks the ring; false when the target is gone. */
     bool FadeIn(float dt);
     /* State 1: follows the target, and starts fading out once it is gone. */
@@ -183,11 +183,11 @@ class LockonMarkImpl {
     /* An unused out-of-line copy of FadeOut (see its definition). */
     bool FadeOutOutOfLine(float dt);
     /* Builds a quad of half size size around center as a triangle strip. */
-    void MakeQuad(RwIm2DVertex *vertices, const Vec3f &center, float size, float alpha);
+    void fn_800623B0(RwIm2DVertex *vertices, const Vec3f &center, float size, float alpha);
     /* The Render's draw callback. */
     void Draw(RednerDrawArgs &args);
     /* The point of target to aim at from m_from, or the origin when the target is gone. */
-    Vec3f TargetPosition(const boost::weak_ptr<Target> &target);
+    Vec3f fn_80061F0C(const boost::weak_ptr<Target> &target);
 
     /* 0x00 */ boost::weak_ptr<Target> m_target;
     /* 0x08 */ Vec3f m_from; /* where the weapon aims from (LockonMark's 0x80061D10) */
@@ -258,13 +258,13 @@ LockonMarkImpl::LockonMarkImpl(LockonTarget *target)
         m_frameTexture = fn_8048CFFC(textures, "am_tgt0");
         m_ringTexture = fn_8048CFFC(textures, "am_tgt1");
     }
-    NotifyLocked();
+    fn_8006269C();
     m_render = fn_8004E24C(fn_80046178()->field_0x30);
     fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&LockonMarkImpl::Draw, this, _1));
 }
 
 LockonMarkImpl::~LockonMarkImpl() {
-    NotifyReleased();
+    fn_800625AC();
 }
 
 bool LockonMarkImpl::Update(float dt) {
@@ -283,7 +283,8 @@ bool LockonMarkImpl::Update(float dt) {
     return alive;
 }
 
-void LockonMarkImpl::NotifyLocked() {
+// fn_8006269C: notify locked
+void LockonMarkImpl::fn_8006269C() {
     if (!m_target.expired()) {
         boost::shared_ptr<CharInfo> chara = m_target.lock()->m_chara.lock();
         if (chara.get() != 0) {
@@ -292,7 +293,8 @@ void LockonMarkImpl::NotifyLocked() {
     }
 }
 
-void LockonMarkImpl::NotifyReleased() {
+// fn_800625AC: notify released
+void LockonMarkImpl::fn_800625AC() {
     if (!m_target.expired()) {
         boost::shared_ptr<CharInfo> chara = m_target.lock()->m_chara.lock();
         if (chara.get() != 0) {
@@ -312,7 +314,7 @@ bool LockonMarkImpl::FadeIn(float dt) {
         m_ringScale = 0.75f;
         m_state = 1;
     }
-    fn_800091D0(&m_position, &(const Vec3f &)TargetPosition(m_target));
+    fn_800091D0(&m_position, &(const Vec3f &)fn_80061F0C(m_target));
     return true;
 }
 
@@ -328,11 +330,12 @@ bool LockonMarkImpl::Follow() {
         m_state = 2;
         return true;
     }
-    fn_800091D0(&m_position, &(const Vec3f &)TargetPosition(m_target));
+    fn_800091D0(&m_position, &(const Vec3f &)fn_80061F0C(m_target));
     return true;
 }
 
-void LockonMarkImpl::MakeQuad(RwIm2DVertex *vertices, const Vec3f &center, float size, float alpha) {
+// fn_800623B0: make quad
+void LockonMarkImpl::fn_800623B0(RwIm2DVertex *vertices, const Vec3f &center, float size, float alpha) {
     vertices[0].x = center.x - size;
     vertices[0].y = center.y - size;
     vertices[1].x = center.x - size;
@@ -423,10 +426,10 @@ void LockonMarkImpl::Draw(RednerDrawArgs &args) {
     RwRenderStateSet(rwRENDERSTATETEXTUREFILTER, rwFILTERNEAREST);
     RwIm2DVertex vertices[4];
     RwRenderStateSet(rwRENDERSTATETEXTURERASTER, m_frameTexture->raster);
-    MakeQuad(vertices, position, size, m_alpha);
+    fn_800623B0(vertices, position, size, m_alpha);
     RwIm2DRenderPrimitive(rwPRIMTYPETRISTRIP, vertices, 4);
     RwRenderStateSet(rwRENDERSTATETEXTURERASTER, m_ringTexture->raster);
-    MakeQuad(vertices, position, size * m_ringScale, m_alpha);
+    fn_800623B0(vertices, position, size * m_ringScale, m_alpha);
     RwIm2DRenderPrimitive(rwPRIMTYPETRISTRIP, vertices, 4);
     RwRenderStateSet(rwRENDERSTATEZTESTENABLE, zTest);
     RwRenderStateSet(rwRENDERSTATEZWRITEENABLE, zWrite);
@@ -435,7 +438,8 @@ void LockonMarkImpl::Draw(RednerDrawArgs &args) {
     RwRenderStateSet(rwRENDERSTATEDESTBLEND, destBlend);
 }
 
-Vec3f LockonMarkImpl::TargetPosition(const boost::weak_ptr<Target> &target) {
+// fn_80061F0C: target position
+Vec3f LockonMarkImpl::fn_80061F0C(const boost::weak_ptr<Target> &target) {
     if (target.expired()) {
         return Vec3f(0.0f, 0.0f, 0.0f);
     }

@@ -60,7 +60,8 @@ inline float Span(float length) {
 }
 
 /* Half the width of the middle row and column of the grid (name inferred). */
-static float s_border = Span(200.0f);
+// lbl_805F0C68: border
+static float lbl_805F0C68 = Span(200.0f);
 
 /* The pointer to the time scale at 0x60 of a character info (struct name unknown). */
 struct UnkTimeScale_60 {
@@ -70,7 +71,7 @@ struct UnkTimeScale_60 {
 };
 
 /* Moves character index into area, restarting its time there (name inferred). */
-inline void SetArea(UnkPart_80334C78 *part, u32 index, int area) {
+inline void fn_801C9110(UnkPart_80334C78 *part, u32 index, int area) {
     if (part->m_area[index] != area) {
         part->m_lastArea[index] = part->m_area[index];
         part->m_area[index] = area;
@@ -92,7 +93,7 @@ UnkPart_80334C78::UnkPart_80334C78(EggLastMech *mech) : m_mech(mech) {
         m_areaTime[i] = 0.0f;
     }
     m_characters[0] = m_mech->GetPlayer();
-    m_characters[1] = m_mech->GetWeakPtr();
+    m_characters[1] = m_mech->fn_802FB430();
 }
 
 UnkPart_80334C78::~UnkPart_80334C78() {}
@@ -110,17 +111,17 @@ inline int Band(float value, float low, float high, int a, int b, int c) {
 }
 
 extern "C" void fn_80334A70(UnkPart_80334C78 *part) {
-    float border = s_border;
+    float border = lbl_805F0C68;
     float negBorder = -border;
     for (int i = 0; i < 2; i++) {
         boost::shared_ptr<CharInfo> character = part->m_characters[i].lock();
         if (character.get() == 0) {
-            SetArea(part, i, -1);
+            fn_801C9110(part, i, -1);
             return;
         }
         int row = Band(character.get()->m_position.z, negBorder, border, 10, 20, 30);
         int column = Band(character.get()->m_position.x, negBorder, border, 1, 2, 3);
-        SetArea(part, i, row + column);
+        fn_801C9110(part, i, row + column);
         UnkTimeScale_60 scale;
         scale = reinterpret_cast<const UnkTimeScale_60 &>(character->field_0x60);
         if (scale.m_scale != 0) {

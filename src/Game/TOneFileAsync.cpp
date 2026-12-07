@@ -106,8 +106,8 @@ extern RtDictSchema lbl_8056D748;
 class UnkOneFileHeap_8004CFB0 {
   public:
     virtual void *Alloc(u32 size);
-    virtual void Virtual0C();
-    virtual void Virtual10();
+    virtual void fn_8040D230();
+    virtual void fn_8040D20C();
     virtual void Virtual14();
     virtual void Free(void *p);
 };
@@ -223,7 +223,8 @@ template <class T> class TOneFileAsyncManagerT {
     bool Remove(T *task);
 
     static TOneFileAsyncManagerT *s_cached;
-    static bool s_busy;
+    // lbl_805EE1A0: busy
+    static bool lbl_805EE1A0;
     /* The name of the tasks listed. */
     static const char *s_taskName;
 
@@ -236,7 +237,7 @@ inline TOneFileAsyncManager &TOneFileAsyncManager_Instance() {
 }
 
 template <> TOneFileAsyncManager *TOneFileAsyncManager::s_cached;
-template <> bool TOneFileAsyncManager::s_busy;
+template <> bool TOneFileAsyncManager::lbl_805EE1A0;
 
 /* The manager's members that other units call by these names. Defined as friends of a class
  * template, so that GC/2.7 treats them as the inline functions they stand for: kept out of line and
@@ -262,35 +263,35 @@ template <class T> TOneFileAsyncManagerT<T>::TOneFileAsyncManagerT() {
 }
 
 template <class T> bool TOneFileAsyncManagerT<T>::Add(T *task, UnkOneFile_8004CFB0 *file, int index) {
-    s_busy = true;
+    lbl_805EE1A0 = true;
     if (fn_8004D4D4(this)) {
         fn_8025D1C4(fn_80014B90(), this, 1, "TOneFileAsyncManager");
     }
     for (T **it = m_tasks.begin(); it != m_tasks.end(); it++) {
         if (*it == task) {
-            s_busy = false;
+            lbl_805EE1A0 = false;
             return false;
         }
     }
     T *entry = task;
     m_tasks.push_back(entry);
-    s_busy = false;
+    lbl_805EE1A0 = false;
     return true;
 }
 
 template <class T> bool TOneFileAsyncManagerT<T>::Remove(T *task) {
-    s_busy = true;
+    lbl_805EE1A0 = true;
     for (T **it = m_tasks.begin(); it != m_tasks.end(); it++) {
         if (*it == task) {
             m_tasks.erase(it);
             if (fn_8004D4D4(this)) {
                 fn_8025D144(fn_80014B90(), this);
             }
-            s_busy = false;
+            lbl_805EE1A0 = false;
             return true;
         }
     }
-    s_busy = false;
+    lbl_805EE1A0 = false;
     return false;
 }
 

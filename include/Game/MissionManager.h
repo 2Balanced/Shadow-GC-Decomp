@@ -112,12 +112,12 @@ class MissionManager {
     ~MissionManager();
 
     void Init(Task *parent, int stage);
-    void MarkStartMission();
-    void ResetAll();
-    void RestoreAll();
+    void fn_8016E070();
+    void fn_8016DEF4();
+    void fn_8016DF7C();
     void SetPlayer(int player);
-    u8 IsFlagSet(int player);
-    void CheckAllFailed();
+    u8 fn_8016DDC4(int player);
+    void fn_8016D9D8();
     void Update(float dt);
     void Release();
 

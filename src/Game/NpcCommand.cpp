@@ -36,8 +36,8 @@ void fn_8009EBA4(Task *task, const ::Player::Control::InitializeArgs *args);
 }
 
 /* The partner's hints (Game/NpcHint.cpp). */
-void ShowGreeting(const weak_ptr<Player::PlayerBase> &player);
-void ShowLevelUpHint(const shared_ptr<Player::Npc::Npc> &npc, int kind, int count);
+void fn_802F2B40(const weak_ptr<Player::PlayerBase> &player);
+void fn_802F28A8(const shared_ptr<Player::Npc::Npc> &npc, int kind, int count);
 
 namespace Player {
 namespace Npc {
@@ -83,7 +83,7 @@ void ShowCommand::Reject(const weak_ptr<CharInfo> &receiver) {
             if (!fn_80073708(npc.get()) && fn_800736E4(npc.get())) {
                 fn_80073730(npc.get(), 1);
                 fn_8009EBA4(npc->m_task, &::Player::Control::InitializeArgs(4));
-                ShowGreeting(npc);
+                fn_802F2B40(npc);
             }
             break;
         case 2:
@@ -111,7 +111,7 @@ EnemyDeadByPlayerCommand::~EnemyDeadByPlayerCommand() {}
 void EnemyDeadByPlayerCommand::Reject(const weak_ptr<CharInfo> &receiver) {
     if (shared_ptr<CharInfo> character = receiver.lock()) {
         shared_ptr<Npc> npc = boost::dynamic_pointer_cast<Npc>(character);
-        ShowLevelUpHint(npc, m_kind, m_count);
+        fn_802F28A8(npc, m_kind, m_count);
         Flags() |= 2;
     }
 }

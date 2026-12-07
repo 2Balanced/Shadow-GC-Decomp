@@ -68,7 +68,8 @@ inline float Span(float length) {
 }
 
 /* The height of the positioned object above the disk (name inferred). */
-static float s_soundHeight = Span(10.0f);
+// lbl_805F0884: sound height
+static float lbl_805F0884 = Span(10.0f);
 
 namespace SecretDisk {
 
@@ -194,7 +195,7 @@ void SecretDisk::UpdatePosition() {
         Vec3f position;
 
         fn_800091EC(&position, &m_chara->m_position);
-        position.y += s_soundHeight;
+        position.y += lbl_805F0884;
         fn_802B44C8(m_sound.px, &position);
     }
 }

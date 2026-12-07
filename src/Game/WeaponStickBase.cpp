@@ -112,16 +112,16 @@ class WeaponStickBaseImpl {
     void Hold();
     void Release();
     /* Moves the blade to tip and root, keeping where it was. */
-    void SetBlade(const Vec3f *tip, const Vec3f *root);
+    void fn_800685A0(const Vec3f *tip, const Vec3f *root);
     /* Tests the attack collision along the blade's way since the last frame. */
     void Sweep();
     /* Creates and frees the attack collision. */
-    void StartSwing();
-    void StopSwing();
+    void fn_80067F38();
+    void fn_80067C10();
     /* The attack collision's callbacks: pushes the target away from the swinger, and makes a
      * target hit ignore the collision and counts it. */
-    void PushTarget(AttackCallbackParam &param);
-    void CountHit(AttackCallbackParam &param);
+    void fn_80067B7C(AttackCallbackParam &param);
+    void fn_80067B0C(AttackCallbackParam &param);
 
     void SetWeapon(WeaponStickBase *weapon) {
         m_weapon = weapon;
@@ -175,7 +175,8 @@ inline float Value(float x) {
 }
 
 /* The length of the segments the blade's way is tested in. */
-static float s_segmentLength = Value(5.0f);
+// lbl_805EE2D4: segment length
+static float lbl_805EE2D4 = Value(5.0f);
 
 namespace Weapon {
 
@@ -197,7 +198,7 @@ WeaponStickBaseImpl::WeaponStickBaseImpl(const boost::weak_ptr<CharInfo> &owner,
 }
 
 WeaponStickBaseImpl::~WeaponStickBaseImpl() {
-    StopSwing();
+    fn_80067C10();
 }
 
 void WeaponStickBaseImpl::Update(float dt) {
@@ -231,17 +232,18 @@ void WeaponStickBaseImpl::Update(float dt) {
 
 void WeaponStickBaseImpl::Hold() {
     if (!m_flags.Test(0)) {
-        StartSwing();
+        fn_80067F38();
     }
 }
 
 void WeaponStickBaseImpl::Release() {
     if (m_flags.Test(0)) {
-        StopSwing();
+        fn_80067C10();
     }
 }
 
-void WeaponStickBaseImpl::SetBlade(const Vec3f *tip, const Vec3f *root) {
+// fn_800685A0: set blade
+void WeaponStickBaseImpl::fn_800685A0(const Vec3f *tip, const Vec3f *root) {
     fn_8002CCF0(&m_lines[1], &m_lines[0]);
     fn_800091D0(&m_lines[0].m_start, tip);
     fn_800091D0(&m_lines[0].m_end, root);
@@ -252,7 +254,7 @@ void WeaponStickBaseImpl::Sweep() {
     fn_800091EC(&tipStep, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&m_lines[0].m_start, &m_lines[1].m_start));
     Vec3f rootStep;
     fn_800091EC(&rootStep, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&m_lines[0].m_end, &m_lines[1].m_end));
-    int steps = (int)(fn_8040CF50(&rootStep) / s_segmentLength) + 1;
+    int steps = (int)(fn_8040CF50(&rootStep) / lbl_805EE2D4) + 1;
     float t = 1.0f / steps;
     fn_8040CE38(&tipStep, t);
     fn_8040CE38(&rootStep, t);
@@ -280,25 +282,28 @@ void WeaponStickBaseImpl::Sweep() {
     }
 }
 
-void WeaponStickBaseImpl::StartSwing() {
+// fn_80067F38: start swing
+void WeaponStickBaseImpl::fn_80067F38() {
     m_attack = boost::shared_ptr<CharaColliAttack>(new CharaColliAttack);
     if (m_attack.get() != 0) {
         fn_80054DD0(m_attack.get(), m_attackKind, 0x80, m_reach,
-                    boost::bind(&WeaponStickBaseImpl::PushTarget, this, _1),
-                    boost::bind(&WeaponStickBaseImpl::CountHit, this, _1));
+                    boost::bind(&WeaponStickBaseImpl::fn_80067B7C, this, _1),
+                    boost::bind(&WeaponStickBaseImpl::fn_80067B0C, this, _1));
         m_attack->m_owner = fn_80065034(m_weapon);
         m_flags.Set(0);
     }
 }
 
-void WeaponStickBaseImpl::StopSwing() {
+// fn_80067C10: stop swing
+void WeaponStickBaseImpl::fn_80067C10() {
     if (m_attack.get() != 0) {
         fn_80053B40(&m_attack);
         m_flags.Clear(0);
     }
 }
 
-void WeaponStickBaseImpl::PushTarget(AttackCallbackParam &param) {
+// fn_80067B7C: push target
+void WeaponStickBaseImpl::fn_80067B7C(AttackCallbackParam &param) {
     boost::shared_ptr<CharInfo> chara = param.m_attacker.lock()->m_owner.lock();
     if (chara.get() != 0) {
         fn_800091D0(reinterpret_cast<Vec3f *>(param.field_0x8 + (0x34 - 0x8)),
@@ -307,7 +312,8 @@ void WeaponStickBaseImpl::PushTarget(AttackCallbackParam &param) {
     }
 }
 
-void WeaponStickBaseImpl::CountHit(AttackCallbackParam &param) {
+// fn_80067B0C: count hit
+void WeaponStickBaseImpl::fn_80067B0C(AttackCallbackParam &param) {
     if (param.m_result & 1) {
         if (m_attack.get() != 0) {
             fn_800532F8(m_attack.get(), *reinterpret_cast<boost::weak_ptr<CharaColliAttack> *>(param.field_0x8));
@@ -357,7 +363,7 @@ extern "C" int fn_80067894(WeaponStickBase *weapon) {
 namespace Weapon {
 
 void WeaponStickBase::fn_80067870(const Vec3f *tip, const Vec3f *root) {
-    m_swing->SetBlade(tip, root);
+    m_swing->fn_800685A0(tip, root);
 }
 
 } // namespace Weapon

@@ -83,7 +83,7 @@ class UnkBgmLoop_801D6914 {
     void Start();
 
     /* Queues entry next (name inferred). */
-    void SetNext(s8 next) {
+    void fn_802CF1DC(s8 next) {
         if (next >= 0 && next <= 8) {
             if (m_current < 0) {
                 m_current = next;
@@ -106,7 +106,7 @@ class TObjBGM : public Task {
     virtual void Tick(float dt);
 
     void Stop();
-    bool SetName(const char *name);
+    bool fn_801D7194(const char *name);
     void Play();
     void FadeOut();
     void Reset();
@@ -188,44 +188,54 @@ struct UnkBgmLoopPoint {
 };
 
 /* The songs that loop before their end, ended by a negative entry (name inferred). */
-static UnkBgmLoopPoint s_loopPoints[] = {
+// lbl_8053CEB0: loop points
+static UnkBgmLoopPoint lbl_8053CEB0[] = {
     {"sng_speedup.adx", 12, 90},
     {"sng_invncbl.adx", 20, 0},
     {"", -1, -1},
 };
 
 /* The songs, the jingles and their work areas (names inferred). */
-static TObjBGM *s_bgm[2] = {0, 0};
-static void *s_bgmWork[2] = {0, 0};
-static TObjSERIF *s_serif[2] = {0, 0};
+// lbl_805E8B10: bgm
+static TObjBGM *lbl_805E8B10[2] = {0, 0};
+// lbl_805E8B18: bgm work
+static void *lbl_805E8B18[2] = {0, 0};
+// lbl_805E8B20: serif
+static TObjSERIF *lbl_805E8B20[2] = {0, 0};
 
 /* The voice object in slot i (name inferred). Read through this inline function, the slot is a
  * compiler temporary, which GC/2.7 colours apart from the named locals as retail does
  * (fn_801D7A50, fn_801D78C4, fn_801D7CB8; wave 40, probes/Game_TObjBGM_R3.py). */
 inline TObjSERIF *GetSerif(int i) {
-    return s_serif[i];
+    return lbl_805E8B20[i];
 }
 
 /* The music object in slot i (name inferred; see GetSerif). */
 inline TObjBGM *GetBgm(int i) {
-    return s_bgm[i];
+    return lbl_805E8B10[i];
 }
-static void *s_serifWork[2] = {0, 0};
+// lbl_805E8B28: serif work
+static void *lbl_805E8B28[2] = {0, 0};
 /* The voice archive loaded, 6 for none (name inferred). */
-static int s_voiceSet = 6;
-static const char *s_voiceFileJ = "PRS_VOICE_J.afs";
-static const char *s_voiceFileE = "PRS_VOICE_E.afs";
+// lbl_805E8B30: voice set
+static int lbl_805E8B30 = 6;
+// lbl_805E8B34: voice file j
+static const char *lbl_805E8B34 = "PRS_VOICE_J.afs";
+// lbl_805E8B38: voice file e
+static const char *lbl_805E8B38 = "PRS_VOICE_E.afs";
 
 const char *TObjBGM::s_taskName = "TObjBGM";
 const char *TObjSERIF::s_taskName = "TObjSERIF";
 
 /* Whether the music is cross-faded between the two songs, and the one playing (names
  * inferred). */
-static s8 s_crossFade;
+// lbl_805EF978: cross fade
+static s8 lbl_805EF978;
 static s8 s_current;
 
 /* The voice archive's partition (name inferred). */
-static u8 s_partition[0x2420];
+// lbl_80581430: partition
+static u8 lbl_80581430[0x2420];
 
 /* Initialises the ADX library and allocates the players' work areas (name inferred). */
 extern "C" void fn_801D83AC(void) {
@@ -233,29 +243,29 @@ extern "C" void fn_801D83AC(void) {
     fn_803C40C8(0);
     fn_803B6288();
     for (int i = 0; i < 2; i++) {
-        s_bgmWork[i] = fn_80049B90(0x389E4, 2);
+        lbl_805E8B18[i] = fn_80049B90(0x389E4, 2);
     }
     for (int i = 0; i < 2; i++) {
-        s_serifWork[i] = fn_80049B90(0x17124, 2);
+        lbl_805E8B28[i] = fn_80049B90(0x17124, 2);
     }
-    s_voiceSet = 6;
+    lbl_805E8B30 = 6;
 }
 
 /* Frees the work areas and shuts the ADX library down (name inferred). */
 extern "C" void fn_801D830C(void) {
     for (u8 i = 0; i < 2; i++) {
-        if (s_bgmWork[i] != 0) {
-            fn_80049B34(s_bgmWork[i]);
-            s_bgmWork[i] = 0;
+        if (lbl_805E8B18[i] != 0) {
+            fn_80049B34(lbl_805E8B18[i]);
+            lbl_805E8B18[i] = 0;
         }
     }
     for (u8 i = 0; i < 2; i++) {
-        if (s_serifWork[i] != 0) {
-            fn_80049B34(s_serifWork[i]);
-            s_serifWork[i] = 0;
+        if (lbl_805E8B28[i] != 0) {
+            fn_80049B34(lbl_805E8B28[i]);
+            lbl_805E8B28[i] = 0;
         }
     }
-    s_voiceSet = 6;
+    lbl_805E8B30 = 6;
     fn_803B61F0();
 }
 
@@ -266,51 +276,51 @@ extern "C" void fn_801D82EC(void) {
 
 /* Loads the voice archive and creates the players (name inferred). */
 extern "C" void fn_801D80AC(void) {
-    s_crossFade = 0;
+    lbl_805EF978 = 0;
     s_current = 0;
-    if (s_voiceSet != lbl_8057D6A0.m_voiceSet) {
+    if (lbl_805E8B30 != lbl_8057D6A0.m_voiceSet) {
         if (lbl_8057D6A0.m_language == 0) {
-            fn_803C6AF0(0, s_voiceFileJ, 0, s_partition);
+            fn_803C6AF0(0, lbl_805E8B34, 0, lbl_80581430);
         } else {
-            fn_803C6AF0(0, s_voiceFileE, 0, s_partition);
+            fn_803C6AF0(0, lbl_805E8B38, 0, lbl_80581430);
         }
         while (true) {
             int status = fn_803C6720(0);
             if (status == 3) {
-                s_voiceSet = lbl_8057D6A0.m_voiceSet;
+                lbl_805E8B30 = lbl_8057D6A0.m_voiceSet;
                 break;
             }
             if (status == 4) {
-                s_voiceSet = 6;
+                lbl_805E8B30 = 6;
                 break;
             }
         }
     }
     for (s8 i = 0; i < 2; i++) {
-        if (s_bgm[i] != 0) {
-            delete s_bgm[i];
-            s_bgm[i] = 0;
+        if (lbl_805E8B10[i] != 0) {
+            delete lbl_805E8B10[i];
+            lbl_805E8B10[i] = 0;
         }
-        if (s_bgmWork[i] != 0) {
-            s_bgm[i] = new TObjBGM(fn_801EB304(fn_8001C4F8(), 1), i, s_bgmWork[i]);
-            if (!fn_8004EAC0(s_bgm[i])) {
-                s_bgm[i] = 0;
-                fn_80049B34(s_bgmWork[i]);
-                s_bgmWork[i] = 0;
+        if (lbl_805E8B18[i] != 0) {
+            lbl_805E8B10[i] = new TObjBGM(fn_801EB304(fn_8001C4F8(), 1), i, lbl_805E8B18[i]);
+            if (!fn_8004EAC0(lbl_805E8B10[i])) {
+                lbl_805E8B10[i] = 0;
+                fn_80049B34(lbl_805E8B18[i]);
+                lbl_805E8B18[i] = 0;
             }
         }
     }
     for (s8 i = 0; i < 2; i++) {
-        if (s_serif[i] != 0) {
-            delete s_serif[i];
-            s_serif[i] = 0;
+        if (lbl_805E8B20[i] != 0) {
+            delete lbl_805E8B20[i];
+            lbl_805E8B20[i] = 0;
         }
-        if (s_serifWork[i] != 0) {
-            s_serif[i] = new TObjSERIF(fn_801EB304(fn_8001C4F8(), 1), i, s_serifWork[i], 0);
-            if (s_serif[i] == 0 || !fn_8004EAC0(s_serif[i])) {
-                s_serif[i] = 0;
-                fn_80049B34(s_serifWork[i]);
-                s_serifWork[i] = 0;
+        if (lbl_805E8B28[i] != 0) {
+            lbl_805E8B20[i] = new TObjSERIF(fn_801EB304(fn_8001C4F8(), 1), i, lbl_805E8B28[i], 0);
+            if (lbl_805E8B20[i] == 0 || !fn_8004EAC0(lbl_805E8B20[i])) {
+                lbl_805E8B20[i] = 0;
+                fn_80049B34(lbl_805E8B28[i]);
+                lbl_805E8B28[i] = 0;
             }
         }
     }
@@ -319,15 +329,15 @@ extern "C" void fn_801D80AC(void) {
 /* Deletes the players (name inferred). */
 extern "C" void fn_801D7FF0(void) {
     for (u8 i = 0; i < 2; i++) {
-        if (s_bgm[i] != 0) {
-            delete s_bgm[i];
-            s_bgm[i] = 0;
+        if (lbl_805E8B10[i] != 0) {
+            delete lbl_805E8B10[i];
+            lbl_805E8B10[i] = 0;
         }
     }
     for (u8 i = 0; i < 2; i++) {
-        if (s_serif[i] != 0) {
-            delete s_serif[i];
-            s_serif[i] = 0;
+        if (lbl_805E8B20[i] != 0) {
+            delete lbl_805E8B20[i];
+            lbl_805E8B20[i] = 0;
         }
     }
 }
@@ -335,29 +345,29 @@ extern "C" void fn_801D7FF0(void) {
 /* Resets the players (name inferred). */
 extern "C" void fn_801D7F74(void) {
     for (int i = 0; i < 2; i++) {
-        if (s_bgm[i] != 0) {
-            s_bgm[i]->Reset();
+        if (lbl_805E8B10[i] != 0) {
+            lbl_805E8B10[i]->Reset();
         }
     }
     for (int i = 0; i < 2; i++) {
-        if (s_serif[i] != 0) {
-            s_serif[i]->Reset();
+        if (lbl_805E8B20[i] != 0) {
+            lbl_805E8B20[i]->Reset();
         }
     }
 }
 
 /* Plays song name (name inferred). */
 extern "C" void fn_801D7F2C(const char *name) {
-    TObjBGM *bgm = s_bgm[0];
+    TObjBGM *bgm = lbl_805E8B10[0];
     if (bgm != 0) {
-        bgm->SetName(name);
+        bgm->fn_801D7194(name);
         bgm->Play();
     }
 }
 
 /* The song playing, or 0 (name inferred). */
 extern "C" const char *fn_801D7ED8(void) {
-    TObjBGM *bgm = s_bgm[0];
+    TObjBGM *bgm = lbl_805E8B10[0];
     if (bgm != 0) {
         if (strlen(bgm->m_file) == 0) {
             return 0;
@@ -369,25 +379,25 @@ extern "C" const char *fn_801D7ED8(void) {
 
 /* Stops the song (name inferred). */
 extern "C" void fn_801D7EAC(void) {
-    if (s_bgm[0] != 0) {
-        s_bgm[0]->Stop();
+    if (lbl_805E8B10[0] != 0) {
+        lbl_805E8B10[0]->Stop();
     }
 }
 
 /* Plays jingle name over the song (name inferred). */
 extern "C" void fn_801D7E10(const char *name) {
-    TObjBGM *bgm = s_bgm[0];
-    TObjBGM *jingle = s_bgm[1];
+    TObjBGM *bgm = lbl_805E8B10[0];
+    TObjBGM *jingle = lbl_805E8B10[1];
     if (jingle != 0) {
-        if (s_crossFade == 1) {
+        if (lbl_805EF978 == 1) {
             if (bgm != 0) {
                 bgm->Stop();
             }
             jingle->Stop();
-            jingle->SetName(name);
+            jingle->fn_801D7194(name);
             jingle->Play();
         } else {
-            jingle->SetName(name);
+            jingle->fn_801D7194(name);
             jingle->Play();
             if (bgm != 0) {
                 bgm->FadeOut();
@@ -398,10 +408,10 @@ extern "C" void fn_801D7E10(const char *name) {
 
 /* Stops the jingle (name inferred). */
 extern "C" void fn_801D7DA0(void) {
-    TObjBGM *jingle = s_bgm[1];
-    TObjBGM *bgm = s_bgm[0];
+    TObjBGM *jingle = lbl_805E8B10[1];
+    TObjBGM *bgm = lbl_805E8B10[0];
     if (jingle != 0) {
-        if (s_crossFade == 1) {
+        if (lbl_805EF978 == 1) {
             jingle->Stop();
         } else {
             jingle->Stop();
@@ -456,7 +466,7 @@ extern "C" void fn_801D7CB8(void) {
 extern "C" void fn_801D7BE0(void) {
     TObjBGM *bgm;
     for (u8 i = 0; i < 2; i++) {
-        bgm = s_bgm[i];
+        bgm = lbl_805E8B10[i];
         if (bgm != 0) {
             switch (bgm->m_state) {
             case 2:
@@ -471,7 +481,7 @@ extern "C" void fn_801D7BE0(void) {
         }
     }
     for (u8 i = 0; i < 2; i++) {
-        TObjSERIF *serif = s_serif[i];
+        TObjSERIF *serif = lbl_805E8B20[i];
         if (serif != 0) {
             switch (serif->m_state) {
             case 1:
@@ -485,34 +495,34 @@ extern "C" void fn_801D7BE0(void) {
 
 /* Fades the song back in after a jingle (name inferred). */
 extern "C" void fn_801D7B28(void) {
-    if (s_crossFade != 1) {
-        if (s_bgm[0] != 0 && s_bgm[1] != 0) {
-            switch (s_bgm[0]->m_state) {
+    if (lbl_805EF978 != 1) {
+        if (lbl_805E8B10[0] != 0 && lbl_805E8B10[1] != 0) {
+            switch (lbl_805E8B10[0]->m_state) {
             case 6:
-                s_bgm[0]->m_state = 5;
+                lbl_805E8B10[0]->m_state = 5;
                 break;
             }
-            switch (s_bgm[1]->m_state) {
+            switch (lbl_805E8B10[1]->m_state) {
             case 2:
             case 3:
             case 5:
             case 6:
-                s_bgm[1]->m_state = 4;
+                lbl_805E8B10[1]->m_state = 4;
                 break;
             }
         }
-    } else if (s_bgm[0] != 0 && s_bgm[1] != 0) {
-        s_bgm[1]->Stop();
+    } else if (lbl_805E8B10[0] != 0 && lbl_805E8B10[1] != 0) {
+        lbl_805E8B10[1]->Stop();
         fn_801D76A0();
     }
 }
 
 /* The song's status, or -1 (name inferred). */
 extern "C" int fn_801D7B0C(void) {
-    if (s_bgm[0] == 0) {
+    if (lbl_805E8B10[0] == 0) {
         return -1;
     }
-    return s_bgm[0]->m_status;
+    return lbl_805E8B10[0]->m_status;
 }
 
 /* The voice player to use for owner's voice of priority, or -1 (defined below; name inferred). */
@@ -523,7 +533,7 @@ extern "C" int fn_801D7A50(int voice, int priority, int owner) {
     TObjSERIF *serif;
     int index = fn_801D78C4(owner, priority);
     if (index >= 0) {
-        s_serif[index]->Stop();
+        lbl_805E8B20[index]->Stop();
         serif = GetSerif(index);
         serif->m_voice = voice;
         serif->m_priority = priority;
@@ -561,7 +571,7 @@ extern "C" int fn_801D78C4(int owner, s8 priority) {
     }
     int found = -1;
     for (int i = 0; i < 2; i++) {
-        TObjSERIF *serif = s_serif[i];
+        TObjSERIF *serif = lbl_805E8B20[i];
         if (serif != 0) {
             if (serif->m_state != 1) {
                 return i;
@@ -569,7 +579,7 @@ extern "C" int fn_801D78C4(int owner, s8 priority) {
             if (CanInterrupt(serif->m_priority, priority) == true) {
                 if (found < 0) {
                     found = i;
-                } else if (CanInterrupt(serif->m_priority, s_serif[found]->m_priority) == true) {
+                } else if (CanInterrupt(serif->m_priority, lbl_805E8B20[found]->m_priority) == true) {
                     found = i;
                 }
             }
@@ -582,7 +592,7 @@ extern "C" int fn_801D78C4(int owner, s8 priority) {
 extern "C" void fn_801D7830(int voice) {
     TObjSERIF *serif;
     for (int i = 0; i < 2; i++) {
-        serif = s_serif[i];
+        serif = lbl_805E8B20[i];
         if (serif != 0 && voice == serif->m_voice) {
             serif->Stop();
         }
@@ -593,7 +603,7 @@ extern "C" void fn_801D7830(int voice) {
 extern "C" void fn_801D77AC(void) {
     TObjSERIF *serif;
     for (int i = 0; i < 2; i++) {
-        serif = s_serif[i];
+        serif = lbl_805E8B20[i];
         if (serif != 0) {
             serif->Stop();
         }
@@ -602,17 +612,17 @@ extern "C" void fn_801D77AC(void) {
 
 /* Cross-fades to the next song (name inferred). */
 extern "C" void fn_801D76A0(void) {
-    if (s_crossFade == 1) {
-        TObjBGM *next = s_bgm[s_current];
-        TObjBGM *prev = s_bgm[~s_current & 1];
+    if (lbl_805EF978 == 1) {
+        TObjBGM *next = lbl_805E8B10[s_current];
+        TObjBGM *prev = lbl_805E8B10[~s_current & 1];
         if (next != 0) {
             next->Stop();
-            next->SetName(strlen(next->m_nextFile) == 0 ? 0 : next->m_nextFile);
+            next->fn_801D7194(strlen(next->m_nextFile) == 0 ? 0 : next->m_nextFile);
             next->Play();
         }
         if (prev != 0) {
             prev->Stop();
-            prev->SetName(strlen(prev->m_nextFile) == 0 ? 0 : prev->m_nextFile);
+            prev->fn_801D7194(strlen(prev->m_nextFile) == 0 ? 0 : prev->m_nextFile);
             prev->Play();
             prev->FadeOutNow();
         }
@@ -621,7 +631,7 @@ extern "C" void fn_801D76A0(void) {
 
 /* Switches the sound to mode, mono for 1 (name inferred). */
 extern "C" void fn_801D763C(int mode) {
-    TObjBGM *bgm = s_bgm[0];
+    TObjBGM *bgm = lbl_805E8B10[0];
     fn_801D7EAC();
     fn_801D7DA0();
     fn_801D77AC();
@@ -640,18 +650,18 @@ extern "C" void fn_801D763C(int mode) {
 
 /* Plays song name as the jingle (name inferred). */
 extern "C" void fn_801D75B0(const char *name) {
-    TObjBGM *bgm = s_bgm[0];
-    TObjBGM *jingle = s_bgm[1];
+    TObjBGM *bgm = lbl_805E8B10[0];
+    TObjBGM *jingle = lbl_805E8B10[1];
     if (jingle != 0) {
-        if (s_crossFade == 1) {
+        if (lbl_805EF978 == 1) {
             if (bgm != 0) {
                 bgm->Stop();
             }
             jingle->Stop();
-            jingle->SetName(name);
+            jingle->fn_801D7194(name);
             jingle->Play();
         } else {
-            jingle->SetName(name);
+            jingle->fn_801D7194(name);
             jingle->Play();
         }
     }
@@ -659,22 +669,22 @@ extern "C" void fn_801D75B0(const char *name) {
 
 /* Stops the jingle (name inferred). */
 extern "C" void fn_801D756C(void) {
-    if (s_bgm[1] != 0) {
-        if (s_crossFade == 1) {
-            s_bgm[1]->Stop();
+    if (lbl_805E8B10[1] != 0) {
+        if (lbl_805EF978 == 1) {
+            lbl_805E8B10[1]->Stop();
         } else {
-            s_bgm[1]->Stop();
+            lbl_805E8B10[1]->Stop();
         }
     }
 }
 
 /* Sets the music volume (name inferred). */
 extern "C" void fn_801D7544(int volume) {
-    if (s_bgm[0] != 0) {
-        s_bgm[0]->m_targetVolume = volume;
+    if (lbl_805E8B10[0] != 0) {
+        lbl_805E8B10[0]->m_targetVolume = volume;
     }
-    if (s_bgm[1] != 0) {
-        s_bgm[1]->m_targetVolume = volume;
+    if (lbl_805E8B10[1] != 0) {
+        lbl_805E8B10[1]->m_targetVolume = volume;
     }
 }
 
@@ -684,11 +694,11 @@ extern "C" void fn_801D7500(void) {
     if (lbl_8057D6A0.field_0x78 == 1) {
         volume = -150;
     }
-    if (s_bgm[0] != 0) {
-        s_bgm[0]->m_targetVolume = volume;
+    if (lbl_805E8B10[0] != 0) {
+        lbl_805E8B10[0]->m_targetVolume = volume;
     }
-    if (s_bgm[1] != 0) {
-        s_bgm[1]->m_targetVolume = volume;
+    if (lbl_805E8B10[1] != 0) {
+        lbl_805E8B10[1]->m_targetVolume = volume;
     }
 }
 
@@ -707,12 +717,12 @@ TObjBGM::TObjBGM(Task *parent, s8 index, void *work) : Task(parent) {
 }
 
 /* Deletes the loop player (name inferred). */
-static void DeleteLoop(UnkBgmLoop_801D6914 *loop);
+static void fn_801D6A4C(UnkBgmLoop_801D6914 *loop);
 
 void TObjBGM::Reset() {
     Stop();
     if (m_loop != 0) {
-        DeleteLoop(m_loop);
+        fn_801D6A4C(m_loop);
         m_loop = 0;
     }
     m_state = 0;
@@ -737,17 +747,17 @@ void TObjBGM::Reset() {
 TObjBGM::~TObjBGM() {
     Stop();
     if (m_loop != 0) {
-        DeleteLoop(m_loop);
+        fn_801D6A4C(m_loop);
     }
     if (m_player != 0) {
         fn_803C2860(m_player);
     }
-    s_bgm[m_index] = 0;
+    lbl_805E8B10[m_index] = 0;
 }
 
 /* The loop point of file, or 0 (name inferred). */
 inline int FindLoopTime(const char *file) {
-    for (UnkBgmLoopPoint *point = s_loopPoints; point->m_seconds >= 0; point++) {
+    for (UnkBgmLoopPoint *point = lbl_8053CEB0; point->m_seconds >= 0; point++) {
         if (strcmp(point->m_file, file) == 0) {
             return point->m_frames + point->m_seconds * 100;
         }
@@ -780,7 +790,8 @@ void TObjBGM::Play() {
     }
 }
 
-bool TObjBGM::SetName(const char *name) {
+// fn_801D7194: set name
+bool TObjBGM::fn_801D7194(const char *name) {
     if (name == 0) {
         return false;
     }
@@ -969,7 +980,7 @@ TObjSERIF::~TObjSERIF() {
     if (m_player != 0) {
         fn_803C2860(m_player);
     }
-    s_serif[m_index] = 0;
+    lbl_805E8B20[m_index] = 0;
 }
 
 void TObjSERIF::Tick(float dt) {
@@ -989,14 +1000,15 @@ void TObjSERIF::Tick(float dt) {
     }
 }
 
-static void DeleteLoop(UnkBgmLoop_801D6914 *loop) {
+// fn_801D6A4C: delete loop
+static void fn_801D6A4C(UnkBgmLoop_801D6914 *loop) {
     if (loop != 0) {
         delete loop;
     }
 }
 
 void UnkBgmLoop_801D6914::Start() {
-    SetNext(m_next);
+    fn_802CF1DC(m_next);
     if (m_current >= 0) {
         adxt_EntryFnameRange(m_loop, m_entries[m_current]);
         adxt_SetSeamlessLp(m_loop, 0);

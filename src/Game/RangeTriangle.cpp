@@ -85,14 +85,16 @@ void RangeTriangle::operator delete(void *memory) {
 
 RangeTriangle::~RangeTriangle() {}
 
-Vec3f RangeTriangle::GetVertex(int index) {
+// fn_80035F0C: get vertex
+Vec3f RangeTriangle::fn_80035F0C(int index) {
     return fn_800169F8(reinterpret_cast<const Vec3f *>(&m_vertices[index]));
 }
 
-const Vec3f *RangeTriangle::GetNormal() {
+// fn_80035E2C: get normal
+const Vec3f *RangeTriangle::fn_80035E2C() {
     if (!m_hasNormal) {
-        Fn8040CopyVector3 edge1(((VectorSubtractFn)fn_8040CD74)(&GetVertex(1), &GetVertex(0)));
-        Fn8040CopyVector3 edge2(((VectorSubtractFn)fn_8040CD74)(&GetVertex(2), &GetVertex(0)));
+        Fn8040CopyVector3 edge1(((VectorSubtractFn)fn_8040CD74)(&fn_80035F0C(1), &fn_80035F0C(0)));
+        Fn8040CopyVector3 edge2(((VectorSubtractFn)fn_8040CD74)(&fn_80035F0C(2), &fn_80035F0C(0)));
         AssignVector(m_normal, fn_8040CEE8(&fn_8040CFB8(reinterpret_cast<const Vec3f *>(&edge1),
                                                          reinterpret_cast<const Vec3f *>(&edge2))));
         m_hasNormal = 1;

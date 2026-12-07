@@ -142,10 +142,10 @@ class Target {
     bool IsEnabled() {
         return m_flags & 1;
     }
-    void Enable() {
+    void fn_80165F3C() {
         m_flags |= 1;
     }
-    void Disable() {
+    void fn_80165EFC() {
         m_flags &= ~1;
     }
 
@@ -182,7 +182,7 @@ struct UnkGameState_8057D6A0 {
 };
 extern UnkGameState_8057D6A0 lbl_8057D6A0;
 
-#define FrameTime() ((u32)&lbl_8057D6A0.m_dt)
+#define fn_80087F84() ((u32)&lbl_8057D6A0.m_dt)
 
 /* The save data (see BlackBullCtrlUnit.cpp): the record at 0x70C keeps the score. */
 struct UnkObject_80079808 {
@@ -403,8 +403,8 @@ HeavyDogCtrlUnit_AttackCallback::HeavyDogCtrlUnit_AttackCallback(HeavyDogVarPara
             boost::weak_ptr<CharaColliAttack> attack =
                 fn_800C42D0(fn_80021B08(), *it);
             boost::shared_ptr<CharaColliAttack> collision(attack.lock());
-            collision->m_hitCallback = GetHitCallback();
-            collision->m_attackCallback = GetDamageCallback();
+            collision->m_hitCallback = fn_80335FFC();
+            collision->m_attackCallback = fn_80335A80();
         }
     }
 }
@@ -519,7 +519,8 @@ int HeavyDogCtrlUnit_Rotate::Tick(float dt) {
 
 /* How many rocket launchers the boss can carry. */
 namespace HeavyDog {
-extern const s32 kMaxLaunchers;
+// lbl_805F7558: k max launchers
+extern const s32 lbl_805F7558;
 } // namespace HeavyDog
 
 /* Matches since wave 40: fn_800C7F7C's last parameter is a u16, as Game/CharaColliManager.cpp
@@ -530,7 +531,7 @@ HeavyDogCtrlUnit_RocketLauncher::HeavyDogCtrlUnit_RocketLauncher(HeavyDogVarPara
                                                                  int motion)
     : BossCtrlUnit(param), HeavyDogCtrlUnit(param) {
     m_kind = 2;
-    if (m_owner->m_launcherCount >= HeavyDog::kMaxLaunchers) {
+    if (m_owner->m_launcherCount >= HeavyDog::lbl_805F7558) {
         m_index = -1;
         return;
     }
@@ -546,7 +547,7 @@ HeavyDogCtrlUnit_RocketLauncher::HeavyDogCtrlUnit_RocketLauncher(HeavyDogVarPara
     m_owner->m_launchers[m_index].m_fired = 0;
     m_owner->m_launchers[m_index].m_angle = 0.0f;
     if (m_owner->m_charaPtr.get() != 0 && m_owner->m_motion != 0) {
-        if (m_owner->m_launcherCount != HeavyDog::kMaxLaunchers) {
+        if (m_owner->m_launcherCount != HeavyDog::lbl_805F7558) {
             void *manager = fn_80021B08();
             UnkSphere_80035CEC sphere(Vec3f(0.0f, 0.0f, 0.0f), 10.0f);
             UnkBossColliShape shapes[2] = {
@@ -565,7 +566,7 @@ HeavyDogCtrlUnit_RocketLauncher::HeavyDogCtrlUnit_RocketLauncher(HeavyDogVarPara
                     collision->field_0x54 = 0;
                     *reinterpret_cast<u32 *>(collision->field_0x3C) = 1;
                     collision->field_0x55 = 1;
-                    collision->m_attackCallback = GetDamageCallback();
+                    collision->m_attackCallback = fn_80335A80();
                 }
             } else {
                 m_index = -1;
@@ -575,7 +576,7 @@ HeavyDogCtrlUnit_RocketLauncher::HeavyDogCtrlUnit_RocketLauncher(HeavyDogVarPara
                 m_index = -1;
             }
         }
-        m_callback = GetCallback();
+        m_callback = fn_8033637C();
         fn_80415808(m_owner->m_motion, m_motion, fn_80335844, &m_callback);
     }
     m_reload = 0.0f;
@@ -624,7 +625,7 @@ int HeavyDogCtrlUnit_RocketLauncher::Tick(float dt) {
         boost::shared_ptr<EffectElement> effect(m_effect.lock());
         if (effect) {
             fn_80425E4C(effect.get(), &position);
-            effect->SetField14(FrameTime());
+            effect->SetField14(fn_80087F84());
         }
         return false;
     }
@@ -657,9 +658,9 @@ int HeavyDogCtrlUnit_RocketLauncher::Tick(float dt) {
     m_owner->m_launchers[m_index].m_fired = 0;
     if (m_target) {
         if (m_owner->m_stopped && m_target->IsEnabled()) {
-            m_target->Disable();
+            m_target->fn_80165EFC();
         } else if (!m_owner->m_stopped && !m_target->IsEnabled()) {
-            m_target->Enable();
+            m_target->fn_80165F3C();
         }
     }
     return false;
@@ -760,15 +761,15 @@ HeavyDogCtrlUnit_Engine::HeavyDogCtrlUnit_Engine(HeavyDogVarParam *param, int mo
     m_tilt = 0.0f;
     m_tiltSpeed = 0.0f;
     if (m_owner->m_motion != 0) {
-        m_callback0 = boost::bind(&HeavyDogCtrlUnit_Engine::OnBody, this, _1);
+        m_callback0 = boost::bind(&HeavyDogCtrlUnit_Engine::fn_8024B33C, this, _1);
         fn_80415808(m_owner->m_motion, m_motion, fn_80335844, &m_callback0);
-        m_callback1 = boost::bind(&HeavyDogCtrlUnit_Engine::OnEngine, this, _1);
+        m_callback1 = boost::bind(&HeavyDogCtrlUnit_Engine::fn_8024B128, this, _1);
         fn_80415808(m_owner->m_motion, m_motion + 1, fn_80335844, &m_callback1);
-        m_callback2 = boost::bind(&HeavyDogCtrlUnit_Engine::OnExhaust, this, _1);
+        m_callback2 = boost::bind(&HeavyDogCtrlUnit_Engine::fn_8024AFD4, this, _1);
         fn_80415808(m_owner->m_motion, m_motion + 10, fn_80335844, &m_callback2);
         fn_80415808(m_owner->m_motion, m_motion + 11, fn_80335844, &m_callback2);
         fn_80415808(m_owner->m_motion, m_motion + 12, fn_80335844, &m_callback2);
-        m_callback3 = boost::bind(&HeavyDogCtrlUnit_Engine::OnNozzle, this, _1);
+        m_callback3 = boost::bind(&HeavyDogCtrlUnit_Engine::fn_8024AE34, this, _1);
         fn_80415808(m_owner->m_motion, m_motion + 20, fn_80335844, &m_callback3);
         fn_80415808(m_owner->m_motion, m_motion + 21, fn_80335844, &m_callback3);
     }
@@ -791,7 +792,8 @@ int HeavyDogCtrlUnit_Engine::Tick(float dt) {
 }
 
 /* Keeps the body node where the motion puts it, but unturned (name inferred). */
-void HeavyDogCtrlUnit_Engine::OnBody(_stMtnCallbackParam &param) {
+// fn_8024B33C: on body
+void HeavyDogCtrlUnit_Engine::fn_8024B33C(_stMtnCallbackParam &param) {
     if (m_owner->m_active) {
         Mtx34f matrix;
         fn_80016370(&matrix, param.m_frame);
@@ -803,7 +805,8 @@ void HeavyDogCtrlUnit_Engine::OnBody(_stMtnCallbackParam &param) {
 }
 
 /* Tilts the engines with the boss's acceleration (name inferred). */
-void HeavyDogCtrlUnit_Engine::OnEngine(_stMtnCallbackParam &param) {
+// fn_8024B128: on engine
+void HeavyDogCtrlUnit_Engine::fn_8024B128(_stMtnCallbackParam &param) {
     Mtx34f matrix;
     fn_80016370(&matrix, param.m_frame);
     Vec3f position;
@@ -846,7 +849,8 @@ void HeavyDogCtrlUnit_Engine::OnEngine(_stMtnCallbackParam &param) {
 }
 
 /* Places the exhaust effect of the node (name inferred). */
-void HeavyDogCtrlUnit_Engine::OnExhaust(_stMtnCallbackParam &param) {
+// fn_8024AFD4: on exhaust
+void HeavyDogCtrlUnit_Engine::fn_8024AFD4(_stMtnCallbackParam &param) {
     Mtx34f matrix;
     fn_80016370(&matrix, param.m_frame);
     boost::weak_ptr<EffectElement> &slot = m_effects[param.m_id % 10];
@@ -858,13 +862,14 @@ void HeavyDogCtrlUnit_Engine::OnExhaust(_stMtnCallbackParam &param) {
         boost::shared_ptr<EffectElement> launched(slot.lock());
         if (launched) {
             fn_80425E68(launched.get(), &matrix);
-            launched->SetField14(FrameTime());
+            launched->SetField14(fn_80087F84());
         }
     }
 }
 
 /* Places the reverse thrust effect of the node while the boss backs off (name inferred). */
-void HeavyDogCtrlUnit_Engine::OnNozzle(_stMtnCallbackParam &param) {
+// fn_8024AE34: on nozzle
+void HeavyDogCtrlUnit_Engine::fn_8024AE34(_stMtnCallbackParam &param) {
     Mtx34f matrix;
     fn_80016370(&matrix, param.m_frame);
     boost::weak_ptr<EffectElement> &slot = m_effects[param.m_id % 10 + 3];
@@ -881,7 +886,7 @@ void HeavyDogCtrlUnit_Engine::OnNozzle(_stMtnCallbackParam &param) {
         boost::shared_ptr<EffectElement> launched(slot.lock());
         if (launched) {
             fn_80425E68(launched.get(), &matrix);
-            launched->SetField14(FrameTime());
+            launched->SetField14(fn_80087F84());
         }
     }
 }
@@ -902,7 +907,7 @@ HeavyDogCtrlUnit_Barrier::HeavyDogCtrlUnit_Barrier(HeavyDogVarParam *param, cons
     boost::shared_ptr<EffectElement> shown(m_effect.lock());
     if (shown) {
         fn_80425E4C(shown.get(), position);
-        shown->SetField14(FrameTime());
+        shown->SetField14(fn_80087F84());
     }
     m_vibration = fn_8034DD9C(8, &m_position, -2);
 }
@@ -957,7 +962,7 @@ int HeavyDogCtrlUnit_Barrier::Tick(float dt) {
                 collision->m_kind = 4;
                 collision->m_flags = 0x40;
                 collision->field_0x54 = 1;
-                collision->m_hitCallback = GetHitCallback();
+                collision->m_hitCallback = fn_80335FFC();
             }
         }
     }
@@ -1135,7 +1140,7 @@ int HeavyDogCtrlUnit_DispEnergy::Tick(float dt) {
         effect = m_effect.lock();
         if (effect) {
             fn_80425E4C(effect.get(), &position);
-            effect->SetField14(FrameTime());
+            effect->SetField14(fn_80087F84());
         }
         m_state = state;
     } else if (effect) {
@@ -1149,7 +1154,7 @@ HeavyDogCtrlUnit_DestroyEffect::HeavyDogCtrlUnit_DestroyEffect(HeavyDogVarParam 
     m_kind = 3;
     fn_800091D0(&m_position, &lbl_805E07A0);
     fn_800091D0(&m_rotation, &lbl_805E07A0);
-    m_effect = fn_801D2BEC(0, &m_position, &m_rotation, 0x228, FrameTime());
+    m_effect = fn_801D2BEC(0, &m_position, &m_rotation, 0x228, fn_80087F84());
 }
 
 HeavyDogCtrlUnit_DestroyEffect::~HeavyDogCtrlUnit_DestroyEffect() {
@@ -1176,5 +1181,5 @@ int HeavyDogCtrlUnit_DestroyEffect::Tick(float dt) {
  * a definition ahead of the use folds it into the compare, and a class template's static member
  * goes to .sdata). The functions below the includes pool the literals first (wave 42). */
 namespace HeavyDog {
-const s32 kMaxLaunchers = 7;
+const s32 lbl_805F7558 = 7;
 } // namespace HeavyDog

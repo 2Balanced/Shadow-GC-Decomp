@@ -92,7 +92,7 @@ class NpcFlyType : public ControlBase {
     virtual void vf_0x14(float dt);
 
     void Steer();
-    void UpdateGoal();
+    void fn_801F34EC();
 
     static const char *s_taskName;
 
@@ -123,12 +123,13 @@ void NpcFlyType::Leave(int nextId) {}
 
 void NpcFlyType::vf_0x14(float dt) {
     if (!fn_801F42C8(&m_player->m_self, m_player.get())) {
-        UpdateGoal();
+        fn_801F34EC();
         Steer();
     }
 }
 
-void NpcFlyType::UpdateGoal() {
+// fn_801F34EC: update goal
+void NpcFlyType::fn_801F34EC() {
     shared_ptr<PlayerBase> leader = fn_8007363C(m_npc.get()).lock();
     if (leader) {
         Vec3f forward;

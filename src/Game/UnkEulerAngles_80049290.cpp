@@ -9,7 +9,7 @@
 #include <dolphin/types.h>
 
 /* The sine and cosine of an angle (out of line at 0x80031568). */
-void SinCos(float *s, float *c, float angle);
+void fn_80031568(float *s, float *c, float angle);
 
 extern "C" {
 /* atan2 (see Game/AudioChannel.cpp). */
@@ -51,7 +51,7 @@ extern "C" void fn_800494F8(Vec3f *angles, const Mtx34f *m) {
     float angle;
     float first = fn_80016260(m->values[0][2], m->values[2][2]);
     angles->y = first;
-    SinCos(&s, &c, first);
+    fn_80031568(&s, &c, first);
     if (std::fabs(m->values[2][2]) > std::fabs(m->values[0][2])) {
         angle = fn_80016260(-m->values[1][2] * c, m->values[2][2]);
         if (c < 0.0f) {
@@ -75,7 +75,7 @@ extern "C" void fn_800493C4(Vec3f *angles, const Mtx34f *m) {
     float angle;
     float first = fn_80016260(-m->values[0][1], m->values[1][1]);
     angles->z = first;
-    SinCos(&s, &c, first);
+    fn_80031568(&s, &c, first);
     if (std::fabs(m->values[1][1]) > std::fabs(m->values[0][1])) {
         angle = fn_80016260(m->values[2][1] * c, m->values[1][1]);
         if (c < 0.0f) {
@@ -99,7 +99,7 @@ extern "C" void fn_80049290(Vec3f *angles, const Mtx34f *m) {
     float angle;
     float first = fn_80016260(m->values[1][0], m->values[0][0]);
     angles->z = first;
-    SinCos(&s, &c, first);
+    fn_80031568(&s, &c, first);
     if (std::fabs(m->values[0][0]) > std::fabs(m->values[1][0])) {
         angle = fn_80016260(-m->values[2][0] * c, m->values[0][0]);
         if (c < 0.0f) {

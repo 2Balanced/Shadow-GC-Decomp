@@ -117,12 +117,12 @@ class UnkVehicleColliMove_8033377C {
     ~UnkVehicleColliMove_8033377C();
 
     bool Move(Vec3f *position, Vec3f *velocity, bool ground, UnkColliList_80095314 *ignore);
-    void TickGround(float dt);
-    void SetTrackGround(u8 track);
-    void ClearOnGround();
+    void fn_80333708(float dt);
+    void fn_80333700(u8 track);
+    void fn_80333568();
     bool IsOnGround();
-    bool IsLanding();
-    bool IsLineDrawn();
+    bool fn_80333540();
+    bool fn_803334F0();
 
     /* 0x00 */ Vec3f m_velocity;
     /* 0x0C */ Vec3f m_normal; /* of the ground */
@@ -335,7 +335,7 @@ inline Vec3f Scale(const Vec3f &vector, float scale) {
 }
 
 /* Degrees to radians (see Game/GunLift.cpp). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -402,13 +402,13 @@ class AirSaucer : public TVehicleBase {
     void Accelerate(float dt);
     void Hover(float dt);
     void Turn(float dt, const Vec3f *steer);
-    void TiltToTarget(float dt);
-    void TiltToGround(float dt);
+    void fn_801B05FC(float dt);
+    void fn_801B04AC(float dt);
     /* An unused function (see its definition). */
     void GetDown(Vec3f *down);
     bool FindPath(float dt);
-    void FollowPath(float dt);
-    void UpdatePathSpeed(float dt);
+    void fn_801B0154(float dt);
+    void fn_801B006C(float dt);
     bool Idle(float dt);
     void CreateModel();
     void CreateAttack();
@@ -452,28 +452,37 @@ static const char *s_taskName = "AirSaucer";
 
 /* The saucer's height above the ground (unused), the body's height, and how near a path has to
  * be (names inferred). */
-static const float s_hoverHeight = Span(7.25f);
-static const float s_height = Span(7.0f);
-static const float s_pathRange = Span(8.0f);
+// lbl_805EF7A4: hover height
+static const float lbl_805EF7A4 = Span(7.25f);
+// lbl_805EF7A8: height
+static const float lbl_805EF7A8 = Span(7.0f);
+// lbl_805EF7AC: path range
+static const float lbl_805EF7AC = Span(8.0f);
 
 /* The clamps' limits (names inferred). */
-const float kMaxPushRatio = 3.0f;
-const float kMaxDamage = 2.0f;
-const float kMaxDrift = 0.96875f;
+// lbl_805F5928: k max push ratio
+const float lbl_805F5928 = 3.0f;
+// lbl_805F5940: k max damage
+const float lbl_805F5940 = 2.0f;
+// lbl_805F5990: k max drift
+const float lbl_805F5990 = 0.96875f;
 
 /* The model's effects and sounds (meanings inferred; see Game/WeaponBase.h). */
-static const UnkWeaponEffectSub_80063428 s_effectSubs[] = {
+// lbl_804CD08C: effect subs
+static const UnkWeaponEffectSub_80063428 lbl_804CD08C[] = {
     {0x5C, 0, 0},
 };
 
 static const UnkWeaponEffect_80063428 s_effects[] = {
-    {-1, -1, 0x16, 3, s_effectSubs, 1},
+    {-1, -1, 0x16, 3, lbl_804CD08C, 1},
     {0x2329, 0x232B, 0x3E, -1, 0, 0},
 };
 
-static const u32 s_sounds[] = {0x2328};
+// lbl_805F5920: sounds
+static const u32 lbl_805F5920[] = {0x2328};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 2, s_sounds, 1};
+// lbl_804CD0C8: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804CD0C8 = {s_effects, 2, lbl_805F5920, 1};
 
 /* Turns from toward to by at most maxAngle (name inferred). */
 static Vec3f TurnToward(const Vec3f *from, const Vec3f *to, float maxAngle) {
@@ -522,7 +531,7 @@ AirSaucer::~AirSaucer() {
 
 void AirSaucer::Setup() {
     fn_801B6570(this, 10.0f);
-    SetField98Float(10.0f);
+    fn_801B6504(10.0f);
     CreateModel();
     CreateAttack();
     Reset();
@@ -555,8 +564,8 @@ void AirSaucer::OnCommand(CharCommand *command) {
         break;
     case 4:
     case 5:
-        command->Reject(GetSelf());
-        m_colliMove->ClearOnGround();
+        command->Reject(fn_800E8CD4());
+        m_colliMove->fn_80333568();
         command->Flags() |= 2;
         break;
     case 7:
@@ -575,7 +584,7 @@ void AirSaucer::OnCommand(CharCommand *command) {
             if (contact != 0 && contact->IsValid()) {
                 boost::shared_ptr<CharInfo> chara = contact->m_chara.lock();
                 if (*reinterpret_cast<const s32 *>(&chara->field_0x3C[0x50 - 0x3C]) == 0x37) {
-                    chara->PushCommand(new UseCommand(GetSelf()));
+                    chara->PushCommand(new UseCommand(fn_800E8CD4()));
                     command->Flags() |= 2;
                     break;
                 }
@@ -610,7 +619,7 @@ void AirSaucer::vf_0x40(UnkColliContactNode_800587A0 *const &hit) {
     fn_800091EC(&normal, fn_800266D4(object));
     Vec3f position;
     fn_800091EC(&position, fn_8001E9BC(object));
-    if (m_attack.get() != 0 && fn_800C3ED4(manager, hit) && !GetRider().expired()) {
+    if (m_attack.get() != 0 && fn_800C3ED4(manager, hit) && !fn_801B67C4().expired()) {
         fn_800C40C4(manager, boost::weak_ptr<CharaColliAttack>(m_attack), hit, &normal);
     } else {
         Push(&position, &normal, 2.0f);
@@ -641,8 +650,8 @@ void AirSaucer::Tick(float dt) {
         }
     }
     if (m_colliMove != 0) {
-        m_colliMove->SetTrackGround(fn_8040CF2C(&field_0x18) > 100.0f);
-        m_colliMove->TickGround(dt);
+        m_colliMove->fn_80333700(fn_8040CF2C(&field_0x18) > 100.0f);
+        m_colliMove->fn_80333708(dt);
     }
     switch (m_state) {
     case 0:
@@ -650,15 +659,15 @@ void AirSaucer::Tick(float dt) {
         Move(dt);
         Hover(dt);
         Turn(dt, &m_steer);
-        TiltToTarget(dt);
-        TiltToGround(dt);
+        fn_801B05FC(dt);
+        fn_801B04AC(dt);
         Idle(dt);
-        if (!GetRider().expired()) {
+        if (!fn_801B67C4().expired()) {
             m_state = 1;
         }
         break;
     case 1:
-        if (GetRider().expired()) {
+        if (fn_801B67C4().expired()) {
             m_state = 0;
             break;
         }
@@ -666,8 +675,8 @@ void AirSaucer::Tick(float dt) {
         Move(dt);
         Hover(dt);
         Turn(dt, &m_steer);
-        TiltToTarget(dt);
-        TiltToGround(dt);
+        fn_801B05FC(dt);
+        fn_801B04AC(dt);
         if (m_colliMove->IsOnGround() && m_flags.Test(4)) {
             m_state = 2;
             break;
@@ -679,7 +688,7 @@ void AirSaucer::Tick(float dt) {
     case 2:
         fn_8040F990(0, &field_0x18, &field_0x18, &m_up);
         fn_8040CFF8(&field_0x18, &(const Vec3f &)fn_800091A4(&m_colliMove->m_normal, 100.0f));
-        m_colliMove->ClearOnGround();
+        m_colliMove->fn_80333568();
         fn_801D54F4(fn_80053164(), 0x2044, this, 0, 1);
         m_state = 3;
     case 3:
@@ -694,8 +703,8 @@ void AirSaucer::Tick(float dt) {
         Move(dt);
         Hover(dt);
         Turn(dt, &m_steer);
-        TiltToTarget(dt);
-        TiltToGround(dt);
+        fn_801B05FC(dt);
+        fn_801B04AC(dt);
         if (FindPath(dt)) {
             m_state = 5;
             break;
@@ -719,8 +728,8 @@ void AirSaucer::Tick(float dt) {
             m_boostTime = 0.5f;
         }
         if (fn_803344A4(&m_path, dt * m_pathSpeed)) {
-            FollowPath(dt);
-            UpdatePathSpeed(dt);
+            fn_801B0154(dt);
+            fn_801B006C(dt);
         } else {
             m_flags.Clear(1);
             m_state = 1;
@@ -728,8 +737,8 @@ void AirSaucer::Tick(float dt) {
         }
         Hover(dt);
         Turn(dt, &m_forward);
-        TiltToTarget(dt);
-        TiltToGround(dt);
+        fn_801B05FC(dt);
+        fn_801B04AC(dt);
         if (m_flags.Test(4)) {
             m_flags.Clear(1);
             m_state = 2;
@@ -750,10 +759,10 @@ void AirSaucer::Tick(float dt) {
     Vec3f up;
     fn_800091EC(&up, &(const Vec3f &)fn_8040B67C(&matrix, &Vec3f(0.0f, 1.0f, 0.0f)));
     float cosine = Dot(&up, &Vec3f(0.0f, 1.0f, 0.0f));
-    if (cosine < std::cos(DegToRad(50.0f))) {
+    if (cosine < std::cos(fn_8000AB90(50.0f))) {
         float angle = std::acos(cosine);
         fn_8007A34C(&tilt,
-                    &(const Quatf &)fn_8040C3EC(&lbl_805E0790, &tilt, DegToRad(50.0f) / angle));
+                    &(const Quatf &)fn_8040C3EC(&lbl_805E0790, &tilt, fn_8000AB90(50.0f) / angle));
         fn_8040C148(&matrix, &lbl_805E0720);
         fn_8040B8C0(&matrix, &tilt);
     }
@@ -777,16 +786,16 @@ void AirSaucer::Tick(float dt) {
         fn_801D54F4(fn_80053164(), 0x2049, this, 0, 1);
         if (field_0x74 != 0) {
             reinterpret_cast<Vehicle::Effect *>(field_0x74)
-                ->StartBurst((void *)m_model->fn_80063234(0));
+                ->fn_8034F1D0((void *)m_model->fn_80063234(0));
         }
         fn_801B6030(this, 0);
         fn_801B6944(this);
     }
     fn_801C067C(this, &fn_801B4D84(&m_collision));
-    if (!m_flags.Test(1) && m_colliMove->IsLanding() && !GetRider().expired()) {
-        fn_8034DF48(10, GetRider().lock()->field_0x54);
+    if (!m_flags.Test(1) && m_colliMove->fn_80333540() && !fn_801B67C4().expired()) {
+        fn_8034DF48(10, fn_801B67C4().lock()->field_0x54);
     }
-    if (m_colliMove->IsLineDrawn()) {
+    if (m_colliMove->fn_803334F0()) {
         fn_801B5FA4(this);
     }
     fn_8040CE60(&field_0x24);
@@ -838,7 +847,7 @@ void AirSaucer::vf_0x7C(void *arg) {
 void AirSaucer::Reset() {
     void *loader = fn_800122D4();
     void *clump = fn_8001277C(loader, 3, 0x51);
-    SetClump(clump);
+    fn_801B641C(clump);
     fn_801B64B8(this, fn_8001277C(loader, 3, 0x52));
     fn_801B4CF4(&m_collision);
     fn_801B4D60(&m_collision);
@@ -847,7 +856,7 @@ void AirSaucer::Reset() {
 void AirSaucer::CreateBodyCollider() {
     void *manager = fn_80021B08();
     boost::shared_ptr<CharaColliBase> collider = fn_800C7DEC(
-        manager, boost::weak_ptr<CharInfo>(GetSelf()), 0x302, 2, 0, 0.51f + s_height, &lbl_805E07A0);
+        manager, boost::weak_ptr<CharInfo>(fn_800E8CD4()), 0x302, 2, 0, 0.51f + lbl_805EF7A8, &lbl_805E07A0);
     fn_801B6470(this, collider);
     fn_801B63D4(this, boost::shared_ptr<CharaColliBase>());
     fn_801B4DAC(&m_collision, &collider);
@@ -933,12 +942,12 @@ void AirSaucer::Accelerate(float dt) {
 
 void AirSaucer::Hover(float dt) {
     fn_8040CFF8(&m_target, &(const Vec3f &)fn_800091A4(&(const Vec3f &)fn_801B6108(this), dt));
-    float drift = kMaxDrift * (1.0f - fn_8040CF50(&field_0x18) / 100.0f);
+    float drift = lbl_805F5990 * (1.0f - fn_8040CF50(&field_0x18) / 100.0f);
     if (!IsSmall(m_steer) && drift > m_drift) {
         drift = m_drift;
     }
     m_drift += 0.1f * (drift - m_drift);
-    m_drift = fn_80070460(m_drift, 0.0f, kMaxDrift);
+    m_drift = fn_80070460(m_drift, 0.0f, lbl_805F5990);
     Vec3f target;
     fn_800091EC(&target,
                 &(const Vec3f &)fn_8040CDD0(
@@ -962,14 +971,14 @@ void AirSaucer::Turn(float dt, const Vec3f *steer) {
     if (!IsSmall(*steer)) {
         Vec2f angles = fn_8040F664(&(const Vec3f &)fn_80016284(steer));
         float yaw = angles.y;
-        float step = dt * DegToRad(250.0f);
+        float step = dt * fn_8000AB90(250.0f);
         float rate = step / std::fabs(fn_8040E99C(m_angles.y - yaw));
         rate *= 1.0f - m_drift;
         rate = fn_80070460(rate, 0.0f, 0.1f);
         m_angles.y = fn_8040F314(m_angles.y, yaw, rate);
         m_angles.y = fn_8040E99C(m_angles.y);
-        if (!GetRider().expired()) {
-            boost::shared_ptr<CharInfo> rider = GetRider().lock();
+        if (!fn_801B67C4().expired()) {
+            boost::shared_ptr<CharInfo> rider = fn_801B67C4().lock();
             if (rider->field_0x5C == 1) {
                 Vec3f target;
                 fn_800091EC(&target,
@@ -983,7 +992,8 @@ void AirSaucer::Turn(float dt, const Vec3f *steer) {
     }
 }
 
-void AirSaucer::TiltToTarget(float dt) {
+// fn_801B05FC: tilt to target
+void AirSaucer::fn_801B05FC(float dt) {
     Vec3f up;
     fn_800091D0(&up, &(const Vec3f &)fn_8040CEE8(&Vec3f(0.0f, 5.0f, 0.0f)));
     Vec3f direction;
@@ -1011,7 +1021,8 @@ void AirSaucer::GetDown(Vec3f *down) {
     *down = Vec3f(0.0f, -1.0f, 0.0f);
 }
 
-void AirSaucer::TiltToGround(float dt) {
+// fn_801B04AC: tilt to ground
+void AirSaucer::fn_801B04AC(float dt) {
     Vec3f up;
     fn_800091D0(&up, &Vec3f(0.0f, 1.0f, 0.0f));
     Vec3f normal;
@@ -1052,25 +1063,26 @@ bool AirSaucer::FindPath(float dt) {
         if (Dot(&field_0x18, &up) > 0.01f) {
             return false;
         }
-        return !(fn_8040CF2C(&offset) > s_pathRange * s_pathRange);
+        return !(fn_8040CF2C(&offset) > lbl_805EF7AC * lbl_805EF7AC);
     }
     return false;
 }
 
-void AirSaucer::FollowPath(float dt) {
+// fn_801B0154: follow path
+void AirSaucer::fn_801B0154(float dt) {
     bool settled = true;
     Vec3f position;
     Vec3f forward;
     Vec3f up;
     fn_80334480(&m_path, &position, &forward, &up);
-    float turn = dt * DegToRad(360.0f);
+    float turn = dt * fn_8000AB90(360.0f);
     AssignVector(m_pathUp, TurnToward(&m_pathUp, &up, turn));
     AssignVector(m_forward, TurnToward(&m_forward, &forward, turn));
     Vec3f side;
     ConstructVector(&side, fn_8040CFB8(&m_forward, &m_pathUp));
     fn_8040CE74(&m_pathUp);
     AssignVector(m_forward, fn_8040CEE8(&(const Vec3f &)fn_8040CFB8(&m_pathUp, &side)));
-    fn_8040CFF8(&position, &(const Vec3f &)fn_800091A4(&m_pathUp, s_height));
+    fn_8040CFF8(&position, &(const Vec3f &)fn_800091A4(&m_pathUp, lbl_805EF7A8));
     AssignVector(m_position, position);
     if (m_boostTime > 0.0f) {
         AssignVector(m_position,
@@ -1087,8 +1099,8 @@ void AirSaucer::FollowPath(float dt) {
     if (settled) {
         if (!m_flags.Test(2)) {
             m_flags.Set(2);
-            if (!GetRider().expired()) {
-                fn_8034DF48(10, GetRider().lock()->field_0x54);
+            if (!fn_801B67C4().expired()) {
+                fn_8034DF48(10, fn_801B67C4().lock()->field_0x54);
             }
         }
     } else {
@@ -1096,7 +1108,8 @@ void AirSaucer::FollowPath(float dt) {
     }
 }
 
-void AirSaucer::UpdatePathSpeed(float dt) {
+// fn_801B006C: update path speed
+void AirSaucer::fn_801B006C(float dt) {
     float slope = Dot(&Vec3f(0.0f, 1.0f, 0.0f), &m_forward);
     if (slope >= 0.0f) {
         m_pathSpeed -= dt * (100.0f * slope);
@@ -1111,7 +1124,7 @@ void AirSaucer::UpdatePathSpeed(float dt) {
 }
 
 bool AirSaucer::Idle(float dt) {
-    if (GetRider().expired() && m_colliMove->IsOnGround()) {
+    if (fn_801B67C4().expired() && m_colliMove->IsOnGround()) {
         fn_8040CE38(&field_0x18, 0.7f);
     }
     return false;
@@ -1124,14 +1137,14 @@ void AirSaucer::CreateModel() {
             m_model = 0;
         }
     }
-    m_model = new UnkWeaponModel_80063428((void *)3, &s_effectSet);
+    m_model = new UnkWeaponModel_80063428((void *)3, &lbl_804CD0C8);
     if (field_0x74 != 0) {
         reinterpret_cast<Vehicle::Effect *>(field_0x74)->SetNode((void *)m_model->fn_80063234(0));
     }
 }
 
 void AirSaucer::CreateAttack() {
-    m_attack = fn_801C08F0(boost::weak_ptr<CharInfo>(GetSelf()),
+    m_attack = fn_801C08F0(boost::weak_ptr<CharInfo>(fn_800E8CD4()),
                            AttackCallback(boost::bind(&AirSaucer::OnAttack, this, _1)),
                            AttackCallback(boost::bind(&AirSaucer::OnAttackEnd, this, _1)));
 }
@@ -1149,8 +1162,8 @@ void AirSaucer::Damage(float power, const Vec3f *position, const Vec3f *directio
     } else if (power > 0.3f) {
         pattern = 1;
     }
-    if (pattern != -1 && !GetRider().expired()) {
-        fn_8034DF48(pattern, GetRider().lock()->field_0x54);
+    if (pattern != -1 && !fn_801B67C4().expired()) {
+        fn_8034DF48(pattern, fn_801B67C4().lock()->field_0x54);
     }
 }
 
@@ -1158,7 +1171,7 @@ void AirSaucer::OnAttack(AttackCallbackParam &param) {
     float speed = fn_8040CF50(&field_0x18);
     float ratio = 0.0f;
     ratio = speed / 100.0f;
-    ratio = fn_800704AC(ratio, kMaxDamage);
+    ratio = fn_800704AC(ratio, lbl_805F5940);
     Param(param).m_damage = ratio;
     const Vec3f *normal = Param(param).m_normal;
     if (normal != 0) {
@@ -1199,7 +1212,7 @@ void AirSaucer::Push(const Vec3f *position, const Vec3f *normal, float power) {
     float speed = fn_8040CF50(&field_0x18);
     float ratio = 0.0f;
     ratio = speed / 200.0f;
-    ratio = fn_800704AC(ratio, kMaxPushRatio);
+    ratio = fn_800704AC(ratio, lbl_805F5928);
     power *= ratio;
     float facing = -fn_8040CF90(&across, normal);
     if (facing <= 0.0f) {

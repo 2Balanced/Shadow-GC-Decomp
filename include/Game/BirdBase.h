@@ -115,7 +115,7 @@ class BirdBase : public TVehicleBase {
     virtual float vf_0x64();
     virtual void vf_0x7C(void *arg);
 
-    void UpdateLaunch(float dt);
+    void fn_802CB3F4(float dt);
     void UpdateFlight(float dt);
     void UpdateLanding(float dt);
     void CreateAttack();
@@ -125,12 +125,12 @@ class BirdBase : public TVehicleBase {
     void OnAttackEnd(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
     void Push(const Vec3f *position, const Vec3f *normal, float power);
     void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
-    void UpdateMove(float dt);
-    void UpdatePathMove(float dt);
-    Mtx34f GetPathMatrix();
-    void AlignToPath();
-    void ClampToPath();
-    void UpdateDrift(float dt);
+    void fn_802CA898(float dt);
+    void fn_802CA594(float dt);
+    Mtx34f fn_802CA4C0();
+    void fn_802CA378();
+    void fn_802CA2C0();
+    void fn_802CA11C(float dt);
     void UpdateRotation(float dt);
     void CheckContacts();
 

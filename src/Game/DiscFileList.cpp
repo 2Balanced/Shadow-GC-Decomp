@@ -5,7 +5,8 @@
  * names of 8 bytes or fewer go to .sdata2 like every short literal. Variable names are inferred. */
 #include <dolphin/types.h>
 
-const char *g_discFileList[] = {
+// lbl_8053E530: disc file list
+const char *lbl_8053E530[] = {
     "ADVERTISE.TXD",
     "CHARACTER",
     "CHARACTER/AMY.ONE",
@@ -3623,4 +3624,5 @@ const char *g_discFileList[] = {
 };
 
 /* The number of names in the list. */
-extern const s32 g_discFileCount = sizeof(g_discFileList) / sizeof(g_discFileList[0]) - 1;
+// lbl_805F6498: disc file count
+extern const s32 lbl_805F6498 = sizeof(lbl_8053E530) / sizeof(lbl_8053E530[0]) - 1;

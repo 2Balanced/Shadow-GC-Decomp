@@ -22,7 +22,7 @@ struct UnkPlane_8040C3AC {
     /* 0xC */ Vec3f m_normal;
 };
 
-void SinCos(float *s, float *c, float angle);
+void fn_80031568(float *s, float *c, float angle);
 
 /* The float acos the game calls out of line (0x801B1DB0; the MSL stand-in has no float overload). */
 namespace std {
@@ -107,7 +107,7 @@ Quatf fn_8040C874(const Vec3f *axis, float angle) {
     Fn8040CopyVector3 n(((Vec3fUnaryFn)fn_8040CEE8)(axis));
     float s;
     float c;
-    SinCos(&s, &c, 0.5f * angle);
+    fn_80031568(&s, &c, 0.5f * angle);
     return Quatf(s * n.x, s * n.y, s * n.z, c);
 }
 

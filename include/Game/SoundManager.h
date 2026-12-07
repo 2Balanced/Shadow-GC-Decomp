@@ -57,7 +57,7 @@ class UnkSoundBank_801D8890 {
     /* Resets the entries' play counts (behaviour inferred). */
     void fn_801D844C();
     /* The bank of sound id, or 0 (behaviour inferred). */
-    UnkSoundBankGroup *GetGroup(int id);
+    UnkSoundBankGroup *fn_801D8498(int id);
     /* The entry of sound id, or 0 when it may not play now (behaviour inferred). */
     UnkSoundBankEntry *fn_801D852C(int id);
     /* Unloads bank group (behaviour inferred). */
@@ -158,13 +158,13 @@ class UnkSound_80053164 {
     ~UnkSound_80053164();
 
     void Update(float dt);
-    void UpdateChannels();
-    UnkSoundChannel_801D98FC *FindChannel(u16 id, void *owner);
-    UnkSoundChannel_801D98FC *AllocChannel(int id, u8 priority, void *source);
-    s8 FindFreeChannel(UnkSoundBankEntry *entry, u8 priority);
-    void ApplyFlags(UnkSoundChannel_801D98FC *channel, u16 &flags);
+    void fn_801D5ED0();
+    UnkSoundChannel_801D98FC *fn_801D5A64(u16 id, void *owner);
+    UnkSoundChannel_801D98FC *fn_801D5B74(int id, u8 priority, void *source);
+    s8 fn_801D5678(UnkSoundBankEntry *entry, u8 priority);
+    void fn_801D5288(UnkSoundChannel_801D98FC *channel, u16 &flags);
     void Init();
-    void LoadBanks();
+    void fn_801D6644();
     /* Forwarders to the back end, used by the channels (names unknown; see IAudio). */
     void fn_801D5D10(s8 group, u8 voice, s8 bank, s8 program);
     void fn_801D5D48(s8 group, u8 voice);

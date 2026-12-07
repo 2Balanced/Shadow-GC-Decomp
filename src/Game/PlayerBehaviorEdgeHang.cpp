@@ -177,7 +177,7 @@ class EdgeHang : public Behavior {
     static void Release();
 
     void Hang(float dt);
-    void ClimbUp(float dt);
+    void fn_8007F318(float dt);
     void OnColliMove(CharaColliMoveArgs &args);
     void Hold(float dt);
     bool CheckWall();
@@ -204,7 +204,8 @@ const char *EdgeHang::s_name = "EdgeHang";
 inline float DynamicFloat(float value) {
     return value;
 }
-static float s_drop = DynamicFloat(-6.3999996f); /* 0xC0CCCCCC, just above -6.4f */
+// lbl_805EE3CC: drop
+static float lbl_805EE3CC = DynamicFloat(-6.3999996f); /* 0xC0CCCCCC, just above -6.4f */
 static float s_offset = DynamicFloat(0.25f);
 static float s_reach = DynamicFloat(4.0f);
 
@@ -278,7 +279,7 @@ void EdgeHang::Update(float dt) {
         Hang(dt);
         break;
     case 1:
-        ClimbUp(dt);
+        fn_8007F318(dt);
         break;
     }
 }
@@ -327,7 +328,8 @@ void EdgeHang::Hang(float dt) {
     fn_80079720(m_player.get());
 }
 
-void EdgeHang::ClimbUp(float dt) {
+// fn_8007F318: climb up
+void EdgeHang::fn_8007F318(float dt) {
     switch (m_step) {
     case 0:
         fn_80076CC8(m_player.get()->m_stateBits, 0x37);
@@ -390,7 +392,7 @@ void EdgeHang::Hold(float dt) {
     fn_800091D0(&target,
                 &(const Vec3f &)fn_8040CDD0(
                     &(const Vec3f &)fn_8040CDD0(
-                        &m_position, &(const Vec3f &)Scale(FieldsOf(m_player.get())->m_up, s_drop)),
+                        &m_position, &(const Vec3f &)Scale(FieldsOf(m_player.get())->m_up, lbl_805EE3CC)),
                     &(const Vec3f &)Scale(m_normal, s_offset)));
     float step = 15.0f * dt;
     float rate = 1.0f;

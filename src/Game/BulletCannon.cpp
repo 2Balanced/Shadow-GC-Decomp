@@ -136,13 +136,16 @@ struct UnkBulletType_80546018 {
 SIZE_ASSERT(UnkBulletType_80546018, 0x14);
 
 /* The time step of a hit test. */
-static float s_step = 0.125f;
+// lbl_805E39E8: step
+static float lbl_805E39E8 = 0.125f;
 
 /* The range, the speeds and the gravity of a shell. */
 static const float s_range = Plain(1000.0f);
 static float s_speed = Plain(450.0f);
-static float s_slowSpeed = Plain(300.0f);
-static const float s_gravity = Plain(-33.0f);
+// lbl_805EE224: slow speed
+static float lbl_805EE224 = Plain(300.0f);
+// lbl_805EE228: gravity
+static const float lbl_805EE228 = Plain(-33.0f);
 
 namespace Weapon {
 namespace Bullet {
@@ -186,14 +189,14 @@ SIZE_ASSERT(Cannon, 0x54);
 } // namespace Bullet
 } // namespace Weapon
 
-static BulletPosition InitialState(const ShotInfo &info, float speed);
+static BulletPosition fn_800538D4(const ShotInfo &info, float speed);
 static BulletPosition Propagate(const BulletPosition &state, float dt);
 
 namespace Weapon {
 namespace Bullet {
 
 Cannon::Cannon(const ShotInfo &info, float speed, int type) : BulletBase(info), m_type(type) {
-    m_state = InitialState(info, speed);
+    m_state = fn_800538D4(info, speed);
     m_reach = s_params[m_type].reach;
     m_attack = fn_8005A300(info.m_side, info.m_owner, s_params[m_type].damage, boost::bind(&Cannon::OnHit, this, _1),
                            boost::bind(&Cannon::OnAttackEnd, this, _1));
@@ -235,7 +238,8 @@ void Cannon::Tick(float dt) {
 } // namespace Weapon
 
 /* The state of a shell fired with info at speed (name inferred). */
-static BulletPosition InitialState(const ShotInfo &info, float speed) {
+// fn_800538D4: initial state
+static BulletPosition fn_800538D4(const ShotInfo &info, float speed) {
     Vec3f velocity;
     AssignVector(velocity, fn_8040CDA8(fn_8040CEE8((const Vec3f &)info.m_direction), speed));
     return BulletPosition((const Vec3f &)info.m_position, velocity,
@@ -256,7 +260,7 @@ BulletPosition::BulletPosition(const Vec3f &position, const Vec3f &direction, co
 
 /* The state of a shell after flying for dt under gravity (name inferred). */
 static BulletPosition Propagate(const BulletPosition &state, float dt) {
-    Vec3f gravity(0.0f, s_gravity, 0.0f);
+    Vec3f gravity(0.0f, lbl_805EE228, 0.0f);
     Vec3f position;
     fn_800091EC(&position, &(const Vec3f &)fn_8040CDD0(fn_8040CDD0(state.m_position, fn_8040CDA8(state.m_direction, dt)),
                                                          fn_8040CDA8(fn_8040CDA8(fn_8040CDA8(gravity, 0.5f), dt), dt)));
@@ -320,7 +324,7 @@ void Cannon::OnHitTarget(const HitResult &result) {
         HealingUnit::HealingBlast::Instantiate(m_owner, (const Vec3f &)result.m_position, 1);
         break;
     default:
-        StartCannonBomb(*this, m_type, attack);
+        fn_800544A8(*this, m_type, attack);
         break;
     }
 }
@@ -362,7 +366,8 @@ static void Initialize1() {}
 
 static void Initialize2() {}
 
-static void Initialize3() {}
+// fn_80052BB4: initialize 3
+static void fn_80052BB4() {}
 
 static void Initialize4() {}
 
@@ -370,7 +375,7 @@ static void Finalize() {}
 
 /* Fires a shell of each type (names inferred). */
 static void Create0(const ShotInfo &info) {
-    new Cannon(info, s_slowSpeed, 0);
+    new Cannon(info, lbl_805EE224, 0);
 }
 
 static void Create1(const ShotInfo &info) {
@@ -382,7 +387,7 @@ static void Create2(const ShotInfo &info) {
 }
 
 static void Create3(const ShotInfo &info) {
-    new Cannon(info, s_slowSpeed, 3);
+    new Cannon(info, lbl_805EE224, 3);
 }
 
 static void Create4(const ShotInfo &info) {
@@ -420,9 +425,9 @@ static HitResult HitTest(const ShotInfo &info, float range, float speed, float t
         return HitResult(false);
     }
     s32 player = info.m_owner.lock()->field_0x54;
-    BulletPosition state = InitialState(info, speed);
+    BulletPosition state = fn_800538D4(info, speed);
     BulletPosition next;
-    float step = s_step;
+    float step = lbl_805E39E8;
     int kind;
     if (info.m_side == 0) {
         kind = 3;
@@ -456,38 +461,44 @@ static HitResult HitTest(const ShotInfo &info, float range, float speed, float t
 }
 
 /* The hit tests of the types (names inferred). */
-static HitResult HitTest0(const ShotInfo &info, float time) {
-    return HitTest(info, s_range, s_slowSpeed, time);
+// fn_800525DC: hit test 0
+static HitResult fn_800525DC(const ShotInfo &info, float time) {
+    return HitTest(info, s_range, lbl_805EE224, time);
 }
 
-static HitResult HitTest1(const ShotInfo &info, float time) {
+// fn_800525A4: hit test 1
+static HitResult fn_800525A4(const ShotInfo &info, float time) {
     return HitTest(info, s_range, s_speed, time);
 }
 
-static HitResult HitTest2(const ShotInfo &info, float time) {
+// fn_8005256C: hit test 2
+static HitResult fn_8005256C(const ShotInfo &info, float time) {
     return HitTest(info, s_range, s_speed, time);
 }
 
-static HitResult HitTest3(const ShotInfo &info, float time) {
-    return HitTest(info, s_range, s_slowSpeed, time);
+// fn_80052534: hit test 3
+static HitResult fn_80052534(const ShotInfo &info, float time) {
+    return HitTest(info, s_range, lbl_805EE224, time);
 }
 
-static HitResult HitTest4(const ShotInfo &info, float time) {
+// fn_800524FC: hit test 4
+static HitResult fn_800524FC(const ShotInfo &info, float time) {
     return HitTest(info, s_range, s_speed, time);
 }
 
-static HitResult HitTest5(const ShotInfo &info, float time) {
+// fn_800524C4: hit test 5
+static HitResult fn_800524C4(const ShotInfo &info, float time) {
     return HitTest(info, s_range, s_speed, time);
 }
 
-UnkBulletType_80546018 lbl_8051D904 = {Initialize0, Finalize, Create0, HitTest0, Plain(200.0f)};
-UnkBulletType_80546018 lbl_8051D918 = {Initialize1, Finalize, Create1, HitTest1, Plain(300.0f)};
-UnkBulletType_80546018 lbl_8051D92C = {Initialize2, Finalize, Create2, HitTest2, Plain(300.0f)};
-UnkBulletType_80546018 lbl_8051D940 = {Initialize3, Finalize, Create3, HitTest3, Plain(200.0f)};
-UnkBulletType_80546018 lbl_8051D954 = {Initialize4, Finalize, Create4, HitTest4, Plain(300.0f)};
-UnkBulletType_80546018 lbl_8051D968 = {Initialize1, Finalize, Create5, HitTest5, Plain(300.0f)};
-UnkBulletType_80546018 lbl_8051D97C = {Initialize1, Finalize, Create7, HitTest1, Plain(300.0f)};
-UnkBulletType_80546018 lbl_8051D990 = {Initialize1, Finalize, Create8, HitTest1, Plain(300.0f)};
+UnkBulletType_80546018 lbl_8051D904 = {Initialize0, Finalize, Create0, fn_800525DC, Plain(200.0f)};
+UnkBulletType_80546018 lbl_8051D918 = {Initialize1, Finalize, Create1, fn_800525A4, Plain(300.0f)};
+UnkBulletType_80546018 lbl_8051D92C = {Initialize2, Finalize, Create2, fn_8005256C, Plain(300.0f)};
+UnkBulletType_80546018 lbl_8051D940 = {fn_80052BB4, Finalize, Create3, fn_80052534, Plain(200.0f)};
+UnkBulletType_80546018 lbl_8051D954 = {Initialize4, Finalize, Create4, fn_800524FC, Plain(300.0f)};
+UnkBulletType_80546018 lbl_8051D968 = {Initialize1, Finalize, Create5, fn_800524C4, Plain(300.0f)};
+UnkBulletType_80546018 lbl_8051D97C = {Initialize1, Finalize, Create7, fn_800525A4, Plain(300.0f)};
+UnkBulletType_80546018 lbl_8051D990 = {Initialize1, Finalize, Create8, fn_800525A4, Plain(300.0f)};
 
 /* The end of the unit's .sbss (0x805EE238..0x805EE240): the instance pointers of the objects that
  * Game/PlayerEffect.cpp and Game/AudioLoopManagerTask.cpp create on first use (the PJS effect

@@ -42,10 +42,13 @@ void fn_80043C58(void *data, const char *format, u32 count);
 
 /* The RenderWare light type of each light type: ambient, directional, point, spot and soft
  * spot. */
-static char s_rwLightTypes[5] = {2, 1, 0x80, 0x81, 0x82};
+// lbl_805E38B8: rw light types
+static char lbl_805E38B8[5] = {2, 1, 0x80, 0x81, 0x82};
 
-static RwV3d s_xAxis = {1.0f, 0.0f, 0.0f};
-static RwV3d s_yAxis = {0.0f, 1.0f, 0.0f};
+// lbl_8051D3F8: x axis
+static RwV3d lbl_8051D3F8 = {1.0f, 0.0f, 0.0f};
+// lbl_8051D404: y axis
+static RwV3d lbl_8051D404 = {0.0f, 1.0f, 0.0f};
 
 /* One of the renderer's lights (class name unknown). */
 class UnkLight_80047D60 {
@@ -54,7 +57,7 @@ class UnkLight_80047D60 {
     UnkLight_80047D60(s8 slot);
     ~UnkLight_80047D60();
 
-    RpLight *CreateOfType(s8 type);
+    RpLight *fn_80047B34(s8 type);
     RpLight *Create(UnkLightDesc_80047848 *desc);
     bool SetColor(RwRGBAReal &color);
 
@@ -89,8 +92,8 @@ class UnkLight_80047D60 {
         if (m_type == 2) {
             fn_804875B0(frame, dst, 0);
         } else {
-            fn_80487784(frame, &s_xAxis, m_angleX, 0);
-            fn_80487784(frame, &s_yAxis, m_angleY, 2);
+            fn_80487784(frame, &lbl_8051D3F8, m_angleX, 0);
+            fn_80487784(frame, &lbl_8051D404, m_angleY, 2);
             fn_804875B0(frame, dst, 2);
         }
         return true;
@@ -106,15 +109,15 @@ class UnkLight_80047D60 {
         m_angleX = x;
         m_angleY = y;
         RwFrame *frame = m_light->parent;
-        fn_80487784(frame, &s_xAxis, x, 0);
-        fn_80487784(frame, &s_yAxis, y, 2);
+        fn_80487784(frame, &lbl_8051D3F8, x, 0);
+        fn_80487784(frame, &lbl_8051D404, y, 2);
         if (m_type != 1) {
             fn_804875B0(frame, &m_position, 2);
         }
         return true;
     }
 
-    bool SetRadius(float radius) {
+    bool fn_80034B30(float radius) {
         if (m_light == 0) {
             return false;
         }
@@ -173,9 +176,11 @@ class UnkLight_80047D60 {
 };
 SIZE_ASSERT(UnkLight_80047D60, 0x40);
 
-static UnkLightSetting_80047F34 s_defaultSetting = {
+// lbl_8051D410: default setting
+static UnkLightSetting_80047F34 lbl_8051D410 = {
     {0.4f, 0.4f, 0.4f, 0.2f}, {1.0f, 1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 1.0f}, {0, 0}};
-static UnkLightSetting_80047F34 s_defaultSetting16 = {
+// lbl_8051D444: default setting 16
+static UnkLightSetting_80047F34 lbl_8051D444 = {
     {1.0f, 1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {0, 0}};
 
 extern "C" {
@@ -362,9 +367,9 @@ extern "C" bool fn_80048060(UnkRenderer_800289B0 *renderer, s8 slot, RwV3d *posi
 extern "C" void fn_80047F34(UnkRenderer_800289B0 *renderer) {
     for (s8 i = 0; i < 17; i++) {
         if (i == 16) {
-            renderer->m_table.m_settings[i] = s_defaultSetting16;
+            renderer->m_table.m_settings[i] = lbl_8051D444;
         } else {
-            renderer->m_table.m_settings[i] = s_defaultSetting;
+            renderer->m_table.m_settings[i] = lbl_8051D410;
         }
     }
 }
@@ -406,9 +411,9 @@ UnkLight_80047D60::UnkLight_80047D60(s8 slot) : m_slot(slot) {
     m_type = -1;
     m_light = 0;
     if (m_slot == 0) {
-        CreateOfType(0);
+        fn_80047B34(0);
     } else if (m_slot == 1) {
-        CreateOfType(1);
+        fn_80047B34(1);
     }
     m_field_0x4 = 3;
 }
@@ -426,14 +431,15 @@ UnkLight_80047D60::~UnkLight_80047D60() {
     }
 }
 
-RpLight *UnkLight_80047D60::CreateOfType(s8 type) {
+// fn_80047B34: create of type
+RpLight *UnkLight_80047D60::fn_80047B34(s8 type) {
     if (type >= 5 || type < 0) {
         return 0;
     }
     if (m_light != 0) {
         Destroy();
     }
-    m_light = fn_8045AD34(s_rwLightTypes[type]);
+    m_light = fn_8045AD34(lbl_805E38B8[type]);
     if (m_light != 0) {
         if (type != 0) {
             RwFrame *frame = fn_80486D00();
@@ -453,7 +459,7 @@ RpLight *UnkLight_80047D60::Create(UnkLightDesc_80047848 *desc) {
     if (m_light != 0) {
         Destroy();
     }
-    m_light = fn_8045AD34(s_rwLightTypes[desc->m_type]);
+    m_light = fn_8045AD34(lbl_805E38B8[desc->m_type]);
     if (m_light != 0) {
         if (desc->m_type != 0) {
             RwFrame *frame = fn_80486D00();
@@ -467,7 +473,7 @@ RpLight *UnkLight_80047D60::Create(UnkLightDesc_80047848 *desc) {
         SetColor(desc->m_color);
         SetPosition(desc->m_position);
         SetAngles(desc->m_angleX, desc->m_angleY);
-        SetRadius(desc->m_radius);
+        fn_80034B30(desc->m_radius);
         SetConeAngle(desc->m_coneAngle);
         return m_light;
     }

@@ -33,7 +33,7 @@ namespace CSD {
  * list. */
 class CTexList;
 /* Game/csdTexList.cpp */
-s32 LoadTexList(CTexList *texList, const void *data, u32 size, const char *directory);
+s32 fn_80361F30(CTexList *texList, const void *data, u32 size, const char *directory);
 } // namespace CSD
 } // namespace Chao
 
@@ -102,7 +102,7 @@ struct UnkPlayerInfo_80178B5C {
 /* What fn_801723E0 returns (class name unknown; see Game/GoalAction.cpp). */
 struct UnkEventHolder_801723E0 {
     /* The task, if any (name inferred). */
-    Task *GetTask() {
+    Task *fn_80348F40() {
         return m_task ? m_task : 0;
     }
 
@@ -195,7 +195,7 @@ namespace StageAction {
 
 /* The load callbacks of the textures and of the project file (names inferred). */
 static void OnTexturesLoaded(Result2PRequest *request);
-static void OnProjectLoaded(Result2PRequest *request);
+static void fn_80350870(Result2PRequest *request);
 
 Result2PAction::Result2PAction() {
     fn_800A8D48(fn_80074194());
@@ -220,7 +220,7 @@ Result2PAction::Result2PAction() {
     request.m_data = 0;
     request.m_size = 0;
     request.m_user = this;
-    request.m_callback = OnProjectLoaded;
+    request.m_callback = fn_80350870;
     fn_80045044(fn_800371D8(), &request, 1);
     m_projectData = 0;
     m_projectSize = 0;
@@ -291,7 +291,7 @@ void Result2PAction::Execute() {
     } else if (m_texData != 0 && m_projectData != 0) {
         m_project = new Chao::CSD::CProject;
         RCPtr<CTexList> texList = fn_80362094(0x2E525754);
-        Chao::CSD::LoadTexList(texList.Get(), m_texData, m_texSize, 0);
+        Chao::CSD::fn_80361F30(texList.Get(), m_texData, m_texSize, 0);
         fn_8036C64C(m_project, texList);
         fn_8036DB70(m_project, m_projectData, m_projectSize, 0);
         fn_8036D598(m_project, 0);
@@ -403,7 +403,7 @@ void Result2PAction::Execute() {
         }
         break;
     case 6: {
-        TPjsEventActionManager *event = (TPjsEventActionManager *)fn_801723E0()->GetTask();
+        TPjsEventActionManager *event = (TPjsEventActionManager *)fn_801723E0()->fn_80348F40();
         if (event != 0) {
             if (event->m_state == 5) {
                 fn_80172F48(event, true);
@@ -419,7 +419,7 @@ void Result2PAction::Execute() {
     case 7:
         m_timer++;
         if (m_timer > 2 && !(lbl_8051CE88[0]->field_0x978 | (lbl_8051CE88[0]->field_0x40 != 0))) {
-            TPjsEventActionManager *event = (TPjsEventActionManager *)fn_801723E0()->GetTask();
+            TPjsEventActionManager *event = (TPjsEventActionManager *)fn_801723E0()->fn_80348F40();
             if (event != 0) {
                 fn_80172F48(event, false);
             }
@@ -479,7 +479,7 @@ void Result2PAction::Execute() {
                 if (m_winner == 2) {
                     fn_80175EEC(fn_80074470(), 11, true);
                 } else {
-                    fn_80074470()->SetResult(4);
+                    fn_80074470()->fn_802E477C(4);
                     fn_80175EEC(fn_80074470(), 16, true);
                 }
             }
@@ -505,7 +505,8 @@ static void OnTexturesLoaded(Result2PRequest *request) {
     }
 }
 
-static void OnProjectLoaded(Result2PRequest *request) {
+// fn_80350870: on project loaded
+static void fn_80350870(Result2PRequest *request) {
     void *data = request->m_data;
     Result2PAction *action = (Result2PAction *)request->m_user;
     u32 size = request->m_size;

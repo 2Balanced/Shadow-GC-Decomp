@@ -140,16 +140,16 @@ class BkLarvaGenerator : public SetEnemyBase {
     /* Reads the placement, the parameters and the saved state, and builds the matrices. */
     void ReadPlacement(UnkPlacement_800C9CD0 *owner);
     /* Stores the number of larvae alive on the placement record. */
-    void SaveState();
+    void fn_80189A4C();
     /* The command unit's callback. */
     void OnCommand(CharCommand &command);
     /* The slowest and fastest speed of a larva hop (GetMinSpeed is out of line at 0x80189600 and
      * GetMaxSpeed has a weak copy at 0x8018B114; GetBaseSpeed is not original). */
-    float GetMinSpeed();
+    float fn_80189600();
     float GetBaseSpeed() {
         return 12.5f * m_params.MoveSpeedRatio;
     }
-    float GetMaxSpeed() {
+    float fn_8018B114() {
         return field_0x13C + GetBaseSpeed();
     }
 
@@ -185,7 +185,7 @@ class BkLarva : public Task {
     /* Moves the larva and its model. */
     void Move(float dt);
     /* Pushes the larva away from the larvae it touches. */
-    void Separate();
+    void fn_8018A92C();
     /* The command unit's callback. */
     void OnCommand(CharCommand &command);
     /* The collider's callbacks. */

@@ -264,7 +264,7 @@ class BlackDoomCtrlUnit_Disk : public BlackDoomCtrlUnit, public AttackCallbackCo
     virtual void OnHit(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
 
     /* Places the two matrices at the disk (name inferred). */
-    void UpdateMatrices();
+    void fn_80280B68();
 
     /* 0x10 */ float m_radius;
     /* 0x14 */ u8 m_landed;
@@ -341,8 +341,8 @@ class BlackDoomCtrlUnit_AlterEgo : public BlackDoomCtrlUnit {
 
     void Turn(float dt);
     void UpdateMotion(float dt);
-    void PlaceDiskPoints();
-    void PlaceMeteorPoints();
+    void fn_802BF5F0();
+    void fn_802BF494();
 
     /* 0x0C */ s32 m_index; /* the alter ego's attack, or -1 */
     /* 0x10 */ float m_alpha;

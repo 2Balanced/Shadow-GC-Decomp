@@ -76,7 +76,7 @@ class CharaColliBase {
     u16 GetType() const {
         return Halfword(0x4);
     }
-    bool IsType4Or5() const {
+    bool fn_80089884() const {
         int type = GetType();
         return type == 4 || type == 5;
     }

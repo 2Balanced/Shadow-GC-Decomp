@@ -37,11 +37,11 @@ float fabs(float x);
 }
 
 /* The degrees-to-radians conversion (see BAGunShip.cpp). */
-float DegToRad(float degrees);
+float fn_8000AB90(float degrees);
 
 /* Turns current toward target by at most step (Game/AngleUtil.h; the linked copy is UpDownReel's,
  * declared here as in Enemy.cpp). */
-float TurnAngleToward(float target, float current, float step);
+float fn_8012773C(float target, float current, float step);
 
 namespace Effect {
 namespace System {
@@ -381,7 +381,7 @@ extern "C" Vec3f *fn_8019F65C(UnkAITarget_8019F65C *target) {
  * inferred). */
 extern "C" bool fn_8019F53C(UnkAITurn_8019F53C *turn, const Vec3f *direction) {
     float yaw = fn_80016260(-direction->x, -direction->z);
-    float step = turn->m_speed * turn->m_ai->GetDeltaTime();
+    float step = turn->m_speed * turn->m_ai->fn_80181F28();
     float half = std::fabs(0.5f * fn_8040E99C(turn->m_enemy->GetRotation()->y - yaw));
     if (step < half) {
         half = step;
@@ -391,7 +391,7 @@ extern "C" bool fn_8019F53C(UnkAITurn_8019F53C *turn, const Vec3f *direction) {
         step = half;
     }
     bool faced = false;
-    turn->m_enemy->GetRotation()->y = TurnAngleToward(yaw, turn->m_enemy->GetRotation()->y, step);
+    turn->m_enemy->GetRotation()->y = fn_8012773C(yaw, turn->m_enemy->GetRotation()->y, step);
     if (std::fabs(yaw - turn->m_enemy->GetRotation()->y) < Radians(1.0f)) {
         faced = true;
     }
@@ -407,7 +407,7 @@ extern "C" bool fn_8019F2E0(UnkAITurn_8019F53C *turn, const Vec3f *direction) {
     } else if (angles.x < Radians(-45.0f)) {
         angles.x = Radians(-45.0f);
     }
-    float step = turn->m_speed * turn->m_ai->GetDeltaTime();
+    float step = turn->m_speed * turn->m_ai->fn_80181F28();
     float pitchStep = std::fabs(0.5f * fn_8040E99C(turn->m_enemy->GetRotation()->x - angles.x));
     float yawStep = std::fabs(0.5f * fn_8040E99C(turn->m_enemy->GetRotation()->y - angles.y));
     if (step < pitchStep) {
@@ -418,9 +418,9 @@ extern "C" bool fn_8019F2E0(UnkAITurn_8019F53C *turn, const Vec3f *direction) {
     yawStep = step < yawStep ? step : yawStep;
     minimum = yawStep > minimum ? yawStep : minimum;
 
-    turn->m_enemy->GetRotation()->y = TurnAngleToward(angles.y, turn->m_enemy->GetRotation()->y, minimum);
-    turn->m_enemy->GetRotation()->x = TurnAngleToward(angles.x, turn->m_enemy->GetRotation()->x, pitchStep);
-    turn->m_enemy->GetRotation()->z = TurnAngleToward(0.0f, turn->m_enemy->GetRotation()->z, step);
+    turn->m_enemy->GetRotation()->y = fn_8012773C(angles.y, turn->m_enemy->GetRotation()->y, minimum);
+    turn->m_enemy->GetRotation()->x = fn_8012773C(angles.x, turn->m_enemy->GetRotation()->x, pitchStep);
+    turn->m_enemy->GetRotation()->z = fn_8012773C(0.0f, turn->m_enemy->GetRotation()->z, step);
     bool pitchDone = false;
     bool yawDone = false;
     if (std::fabs(angles.y - turn->m_enemy->GetRotation()->y) < Radians(1.0f)) {
@@ -442,7 +442,7 @@ UnkAITurn_8019F53C::UnkAITurn_8019F53C() {
 /* The machine starts in the none state. */
 extern "C" void fn_8019F16C(UnkAIStateMachine_8019F944 *machine, EnemyBaseAI *owner) {
     machine->m_owner = owner;
-    fn_8019F944(machine, EnemyBaseAI::GetNoneState());
+    fn_8019F944(machine, EnemyBaseAI::fn_8019F228());
     machine->m_locked = false;
 }
 
@@ -489,20 +489,21 @@ void EnemyBaseAI::vfAI_0x2C() {
             vfAI_0x58();
         }
     } else if (lbl_8057D6A0[0xC8] != 0) {
-        fn_8019F944(&m_stateMachine, GetIdleState());
+        fn_8019F944(&m_stateMachine, fn_8019D5B4());
     } else if (fn_80014E34(&m_enemy->m_status->vfStat_0xA8()->m_bits, 5)) {
         fn_8006127C(&m_enemy->m_status->vfStat_0xA8()->m_bits, 5);
         vfAI_0x50();
     } else if (m_enemy->m_status->vfStat_0x50()) {
         fn_8019F9F0(&m_stateMachine);
-        vfAI_0x54();
+        fn_8019CE10();
     } else if (!(u8)m_enemy->m_move->vfMove_0x20() && m_enemy->m_status->vfStat_0x54()) {
 
-        fn_8019F944(&m_stateMachine, GetWaitFinishFallingState());
+        fn_8019F944(&m_stateMachine, fn_8019EA5C());
     }
 }
 
-void EnemyBaseAI::vfAI_0x30() {}
+// fn_8019E794: vf ai 0x 30
+void EnemyBaseAI::fn_8019E794() {}
 
 /* Slot 0x0C, the AI's update: it takes the frame time, which Game/EnemyAI.h does not declare, so
  * it is defined under its symbol (as slot 0x28 below). */
@@ -513,7 +514,7 @@ extern "C" void vfCtrl_0x0C__11EnemyBaseAIFv(EnemyBaseAI *ai, float dt) {
         ai->m_stateMachine.m_current->SetOwner(ai->m_stateMachine.m_owner);
         ai->m_stateMachine.m_current->Update();
     }
-    ai->vfAI_0x30();
+    ai->fn_8019E794();
 }
 
 /* Slot 0x28, the handler of the commands sent to the enemy (bound in the constructor). It takes
@@ -522,7 +523,7 @@ extern "C" void vfCtrl_0x0C__11EnemyBaseAIFv(EnemyBaseAI *ai, float dt) {
 extern "C" void vfAI_0x28__11EnemyBaseAIFv(EnemyBaseAI *ai, CharCommand &command) {
     switch (command.TypeId()) {
     case 0x201:
-        ai->vfAI_0x34();
+        ai->fn_8019D504();
         command.Flags() |= 2;
         break;
     case 0x202:
@@ -534,7 +535,7 @@ extern "C" void vfAI_0x28__11EnemyBaseAIFv(EnemyBaseAI *ai, CharCommand &command
         command.Flags() |= 2;
         break;
     case 0x204:
-        ai->vfAI_0x40();
+        ai->fn_8019D378();
         command.Flags() |= 2;
         break;
     case 0x205:
@@ -546,7 +547,7 @@ extern "C" void vfAI_0x28__11EnemyBaseAIFv(EnemyBaseAI *ai, CharCommand &command
         command.Flags() |= 2;
         break;
     case 0x207:
-        ai->vfAI_0x4C();
+        ai->fn_8019D0C8();
         command.Flags() |= 2;
         break;
     case 0x208:
@@ -554,7 +555,7 @@ extern "C" void vfAI_0x28__11EnemyBaseAIFv(EnemyBaseAI *ai, CharCommand &command
         command.Flags() |= 2;
         break;
     case 0x209:
-        ai->vfAI_0x54();
+        ai->fn_8019CE10();
         command.Flags() |= 2;
         break;
     case 0x20A:
@@ -562,7 +563,7 @@ extern "C" void vfAI_0x28__11EnemyBaseAIFv(EnemyBaseAI *ai, CharCommand &command
         command.Flags() |= 2;
         break;
     case 0x20B:
-        ai->vfAI_0x5C();
+        ai->fn_8019CCB0();
         command.Flags() |= 2;
         break;
     case 0x20C:
@@ -575,7 +576,7 @@ extern "C" void vfAI_0x28__11EnemyBaseAIFv(EnemyBaseAI *ai, CharCommand &command
         command.Flags() |= 2;
         break;
     case 0x19:
-        fn_8019F944(&ai->m_stateMachine, EnemyBaseAI::GetWarpWaitState());
+        fn_8019F944(&ai->m_stateMachine, EnemyBaseAI::fn_8019E664());
         command.Flags() |= 2;
         break;
     case 0x1A:
@@ -584,7 +585,7 @@ extern "C" void vfAI_0x28__11EnemyBaseAIFv(EnemyBaseAI *ai, CharCommand &command
             !ai->m_enemy->m_status->vfStat_0x58()) {
             ai->m_enemy->m_status->vfStat_0xA8()->Set(0xE);
             fn_8019F9F0(&ai->m_stateMachine);
-            fn_8019F944(&ai->m_stateMachine, EnemyBaseAI::GetCaptureWaitState());
+            fn_8019F944(&ai->m_stateMachine, EnemyBaseAI::fn_8019E5B8());
         }
         command.Flags() |= 2;
         break;
@@ -741,20 +742,20 @@ extern "C" Fn8040CopyVector3 vfCtrl_0x1C__11EnemyBaseAIFf(EnemyBaseAI *ai, float
                 fn_8040CE38(&side, distance);
                 if (playerScreen.z > enemyScreen.z) {
                     if (playerScreen.x > enemyScreen.x) {
-                        AddVector(point, fn_8040D0AC(&side, DegToRad(-90.0f)));
+                        AddVector(point, fn_8040D0AC(&side, fn_8000AB90(-90.0f)));
                     } else {
-                        AddVector(point, fn_8040D0AC(&side, DegToRad(90.0f)));
+                        AddVector(point, fn_8040D0AC(&side, fn_8000AB90(90.0f)));
                     }
                 } else if (playerScreen.x > enemyScreen.x) {
-                    AddVector(point, fn_8040D0AC(&side, DegToRad(90.0f)));
+                    AddVector(point, fn_8040D0AC(&side, fn_8000AB90(90.0f)));
                 } else {
-                    AddVector(point, fn_8040D0AC(&side, DegToRad(-90.0f)));
+                    AddVector(point, fn_8040D0AC(&side, fn_8000AB90(-90.0f)));
                 }
             }
             if (range > 0.0f) {
                 fn_8040CFF8(&point, &(const Vec3f &)fn_8040D0AC(
                                         fn_80008E1C((Vec3f *)&(const Vec3f &)Vec3f(), 0.0f, 0.0f, range),
-                                        fn_8040EC80(0.0f, DegToRad(360.0f))));
+                                        fn_8040EC80(0.0f, fn_8000AB90(360.0f))));
 
             }
             return *reinterpret_cast<Fn8040CopyVector3 *>(&point);
@@ -763,8 +764,9 @@ extern "C" Fn8040CopyVector3 vfCtrl_0x1C__11EnemyBaseAIFf(EnemyBaseAI *ai, float
     return *reinterpret_cast<Fn8040CopyVector3 *>(ai->m_enemy->GetPosition());
 }
 
-void EnemyBaseAI::vfAI_0x34() {
-    fn_8019F944(&m_stateMachine, GetIdleState());
+// fn_8019D504: vf ai 0x 34
+void EnemyBaseAI::fn_8019D504() {
+    fn_8019F944(&m_stateMachine, fn_8019D5B4());
 }
 
 void EnemyBaseAI::vfAI_0x38() {
@@ -775,7 +777,8 @@ void EnemyBaseAI::vfAI_0x3C() {
     fn_8019F944(&m_stateMachine, GetWaitState());
 }
 
-void EnemyBaseAI::vfAI_0x40() {
+// fn_8019D378: vf ai 0x 40
+void EnemyBaseAI::fn_8019D378() {
     fn_8019F944(&m_stateMachine, GetWaitState());
 }
 
@@ -787,27 +790,30 @@ void EnemyBaseAI::vfAI_0x48() {
     fn_8019F944(&m_stateMachine, GetWaitState());
 }
 
-void EnemyBaseAI::vfAI_0x4C() {
+// fn_8019D0C8: vf ai 0x 4 c
+void EnemyBaseAI::fn_8019D0C8() {
     fn_8019F944(&m_stateMachine, GetWaitState());
 }
 
 void EnemyBaseAI::vfAI_0x50() {
-    fn_8019F944(&m_stateMachine, GetGuardState());
+    fn_8019F944(&m_stateMachine, fn_8019D01C());
 }
 
-void EnemyBaseAI::vfAI_0x54() {
-    fn_8019F944(&m_stateMachine, GetWaitFinishDamagedState());
+// fn_8019CE10: vf ai 0x 54
+void EnemyBaseAI::fn_8019CE10() {
+    fn_8019F944(&m_stateMachine, fn_8019CEC0());
 }
 
 void EnemyBaseAI::vfAI_0x58() {
-    fn_8019F944(&m_stateMachine, GetDeadState());
+    fn_8019F944(&m_stateMachine, fn_8019CD64());
 }
 
-void EnemyBaseAI::vfAI_0x5C() {}
+// fn_8019CCB0: vf ai 0x 5 c
+void EnemyBaseAI::fn_8019CCB0() {}
 
 void EnemyBaseAI::vfAI_0x60() {
     fn_8019F9F0(&m_stateMachine);
-    fn_8019F944(&m_stateMachine, GetRecoverState());
+    fn_8019F944(&m_stateMachine, fn_8019CC04());
 }
 
 /* ------------------------------------------------------------------------------------------- */

@@ -62,7 +62,7 @@ class Controller : public Task {
         ~Impl();
 
         /* Adds the boss's desires to the manager (name inferred). */
-        void AddDesires();
+        void fn_802D5BB8();
         void Update(float dt);
 
         /* 0x0 */ boost::shared_ptr<Diablon> m_owner;
@@ -103,12 +103,13 @@ namespace Diablon {
 
 Controller::Impl::Impl(const boost::shared_ptr<Diablon> &owner) : m_owner(owner) {
     m_desires.Init(5);
-    AddDesires();
+    fn_802D5BB8();
 }
 
 Controller::Impl::~Impl() {}
 
-void Controller::Impl::AddDesires() {
+// fn_802D5BB8: add desires
+void Controller::Impl::fn_802D5BB8() {
     m_desires.Set(0,
                 boost::shared_ptr<Boss::Desire::DesireBase>(Desire::Move::Instantiate(m_owner)));
     m_desires.Set(1,
@@ -122,8 +123,8 @@ void Controller::Impl::AddDesires() {
 }
 
 void Controller::Impl::Update(float dt) {
-    m_desires.SetFlag(0, m_owner->m_flags.Test(7));
-    m_desires.SetFlag(1, m_owner->m_flags.Test(8));
+    m_desires.fn_80337300(0, m_owner->m_flags.Test(7));
+    m_desires.fn_80337300(1, m_owner->m_flags.Test(8));
     m_desires.Tick(dt);
 }
 

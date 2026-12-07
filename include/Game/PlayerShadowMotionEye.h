@@ -29,7 +29,7 @@ class MotionEye : public Task {
     virtual void Tick(float dt);
 
     /* The eyes' current blink frame, which the motion's slot 0x38 returns (0x800B5B90). */
-    int GetBlinkFrame();
+    int fn_800B5B90();
     void Hide();
     void Show();
     void AddTo(UnkClumpList_8006CAE4 *list);

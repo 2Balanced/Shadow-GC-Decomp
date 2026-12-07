@@ -44,9 +44,9 @@ namespace Vibration {
 class ManagerUnitImpl {
   public:
     /* How strong a request at position is for a player at target (name inferred). */
-    static float Falloff(const Vec3f *position, const Vec3f *target);
+    static float fn_8034D0D4(const Vec3f *position, const Vec3f *target);
     /* Whether a request has ended (name inferred). */
-    static bool IsEnded(const boost::shared_ptr<Request> &request);
+    static bool fn_8034D144(const boost::shared_ptr<Request> &request);
 
     ManagerUnitImpl(int pad);
     ~ManagerUnitImpl();
@@ -84,26 +84,30 @@ template <> inline void checked_delete<Vibration::ManagerUnitImpl>(Vibration::Ma
 inline float Plain(float value) {
     return value;
 }
-static float s_fullDistance = Plain(50.0f);
-static float s_noDistance = Plain(250.0f);
+// lbl_805F0DC0: full distance
+static float lbl_805F0DC0 = Plain(50.0f);
+// lbl_805F0DC4: no distance
+static float lbl_805F0DC4 = Plain(250.0f);
 
 namespace Vibration {
 
-bool ManagerUnitImpl::IsEnded(const boost::shared_ptr<Request> &request) {
+// fn_8034D144: is ended
+bool ManagerUnitImpl::fn_8034D144(const boost::shared_ptr<Request> &request) {
     return !request->m_active;
 }
 
-float ManagerUnitImpl::Falloff(const Vec3f *position, const Vec3f *target) {
+// fn_8034D0D4: falloff
+float ManagerUnitImpl::fn_8034D0D4(const Vec3f *position, const Vec3f *target) {
     Vec3f offset;
     fn_8040CD74(&offset, position, target);
     float distance = fn_8040CF50(&offset);
-    if (distance > s_noDistance) {
+    if (distance > lbl_805F0DC4) {
         return 0.0f;
     }
-    if (distance < s_fullDistance) {
+    if (distance < lbl_805F0DC0) {
         return 1.0f;
     }
-    return 1.0f - (distance - s_fullDistance) / (s_noDistance - s_fullDistance);
+    return 1.0f - (distance - lbl_805F0DC0) / (lbl_805F0DC4 - lbl_805F0DC0);
 }
 
 ManagerUnitImpl::ManagerUnitImpl(int pad) : m_pad(pad), m_player(-1), m_server(0) {
@@ -158,7 +162,7 @@ void ManagerUnitImpl::Update(float dt, int mode) {
             it->get()->Update(dt);
             if (it->get()->m_hasPosition == 1) {
                 if (hasChara) {
-                    float falloff = Falloff(&((RequestWithPos *)it->get())->m_position, &chara->m_position);
+                    float falloff = fn_8034D0D4(&((RequestWithPos *)it->get())->m_position, &chara->m_position);
                     strength += falloff * it->get()->m_strength;
                     strength2 += falloff * it->get()->m_strength2;
                 } else {
@@ -170,11 +174,11 @@ void ManagerUnitImpl::Update(float dt, int mode) {
             }
             active = true;
         }
-        m_requests.remove_if(IsEnded);
+        m_requests.remove_if(fn_8034D144);
     }
     if (m_server != 0) {
         if (active) {
-            m_server->SetLevel(strength, strength2);
+            m_server->fn_8034F01C(strength, strength2);
         } else {
             m_server->Stop();
         }

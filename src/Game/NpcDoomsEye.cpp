@@ -39,7 +39,8 @@ shared_ptr<Player::Behavior::Factory> fn_80296A90(const shared_ptr<Npc> &npc);
 static const char s_name[] = "DoomsEye";
 
 /* The range the constructor sets at 0x274 (name inferred). */
-static const float s_value274 = NpcValue(5.0f);
+// lbl_805EFCF0: value 274
+static const float lbl_805EFCF0 = NpcValue(5.0f);
 
 namespace Player {
 namespace Npc {
@@ -64,7 +65,7 @@ shared_ptr<Npc> NpcDoomsEye::Create() {
 }
 
 NpcDoomsEye::NpcDoomsEye() : Npc(2, 0xC, s_name, 0) {
-    field_0x274 = s_value274;
+    field_0x274 = lbl_805EFCF0;
     fn_80073820(this, 0.0f);
 }
 

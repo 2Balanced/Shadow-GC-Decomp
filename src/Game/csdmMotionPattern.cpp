@@ -16,23 +16,25 @@
 namespace Chao {
 namespace CSD {
 
-u64 PackFloat2(f32 x, f32 y);
-void InitCast(void *cast);
-void DestroyCast(SCast *cast);
-void ClearCastDone(SCast *cast);
-void AllocMatrices(SCast *cast);
-void SetMatrixPool(f32 *pool, s32 size);
-void ResetMatrixPool();
+u64 fn_8035BA0C(f32 x, f32 y);
+void fn_8035C294(void *cast);
+void fn_80360A6C(SCast *cast);
+void fn_803609D4(SCast *cast);
+void fn_80360BB4(SCast *cast);
+void fn_803605F8(f32 *pool, s32 size);
+void fn_803605E8();
 void SetPattern(SCast *cast, const SCastInfo *info, const SSceneInfo *data);
-void ApplyCastColor(SCast *cast);
-void SetCornerColors(SCast *cast);
+void fn_8035D464(SCast *cast);
+void fn_8035D5A8(SCast *cast);
 
 /* The tag the pattern's matrices are freed with. */
-static RCFreeTag s_freeTag;
+// lbl_80585B50: free tag
+static RCFreeTag lbl_80585B50;
 
 /* Frees a pattern's cast (its data block's deallocation). */
-static void DeleteCast(unsigned char *cast) {
-    DestroyCast((SCast *)cast);
+// fn_8036A1CC: delete cast
+static void fn_8036A1CC(unsigned char *cast) {
+    fn_80360A6C((SCast *)cast);
     if (cast != 0) {
         fn_80360528(cast);
     }
@@ -40,8 +42,8 @@ static void DeleteCast(unsigned char *cast) {
 
 CMotionPattern::CMotionPattern(float aspect) : m_aspect(aspect) {
     void *cast = fn_80360564(0x144, "csdmMotionPattern.cpp", 0x36);
-    InitCast(cast);
-    RCPtr<unsigned char> data((unsigned char *)cast, RCFreeFunc<unsigned char>(DeleteCast));
+    fn_8035C294(cast);
+    RCPtr<unsigned char> data((unsigned char *)cast, RCFreeFunc<unsigned char>(fn_8036A1CC));
     Set((SCast *)cast, data);
 }
 
@@ -73,9 +75,9 @@ u64 CMotionPattern::GetPosition() const {
     } else {
         CValue x;
         CValue y;
-        GetNodeAttribute(&y, m_node, 2);
-        GetNodeAttribute(&x, m_node, 1);
-        position.m_value = PackFloat2(x.m_float, y.m_float);
+        fn_8036ADC0(&y, m_node, 2);
+        fn_8036ADC0(&x, m_node, 1);
+        position.m_value = fn_8035BA0C(x.m_float, y.m_float);
     }
     return position.m_value;
 }
@@ -84,15 +86,15 @@ void CMotionPattern::Update() {
     SCast *cast = m_resource;
     cast->m_changed &= ~0x78000;
     float width, height, baseX, baseY, offsetX, offsetY;
-    GetScreenSize(&width, &height);
-    GetScreenBase(&baseX, &baseY);
-    GetScreenOffset(&offsetX, &offsetY);
+    fn_80361ACC(&width, &height);
+    fn_80361AB4(&baseX, &baseY);
+    fn_80361A78(&offsetX, &offsetY);
     f32 *screen = (f32 *)cast->m_vertices;
     if (screen == 0) {
-        m_matrices.Attach((SCast *)fn_80360564(0x30, "csdmMotionPattern.cpp", 0xf0), s_freeTag);
-        SetMatrixPool((f32 *)&*m_matrices, 2);
-        AllocMatrices(cast);
-        ResetMatrixPool();
+        m_matrices.Attach((SCast *)fn_80360564(0x30, "csdmMotionPattern.cpp", 0xf0), lbl_80585B50);
+        fn_803605F8((f32 *)&*m_matrices, 2);
+        fn_80360BB4(cast);
+        fn_803605E8();
         cast->m_vertices = fn_80360564(0x18, "csdmMotionPattern.cpp", 0xf7);
         cast->m_allocated = 1;
     } else if (screen[0] != width || screen[1] != height || screen[2] != baseX || screen[3] != baseY ||
@@ -115,17 +117,17 @@ void CMotionPattern::Update() {
             cast->m_changed |= 0x8000;
         }
         if ((cast->m_changed & 0x3e) != 0x3e) {
-            PushMatrix(&cast->m_matrix);
+            fn_8036025C(&cast->m_matrix);
             float x = cast->m_x;
             float y = cast->m_y;
-            ScaleToScreen(&x, &y);
-            float aspect = GetScreenAspect();
+            fn_80361A34(&x, &y);
+            float aspect = fn_80361A24();
             y *= aspect / m_aspect;
-            TranslateMatrix3(x, y);
-            LoadMatrix();
-            RotateMatrix(cast->m_rotation);
-            ScaleMatrix(cast->m_scaleX, cast->m_scaleY);
-            PopMatrix();
+            fn_80360000(x, y);
+            fn_80360144();
+            fn_8035FA00(cast->m_rotation);
+            fn_8035F8A4(cast->m_scaleX, cast->m_scaleY);
+            fn_80360200();
             cast->m_changed |= 0x3e;
             cast->m_changed |= 0x10000;
             cast->m_changed |= 0x8000;
@@ -140,7 +142,8 @@ void CMotionPattern::Update() {
     }
 }
 
-void CMotionPattern::OverridePosition(float x, float y) {
+// fn_803697E0: override position
+void CMotionPattern::fn_803697E0(float x, float y) {
     SCast *cast = m_resource;
     if (!(cast->m_overrides & 0x2) || cast->m_overrideValues[1].m_float != x || !(cast->m_overrides & 0x4) ||
         cast->m_overrideValues[2].m_float != y) {
@@ -153,11 +156,12 @@ void CMotionPattern::OverridePosition(float x, float y) {
         cast->m_changed &= ~0x6;
         cast->m_changed &= ~0x200000;
         cast->m_changed &= ~0x80000;
-        ClearCastDone(cast);
+        fn_803609D4(cast);
     }
 }
 
-void CMotionPattern::OverrideHide(s32 hide) {
+// fn_80369740: override hide
+void CMotionPattern::fn_80369740(s32 hide) {
     SCast *cast = m_resource;
     if (!(cast->m_overrides & 0x1) || cast->m_overrideValues[0].m_int != hide) {
         cast->m_overrides |= 0x1;
@@ -167,17 +171,18 @@ void CMotionPattern::OverrideHide(s32 hide) {
         cast->m_overrideValues[0].m_int = hide;
         cast->m_changed &= ~0x1;
         cast->m_changed &= ~0x80000;
-        ClearCastDone(cast);
+        fn_803609D4(cast);
     }
 }
 
-void CMotionPattern::ClearHideOverride() {
+// fn_803696F0: clear hide override
+void CMotionPattern::fn_803696F0() {
     SCast *cast = m_resource;
     if (cast->m_overrides & 0x1) {
         cast->m_overrides &= ~0x1;
         cast->m_changed &= ~0x1;
         cast->m_changed &= ~0x80000;
-        ClearCastDone(cast);
+        fn_803609D4(cast);
     }
 }
 
@@ -190,7 +195,7 @@ s32 CMotionPattern::GetHide() const {
         return cast->m_attrHide;
     }
     CValue value;
-    GetNodeAttribute(&value, m_node, 0);
+    fn_8036ADC0(&value, m_node, 0);
     return value.m_int;
 }
 
@@ -203,11 +208,12 @@ float CMotionPattern::GetRotation() const {
         return cast->m_rotation;
     }
     CValue value;
-    GetNodeAttribute(&value, m_node, 3);
+    fn_8036ADC0(&value, m_node, 3);
     return value.m_float;
 }
 
-void CMotionPattern::OverrideRotation(float rotation) {
+// fn_80369574: override rotation
+void CMotionPattern::fn_80369574(float rotation) {
     SCast *cast = m_resource;
     if (!(cast->m_overrides & 0x8) || cast->m_overrideValues[3].m_float != rotation) {
         cast->m_overrides |= 0x8;
@@ -218,11 +224,12 @@ void CMotionPattern::OverrideRotation(float rotation) {
         cast->m_changed &= ~0x8;
         cast->m_changed &= ~0x200000;
         cast->m_changed &= ~0x80000;
-        ClearCastDone(cast);
+        fn_803609D4(cast);
     }
 }
 
-u64 CMotionPattern::GetScale() const {
+// fn_803694C0: get scale
+u64 CMotionPattern::fn_803694C0() const {
     SCast *cast = m_resource;
     union {
         u32 m_words[2];
@@ -243,9 +250,9 @@ u64 CMotionPattern::GetScale() const {
     } else {
         CValue x;
         CValue y;
-        GetNodeAttribute(&y, m_node, 5);
-        GetNodeAttribute(&x, m_node, 4);
-        scale.m_value = PackFloat2(x.m_float, y.m_float);
+        fn_8036ADC0(&y, m_node, 5);
+        fn_8036ADC0(&x, m_node, 4);
+        scale.m_value = fn_8035BA0C(x.m_float, y.m_float);
     }
     return scale.m_value;
 }
@@ -259,11 +266,12 @@ u32 CMotionPattern::GetColor() const {
         return cast->m_attrColor;
     }
     CValue value;
-    GetNodeAttribute(&value, m_node, 7);
+    fn_8036ADC0(&value, m_node, 7);
     return value.m_int;
 }
 
-void CMotionPattern::OverrideColor(const u32 &color) {
+// fn_803693B8: override color
+void CMotionPattern::fn_803693B8(const u32 &color) {
     SCast *cast = m_resource;
     if (!(cast->m_overrides & 0x80) || (u32)cast->m_overrideValues[7].m_int != color) {
         cast->m_overrides |= 0x80;
@@ -273,17 +281,18 @@ void CMotionPattern::OverrideColor(const u32 &color) {
         cast->m_overrideValues[7].m_int = color;
         cast->m_changed &= ~0x80;
         cast->m_changed &= ~0x80000;
-        ClearCastDone(cast);
+        fn_803609D4(cast);
     }
 }
 
-void CMotionPattern::ClearColorOverride() {
+// fn_80369368: clear color override
+void CMotionPattern::fn_80369368() {
     SCast *cast = m_resource;
     if (cast->m_overrides & 0x80) {
         cast->m_overrides &= ~0x80;
         cast->m_changed &= ~0x80;
         cast->m_changed &= ~0x80000;
-        ClearCastDone(cast);
+        fn_803609D4(cast);
     }
 }
 
@@ -296,11 +305,12 @@ float CMotionPattern::GetPattern() const {
         return cast->m_pattern;
     }
     CValue value;
-    GetNodeAttribute(&value, m_node, 6);
+    fn_8036ADC0(&value, m_node, 6);
     return value.m_float;
 }
 
-void CMotionPattern::OverridePattern(float pattern) {
+// fn_80369230: override pattern
+void CMotionPattern::fn_80369230(float pattern) {
     SCast *cast = m_resource;
     if (!(cast->m_overrides & 0x40) || cast->m_overrideValues[6].m_float != pattern) {
         cast->m_overrides |= 0x40;
@@ -314,7 +324,7 @@ void CMotionPattern::OverridePattern(float pattern) {
         }
         cast->m_changed &= ~0x40;
         cast->m_changed &= ~0x80000;
-        ClearCastDone(cast);
+        fn_803609D4(cast);
     }
 }
 
@@ -327,11 +337,12 @@ u32 CMotionPattern::GetCornerColor(s32 corner) const {
         return cast->m_cornerColors[corner];
     }
     CValue value;
-    GetNodeAttribute(&value, m_node, corner + 8);
+    fn_8036ADC0(&value, m_node, corner + 8);
     return value.m_int;
 }
 
-void CMotionPattern::OverrideCornerColor(s32 corner, const u32 &color) {
+// fn_803690E8: override corner color
+void CMotionPattern::fn_803690E8(s32 corner, const u32 &color) {
     SCast *cast = m_resource;
     u32 bit = 0x100 << corner;
     if (!(cast->m_overrides & bit) || (u32)cast->m_overrideValues[8 + corner].m_int != color) {
@@ -341,20 +352,21 @@ void CMotionPattern::OverrideCornerColor(s32 corner, const u32 &color) {
         }
         cast->m_overrideValues[8 + corner].m_int = color;
         cast->m_cornerColors[corner] = color;
-        SetCornerColors(m_resource);
-        ApplyCastColor(m_resource);
+        fn_8035D5A8(m_resource);
+        fn_8035D464(m_resource);
         cast->m_changed |= bit;
     }
 }
 
-void CMotionPattern::ClearCornerColorOverride(s32 corner) {
+// fn_8036908C: clear corner color override
+void CMotionPattern::fn_8036908C(s32 corner) {
     SCast *cast = m_resource;
     u32 bit = 0x100 << corner;
     if (cast->m_overrides & bit) {
         cast->m_overrides &= ~bit;
         cast->m_changed &= ~bit;
         cast->m_changed &= ~0x80000;
-        ClearCastDone(cast);
+        fn_803609D4(cast);
     }
 }
 
@@ -367,11 +379,12 @@ s32 CMotionPattern::GetParam(s32 index) const {
         return cast->m_params[index];
     }
     CValue value;
-    GetNodeAttribute(&value, m_node, index + 12);
+    fn_8036ADC0(&value, m_node, index + 12);
     return value.m_int;
 }
 
-void CMotionPattern::OverrideParam(s32 index, s32 value) {
+// fn_80368F60: override param
+void CMotionPattern::fn_80368F60(s32 index, s32 value) {
     SCast *cast = m_resource;
     if (!(cast->m_overrides & (0x1000 << index)) || cast->m_overrideValues[12 + index].m_int != value) {
         cast->m_overrides |= 0x1000 << index;
@@ -384,7 +397,8 @@ void CMotionPattern::OverrideParam(s32 index, s32 value) {
     }
 }
 
-void CMotionPattern::OverrideX(float x) {
+// fn_80368EA4: override x
+void CMotionPattern::fn_80368EA4(float x) {
     SCast *cast = m_resource;
     if (!(cast->m_overrides & 0x2) || cast->m_overrideValues[1].m_float != x) {
         cast->m_overrides |= 0x2;
@@ -395,11 +409,12 @@ void CMotionPattern::OverrideX(float x) {
         cast->m_changed &= ~0x2;
         cast->m_changed &= ~0x200000;
         cast->m_changed &= ~0x80000;
-        ClearCastDone(cast);
+        fn_803609D4(cast);
     }
 }
 
-void CMotionPattern::OverrideY(float y) {
+// fn_80368DE8: override y
+void CMotionPattern::fn_80368DE8(float y) {
     SCast *cast = m_resource;
     if (!(cast->m_overrides & 0x4) || cast->m_overrideValues[2].m_float != y) {
         cast->m_overrides |= 0x4;
@@ -410,11 +425,12 @@ void CMotionPattern::OverrideY(float y) {
         cast->m_changed &= ~0x4;
         cast->m_changed &= ~0x200000;
         cast->m_changed &= ~0x80000;
-        ClearCastDone(cast);
+        fn_803609D4(cast);
     }
 }
 
-void CMotionPattern::OverrideScaleX(float x) {
+// fn_80368D2C: override scale x
+void CMotionPattern::fn_80368D2C(float x) {
     SCast *cast = m_resource;
     if (!(cast->m_overrides & 0x10) || cast->m_overrideValues[4].m_float != x) {
         cast->m_overrides |= 0x10;
@@ -425,11 +441,12 @@ void CMotionPattern::OverrideScaleX(float x) {
         cast->m_changed &= ~0x10;
         cast->m_changed &= ~0x200000;
         cast->m_changed &= ~0x80000;
-        ClearCastDone(cast);
+        fn_803609D4(cast);
     }
 }
 
-void CMotionPattern::OverrideScaleY(float y) {
+// fn_80368C70: override scale y
+void CMotionPattern::fn_80368C70(float y) {
     SCast *cast = m_resource;
     if (!(cast->m_overrides & 0x20) || cast->m_overrideValues[5].m_float != y) {
         cast->m_overrides |= 0x20;
@@ -440,7 +457,7 @@ void CMotionPattern::OverrideScaleY(float y) {
         cast->m_changed &= ~0x20;
         cast->m_changed &= ~0x200000;
         cast->m_changed &= ~0x80000;
-        ClearCastDone(cast);
+        fn_803609D4(cast);
     }
 }
 

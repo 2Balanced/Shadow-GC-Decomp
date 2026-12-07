@@ -80,7 +80,7 @@ Vec3f fn_8040CDD0(const Vec3f *a, const Vec3f *b);
 }
 
 /* Degrees to radians: an out-of-line function of the game (0x8000AB90). */
-float DegToRad(float degrees);
+float fn_8000AB90(float degrees);
 
 /* The float overload of std::cos, out of line in the game (<cmath> is not included: its sqrtf
  * constants would be emitted into this unit's .sdata2). */
@@ -289,7 +289,7 @@ void BAMine::Move(float dt) {
     float half = fn_8040CF50(&offset);
     AssignVector(offset, fn_8040CEE8(&offset));
     half = 0.5f * half;
-    fn_8040CE38(&offset, half - half * std::cos(DegToRad(angle)));
+    fn_8040CE38(&offset, half - half * std::cos(fn_8000AB90(angle)));
     AssignVector(m_chara.px->m_position, fn_8040CDD0(&m_origin, &offset));
 }
 

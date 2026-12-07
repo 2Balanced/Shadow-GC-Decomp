@@ -190,9 +190,9 @@ class UnkSaveMessage_802E5B74 {
     UnkSaveMessage_802E5B74();
     ~UnkSaveMessage_802E5B74();
 
-    void Input();
-    void DrawText();
-    void DrawWindow() const;
+    void fn_802E5220();
+    void fn_802E4F60();
+    void fn_802E4C58() const;
 
     /* 0x00 */ boost::weak_ptr<UnkHintTarget_801FB180> m_target;
     /* 0x08 */ s32 m_request;
@@ -214,7 +214,8 @@ SIZE_ASSERT(UnkSaveMessage_802E5B74, 0x38);
 
 /* Not original: data that only unreferenced objects of the original placed here (four rows of
  * floats; the unit's .rodata is kept whole). */
-static const float s_unused[4][4] = {
+// lbl_80506388: unused
+static const float lbl_80506388[4][4] = {
     {1.0f, 0.0f, 0.0f, 0.0f},
     {1.0f, 0.0f, 0.0f, 0.0f},
     {1.0f, 0.0f, 0.0f, 0.0f},
@@ -222,85 +223,88 @@ static const float s_unused[4][4] = {
 };
 
 /* The answers: of the single-choice messages, and of the choices (names inferred). */
-static s32 s_singleResults[12] = {2, 1, 3, 2, 3, 1, 1, 3, 2, 3, 2, 1};
-static s32 s_choiceResults[3] = {1, 2, 3};
+// lbl_80559428: single results
+static s32 lbl_80559428[12] = {2, 1, 3, 2, 3, 1, 1, 3, 2, 3, 2, 1};
+// lbl_80559458: choice results
+static s32 lbl_80559458[3] = {1, 2, 3};
 
-static const UnkSaveMessage s_messages[75] = {
+// lbl_805063C8: messages
+static const UnkSaveMessage lbl_805063C8[75] = {
     {0x177C, 0, 0, 0, {0, 0, 0}, 0, 0},
-    {0x178A, 2, 0, 2, {0x17A6, 0x179B, 0}, s_choiceResults, 0},
-    {0x177E, 2, 0, 2, {0x17A6, 0x179B, 0}, s_choiceResults, 0},
-    {0x177F, 2, 0, 2, {0x179F, 0x17A0, 0}, s_choiceResults, 0},
-    {0x1780, 2, 0, 2, {0x17A6, 0x179B, 0}, s_choiceResults, 0},
-    {0x1781, 3, 0, 2, {0x17A6, 0x179B, 0x179D}, s_choiceResults, 0},
-    {0x1782, 3, 0, 2, {0x17A6, 0x179B, 0x179D}, s_choiceResults, 0},
-    {0x177D, 2, 0, 2, {0x179C, 0x179B, 0}, s_choiceResults, 0},
-    {0x1784, 2, 0, 2, {0x17A6, 0x179B, 0}, s_choiceResults, 0},
-    {0x1785, 2, 0, 2, {0x17A6, 0x179B, 0}, s_choiceResults, 0},
-    {0x1786, 2, 0, 2, {0x179F, 0x17A0, 0}, s_choiceResults, 0},
-    {0x177E, 2, 0, 2, {0x179C, 0x179B, 0}, s_choiceResults, 0},
-    {0x1788, 2, 0, 2, {0x179F, 0x17A0, 0}, s_choiceResults, 0},
-    {0x1789, 2, 0, 2, {0x17A3, 0x179B, 0}, s_choiceResults, 0},
-    {0x1780, 2, 0, 2, {0x179C, 0x179B, 0}, s_choiceResults, 0},
-    {0x1781, 3, 0, 2, {0x179C, 0x179B, 0x179D}, s_choiceResults, 0},
-    {0x178C, 2, 0, 2, {0x17A3, 0x179B, 0}, s_choiceResults, 0},
-    {0x1786, 2, 0, 2, {0x17A3, 0x179B, 0}, s_choiceResults, 0},
-    {0x178E, 2, 0, 2, {0x17A3, 0x179B, 0}, s_choiceResults, 0},
-    {0x1782, 3, 0, 2, {0x179C, 0x179B, 0x179D}, s_choiceResults, 0},
-    {0x178B, 3, 0, 2, {0x17A3, 0x179B, 0x179E}, s_choiceResults, 0},
-    {0x1787, 2, 0, 2, {0x179C, 0x179B, 0}, s_choiceResults, 0},
-    {0x1785, 2, 0, 2, {0x179C, 0x179B, 0}, s_choiceResults, 0},
+    {0x178A, 2, 0, 2, {0x17A6, 0x179B, 0}, lbl_80559458, 0},
+    {0x177E, 2, 0, 2, {0x17A6, 0x179B, 0}, lbl_80559458, 0},
+    {0x177F, 2, 0, 2, {0x179F, 0x17A0, 0}, lbl_80559458, 0},
+    {0x1780, 2, 0, 2, {0x17A6, 0x179B, 0}, lbl_80559458, 0},
+    {0x1781, 3, 0, 2, {0x17A6, 0x179B, 0x179D}, lbl_80559458, 0},
+    {0x1782, 3, 0, 2, {0x17A6, 0x179B, 0x179D}, lbl_80559458, 0},
+    {0x177D, 2, 0, 2, {0x179C, 0x179B, 0}, lbl_80559458, 0},
+    {0x1784, 2, 0, 2, {0x17A6, 0x179B, 0}, lbl_80559458, 0},
+    {0x1785, 2, 0, 2, {0x17A6, 0x179B, 0}, lbl_80559458, 0},
+    {0x1786, 2, 0, 2, {0x179F, 0x17A0, 0}, lbl_80559458, 0},
+    {0x177E, 2, 0, 2, {0x179C, 0x179B, 0}, lbl_80559458, 0},
+    {0x1788, 2, 0, 2, {0x179F, 0x17A0, 0}, lbl_80559458, 0},
+    {0x1789, 2, 0, 2, {0x17A3, 0x179B, 0}, lbl_80559458, 0},
+    {0x1780, 2, 0, 2, {0x179C, 0x179B, 0}, lbl_80559458, 0},
+    {0x1781, 3, 0, 2, {0x179C, 0x179B, 0x179D}, lbl_80559458, 0},
+    {0x178C, 2, 0, 2, {0x17A3, 0x179B, 0}, lbl_80559458, 0},
+    {0x1786, 2, 0, 2, {0x17A3, 0x179B, 0}, lbl_80559458, 0},
+    {0x178E, 2, 0, 2, {0x17A3, 0x179B, 0}, lbl_80559458, 0},
+    {0x1782, 3, 0, 2, {0x179C, 0x179B, 0x179D}, lbl_80559458, 0},
+    {0x178B, 3, 0, 2, {0x17A3, 0x179B, 0x179E}, lbl_80559458, 0},
+    {0x1787, 2, 0, 2, {0x179C, 0x179B, 0}, lbl_80559458, 0},
+    {0x1785, 2, 0, 2, {0x179C, 0x179B, 0}, lbl_80559458, 0},
     {0x1793, 0, 0, 0, {0, 0, 0}, 0, 0},
-    {0x1594, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x1595, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x1596, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x1597, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x1598, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x1599, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x1794, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x1795, 2, 0, 2, {0x179C, 0x179B, 0}, s_choiceResults, 0},
+    {0x1594, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x1595, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x1596, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x1597, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x1598, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x1599, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x1794, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x1795, 2, 0, 2, {0x179C, 0x179B, 0}, lbl_80559458, 0},
     {0x1796, 0, 0, 0, {0, 0, 0}, 0, 0},
-    {0x1797, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
+    {0x1797, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
     {0x1798, 0, 0, 0, {0, 0, 0}, 0, 0},
-    {0x1799, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x179A, 2, 0, 2, {0x17A7, 0x179B, 0}, s_choiceResults, 0},
-    {0x17BD, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x17BF, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x178B, 3, 0, 2, {0x179C, 0x179B, 0x179E}, s_choiceResults, 0},
-    {0x178D, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x1782, 3, 0, 2, {0x17A3, 0x179B, 0x179D}, s_choiceResults, 0},
-    {0x1783, 2, 1, 2, {0x179F, 0x17A0, 0}, s_choiceResults, 0},
-    {0x179D, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x179E, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x17A9, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x178B, 2, 0, 2, {0x17A3, 0x179B, 0}, s_choiceResults, 0},
-    {0x178B, 3, 0, 2, {0x17A7, 0x179B, 0x179E}, s_choiceResults, 0},
-    {0x17A9, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x17AA, 3, 0, 2, {0x179C, 0x179B, 0x17A1}, s_choiceResults, 0},
-    {0x1781, 3, 0, 2, {0x17A3, 0x179B, 0x179D}, s_choiceResults, 0},
+    {0x1799, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x179A, 2, 0, 2, {0x17A7, 0x179B, 0}, lbl_80559458, 0},
+    {0x17BD, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x17BF, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x178B, 3, 0, 2, {0x179C, 0x179B, 0x179E}, lbl_80559458, 0},
+    {0x178D, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x1782, 3, 0, 2, {0x17A3, 0x179B, 0x179D}, lbl_80559458, 0},
+    {0x1783, 2, 1, 2, {0x179F, 0x17A0, 0}, lbl_80559458, 0},
+    {0x179D, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x179E, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x17A9, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x178B, 2, 0, 2, {0x17A3, 0x179B, 0}, lbl_80559458, 0},
+    {0x178B, 3, 0, 2, {0x17A7, 0x179B, 0x179E}, lbl_80559458, 0},
+    {0x17A9, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x17AA, 3, 0, 2, {0x179C, 0x179B, 0x17A1}, lbl_80559458, 0},
+    {0x1781, 3, 0, 2, {0x17A3, 0x179B, 0x179D}, lbl_80559458, 0},
     {0x1791, 0, 0, 0, {0, 0, 0}, 0, 0},
-    {0x1792, 2, 0, 2, {0x17A3, 0x179B, 0}, s_choiceResults, 0},
-    {0x1572, 2, 0, 2, {0x179F, 0x17A0, 0}, s_choiceResults, 0},
+    {0x1792, 2, 0, 2, {0x17A3, 0x179B, 0}, lbl_80559458, 0},
+    {0x1572, 2, 0, 2, {0x179F, 0x17A0, 0}, lbl_80559458, 0},
     {0x1576, 0, 0, 0, {0, 0, 0}, 0, 0},
-    {0x1577, 2, 1, 1, {0x179F, 0x17A0, 0}, s_singleResults, 0},
-    {0x1578, 2, 1, 1, {0x179F, 0x17A0, 0}, s_singleResults, 0},
-    {0x1579, 2, 1, 1, {0x179F, 0x17A0, 0}, s_singleResults, 0},
-    {0x15AE, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x15AF, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x15B0, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x15B1, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x15B2, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x15B3, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x15B4, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x15B5, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x15B6, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x15B7, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x15B8, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x1598, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x1598, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x1598, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x1598, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x15E4, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
-    {0x17AB, 1, 0, 1, {0x17A1, 0, 0}, s_singleResults, 0},
+    {0x1577, 2, 1, 1, {0x179F, 0x17A0, 0}, lbl_80559428, 0},
+    {0x1578, 2, 1, 1, {0x179F, 0x17A0, 0}, lbl_80559428, 0},
+    {0x1579, 2, 1, 1, {0x179F, 0x17A0, 0}, lbl_80559428, 0},
+    {0x15AE, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x15AF, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x15B0, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x15B1, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x15B2, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x15B3, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x15B4, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x15B5, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x15B6, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x15B7, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x15B8, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x1598, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x1598, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x1598, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x1598, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x15E4, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
+    {0x17AB, 1, 0, 1, {0x17A1, 0, 0}, lbl_80559428, 0},
 };
 
 /* Where the text goes (names inferred). */
@@ -311,14 +315,21 @@ struct UnkTextPos {
 static UnkTextPos s_textPos = {0.61f, 0.5f};
 static UnkTextPos s_textOffset = {0.0f, 0.1f};
 /* The colours (names inferred). */
-static RwRGBA s_textColor = {0xC0, 0xC0, 0xC0, 0xFF};
-static RwRGBA s_choiceColor = {0x80, 0x80, 0x80, 0xFF};
-static RwRGBA s_selectedColor = {0xFF, 0xFF, 0x00, 0xFF};
-static RwRGBA s_dimColor = {0x00, 0x00, 0x00, 0xA0};
-static RwRGBA s_windowColor = {0x00, 0x00, 0x50, 0xDC};
+// lbl_805EC6E0: text color
+static RwRGBA lbl_805EC6E0 = {0xC0, 0xC0, 0xC0, 0xFF};
+// lbl_805EC6E4: choice color
+static RwRGBA lbl_805EC6E4 = {0x80, 0x80, 0x80, 0xFF};
+// lbl_805EC6E8: selected color
+static RwRGBA lbl_805EC6E8 = {0xFF, 0xFF, 0x00, 0xFF};
+// lbl_805EC6EC: dim color
+static RwRGBA lbl_805EC6EC = {0x00, 0x00, 0x00, 0xA0};
+// lbl_805EC6F0: window color
+static RwRGBA lbl_805EC6F0 = {0x00, 0x00, 0x50, 0xDC};
 static RwRGBA s_frameColor = {0x10, 0x10, 0x80, 0xDC};
-static RwRGBA s_shadeColor = {0x00, 0x00, 0x10, 0xDC};
-static RwRGBA s_lightColor = {0x30, 0x30, 0xC8, 0xDC};
+// lbl_805EC6F8: shade color
+static RwRGBA lbl_805EC6F8 = {0x00, 0x00, 0x10, 0xDC};
+// lbl_805EC6FC: light color
+static RwRGBA lbl_805EC6FC = {0x30, 0x30, 0xC8, 0xDC};
 
 extern "C" void fn_802E56D4(UnkObject_802E5B2C *object);
 extern "C" void fn_802E5570(UnkObject_802E5B2C *object);
@@ -418,7 +429,7 @@ inline void RequestMessage(UnkObject_802E5B2C *object, int id, int pad, int quic
 extern "C" int fn_802E58B4(UnkObject_802E5B2C *object, int id, int pad, int quick) {
     int result = 0;
     RequestMessage(object, id, pad, quick);
-    const UnkSaveMessage *message = &s_messages[id];
+    const UnkSaveMessage *message = &lbl_805063C8[id];
     if (message->m_numChoices > 0 || message->m_kind != 0) {
         if (STATE(object)->m_current == id) {
             result = STATE(object)->m_result;
@@ -450,7 +461,7 @@ extern "C" bool fn_802E5810(UnkObject_802E5B2C *object) {
 
 /* Reads the pad and fades the window in or out. */
 extern "C" void fn_802E56D4(UnkObject_802E5B2C *object) {
-    STATE(object)->Input();
+    STATE(object)->fn_802E5220();
     UnkSaveMessage_802E5B74 *state = STATE(object);
     if (state->m_closing == 0) {
         if (state->m_time <= 0.5f && state->m_alpha <= 0.0f) {
@@ -487,11 +498,11 @@ extern "C" void fn_802E56D4(UnkObject_802E5B2C *object) {
 /* Takes the requested message and draws the window. */
 extern "C" void fn_802E5570(UnkObject_802E5B2C *object) {
     if (STATE(object)->m_alpha > 0.0f) {
-        STATE(object)->DrawWindow();
+        STATE(object)->fn_802E4C58();
     }
     UnkSaveMessage_802E5B74 *state = STATE(object);
     if (state->m_request >= 0) {
-        const UnkSaveMessage *message = &s_messages[state->m_request];
+        const UnkSaveMessage *message = &lbl_805063C8[state->m_request];
         if (state->m_request != state->m_current) {
             state->m_current = state->m_request;
             STATE(object)->m_cursor = message->m_defaultChoice;
@@ -517,7 +528,7 @@ extern "C" void fn_802E5570(UnkObject_802E5B2C *object) {
         STATE(object)->m_current = -2;
         return;
     }
-    STATE(object)->DrawText();
+    STATE(object)->fn_802E4F60();
     STATE(object)->m_request = -1;
 }
 
@@ -533,11 +544,12 @@ inline void PlaySound(int id) {
     fn_801D560C(fn_80053164(), id, 0, 0);
 }
 
-void UnkSaveMessage_802E5B74::Input() {
+// fn_802E5220: input
+void UnkSaveMessage_802E5B74::fn_802E5220() {
     if (m_alpha < 1.0f || m_request < 0 || m_closing != 0) {
         return;
     }
-    const UnkSaveMessage *message = &s_messages[m_current];
+    const UnkSaveMessage *message = &lbl_805063C8[m_current];
     m_result = 0;
     if (message->m_numChoices > 0) {
         if (fn_80356260(1, m_pad)) {
@@ -578,7 +590,8 @@ void UnkSaveMessage_802E5B74::Input() {
     }
 }
 
-void UnkSaveMessage_802E5B74::DrawText() {
+// fn_802E4F60: draw text
+void UnkSaveMessage_802E5B74::fn_802E4F60() {
     static const float s_rowChoices[3][2] = {{0.0f, 0.2f}, {-0.1f, 0.2f}, {-0.2f, 0.2f}};
     static const float s_columnChoices[3][2] = {
         {-0.18f, -0.08f}, {-0.17f, -0.08f}, {-0.15f, -0.06f}};
@@ -592,9 +605,9 @@ void UnkSaveMessage_802E5B74::DrawText() {
     boost::shared_ptr<UnkHintTarget_801FB180> target = m_target.lock();
     if (target) {
         void *font;
-        const UnkSaveMessage *message = &s_messages[m_current];
+        const UnkSaveMessage *message = &lbl_805063C8[m_current];
         font = target->m_font;
-        fn_80470694(font, &s_textColor, &s_textColor, &s_textColor, &s_textColor);
+        fn_80470694(font, &lbl_805EC6E0, &lbl_805EC6E0, &lbl_805EC6E0, &lbl_805EC6E0);
         target->m_align = 2;
         target->m_scale = 0.05f;
         fn_80049BC0(target.get(), message->m_text, 1, 0, s_textPos.x + s_textOffset.x,
@@ -620,17 +633,17 @@ void UnkSaveMessage_802E5B74::DrawText() {
             }
             for (int i = 0; i < message->m_numChoices; i++) {
                 if (i != m_cursor) {
-                    fn_80470694(font, &s_choiceColor, &s_choiceColor, &s_choiceColor,
-                                &s_choiceColor);
+                    fn_80470694(font, &lbl_805EC6E4, &lbl_805EC6E4, &lbl_805EC6E4,
+                                &lbl_805EC6E4);
                 } else {
-                    fn_80470694(font, &s_selectedColor, &s_selectedColor, &s_selectedColor,
-                                &s_selectedColor);
+                    fn_80470694(font, &lbl_805EC6E8, &lbl_805EC6E8, &lbl_805EC6E8,
+                                &lbl_805EC6E8);
                 }
                 fn_80049BC0(target.get(), message->m_choices[i], 1, 0, x, y, 0, 0);
                 x += dx;
                 y += dy;
             }
-            fn_80470694(font, &s_textColor, &s_textColor, &s_textColor, &s_textColor);
+            fn_80470694(font, &lbl_805EC6E0, &lbl_805EC6E0, &lbl_805EC6E0, &lbl_805EC6E0);
         }
     }
 }
@@ -639,17 +652,18 @@ void UnkSaveMessage_802E5B74::DrawText() {
 inline s32 Inset(s32 x) {
     return x + 4;
 }
-void UnkSaveMessage_802E5B74::DrawWindow() const {
+// fn_802E4C58: draw window
+void UnkSaveMessage_802E5B74::fn_802E4C58() const {
     u32 width = 299.0f * m_alpha;
     s32 left = 0x140 - width;
     width *= 2;
     UnkRaster_805F15B4 *raster = lbl_805F15B4->curCamera->frameBuffer;
     RwRect screen = {0, 0, raster->width, raster->height};
-    fn_800396D0(&screen, &s_dimColor, 0);
+    fn_800396D0(&screen, &lbl_805EC6EC, 0);
     s32 top = 0x46;
     s32 height = 0x14A;
     RwRect window = {left + 5, top + 5, width - 10, height - 10};
-    fn_800396D0(&window, &s_windowColor, 0);
+    fn_800396D0(&window, &lbl_805EC6F0, 0);
     s32 inner;
     RwRect frame[4] = {
         {left, top, 4, height},
@@ -675,11 +689,11 @@ void UnkSaveMessage_802E5B74::DrawWindow() const {
         vertices[i].x = points[i][0];
         vertices[i].y = points[i][1];
         vertices[i].z = z;
-        vertices[i].color = s_shadeColor;
+        vertices[i].color = lbl_805EC6F8;
     }
     lbl_805F15B4->im2DRenderPrimitive(2, vertices, 3);
     for (i = 0; i < 5; i++) {
-        vertices[i].color = s_lightColor;
+        vertices[i].color = lbl_805EC6FC;
     }
     lbl_805F15B4->im2DRenderPrimitive(2, &vertices[2], 3);
 }

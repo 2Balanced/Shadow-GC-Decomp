@@ -27,7 +27,7 @@ extern UnkGameState_8057D6A0 lbl_8057D6A0;
 class UnkHintManager_801FB180;
 
 /* The out-of-line copy of the inline accessor HintRing.cpp defines (0x80109D64). */
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 /* The player manager fn_8006D6A8 returns (see BDHologram.cpp); only the member read here is laid
  * out. */
@@ -73,9 +73,12 @@ struct HintScriptEntry {
 SIZE_ASSERT(HintScriptEntry, 0xC);
 
 /* The loaded script: the file, its reader and the entries. */
-static void *s_file;
-static UnkPath_8040E61C *s_reader;
-static const HintScriptEntry *s_script;
+// lbl_805F07D0: file
+static void *lbl_805F07D0;
+// lbl_805F07D4: reader
+static UnkPath_8040E61C *lbl_805F07D4;
+// lbl_805F07D8: script
+static const HintScriptEntry *lbl_805F07D8;
 
 namespace HintController {
 
@@ -115,7 +118,7 @@ HintController::~HintController() {}
 void HintController::Behave(float dt) {
     switch (m_state) {
     case 0: {
-        const HintScriptEntry *entry = &s_script[m_index];
+        const HintScriptEntry *entry = &lbl_805F07D8[m_index];
         if (entry->m_id != -1) {
             m_entry = entry;
             m_timer = m_entry->m_delay;
@@ -131,17 +134,17 @@ void HintController::Behave(float dt) {
         if (m_timer <= 0.0f) {
             const HintScriptEntry *entry = m_entry;
             if (entry->m_branch >= 0) {
-                fn_801FAF00(GetHintManager(), entry->m_id, entry->m_branch, 0, 0);
+                fn_801FAF00(fn_80109D64(), entry->m_id, entry->m_branch, 0, 0);
             } else {
                 switch (fn_8006D6A8()->m_character) {
                 case 1:
-                    fn_801FAF00(GetHintManager(), m_entry->m_id, 1, 0, 0);
+                    fn_801FAF00(fn_80109D64(), m_entry->m_id, 1, 0, 0);
                     break;
                 case 2:
-                    fn_801FAF00(GetHintManager(), m_entry->m_id, 2, 0, 0);
+                    fn_801FAF00(fn_80109D64(), m_entry->m_id, 2, 0, 0);
                     break;
                 case 0:
-                    fn_801FAF00(GetHintManager(), m_entry->m_id, 0, 0, 0);
+                    fn_801FAF00(fn_80109D64(), m_entry->m_id, 0, 0, 0);
                     break;
                 }
             }
@@ -175,29 +178,29 @@ extern "C" void fn_802F2E44(void) {
     char path[0x40];
     u32 size;
     sprintf(path, s_path, lbl_8057D6A0.m_stageId, lbl_8057D6A0.m_stageId);
-    s_file = 0;
-    s_reader = 0;
-    s_script = 0;
-    if ((s_file = fn_8004509C(fn_800371D8(), path, &size)) != 0) {
+    lbl_805F07D0 = 0;
+    lbl_805F07D4 = 0;
+    lbl_805F07D8 = 0;
+    if ((lbl_805F07D0 = fn_8004509C(fn_800371D8(), path, &size)) != 0) {
         UnkPath_8040E61C *reader = (UnkPath_8040E61C *)operator new(0x28);
         if (reader != 0) {
-            reader = __ct__16UnkPath_8040E61CFPv(reader, s_file);
+            reader = __ct__16UnkPath_8040E61CFPv(reader, lbl_805F07D0);
         }
-        s_reader = reader;
-        s_script = (const HintScriptEntry *)reader->m_nodes;
+        lbl_805F07D4 = reader;
+        lbl_805F07D8 = (const HintScriptEntry *)reader->m_nodes;
     }
 }
 
 extern "C" void fn_802F2DEC(void) {
-    if (s_reader != 0) {
-        __dt__16UnkPath_8040E61CFv(s_reader, 1);
-        s_reader = 0;
+    if (lbl_805F07D4 != 0) {
+        __dt__16UnkPath_8040E61CFv(lbl_805F07D4, 1);
+        lbl_805F07D4 = 0;
     }
-    if (s_file != 0) {
-        fn_80049B34(s_file);
-        s_file = 0;
+    if (lbl_805F07D0 != 0) {
+        fn_80049B34(lbl_805F07D0);
+        lbl_805F07D0 = 0;
     }
-    s_script = 0;
+    lbl_805F07D8 = 0;
 }
 
 void HintController::HintController::Instantiate(UnkPlacement_800C9CD0 *owner) {

@@ -92,7 +92,7 @@ inline void SetClumpWorld(void *world, RpClump *clump) {
 }
 
 /* The world of a stage area (name inferred). */
-inline void *GetWorld(int area) {
+inline void *fn_800593D0(int area) {
     fn_8003A840();
     return lbl_8051D208[area].m_world;
 }
@@ -168,43 +168,43 @@ const CarModelDesc lbl_804CDAF8[4] = {
     },
 };
 
-static void InitializeNormalCar(void);
-static void FinalizeNormalCar(void);
-static void InitializeOpenCar(void);
-static void FinalizeOpenCar(void);
-static void InitializeArmedCar(void);
-static void FinalizeArmedCar(void);
-static void InitializeBike(void);
-static void FinalizeBike(void);
-static TVehicleBase *CreateCar(int kind);
+static void fn_801B8AD0(void);
+static void fn_801B88E4(void);
+static void fn_801B8AA4(void);
+static void fn_801B88C0(void);
+static void fn_801B8A78(void);
+static void fn_801B889C(void);
+static void fn_801B8A4C(void);
+static void fn_801B8878(void);
+static TVehicleBase *fn_801B878C(int kind);
 
 UnkCarRecord_8053B948 lbl_8053B948[4] = {
     {
-        {"Noraml Car", InitializeNormalCar, FinalizeNormalCar, 0, 0, 0, 0x0046, 1, 0, 0x0A, 0},
+        {"Noraml Car", fn_801B8AD0, fn_801B88E4, 0, 0, 0, 0x0046, 1, 0, 0x0A, 0},
         "Normal Car",
-        CreateCar,
+        fn_801B878C,
     },
     {
-        {"Open Car", InitializeOpenCar, FinalizeOpenCar, 0, 0, 0, 0x0047, 1, 0, 0x0A, 0},
+        {"Open Car", fn_801B8AA4, fn_801B88C0, 0, 0, 0, 0x0047, 1, 0, 0x0A, 0},
         "Open Car",
-        CreateCar,
+        fn_801B878C,
     },
     {
-        {"Armed Car", InitializeArmedCar, FinalizeArmedCar, 0, 0, 0, 0x0048, 1, 0, 0x0A, 0},
+        {"Armed Car", fn_801B8A78, fn_801B889C, 0, 0, 0, 0x0048, 1, 0, 0x0A, 0},
         "Armed Car",
-        CreateCar,
+        fn_801B878C,
     },
     {
-        {"Bike", InitializeBike, FinalizeBike, 0, 0, 0, 0x0049, 1, 0, 0x0A, 0},
+        {"Bike", fn_801B8A4C, fn_801B8878, 0, 0, 0, 0x0049, 1, 0, 0x0A, 0},
         "Bike",
-        CreateCar,
+        fn_801B878C,
     },
 };
 
 TVehicleCar::TVehicleCar(int kind) : TVehicleBase((void *)kind), m_started(0) {
     memset(&m_base, 0, 0xC8);
     Reset();
-    m_move = boost::shared_ptr<TVehicleCarMove>(new TVehicleCarMove(this, TVehicleCarMove::ToType(kind)));
+    m_move = boost::shared_ptr<TVehicleCarMove>(new TVehicleCarMove(this, TVehicleCarMove::fn_801BA558(kind)));
     field_0x30 = 1;
 }
 
@@ -247,12 +247,12 @@ void TVehicleCar::GetSeat(Vec3f *position, Vec3f *rotation) {
 
 void TVehicleCar::OnGetOn() {
     TVehicleBase::OnGetOn();
-    m_move.get()->SetCamera(2, 0);
+    m_move.get()->fn_801BEE58(2, 0);
 }
 
 void TVehicleCar::OnGetOff() {
     TVehicleBase::OnGetOff();
-    m_move.get()->SetCamera(1, 0);
+    m_move.get()->fn_801BEE58(1, 0);
 }
 
 void TVehicleCar::Reset() {
@@ -263,7 +263,7 @@ void TVehicleCar::Reset() {
 }
 
 void TVehicleCar::Release() {
-    DestroyModel();
+    fn_801B9078();
 }
 
 void TVehicleCar::LoadMotion() {
@@ -278,14 +278,15 @@ void TVehicleCar::LoadMotion() {
 }
 
 void TVehicleCar::CreateModel(int row) {
-    CreateParts();
-    CreateRow(row);
+    fn_801B8E90();
+    fn_801B8C68(row);
 }
 
-void TVehicleCar::DestroyModel() {
+// fn_801B9078: destroy model
+void TVehicleCar::fn_801B9078() {
     DestroyParts();
     for (int i = 0; i < 3; i++) {
-        DestroyRow(i);
+        fn_801B8AFC(i);
     }
 }
 
@@ -296,7 +297,7 @@ void TVehicleCar::CreatePart(int index) {
         void *data = fn_8001277C(loader, 3, desc.m_parts[index].m_model);
         if (data != 0) {
             m_parts[index].m_clump = fn_80457090(data);
-            m_parts[index].m_world = GetWorld(desc.m_parts[index].m_area);
+            m_parts[index].m_world = fn_800593D0(desc.m_parts[index].m_area);
             SetClumpWorld(m_parts[index].m_world, m_parts[index].m_clump);
             if (desc.m_parts[index].m_motion >= 0) {
                 int motion = m_base + desc.m_parts[index].m_motion;
@@ -312,7 +313,8 @@ void TVehicleCar::CreatePart(int index) {
     }
 }
 
-void TVehicleCar::CreateParts() {
+// fn_801B8E90: create parts
+void TVehicleCar::fn_801B8E90() {
     const CarModelDesc &desc = lbl_804CDAF8[fn_801B6938(this) - 1];
     for (int i = 0; i < 3; i++) {
         if (desc.m_parts[i].m_enabled) {
@@ -321,14 +323,15 @@ void TVehicleCar::CreateParts() {
     }
 }
 
-void TVehicleCar::CreateRowPart(int row, int index) {
+// fn_801B8CEC: create row part
+void TVehicleCar::fn_801B8CEC(int row, int index) {
     void *loader = fn_800122D4();
     const CarModelDesc &desc = lbl_804CDAF8[fn_801B6938(this) - 1];
     if (m_rows[row][index].m_clump == 0 && desc.m_rows[row][index].m_model >= 0) {
         void *data = fn_8001277C(loader, 3, desc.m_rows[row][index].m_model);
         if (data != 0) {
             m_rows[row][index].m_clump = fn_80457090(data);
-            m_rows[row][index].m_world = GetWorld(desc.m_rows[row][index].m_area);
+            m_rows[row][index].m_world = fn_800593D0(desc.m_rows[row][index].m_area);
             SetClumpWorld(m_rows[row][index].m_world, m_rows[row][index].m_clump);
             if (desc.m_rows[row][index].m_motion >= 0) {
                 int motion = m_base + desc.m_rows[row][index].m_motion;
@@ -344,11 +347,12 @@ void TVehicleCar::CreateRowPart(int row, int index) {
     }
 }
 
-void TVehicleCar::CreateRow(int row) {
+// fn_801B8C68: create row
+void TVehicleCar::fn_801B8C68(int row) {
     const CarModelDesc &desc = lbl_804CDAF8[fn_801B6938(this) - 1];
     for (int i = 0; i < 3; i++) {
         if (desc.m_rows[row][i].m_enabled) {
-            CreateRowPart(row, i);
+            fn_801B8CEC(row, i);
         }
     }
 }
@@ -375,7 +379,8 @@ void TVehicleCar::DestroyParts() {
     }
 }
 
-void TVehicleCar::DestroyRow(int row) {
+// fn_801B8AFC: destroy row
+void TVehicleCar::fn_801B8AFC(int row) {
     for (int i = 0; i < 3; i++) {
         if (m_rows[row][i].m_clump != 0) {
             if (m_rows[row][i].m_updater != 0) {
@@ -400,22 +405,26 @@ void TVehicleCar::DestroyRow(int row) {
 static void Initialize(int kind);
 static void Finalize(int kind);
 
-static void InitializeNormalCar(void) {
+// fn_801B8AD0: initialize normal car
+static void fn_801B8AD0(void) {
     TVehicleCarMove::Initialize(1);
     Initialize(1);
 }
 
-static void InitializeOpenCar(void) {
+// fn_801B8AA4: initialize open car
+static void fn_801B8AA4(void) {
     TVehicleCarMove::Initialize(2);
     Initialize(2);
 }
 
-static void InitializeArmedCar(void) {
+// fn_801B8A78: initialize armed car
+static void fn_801B8A78(void) {
     TVehicleCarMove::Initialize(3);
     Initialize(3);
 }
 
-static void InitializeBike(void) {
+// fn_801B8A4C: initialize bike
+static void fn_801B8A4C(void) {
     TVehicleCarMove::Initialize(4);
     Initialize(4);
 }
@@ -443,19 +452,23 @@ static void Initialize(int kind) {
     }
 }
 
-static void FinalizeNormalCar(void) {
+// fn_801B88E4: finalize normal car
+static void fn_801B88E4(void) {
     Finalize(1);
 }
 
-static void FinalizeOpenCar(void) {
+// fn_801B88C0: finalize open car
+static void fn_801B88C0(void) {
     Finalize(2);
 }
 
-static void FinalizeArmedCar(void) {
+// fn_801B889C: finalize armed car
+static void fn_801B889C(void) {
     Finalize(3);
 }
 
-static void FinalizeBike(void) {
+// fn_801B8878: finalize bike
+static void fn_801B8878(void) {
     Finalize(4);
 }
 
@@ -475,7 +488,8 @@ static void Finalize(int kind) {
     fn_803A953C("%s::Finalize\n", lbl_8053B948[kind - 1].desc.typeName);
 }
 
-static TVehicleBase *CreateCar(int kind) {
+// fn_801B878C: create car
+static TVehicleBase *fn_801B878C(int kind) {
     return new TVehicleCar(kind);
 }
 

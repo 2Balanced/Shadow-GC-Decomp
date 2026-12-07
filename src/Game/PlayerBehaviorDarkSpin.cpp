@@ -71,7 +71,7 @@ typedef Vec3f (*VectorSubtract)(const Vec3f *lhs, const Vec3f *rhs);
 #define Subtract(lhs, rhs) (reinterpret_cast<VectorSubtract>(fn_8040CD74)(lhs, rhs))
 
 /* Degrees to radians (name inferred; as in Game/BalloonGenerator.cpp). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -186,8 +186,8 @@ void DarkSpin::Leave(int nextId) {
     fn_80076CA8(m_player.get()->m_stateBits, 0x32);
     fn_80076CC8(m_player.get()->m_stateBits, 0x38);
     fn_8007684C(&m_target);
-    m_player.get()->m_rotation.x = DegToRad(0.0f);
-    m_player.get()->m_rotation.z = DegToRad(0.0f);
+    m_player.get()->m_rotation.x = fn_8000AB90(0.0f);
+    m_player.get()->m_rotation.z = fn_8000AB90(0.0f);
     m_voice.fn_801D455C();
     StopEffect();
 }

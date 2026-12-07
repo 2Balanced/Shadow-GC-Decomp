@@ -144,9 +144,12 @@ inline void AssignVector(Vec3f &to, const Vec3f &from) {
 inline float DynamicFloat(float value) {
     return value;
 }
-static float s_endRange = DynamicFloat(10.0f);
-static float s_startRange = DynamicFloat(10.0f);
-static float s_jointRange = DynamicFloat(600.0f);
+// lbl_805EE59C: end range
+static float lbl_805EE59C = DynamicFloat(10.0f);
+// lbl_805EE5A0: start range
+static float lbl_805EE5A0 = DynamicFloat(10.0f);
+// lbl_805EE5A4: joint range
+static float lbl_805EE5A4 = DynamicFloat(600.0f);
 
 /* A vector copied through fn_800091EC (the game's out-of-line copy; a Vec3f with copy
  * constructors, type name unknown). */
@@ -185,12 +188,14 @@ struct UnkBranchSlot_800AC16C {
     BranchCallBack m_callback;
 };
 
-inline void SetBranchCallBack(PathCtrl *path, const BranchCallBack &callback) {
+// fn_800AC148: set branch call back
+inline void fn_800AC148(PathCtrl *path, const BranchCallBack &callback) {
     *reinterpret_cast<UnkBranchSlot_800AC16C *>(path->field_0x0 + 0x44) = callback;
 }
 
 /* The point the path is at: its flags (name inferred). */
-inline u32 GetPointFlags(PathCtrl *path) {
+// fn_800AC0D8: get point flags
+inline u32 fn_800AC0D8(PathCtrl *path) {
     return fn_80016980(path) ? 0 : fn_80016718(path)->m_flags;
 }
 
@@ -207,19 +212,19 @@ class PathImpl {
 
     void SetPath(PathCtrl *path, int direction);
     void Attach();
-    int FindJoint();
-    int FindNear(const Vec3f &position, const Vec3f &direction, u8 anyEnd, float radius);
+    int fn_800ACB90();
+    int fn_800ACB2C(const Vec3f &position, const Vec3f &direction, u8 anyEnd, float radius);
     int Find();
     bool Restart();
     UnkPathSearch_800ABE4C MakeSearch(const boost::shared_ptr<PlayerBase> &player);
     UnkPathSearch_800ABE4C MakeSearch(const Vec3f &position, const Vec3f &direction, float radius);
-    void Reattach();
+    void fn_800AC980();
     bool Advance(float distance);
     void GetFrame(Vec3f *position, Vec3f *forward, Vec3f *up);
-    void SetFrame(const Vec3f &position, const Vec3f &rotation);
+    void fn_800AC724(const Vec3f &position, const Vec3f &rotation);
     JointPathData *ChooseBranch(JointPathData *joint);
     JointPathData *ChooseBranch(JointPathData *joint, int arg);
-    JointPathData *OnBranch(BranchCallBackParam &param);
+    JointPathData *fn_800AC3EC(BranchCallBackParam &param);
     int Search(const UnkPathSearch_800ABE4C &search);
 
     int GetState() {
@@ -270,29 +275,32 @@ void PathImpl::SetPath(PathCtrl *path, int direction) {
 
 void PathImpl::Attach() {
     if (fn_800ABDCC(&m_path)) {
-        SetBranchCallBack(&m_path, boost::bind(&PathImpl::OnBranch, this, _1));
+        fn_800AC148(&m_path, boost::bind(&PathImpl::fn_800AC3EC, this, _1));
     }
 }
 
 /* The path filters fn_8001CDA0 takes (names inferred). */
-static bool IsSearchPath(const u32 *flags) {
+// fn_800ACD2C: is search path
+static bool fn_800ACD2C(const u32 *flags) {
     return (*flags & 0x88300) != 0;
 }
 
-static bool IsJointPath(const u32 *flags) {
+// fn_800ACD18: is joint path
+static bool fn_800ACD18(const u32 *flags) {
     return (*flags & 0x6000) != 0;
 }
 
-int PathImpl::FindJoint() {
+// fn_800ACB90: find joint
+int PathImpl::fn_800ACB90() {
     UnkPathManager_8001B494 *manager = fn_8001B494();
     m_state = 0;
     Vec3f direction(0.0f, 0.0f, -1.0f);
-    if (fn_8001CDA0(manager, &m_path, &m_player->m_position, &direction, &m_direction, IsJointPath, 0,
+    if (fn_8001CDA0(manager, &m_path, &m_player->m_position, &direction, &m_direction, fn_800ACD18, 0,
                     0.0f)) {
         if (fn_80017E2C(&m_path)) {
             return 0;
         }
-        JointPathData *joint = fn_80016BB4(&m_path, 1, 0, s_jointRange);
+        JointPathData *joint = fn_80016BB4(&m_path, 1, 0, lbl_805EE5A4);
         if (joint != 0) {
             JointPathData *branch = ChooseBranch(joint, 1);
             if (branch != 0) {
@@ -303,13 +311,14 @@ int PathImpl::FindJoint() {
         Advance(0.0f);
         m_direction = 0;
         m_state = 5;
-        SetBranchCallBack(&m_path, boost::bind(&PathImpl::OnBranch, this, _1));
+        fn_800AC148(&m_path, boost::bind(&PathImpl::fn_800AC3EC, this, _1));
         return 1;
     }
     return 0;
 }
 
-int PathImpl::FindNear(const Vec3f &position, const Vec3f &direction, u8 anyEnd, float radius) {
+// fn_800ACB2C: find near
+int PathImpl::fn_800ACB2C(const Vec3f &position, const Vec3f &direction, u8 anyEnd, float radius) {
     UnkPathSearch_800ABE4C search = MakeSearch(position, direction, radius);
     search.m_anyEnd = anyEnd;
     return Search(search);
@@ -331,7 +340,8 @@ bool PathImpl::Restart() {
     return false;
 }
 
-void PathImpl::Reattach() {
+// fn_800AC980: reattach
+void PathImpl::fn_800AC980() {
     UnkPathSearch_800ABE4C search = MakeSearch(m_player);
     if (fn_800ABDCC(&m_path) &&
         fn_80018150(&m_path, &AS_VEC(search.m_position), &AS_VEC(search.m_direction), &m_direction, search.m_radius)) {
@@ -346,7 +356,7 @@ bool PathImpl::Advance(float distance) {
     bool end = false;
     if (fn_800ABDCC(&m_path)) {
         end = !fn_8001C91C(manager, &m_path, m_direction, &position, &rotation, m_loose, distance);
-        SetFrame(position, rotation);
+        fn_800AC724(position, rotation);
     }
     return end;
 }
@@ -365,7 +375,8 @@ void PathImpl::GetFrame(Vec3f *position, Vec3f *forward, Vec3f *up) {
     }
 }
 
-void PathImpl::SetFrame(const Vec3f &position, const Vec3f &rotation) {
+// fn_800AC724: set frame
+void PathImpl::fn_800AC724(const Vec3f &position, const Vec3f &rotation) {
     AssignVector(m_position, position);
     fn_800091D0(&m_up, &(const Vec3f &)Vec3f(0.0f, 1.0f, 0.0f));
     AssignVector(m_up, fn_8040D0AC(&m_up, rotation.y));
@@ -430,7 +441,8 @@ JointPathData *PathImpl::ChooseBranch(JointPathData *joint, int arg) {
     return fn_8001C5D8(joint, mask, arg);
 }
 
-JointPathData *PathImpl::OnBranch(BranchCallBackParam &param) {
+// fn_800AC3EC: on branch
+JointPathData *PathImpl::fn_800AC3EC(BranchCallBackParam &param) {
     JointPathData *branch;
     if (fn_8006CD78(m_player->m_stateBits, 0x14)) {
         branch = ChooseBranch(param.m_joint, 0);
@@ -445,16 +457,16 @@ JointPathData *PathImpl::OnBranch(BranchCallBackParam &param) {
 
 int PathImpl::Search(const UnkPathSearch_800ABE4C &search) {
     if (fn_8001CDA0(fn_8001B494(), &m_path, &AS_VEC(search.m_position), &AS_VEC(search.m_direction), &m_direction,
-                    IsSearchPath, 0, search.m_radius)) {
+                    fn_800ACD2C, 0, search.m_radius)) {
         /* (GC/2.7 calls the right operand of `|` first; retail calls fn_80017E2C first.) */
         if (search.m_anyEnd || !(fn_80018030(&m_path) | fn_80017E2C(&m_path))) {
             Advance(0.0f);
-            SetBranchCallBack(&m_path, boost::bind(&PathImpl::OnBranch, this, _1));
-            u32 flags = GetPointFlags(&m_path);
+            fn_800AC148(&m_path, boost::bind(&PathImpl::fn_800AC3EC, this, _1));
+            u32 flags = fn_800AC0D8(&m_path);
             if (flags & 0x80200) {
                 Vec3f position;
                 GetFrame(&position, 0, 0);
-                if (search.m_anyEnd || fn_8040D1B4(&position, &AS_VEC(search.m_position)) < s_endRange) {
+                if (search.m_anyEnd || fn_8040D1B4(&position, &AS_VEC(search.m_position)) < lbl_805EE59C) {
                     if (flags & 0x80000) {
                         m_state = 3;
                     } else {
@@ -470,7 +482,7 @@ int PathImpl::Search(const UnkPathSearch_800ABE4C &search) {
             if (flags & 0x8000) {
                 Vec3f position;
                 GetFrame(&position, 0, 0);
-                if (search.m_anyEnd || fn_8040D1B4(&position, &AS_VEC(search.m_position)) < s_startRange) {
+                if (search.m_anyEnd || fn_8040D1B4(&position, &AS_VEC(search.m_position)) < lbl_805EE5A0) {
                     m_state = 4;
                     return m_state;
                 }
@@ -531,14 +543,14 @@ extern "C" {
 int fn_800ABC68(UnkCircuitTarget_800ABCE8 *target,
                 const boost::shared_ptr<Player::PlayerBase> &player) {
     fn_800AB8BC(target, player);
-    return target->m_object->FindJoint();
+    return target->m_object->fn_800ACB90();
 }
 
 int fn_800ABC0C(UnkCircuitTarget_800ABCE8 *target,
                 const boost::shared_ptr<Player::PlayerBase> &player, const Vec3f *position,
                 const Vec3f *direction, u8 anyEnd, float radius) {
     fn_800AB8BC(target, player);
-    return target->m_object->FindNear(*position, *direction, anyEnd, radius);
+    return target->m_object->fn_800ACB2C(*position, *direction, anyEnd, radius);
 }
 
 int fn_800ABBD8(UnkCircuitTarget_800ABCE8 *target,
@@ -554,7 +566,7 @@ bool fn_800ABBA4(UnkCircuitTarget_800ABCE8 *target,
 }
 
 void fn_800ABB80(UnkCircuitTarget_800ABCE8 *target) {
-    target->m_object->Reattach();
+    target->m_object->fn_800AC980();
 }
 
 int fn_800ABB48(UnkCircuitTarget_800ABCE8 *target) {

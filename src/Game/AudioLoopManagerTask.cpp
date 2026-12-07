@@ -188,14 +188,15 @@ UnkSoundHandle_801D3DC8::UnkSoundHandle_801D3DC8(const UnkSoundHandle_801D3DC8 &
 }
 
 /* The looping sounds (name inferred). */
-static UnkLoopSounds_801D3CC8 *GetLoopSounds() {
+// fn_801D3CFC: get loop sounds
+static UnkLoopSounds_801D3CC8 *fn_801D3CFC() {
     static UnkLoopSounds_801D3CC8 s_sounds;
     return &s_sounds;
 }
 
 extern "C" UnkLoopSounds_801D3CC8 *fn_801D3CC8(void) {
     if (lbl_805EE23C == 0) {
-        lbl_805EE23C = GetLoopSounds();
+        lbl_805EE23C = fn_801D3CFC();
     }
     return lbl_805EE23C;
 }

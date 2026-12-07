@@ -162,7 +162,7 @@ void *mwPlyCreateSofdec(UnkMovieParams_80406634 *params);
 u32 mwPlyCalcWorkCprmSfd(UnkMovieParams_80406634 *params);
 void fn_80406A98(void);
 void mwPlyInitSfdFx(UnkMovieConfig_80406B90 *config);
-void mwPlyPause(void *handle, s32 pause);
+void fn_80406F64(void *handle, s32 pause);
 void fn_80407484(void *handle, const char *fileName);
 s32 fn_804074A4(void *handle);
 s32 mwPlyGetOutVol(void *handle);
@@ -198,7 +198,8 @@ bool fn_8003727C(Task *parent, int pal);
 static const float lbl_804AB0F8[16] = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f,
                                        1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
 
-static const UnkMovieType_804AB138 s_movieTypes[3] = {
+// lbl_804AB138: movie types
+static const UnkMovieType_804AB138 lbl_804AB138[3] = {
     {0x11, 1, 3500000, 640, 480, 2, 2, 1},
     {0x11, 1, 3000000, 256, 256, 2, 1, 1},
     {0x11, 1, 2000000, 128, 128, 2, 1, 1},
@@ -210,7 +211,7 @@ class TMovieManager : public Task {
     virtual ~TMovieManager();
     virtual void Tick(float dt);
 
-    void UploadFrame(UnkMovieFrame_80402DEC *frame);
+    void fn_800367A8(UnkMovieFrame_80402DEC *frame);
 
     static const char *s_taskName;
 
@@ -226,15 +227,22 @@ SIZE_ASSERT(TMovieManager, 0x130);
 
 const char *TMovieManager::s_taskName = "TMovieManager";
 
-static RwRaster *s_raster;
+// lbl_805EE0A8: raster
+static RwRaster *lbl_805EE0A8;
 static Task *s_parent;
 TMovieManager *lbl_805EE0B0;
-static s32 s_movieType;
-static u8 s_initialized;
-static s32 s_pal;
-static float s_volume;
-static u8 s_keepWork;
-static UnkMoviePlayer_80571188 s_player;
+// lbl_805EE0B4: movie type
+static s32 lbl_805EE0B4;
+// lbl_805EE0B8: initialized
+static u8 lbl_805EE0B8;
+// lbl_805EE0BC: pal
+static s32 lbl_805EE0BC;
+// lbl_805EE0C0: volume
+static float lbl_805EE0C0;
+// lbl_805EE0C4: keep work
+static u8 lbl_805EE0C4;
+// lbl_80571188: player
+static UnkMoviePlayer_80571188 lbl_80571188;
 
 extern UnkFileSystem_800371D8 *lbl_805EDFC4;
 
@@ -242,7 +250,7 @@ inline TMovieManager::TMovieManager(Task *parent, MovieEndCallback callback, voi
     : Task(parent), m_endOnStop(true) {
     m_name = s_taskName;
     lbl_805EE0B0 = this;
-    s_raster = 0;
+    lbl_805EE0A8 = 0;
     memset(m_rasters, 0, sizeof(m_rasters));
     m_raster = 0;
     m_callback = callback;
@@ -252,12 +260,12 @@ inline TMovieManager::TMovieManager(Task *parent, MovieEndCallback callback, voi
 
 /* Resets the player for NTSC (pal 0) or PAL (pal 1). */
 inline bool InitPlayer(Task *parent, int pal) {
-    memset(&s_player, 0, sizeof(s_player));
-    s_player.m_handle = 0;
-    s_player.field_0x110 = 1;
-    s_player.field_0x10C = 0;
-    s_player.m_fileName[0] = 0;
-    UnkMovieConfig_80406B90 *config = &s_player.m_config;
+    memset(&lbl_80571188, 0, sizeof(lbl_80571188));
+    lbl_80571188.m_handle = 0;
+    lbl_80571188.field_0x110 = 1;
+    lbl_80571188.field_0x10C = 0;
+    lbl_80571188.m_fileName[0] = 0;
+    UnkMovieConfig_80406B90 *config = &lbl_80571188.m_config;
     memset(config, 0, sizeof(*config));
     switch (pal) {
     case 1:
@@ -267,29 +275,29 @@ inline bool InitPlayer(Task *parent, int pal) {
         config->m_frameRate = 59.94f;
         break;
     }
-    s_pal = pal;
+    lbl_805EE0BC = pal;
     config->field_0x4 = 1;
     config->field_0x8 = 1;
     config->field_0xC = 0;
     mwPlyInitSfdFx(config);
     s_parent = parent;
     lbl_805EE0B0 = 0;
-    s_player.field_0x114 = 0;
-    s_initialized = 1;
+    lbl_80571188.field_0x114 = 0;
+    lbl_805EE0B8 = 1;
     return true;
 }
 
 /* Sets the volume (0 silent, 1 full) and returns the previous one; -1 if nothing plays. */
 inline float SetVolume(float volume) {
-    s32 status = mwPlyGetStat(s_player.m_handle);
+    s32 status = mwPlyGetStat(lbl_80571188.m_handle);
     if (status != 3 && status != 4) {
-        s32 previous = mwPlyGetOutVol(s_player.m_handle);
+        s32 previous = mwPlyGetOutVol(lbl_80571188.m_handle);
         if (volume == 0.0f) {
-            mwPlySetOutVol(s_player.m_handle, -960);
+            mwPlySetOutVol(lbl_80571188.m_handle, -960);
         } else if (volume == 1.0f) {
-            mwPlySetOutVol(s_player.m_handle, 0);
+            mwPlySetOutVol(lbl_80571188.m_handle, 0);
         } else {
-            mwPlySetOutVol(s_player.m_handle, (s32)(960.0f * volume + -960.0f));
+            mwPlySetOutVol(lbl_80571188.m_handle, (s32)(960.0f * volume + -960.0f));
         }
         return (previous + 960) / 960.0f;
     }
@@ -309,7 +317,7 @@ extern "C" void fn_8003723C(void) {
         lbl_805EE0B0->m_flags |= 1;
     }
     fn_80406A98();
-    s_initialized = 0;
+    lbl_805EE0B8 = 0;
 }
 
 extern "C" UnkFileSystem_800371D8 *fn_800371D8(void) {
@@ -324,7 +332,7 @@ extern "C" bool fn_80036E78(const char *fileName, int type, MovieEndCallback cal
     if (!FileExists(fn_800371D8(), fileName)) {
         return false;
     }
-    if (s_initialized == 1) {
+    if (lbl_805EE0B8 == 1) {
         fn_8003723C();
         if (fn_80305BE8()) {
             InitPlayer(s_parent, 1);
@@ -333,39 +341,39 @@ extern "C" bool fn_80036E78(const char *fileName, int type, MovieEndCallback cal
         }
     }
     if (fn_80342388() == 0) {
-        s_keepWork = 0;
+        lbl_805EE0C4 = 0;
     } else if (lbl_8057D6A0.field_0x78 == 2) {
-        s_keepWork = 1;
+        lbl_805EE0C4 = 1;
     } else {
-        s_keepWork = 0;
+        lbl_805EE0C4 = 0;
     }
-    s_movieType = type;
-    UnkMovieParams_80406634 *params = &s_player.m_params;
+    lbl_805EE0B4 = type;
+    UnkMovieParams_80406634 *params = &lbl_80571188.m_params;
     memset(params, 0, sizeof(*params));
-    params->field_0x20 = s_movieTypes[s_movieType].field_0x0;
-    params->field_0x0 = s_movieTypes[s_movieType].field_0x4;
-    params->field_0x4 = s_movieTypes[s_movieType].field_0x8;
-    params->field_0x8 = s_movieTypes[s_movieType].field_0xC;
-    params->field_0xC = s_movieTypes[s_movieType].field_0x10;
-    params->field_0x10 = s_movieTypes[s_movieType].field_0x14;
-    params->field_0x14 = s_movieTypes[s_movieType].field_0x18;
+    params->field_0x20 = lbl_804AB138[lbl_805EE0B4].field_0x0;
+    params->field_0x0 = lbl_804AB138[lbl_805EE0B4].field_0x4;
+    params->field_0x4 = lbl_804AB138[lbl_805EE0B4].field_0x8;
+    params->field_0x8 = lbl_804AB138[lbl_805EE0B4].field_0xC;
+    params->field_0xC = lbl_804AB138[lbl_805EE0B4].field_0x10;
+    params->field_0x10 = lbl_804AB138[lbl_805EE0B4].field_0x14;
+    params->field_0x14 = lbl_804AB138[lbl_805EE0B4].field_0x18;
     params->m_workSize = mwPlyCalcWorkCprmSfd(params);
     params->m_work = fn_80049B90(params->m_workSize, 1);
     if (params->m_work == 0) {
         return false;
     }
-    s_player.m_work = params->m_work;
+    lbl_80571188.m_work = params->m_work;
     void *handle = mwPlyCreateSofdec(params);
     if (handle == 0) {
-        fn_80049B34(s_player.m_work);
+        fn_80049B34(lbl_80571188.m_work);
         return false;
     }
-    s_player.m_handle = handle;
-    strcpy(s_player.m_fileName, fileName);
-    if (s_keepWork == 0) {
-        s_player.field_0x114 = 0;
+    lbl_80571188.m_handle = handle;
+    strcpy(lbl_80571188.m_fileName, fileName);
+    if (lbl_805EE0C4 == 0) {
+        lbl_80571188.field_0x114 = 0;
     }
-    fn_80407484(handle, s_player.m_fileName);
+    fn_80407484(handle, lbl_80571188.m_fileName);
     new TMovieManager(s_parent, callback, arg);
     return true;
 }
@@ -374,36 +382,36 @@ TMovieManager::~TMovieManager() {
     if (m_callback != 0) {
         m_callback(m_callbackArg);
     }
-    MWSFCRE_DestroySfd(s_player.m_handle);
-    s_player.m_handle = 0;
-    fn_80049B34(s_player.m_work);
-    for (int i = 0; i < s_movieTypes[s_movieType].m_rasterCount; i++) {
+    MWSFCRE_DestroySfd(lbl_80571188.m_handle);
+    lbl_80571188.m_handle = 0;
+    fn_80049B34(lbl_80571188.m_work);
+    for (int i = 0; i < lbl_804AB138[lbl_805EE0B4].m_rasterCount; i++) {
         if (m_rasters[i] != 0) {
             fn_80489BDC(m_rasters[i]);
         }
     }
-    s_raster = 0;
-    if (s_player.field_0x114 != 0) {
-        fn_80049B34(s_player.field_0x114);
-        s_player.field_0x114 = 0;
+    lbl_805EE0A8 = 0;
+    if (lbl_80571188.field_0x114 != 0) {
+        fn_80049B34(lbl_80571188.field_0x114);
+        lbl_80571188.field_0x114 = 0;
     }
     lbl_805EE0B0 = 0;
 }
 
 void TMovieManager::Tick(float dt) {
     UnkMovieFrame_80402DEC frame;
-    mwPlyGetCurFrm(s_player.m_handle, &frame);
+    mwPlyGetCurFrm(lbl_80571188.m_handle, &frame);
     if (frame.m_ready != 0) {
-        UploadFrame(&frame);
-        s_player.m_frame = frame;
-        mwPlyRelCurFrm(s_player.m_handle);
+        fn_800367A8(&frame);
+        lbl_80571188.m_frame = frame;
+        mwPlyRelCurFrm(lbl_80571188.m_handle);
         m_frame = frame;
     }
-    s32 status = mwPlyGetStat(s_player.m_handle);
+    s32 status = mwPlyGetStat(lbl_80571188.m_handle);
     if ((status == 3 || status == 4) && m_endOnStop) {
         m_flags |= 1;
     } else {
-        s_player.m_status = status;
+        lbl_80571188.m_status = status;
     }
 }
 
@@ -418,11 +426,12 @@ inline s32 RoundUpToPowerOf2(s32 n) {
     return power;
 }
 
-void TMovieManager::UploadFrame(UnkMovieFrame_80402DEC *frame) {
-    if (s_raster == 0) {
+// fn_800367A8: upload frame
+void TMovieManager::fn_800367A8(UnkMovieFrame_80402DEC *frame) {
+    if (lbl_805EE0A8 == 0) {
         s32 width = RoundUpToPowerOf2(frame->m_width);
         s32 height = RoundUpToPowerOf2(frame->m_height);
-        for (int i = 0; i != s_movieTypes[s_movieType].m_rasterCount; i++) {
+        for (int i = 0; i != lbl_804AB138[lbl_805EE0B4].m_rasterCount; i++) {
             m_rasters[i] = fn_80489E74(width, height, 32, 4);
             if (m_rasters[i] != 0) {
                 void *pixels = fn_80489F70(m_rasters[i], 0, 9);
@@ -433,7 +442,7 @@ void TMovieManager::UploadFrame(UnkMovieFrame_80402DEC *frame) {
             }
         }
         m_raster = 0;
-        s_raster = m_rasters[m_raster];
+        lbl_805EE0A8 = m_rasters[m_raster];
         float u = (float)frame->m_width / (float)width;
         float v = (float)frame->m_height / (float)height;
         float uv[4][2] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
@@ -461,15 +470,15 @@ void TMovieManager::UploadFrame(UnkMovieFrame_80402DEC *frame) {
             m_vertices[i].emissiveColor.blue = 0xFF;
             m_vertices[i].emissiveColor.alpha = 0xFF;
         }
-        MWSFSFX_SetOutBufSize(s_player.m_handle, s_raster->stride, s_raster->height);
+        MWSFSFX_SetOutBufSize(lbl_80571188.m_handle, lbl_805EE0A8->stride, lbl_805EE0A8->height);
     }
-    if (s_raster != 0) {
-        m_raster = (m_raster + 1) % s_movieTypes[s_movieType].m_rasterCount;
-        s_raster = m_rasters[m_raster];
-        void *pixels = fn_80489F70(s_raster, 0, 9);
+    if (lbl_805EE0A8 != 0) {
+        m_raster = (m_raster + 1) % lbl_804AB138[lbl_805EE0B4].m_rasterCount;
+        lbl_805EE0A8 = m_rasters[m_raster];
+        void *pixels = fn_80489F70(lbl_805EE0A8, 0, 9);
         if (pixels != 0) {
-            fn_80408680(s_player.m_handle, frame, pixels);
-            fn_80489B40(s_raster);
+            fn_80408680(lbl_80571188.m_handle, frame, pixels);
+            fn_80489B40(lbl_805EE0A8);
         }
     }
 }
@@ -479,7 +488,7 @@ extern "C" bool fn_80036570(int x, int y, float scaleX, float scaleY) {
     if (lbl_805EE0B0 != 0) {
         RwRaster *raster;
         RwRaster *frameBuffer = lbl_805F15B4->curCamera->frameBuffer;
-        if ((raster = s_raster) != 0) {
+        if ((raster = lbl_805EE0A8) != 0) {
             float width = frameBuffer->width;
             float height = frameBuffer->height;
             RwIm2DVertex vertices[4];
@@ -514,28 +523,28 @@ extern "C" float fn_80036464(float volume) {
 /* Pauses the movie and silences it. */
 extern "C" void fn_8003636C(void) {
     s32 status;
-    if (lbl_805EE0B0 != 0 && (status = mwPlyGetStat(s_player.m_handle)) != 3 && status != 4 &&
-        fn_804074A4(s_player.m_handle) == 0) {
-        mwPlyPause(s_player.m_handle, 1);
-        s_volume = SetVolume(0.0f);
+    if (lbl_805EE0B0 != 0 && (status = mwPlyGetStat(lbl_80571188.m_handle)) != 3 && status != 4 &&
+        fn_804074A4(lbl_80571188.m_handle) == 0) {
+        fn_80406F64(lbl_80571188.m_handle, 1);
+        lbl_805EE0C0 = SetVolume(0.0f);
     }
 }
 
 /* Resumes the movie at the volume it had. */
 extern "C" void fn_80036244(void) {
     s32 status;
-    if (lbl_805EE0B0 != 0 && (status = mwPlyGetStat(s_player.m_handle)) != 3 && status != 4 &&
-        fn_804074A4(s_player.m_handle) != 0) {
-        mwPlyPause(s_player.m_handle, 0);
-        SetVolume(s_volume);
+    if (lbl_805EE0B0 != 0 && (status = mwPlyGetStat(lbl_80571188.m_handle)) != 3 && status != 4 &&
+        fn_804074A4(lbl_80571188.m_handle) != 0) {
+        fn_80406F64(lbl_80571188.m_handle, 0);
+        SetVolume(lbl_805EE0C0);
     }
 }
 
 /* True while the movie is paused. */
 extern "C" bool fn_800361D8(void) {
     s32 status;
-    if (lbl_805EE0B0 != 0 && (status = mwPlyGetStat(s_player.m_handle)) != 3 && status != 4 &&
-        fn_804074A4(s_player.m_handle) != 0) {
+    if (lbl_805EE0B0 != 0 && (status = mwPlyGetStat(lbl_80571188.m_handle)) != 3 && status != 4 &&
+        fn_804074A4(lbl_80571188.m_handle) != 0) {
         return true;
     }
     return false;

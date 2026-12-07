@@ -223,8 +223,8 @@ class Sight {
     /* Replaces the effect with effect id. */
     void SetEffect(int id);
     /* The searching and locked-on looks. */
-    void SetSearching();
-    void SetLocked();
+    void fn_80267ED8();
+    void fn_80267F24();
     void Show();
     void Hide();
     void SetPosition(const Vec3f &position);
@@ -278,15 +278,15 @@ class SetWatchCamera : public Gadget {
     /* The trigger's callback: turns the camera on while a character is inside. */
     void OnColliDetect(ColliDetectArgs &args);
     void StartCamera();
-    void StopCamera();
+    void fn_80268998();
     /* The camera mode's update callback: places the camera. */
     void OnCameraUpdate(CameraModeUser::UpdateEventArgs &args);
     /* Whether nothing is between the camera and the player. */
-    bool CanSeePlayer();
+    bool fn_80268804();
     /* Fires at the sight and returns the time to the next shot. */
     float Fire();
     /* Moves the sight to random points around the player. */
-    void UpdateSearch();
+    void fn_802684D0();
     /* Moves the sight towards the player. */
     void UpdateAim();
 
@@ -324,7 +324,8 @@ const char *SetWatchCamera::s_taskName = "SetWatchCamera";
 
 /* The line-of-sight probe's filter: objects without flag bit 19 (meaning inferred). Defined first,
  * it is emitted last, after the constructor and its callees. */
-static bool IsSolid(UnkCollision_80021E24 *hit) {
+// fn_8026A388: is solid
+static bool fn_8026A388(UnkCollision_80021E24 *hit) {
     return !(hit->m_flags & 0x80000);
 }
 
@@ -363,7 +364,7 @@ SetWatchCamera::SetWatchCamera(Task *parent, UnkPlacement_800C9CD0 *owner)
 }
 
 SetWatchCamera::~SetWatchCamera() {
-    StopCamera();
+    fn_80268998();
 }
 
 void SetWatchCamera::Behave(float dt) {
@@ -387,7 +388,7 @@ void SetWatchCamera::Behave(float dt) {
         m_sight->Tick();
     }
     if (!m_flags.Test(1) && m_flags.Test(2)) {
-        StopCamera();
+        fn_80268998();
         if (m_model.get() != 0) {
             fn_8016271C(m_model.get());
         }
@@ -401,28 +402,28 @@ void SetWatchCamera::Behave(float dt) {
         m_state = 1;
         m_searchState = 0;
         if (m_sight.get() != 0) {
-            m_sight->SetSearching();
+            m_sight->fn_80267ED8();
         }
         break;
     case 1:
         break;
     case 2:
-        if (CanSeePlayer()) {
+        if (fn_80268804()) {
             m_timer = 2.0f;
             m_state = 3;
             m_aimSpeed = 0.0f;
             if (m_sight.get() != 0) {
-                m_sight->SetLocked();
+                m_sight->fn_80267F24();
             }
         }
-        UpdateSearch();
+        fn_802684D0();
         break;
     case 3:
-        if (!CanSeePlayer()) {
+        if (!fn_80268804()) {
             m_state = 2;
             m_searchState = 0;
             if (m_sight.get() != 0) {
-                m_sight->SetSearching();
+                m_sight->fn_80267ED8();
             }
         } else {
             m_timer -= dt;
@@ -441,7 +442,7 @@ void SetWatchCamera::Behave(float dt) {
             m_searchState = 0;
             m_flags.Clear(0);
             if (m_sight.get() != 0) {
-                m_sight->SetSearching();
+                m_sight->fn_80267ED8();
             }
         }
         break;
@@ -543,7 +544,8 @@ void SetWatchCamera::StartCamera() {
     }
 }
 
-void SetWatchCamera::StopCamera() {
+// fn_80268998: stop camera
+void SetWatchCamera::fn_80268998() {
     fn_801CEAD4(&m_request);
     if (m_camera.get() != 0) {
         fn_80009618(&m_camera);
@@ -565,7 +567,8 @@ void SetWatchCamera::OnCameraUpdate(CameraModeUser::UpdateEventArgs &args) {
     }
 }
 
-bool SetWatchCamera::CanSeePlayer() {
+// fn_80268804: can see player
+bool SetWatchCamera::fn_80268804() {
     bool visible = true;
     boost::weak_ptr<CharInfo> player = fn_800A8B74(fn_80074194(), lbl_805EE588);
     if (boost::shared_ptr<CharInfo> target = player.lock()) {
@@ -577,7 +580,7 @@ bool SetWatchCamera::CanSeePlayer() {
         fn_800091EC(&end, &target.get()->m_position);
         fn_800091D0(&m_playerPosition, &target.get()->m_position);
         fn_80020A20(segment, &start, &end);
-        UnkCollision_80021E24 *hit = fn_80021E24(fn_80020D40(), segment, 3, 0xD, IsSolid, 0);
+        UnkCollision_80021E24 *hit = fn_80021E24(fn_80020D40(), segment, 3, 0xD, fn_8026A388, 0);
         if (hit != 0) {
             if (hit->m_object != 0) {
                 visible = false;
@@ -602,7 +605,8 @@ float SetWatchCamera::Fire() {
     return 0.083333336f;
 }
 
-void SetWatchCamera::UpdateSearch() {
+// fn_802684D0: update search
+void SetWatchCamera::fn_802684D0() {
     switch (m_searchState) {
     case 0: {
         boost::weak_ptr<CharInfo> player = fn_800A8C54(fn_80074194(), 0);
@@ -728,14 +732,16 @@ void Sight::Show() {
     m_flags.Clear(3);
 }
 
-void Sight::SetLocked() {
+// fn_80267F24: set locked
+void Sight::fn_80267F24() {
     SetEffect(0x6F);
     if (m_flags.Test(3)) {
         Hide();
     }
 }
 
-void Sight::SetSearching() {
+// fn_80267ED8: set searching
+void Sight::fn_80267ED8() {
     SetEffect(0x6A);
     if (m_flags.Test(3)) {
         Hide();

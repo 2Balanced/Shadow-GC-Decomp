@@ -118,15 +118,15 @@ class EffectCommandExec {
 #ifdef EFFECT_SYSTEM_FULL
     /* The executors live in the current pool (EffectSystem::SetPool). */
     static void *operator new(unsigned long size) {
-        return fn_8042A5D0()->PoolAlloc();
+        return fn_8042A5D0()->fn_8042A50C();
     }
     static void operator delete(void *p) {
-        fn_8042A5D0()->PoolFree(p);
+        fn_8042A5D0()->fn_8042A444(p);
     }
 #endif
 
     /* The number of commands in a list (0x804220CC). */
-    static int CountCommands(const u8 *data);
+    static int fn_804220CC(const u8 *data);
 
     /* 0x00 vtable */
     /* 0x04 */ const u8 *m_data; /* the command; its first byte is the opcode */

@@ -175,7 +175,8 @@ class DebugDispList : public UnkPtrList_8001B5B8 {
         DebugDispListKeep();
         fn_8001D820(this, reinterpret_cast<ElecSecurityCode *const &>(value));
     }
-    void pop_front() {
+    // fn_802E12B8: pop front
+    void fn_802E12B8() {
         reinterpret_cast<ElecSecurityCodeList *>(this)->EraseNode(
             UnkPtrListPosition_8001B674(fn_8001B6A8(this)->next));
     }
@@ -194,9 +195,9 @@ class DebugDisp : public Task {
     void LoadModels();
 
     /* The render callbacks of the three layers (names inferred). */
-    static void DrawLayer0(void *user);
-    static void DrawLayer1(void *user);
-    static void DrawLayer2(void *user);
+    static void fn_802E192C(void *user);
+    static void fn_802E1780(void *user);
+    static void fn_802E1594(void *user);
 
     static const char *s_taskName;
 
@@ -232,85 +233,97 @@ RpClump *lbl_805F06EC;
 
 /* Per layer: the new opaque and translucent shapes and a third list, the kept shapes, and the
  * one-shot shapes (names inferred). */
-static DebugDispList s_newOpaque;
-static DebugDispList s_newTranslucent;
-static DebugDispList s_newLayer2;
-static DebugDispList s_keptOpaque;
-static DebugDispList s_keptTranslucent;
-static DebugDispList s_keptLayer2;
-static DebugDispList s_onceOpaque;
-static DebugDispList s_onceTranslucent;
-static DebugDispList s_onceLayer2;
+// lbl_80584974: new opaque
+static DebugDispList lbl_80584974;
+// lbl_8058498C: new translucent
+static DebugDispList lbl_8058498C;
+// lbl_805849A4: new layer 2
+static DebugDispList lbl_805849A4;
+// lbl_805849BC: kept opaque
+static DebugDispList lbl_805849BC;
+// lbl_805849D4: kept translucent
+static DebugDispList lbl_805849D4;
+// lbl_805849EC: kept layer 2
+static DebugDispList lbl_805849EC;
+// lbl_80584A04: once opaque
+static DebugDispList lbl_80584A04;
+// lbl_80584A1C: once translucent
+static DebugDispList lbl_80584A1C;
+// lbl_80584A34: once layer 2
+static DebugDispList lbl_80584A34;
 
-void DebugDisp::DrawLayer0(void *user) {
+// fn_802E192C: draw layer 0
+void DebugDisp::fn_802E192C(void *user) {
     DebugDispList::iterator it;
 
-    for (it = s_keptOpaque.begin(); it != s_keptOpaque.end();) {
+    for (it = lbl_805849BC.begin(); it != lbl_805849BC.end();) {
         (*it)->Draw();
         it++;
     }
-    for (it = s_newOpaque.begin(); it != s_newOpaque.end();) {
+    for (it = lbl_80584974.begin(); it != lbl_80584974.end();) {
         (*it)->Draw();
         it++;
-        s_keptOpaque.push_back(s_newOpaque.front());
-        s_newOpaque.pop_front();
+        lbl_805849BC.push_back(lbl_80584974.front());
+        lbl_80584974.fn_802E12B8();
     }
-    for (it = s_onceOpaque.begin(); it != s_onceOpaque.end();) {
+    for (it = lbl_80584A04.begin(); it != lbl_80584A04.end();) {
         (*it)->Draw();
         delete *it;
         it++;
-        s_onceOpaque.pop_front();
+        lbl_80584A04.fn_802E12B8();
     }
 }
 
-void DebugDisp::DrawLayer1(void *user) {
+// fn_802E1780: draw layer 1
+void DebugDisp::fn_802E1780(void *user) {
     DebugDispList::iterator it;
 
-    for (it = s_keptTranslucent.begin(); it != s_keptTranslucent.end();) {
+    for (it = lbl_805849D4.begin(); it != lbl_805849D4.end();) {
         (*it)->Draw();
         it++;
     }
-    for (it = s_newTranslucent.begin(); it != s_newTranslucent.end();) {
+    for (it = lbl_8058498C.begin(); it != lbl_8058498C.end();) {
         (*it)->Draw();
         it++;
-        s_keptTranslucent.push_back(s_newTranslucent.front());
-        s_newTranslucent.pop_front();
+        lbl_805849D4.push_back(lbl_8058498C.front());
+        lbl_8058498C.fn_802E12B8();
     }
-    for (it = s_onceTranslucent.begin(); it != s_onceTranslucent.end();) {
+    for (it = lbl_80584A1C.begin(); it != lbl_80584A1C.end();) {
         (*it)->Draw();
         delete *it;
         it++;
-        s_onceTranslucent.pop_front();
+        lbl_80584A1C.fn_802E12B8();
     }
 }
 
-void DebugDisp::DrawLayer2(void *user) {
+// fn_802E1594: draw layer 2
+void DebugDisp::fn_802E1594(void *user) {
     DebugDispList::iterator it;
 
-    for (it = s_keptLayer2.begin(); it != s_keptLayer2.end();) {
+    for (it = lbl_805849EC.begin(); it != lbl_805849EC.end();) {
         (*it)->Draw();
         it++;
     }
-    for (it = s_newLayer2.begin(); it != s_newLayer2.end();) {
+    for (it = lbl_805849A4.begin(); it != lbl_805849A4.end();) {
         (*it)->Draw();
         it++;
-        s_keptLayer2.push_back(s_newLayer2.front());
-        s_newLayer2.pop_front();
+        lbl_805849EC.push_back(lbl_805849A4.front());
+        lbl_805849A4.fn_802E12B8();
     }
-    for (it = s_onceLayer2.begin(); it != s_onceLayer2.end();) {
+    for (it = lbl_80584A34.begin(); it != lbl_80584A34.end();) {
         (*it)->Draw();
         delete *it;
         it++;
-        s_onceLayer2.pop_front();
+        lbl_80584A34.fn_802E12B8();
     }
 }
 
 DebugDisp::DebugDisp() : Task(fn_801EB304(fn_8001C4F8(), 0)) {
     m_name = s_taskName;
     LoadModels();
-    m_layerHandles[0] = fn_8004E2D4(fn_80046178()->field_0x8, this, DrawLayer0);
-    m_layerHandles[1] = fn_8004E2D4(fn_80046178()->field_0x18, this, DrawLayer1);
-    m_layerHandles[2] = fn_8004E2D4(fn_80046178()->field_0x38, this, DrawLayer2);
+    m_layerHandles[0] = fn_8004E2D4(fn_80046178()->field_0x8, this, fn_802E192C);
+    m_layerHandles[1] = fn_8004E2D4(fn_80046178()->field_0x18, this, fn_802E1780);
+    m_layerHandles[2] = fn_8004E2D4(fn_80046178()->field_0x38, this, fn_802E1594);
 }
 
 DebugDisp::~DebugDisp() {
@@ -342,20 +355,20 @@ DebugDisp::~DebugDisp() {
 void DebugDisp::Tick(float dt) {
     DebugDispList::iterator it;
 
-    for (it = s_keptOpaque.begin(); it != s_keptOpaque.end();) {
+    for (it = lbl_805849BC.begin(); it != lbl_805849BC.end();) {
         delete *it;
         it++;
-        s_keptOpaque.pop_front();
+        lbl_805849BC.fn_802E12B8();
     }
-    for (it = s_keptTranslucent.begin(); it != s_keptTranslucent.end();) {
+    for (it = lbl_805849D4.begin(); it != lbl_805849D4.end();) {
         delete *it;
         it++;
-        s_keptTranslucent.pop_front();
+        lbl_805849D4.fn_802E12B8();
     }
-    for (it = s_keptLayer2.begin(); it != s_keptLayer2.end();) {
+    for (it = lbl_805849EC.begin(); it != lbl_805849EC.end();) {
         delete *it;
         it++;
-        s_keptLayer2.pop_front();
+        lbl_805849EC.fn_802E12B8();
     }
 }
 
@@ -410,9 +423,9 @@ extern "C" void fn_802E0F3C(const UnkSphere_80035CEC *sphere, const UnkColor_804
 
 extern "C" void fn_802E0E84(const Vec3f *at, const UnkColor_8040D2D8 *color, float size) {
     if (color->r == 0xFF) {
-        s_newOpaque.push_front(new DebugDispSphere(*at, *color, size));
+        lbl_80584974.push_front(new DebugDispSphere(*at, *color, size));
     } else {
-        s_newTranslucent.push_front(new DebugDispSphere(*at, *color, size));
+        lbl_8058498C.push_front(new DebugDispSphere(*at, *color, size));
     }
 }
 
@@ -423,9 +436,9 @@ extern "C" void fn_802E0E5C(const Vec3f *center, const Vec3f *size, const Vec3f 
 extern "C" void fn_802E0D94(const Vec3f *center, const Vec3f *size, const Vec3f *rotation,
                             const UnkColor_8040D2D8 *color, int axis) {
     if (color->r == 0xFF) {
-        s_newOpaque.push_front(new DebugDispBox(*center, *size, *rotation, *color, axis));
+        lbl_80584974.push_front(new DebugDispBox(*center, *size, *rotation, *color, axis));
     } else {
-        s_newTranslucent.push_front(new DebugDispBox(*center, *size, *rotation, *color, axis));
+        lbl_8058498C.push_front(new DebugDispBox(*center, *size, *rotation, *color, axis));
     }
 }
 
@@ -437,9 +450,9 @@ extern "C" void fn_802E0D6C(const Vec3f *center, const Vec3f *rotation, int axis
 extern "C" void fn_802E0C88(const Vec3f *center, const Vec3f *rotation, const UnkColor_8040D2D8 *color,
                             int axis, float halfHeight, float radius) {
     if (color->r == 0xFF) {
-        s_newOpaque.push_front(new DebugDispCapsule(*center, *rotation, *color, axis, halfHeight, radius));
+        lbl_80584974.push_front(new DebugDispCapsule(*center, *rotation, *color, axis, halfHeight, radius));
     } else {
-        s_newTranslucent.push_front(
+        lbl_8058498C.push_front(
             new DebugDispCapsule(*center, *rotation, *color, axis, halfHeight, radius));
     }
 }
@@ -452,9 +465,9 @@ extern "C" void fn_802E0C60(const Vec3f *center, const Vec3f *rotation, int axis
 extern "C" void fn_802E0B7C(const Vec3f *center, const Vec3f *rotation, const UnkColor_8040D2D8 *color,
                             int axis, float halfHeight, float radius) {
     if (color->r == 0xFF) {
-        s_newOpaque.push_front(new DebugDispCylinder(*center, *rotation, *color, axis, halfHeight, radius));
+        lbl_80584974.push_front(new DebugDispCylinder(*center, *rotation, *color, axis, halfHeight, radius));
     } else {
-        s_newTranslucent.push_front(
+        lbl_8058498C.push_front(
             new DebugDispCylinder(*center, *rotation, *color, axis, halfHeight, radius));
     }
 }
@@ -465,20 +478,21 @@ extern "C" void fn_802E0B58(const UnkDebugLine_80020A20 *line, const UnkColor_80
 
 extern "C" void fn_802E0AA0(const UnkDebugLine_80020A20 *line, const UnkColor_8040D2D8 *color, float width) {
     if (color->r == 0xFF) {
-        s_newOpaque.push_front(new DebugDispLine(*line, *color, width));
+        lbl_80584974.push_front(new DebugDispLine(*line, *color, width));
     } else {
-        s_newTranslucent.push_front(new DebugDispLine(*line, *color, width));
+        lbl_8058498C.push_front(new DebugDispLine(*line, *color, width));
     }
 }
 
 /* Not original: stands for the queueing functions the linker dropped from retail (unused there),
  * which emitted the list's push_front ahead of the helpers above. */
 extern "C" void DebugDisp_QueueOnce(DebugDispBase *shape) {
-    s_onceOpaque.push_front(shape);
+    lbl_80584A04.push_front(shape);
 }
 
 /* Never used: retail's .bss ends with 0xd8 bytes nothing references (0x80584A40); kept so that the
  * sections after it keep their places (wave 51). */
 #pragma force_active on
-static u8 s_unusedBss[0xd8];
+// lbl_80584A40: unused bss
+static u8 lbl_80584A40[0xd8];
 #pragma force_active reset

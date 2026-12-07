@@ -291,16 +291,16 @@ class Ring : public Gadget {
     /* Method names are inferred. */
     void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
     bool CheckHit(ColliDetectArgs &args, bool ghost);
-    void CreateRings(const RingParams *params);
-    void FreeRings();
-    void LayoutRings(const RingParams *params);
+    void fn_8011357C(const RingParams *params);
+    void fn_8011318C();
+    void fn_80112CBC(const RingParams *params);
     void CheckContacts();
     void UpdateTargets();
-    void ResetColliders();
+    void fn_80112A04();
     void Draw(RednerDrawArgs &args);
     void OnCommand(CharCommand &command);
-    void EnableTargets();
-    void DisableTargets();
+    void fn_8011245C();
+    void fn_801123D0();
 
     static const char *s_taskName;
 
@@ -376,8 +376,8 @@ Ring::Ring(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent, owner) {
                 &(const CharCommandCallback &)CharCommandCallback(
                     boost::bind(&Ring::OnCommand, this, _1)));
     LoadFromOwner(m_owner);
-    CreateRings(&m_params);
-    LayoutRings(&m_params);
+    fn_8011357C(&m_params);
+    fn_80112CBC(&m_params);
     CheckContacts();
     UpdateTargets();
 }
@@ -387,7 +387,7 @@ Ring::~Ring() {
         fn_800C9894(m_owner);
         fn_800C9930(m_owner, new RingState(m_elements, m_count));
     }
-    FreeRings();
+    fn_8011318C();
 }
 
 void Ring::Behave(float dt) {
@@ -396,7 +396,7 @@ void Ring::Behave(float dt) {
         if (m_switchId > 0) {
             m_state = 1;
             m_status.Set(0);
-            DisableTargets();
+            fn_801123D0();
         } else {
             m_state = 2;
             m_status.Reset(0);
@@ -406,7 +406,7 @@ void Ring::Behave(float dt) {
         if (fn_8016904C(fn_800CB69C(), m_switchId) == 1) {
             m_state = 2;
             m_status.Reset(0);
-            EnableTargets();
+            fn_8011245C();
         }
         break;
     case 2:
@@ -441,16 +441,16 @@ void Ring::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     LoadFromOwner(owner);
     if (m_params.num != m_count) {
         if (m_params.num > 0) {
-            FreeRings();
-            CreateRings(&m_params);
-            LayoutRings(&m_params);
+            fn_8011318C();
+            fn_8011357C(&m_params);
+            fn_80112CBC(&m_params);
         }
     } else if (m_elements != 0) {
-        LayoutRings(&m_params);
+        fn_80112CBC(&m_params);
     }
     CheckContacts();
     UpdateTargets();
-    ResetColliders();
+    fn_80112A04();
 }
 
 void Ring::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
@@ -470,7 +470,8 @@ bool Ring::CheckHit(ColliDetectArgs &args, bool ghost) {
     return context.m_hit;
 }
 
-void Ring::CreateRings(const RingParams *params) {
+// fn_8011357C: create rings
+void Ring::fn_8011357C(const RingParams *params) {
     if (params->num > 0) {
         m_count = params->num;
         m_elements = new RingElement[m_count];
@@ -514,7 +515,8 @@ void Ring::CreateRings(const RingParams *params) {
     }
 }
 
-void Ring::FreeRings() {
+// fn_8011318C: free rings
+void Ring::fn_8011318C() {
     for (int i = 0; i < m_count; i++) {
         if (m_elements[i].m_target.get() != 0) {
             fn_801E7108(&m_elements[i].m_target);
@@ -530,7 +532,8 @@ void Ring::FreeRings() {
     m_count = 0;
 }
 
-void Ring::LayoutRings(const RingParams *params) {
+// fn_80112CBC: layout rings
+void Ring::fn_80112CBC(const RingParams *params) {
     if (m_elements == 0) {
         return;
     }
@@ -652,7 +655,8 @@ void Ring::UpdateTargets() {
     }
 }
 
-void Ring::ResetColliders() {
+// fn_80112A04: reset colliders
+void Ring::fn_80112A04() {
     for (int i = 0; i < m_count; i++) {
         if (m_elements[i].m_collider.get() != 0) {
             m_elements[i].m_collider->Reset();
@@ -755,7 +759,8 @@ void Ring::OnCommand(CharCommand &command) {
 }
 #pragma opt_loop_invariants reset
 
-void Ring::EnableTargets() {
+// fn_8011245C: enable targets
+void Ring::fn_8011245C() {
     for (int i = 0; i < m_count; i++) {
         if (m_elements[i].m_flags.Test(1)) {
             if (m_elements[i].m_target.get() != 0) {
@@ -765,7 +770,8 @@ void Ring::EnableTargets() {
     }
 }
 
-void Ring::DisableTargets() {
+// fn_801123D0: disable targets
+void Ring::fn_801123D0() {
     for (int i = 0; i < m_count; i++) {
         if (m_elements[i].m_flags.Test(1)) {
             if (m_elements[i].m_target.get() != 0) {

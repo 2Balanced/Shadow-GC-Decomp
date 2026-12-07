@@ -180,7 +180,7 @@ void EnemyAIState_BkWingSmallAI_Attack::Update() {
             m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_wing->vfPara_0x48(), true);
             if (m_ai->m_wing->vf_0x238()) {
                 Vec3f end;
-                m_ai->m_wing->GetAttackEndPoint(&end);
+                m_ai->m_wing->fn_80193434(&end);
                 fn_8017DE10(m_ai->m_enemy, &end);
             } else {
                 fn_8017DE10(m_ai->m_enemy, &m_ai->m_enemy->field_0x48);
@@ -189,7 +189,7 @@ void EnemyAIState_BkWingSmallAI_Attack::Update() {
         }
         AddVector(fn_80181F0C(m_ai->m_enemy),
                   fn_800091A4(&(const Vec3f &)fn_8040CEE8(&m_ai->m_direction),
-                              Min(m_ai->m_wing->GetSpeed() * m_ai->GetDeltaTime(), distance)));
+                              Min(m_ai->m_wing->GetSpeed() * m_ai->fn_80181F28(), distance)));
         break;
     case 1:
         if (fn_8019F2E0(&m_ai->m_turn, &m_ai->m_direction)) {
@@ -206,7 +206,7 @@ void EnemyAIState_BkWingSmallAI_Attack::Update() {
                   fn_800091A4(&(const Vec3f &)fn_800091A4(
                                   &(const Vec3f &)fn_8040CEE8(&m_ai->m_direction),
                                   m_ai->m_enemy->m_para->vfPara_0x20()),
-                              m_ai->GetDeltaTime()));
+                              m_ai->fn_80181F28()));
         break;
     case 3:
         if (distance < 2.0f || m_ai->IsTimeUp()) {
@@ -214,7 +214,7 @@ void EnemyAIState_BkWingSmallAI_Attack::Update() {
         }
         AddVector(fn_80181F0C(m_ai->m_enemy),
                   fn_800091A4(&(const Vec3f &)fn_8040CEE8(&m_ai->m_direction),
-                              Min(m_ai->m_enemy->m_para->vfPara_0x20() * m_ai->GetDeltaTime(),
+                              Min(m_ai->m_enemy->m_para->vfPara_0x20() * m_ai->fn_80181F28(),
                                   distance)));
         break;
     }
@@ -231,13 +231,13 @@ void EnemyAIState_BkWingSmallAI_MoveOnPath::Enter() {
 void EnemyAIState_BkWingSmallAI_MoveOnPath::Update() {
     switch (m_ai->m_step) {
     case 0:
-        if (m_ai->m_flyer->IsInAttackRange()) {
+        if (m_ai->m_flyer->fn_80193720()) {
             m_ai->m_step++;
             m_ai->ChangeState(GetCautionState());
         }
         break;
     }
-    m_ai->m_flyer->MoveAlongPath(m_ai->GetDeltaTime());
+    m_ai->m_flyer->fn_80193460(m_ai->fn_80181F28());
 }
 
 void EnemyAIState_BkWingSmallAI_MoveOnPath::Exit() {}

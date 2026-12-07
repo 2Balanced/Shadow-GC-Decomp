@@ -84,20 +84,24 @@ s32 lbl_8052B6C0[14] = {4, 4, 5, 6, 2, 1, 8, 9, 11, 13, 14, 12, 0, 0};
 
 /* The label format of fn_801692A0's debug loop, and the names of the user data arrays read
  * below. */
-static const char s_labelFormat[] = "%i : ";
-static const char *const s_objParm = "ATTR_OBJPARM.ATTR_OBJPARM";
-static const char *const s_worldParm = "ATTR_WORLDPARM.ATTR_WORLDPARM";
+// lbl_805F4B70: label format
+static const char lbl_805F4B70[] = "%i : ";
+// lbl_805F4B78: obj parm
+static const char *const lbl_805F4B78 = "ATTR_OBJPARM.ATTR_OBJPARM";
+// lbl_805F4B7C: world parm
+static const char *const lbl_805F4B7C = "ATTR_WORLDPARM.ATTR_WORLDPARM";
 
 /* Turns lighting off for an atomic whose ATTR_OBJPARM has bit 0 set (an RpClumpForAllAtomics
  * callback). */
-static RpAtomic *ApplyObjParm(RpAtomic *atomic, void *data) {
+// fn_80169474: apply obj parm
+static RpAtomic *fn_80169474(RpAtomic *atomic, void *data) {
     RpGeometry *geometry = atomic->geometry;
     if (geometry != 0) {
         s32 count = fn_80452B90(geometry);
         for (s32 i = 0; i < count; i++) {
             RpUserDataArray *userData = fn_80452BD8(geometry, i);
             if (userData != 0 && fn_80452C80(userData) == 1 &&
-                strcmp(fn_80452C78(userData), s_objParm) == 0) {
+                strcmp(fn_80452C78(userData), lbl_805F4B78) == 0) {
                 if (fn_80452C88(userData, 0) & 1) {
                     geometry->flags &= ~0x20;
                 }
@@ -110,19 +114,20 @@ static RpAtomic *ApplyObjParm(RpAtomic *atomic, void *data) {
 
 /* Applies the ATTR_OBJPARM of each atomic of clump. */
 extern "C" void fn_80169448(RpClump *clump) {
-    fn_80456C54(clump, ApplyObjParm, 0);
+    fn_80456C54(clump, fn_80169474, 0);
 }
 
 /* Stops at the first atomic with an ATTR_WORLDPARM, storing its value through data (an
  * RpClumpForAllAtomics callback). */
-static RpAtomic *FindWorldParm(RpAtomic *atomic, void *data) {
+// fn_8016939C: find world parm
+static RpAtomic *fn_8016939C(RpAtomic *atomic, void *data) {
     RpGeometry *geometry = atomic->geometry;
     if (geometry != 0) {
         s32 count = fn_80452B90(geometry);
         for (s32 i = 0; i < count; i++) {
             RpUserDataArray *userData = fn_80452BD8(geometry, i);
             if (userData != 0 && fn_80452C80(userData) == 1 &&
-                strcmp(fn_80452C78(userData), s_worldParm) == 0) {
+                strcmp(fn_80452C78(userData), lbl_805F4B7C) == 0) {
                 *(s32 *)data = fn_80452C88(userData, 0);
                 return 0;
             }
@@ -134,7 +139,7 @@ static RpAtomic *FindWorldParm(RpAtomic *atomic, void *data) {
 /* The stage area clump is in (its ATTR_WORLDPARM; 0 without one). */
 extern "C" s32 fn_80169364(RpClump *clump) {
     s32 area = 0;
-    fn_80456C54(clump, FindWorldParm, &area);
+    fn_80456C54(clump, fn_8016939C, &area);
     return area;
 }
 
@@ -150,7 +155,7 @@ extern "C" void fn_801692A0(UnkSwitchBank_800CB69C *manager) {
     manager->m_switches = new UnkSwitch[256];
     for (int i = 0; i < 256; i++) {
         char label[0x20];
-        sprintf(label, s_labelFormat, i);
+        sprintf(label, lbl_805F4B70, i);
     }
 }
 

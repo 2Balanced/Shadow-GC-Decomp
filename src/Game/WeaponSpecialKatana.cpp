@@ -66,7 +66,7 @@ class Katana : public Weapon::WeaponStickBase {
     virtual void vf_0x38(int n);
 
     /* Fires the swing's shot (name inferred). */
-    void FireShot();
+    void fn_80275E50();
     /* Moves the blade and the trail's points to the model's tip and root (name inferred). */
     void UpdateBlade();
     /* Ends the trail (name inferred). */
@@ -91,25 +91,32 @@ static const UnkWeaponEffect_80063428 s_effects[] = {
     {0x233C, -1, 0x4C, -1, 0, 0},
 };
 
-static const u32 s_sounds[] = {0x233C, 0x233D};
+// lbl_805F7F60: sounds
+static const u32 lbl_805F7F60[] = {0x233C, 0x233D};
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 2, s_sounds, 2};
+// lbl_804F72D0: effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F72D0 = {s_effects, 2, lbl_805F7F60, 2};
 
-static const UnkWeaponEffect_80063428 s_itemEffects[] = {
+// lbl_804F72E0: item effects
+static const UnkWeaponEffect_80063428 lbl_804F72E0[] = {
     {-1, 0x801, 0x4B, -1, 0, 0},
     {0x233C, -1, 0x4C, -1, 0, 0},
 };
 
-static const u32 s_itemSounds[] = {0x2328, 0x801};
+// lbl_805F7F68: item sounds
+static const u32 lbl_805F7F68[] = {0x2328, 0x801};
 
-static const UnkWeaponEffectSet_80063428 s_itemEffectSet = {s_itemEffects, 2, s_itemSounds, 2};
+// lbl_804F7310: item effect set
+static const UnkWeaponEffectSet_80063428 lbl_804F7310 = {lbl_804F72E0, 2, lbl_805F7F68, 2};
 
 /* The names are read by the static initializer. */
-static const char *s_name01 = "Katana01";
-static const char *s_name02 = "Katana02";
+// lbl_805EAA88: name 01
+static const char *lbl_805EAA88 = "Katana01";
+// lbl_805EAA8C: name 02
+static const char *lbl_805EAA8C = "Katana02";
 
 /* The trail's colour (name inferred). */
-static UnkColor_8040D2EC s_trailColor(0xA5, 0, 0xFF);
+static UnkColor_8040D2EC lbl_805F01C0(0xA5, 0, 0xFF);
 
 /* Rotates m by a character's Euler angles in order (name inferred). */
 inline void RotateMtx(Mtx34f *m, const CharInfo *chara, int order) {
@@ -160,11 +167,11 @@ void Katana::Hide() {
 
 void Katana::SwingHeld() {
     if (m_trail == 0 && !m_hidden) {
-        m_trail = new Test::EffLocusMultiVtx(10, 2, m_points, 0, &s_trailColor);
+        m_trail = new Test::EffLocusMultiVtx(10, 2, m_points, 0, &lbl_805F01C0);
         UpdateBlade();
     }
     if (!fn_80067918()) {
-        FireShot();
+        fn_80275E50();
     }
     Weapon::WeaponStickBase::SwingHeld();
 }
@@ -178,7 +185,8 @@ void Katana::vf_0x38(int n) {
     fn_801D54F4(fn_80053164(), n + 0xE024, &m_position, 0, 1);
 }
 
-void Katana::FireShot() {
+// fn_80275E50: fire shot
+void Katana::fn_80275E50() {
     boost::shared_ptr<CharInfo> owner = m_owner.lock();
     Mtx34f matrix;
     Mtx34f place;
@@ -223,25 +231,25 @@ void WeaponSpecialKatana::Finalize() {
 
 /* The records' callbacks (names inferred). */
 static Weapon::WeaponBase *Instantiate01(const boost::weak_ptr<CharInfo> &owner) {
-    return new Katana(owner, 0x39, 4.0f, &s_effectSet);
+    return new Katana(owner, 0x39, 4.0f, &lbl_804F72D0);
 }
 
 static Weapon::Item *CreateItem01() {
-    return new Weapon::Item(&s_itemEffectSet);
+    return new Weapon::Item(&lbl_804F7310);
 }
 
 static Weapon::WeaponBase *Instantiate02(const boost::weak_ptr<CharInfo> &owner) {
-    return new Katana(owner, 0x3A, 8.0f, &s_effectSet);
+    return new Katana(owner, 0x3A, 8.0f, &lbl_804F72D0);
 }
 
 static Weapon::Item *CreateItem02() {
-    return new Weapon::Item(&s_itemEffectSet);
+    return new Weapon::Item(&lbl_804F7310);
 }
 
 UnkWeaponTypeInfo lbl_8054D2C0 = {
-    s_name01, Instantiate01, CreateItem01, 0, Span(1.0f), Span(5.0f), 4, 3, 0x2001, 0.0f, 0.0f, 0,
+    lbl_805EAA88, Instantiate01, CreateItem01, 0, Span(1.0f), Span(5.0f), 4, 3, 0x2001, 0.0f, 0.0f, 0,
 };
 
 UnkWeaponTypeInfo lbl_8054D2F0 = {
-    s_name02, Instantiate02, CreateItem02, 0, Span(1.0f), Span(5.0f), 8, 3, 0x2001, 0.0f, 0.0f, 0,
+    lbl_805EAA8C, Instantiate02, CreateItem02, 0, Span(1.0f), Span(5.0f), 8, 3, 0x2001, 0.0f, 0.0f, 0,
 };

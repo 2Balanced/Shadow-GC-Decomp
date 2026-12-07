@@ -128,7 +128,7 @@ UnkCenFile_80329514::~UnkCenFile_80329514() {}
 
 /* Whether name ends in a ".CEN" extension (name inferred). The event unit at 0x8016952C has the
  * same check (fn_80170E5C). */
-inline bool IsCenFile(const char *name) {
+inline bool fn_80170E5C(const char *name) {
     const char *ext = strchr(name, '.');
     if (ext != 0 && fn_803AC8DC(ext, lbl_805F9CA8, 4) == 0) {
         return true;
@@ -138,7 +138,7 @@ inline bool IsCenFile(const char *name) {
 
 /* Starts loading file index of archive if it is a .CEN file (name inferred). */
 extern "C" bool fn_80329420(UnkCenFile_80329514 *file, void *archive, int index) {
-    if (IsCenFile(fn_8004CA28(archive, index))) {
+    if (fn_80170E5C(fn_8004CA28(archive, index))) {
         strcpy(file->m_name, fn_8004CA28(archive, index));
         fn_8004C358(archive, index, fn_80328F30, file);
         file->m_state = 1;

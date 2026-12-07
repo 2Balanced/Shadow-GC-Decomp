@@ -69,18 +69,20 @@ static const char *lbl_8052BA58[4] = {"", "CHEEK", "EYEL", "HEAD"};
 /* The tag of the cloned parts (name inferred). */
 const char *lbl_805E6830 = "CLONE";
 
-int GetEventChara(const char *name);
+int fn_80172E24(const char *name);
 
 /* Whether name is an event character's model (name inferred). */
-bool IsEventChara(const char *name) {
-    if (GetEventChara(name) != -1) {
+// fn_80172EB8: is event chara
+bool fn_80172EB8(const char *name) {
+    if (fn_80172E24(name) != -1) {
         return true;
     }
     return false;
 }
 
 /* The index of the event character whose model name is in name, or -1 (name inferred). */
-int GetEventChara(const char *name) {
+// fn_80172E24: get event chara
+int fn_80172E24(const char *name) {
     int i;
     const char *base = fn_802DFAB4(fn_801702E4(), name);
     for (i = 0; i < 56; i++) {
@@ -144,22 +146,23 @@ bool UnkEventCharaList_80172D4C::Load(UnkOneFile_8004CFB0 *archive, int index) {
     if (IsExtension(name, ".DFF")) {
         UnkEventCharaModel *model = Find(name);
         model->m_model->LoadClump(archive, index);
-        model->m_model->m_layer = lbl_804C39E0[GetEventChara(name)].m_kind;
-        model->m_model->m_brightness = lbl_804C39E0[GetEventChara(name)].m_brightness;
+        model->m_model->m_layer = lbl_804C39E0[fn_80172E24(name)].m_kind;
+        model->m_model->m_brightness = lbl_804C39E0[fn_80172E24(name)].m_brightness;
     } else if (IsExtension(fn_8004CA28(archive, index), ".MTN")) {
         UnkEventCharaModel *model = Find(name);
-        model->m_model->LoadMotion(archive, index, GetCloneNumber(name), fn_80329524(name));
+        model->m_model->LoadMotion(archive, index, fn_80172868(name), fn_80329524(name));
     } else if (IsExtension(fn_8004CA28(archive, index), ".BON")) {
-        Find(name)->m_model->LoadBones(archive, index);
+        Find(name)->m_model->fn_801703EC(archive, index);
     } else if (IsExtension(fn_8004CA28(archive, index), ".DMA")) {
-        Find(name)->m_model->LoadMorph(archive, index);
+        Find(name)->m_model->fn_8017061C(archive, index);
     } else {
         return false;
     }
     return true;
 }
 
-void UnkEventCharaList_80172D4C::LinkParts() {
+// fn_80172930: link parts
+void UnkEventCharaList_80172D4C::fn_80172930() {
     for (int i = 0; i < 64; i++) {
         UnkEventCharaModel *model = &m_models[i];
         if (model->m_name[0] != 0 && model != 0) {
@@ -184,7 +187,8 @@ void UnkEventCharaList_80172D4C::LinkParts() {
     }
 }
 
-int UnkEventCharaList_80172D4C::GetCloneNumber(const char *name) {
+// fn_80172868: get clone number
+int UnkEventCharaList_80172D4C::fn_80172868(const char *name) {
     int number = 0;
     char *copy = CopyBaseName(name);
     char *tag = fn_803AC6C0(copy, lbl_805E6830);
@@ -257,7 +261,7 @@ UnkEventCharaModel *UnkEventCharaList_80172D4C::Find(const char *name) {
     }
     model = &m_models[free];
     strcpy(model->m_name, copy);
-    m_models[free].m_chara = GetEventChara(copy);
+    m_models[free].m_chara = fn_80172E24(copy);
     model->m_part = GetPart(copy);
     fn_80049B34(copy);
     m_models[free].m_model = new UnkEventModel_80170A9C(model->m_name, m_scene);

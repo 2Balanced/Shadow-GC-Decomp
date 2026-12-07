@@ -199,12 +199,16 @@ static const char *s_rodataPool[] = {
 };
 
 /* The scenes of the project. */
-static const char *s_boxScene = "Box";
-static const char *s_iconScene = "Icons";
-static const char *s_shadowScene = "Shadow";
+// lbl_805ED4B0: box scene
+static const char *lbl_805ED4B0 = "Box";
+// lbl_805ED4B4: icon scene
+static const char *lbl_805ED4B4 = "Icons";
+// lbl_805ED4B8: shadow scene
+static const char *lbl_805ED4B8 = "Shadow";
 
 /* Whether the stage has a save point menu, and its number of save points (names inferred). */
-static bool s_enabled;
+// lbl_805F0C39: enabled
+static bool lbl_805F0C39;
 static s32 s_count;
 
 namespace SavePointSelect {
@@ -225,13 +229,13 @@ class SavePointSelectImpl {
     /* Runs the menu (name inferred). */
     void Tick(float dt);
     /* Moves the cursor and chooses (name inferred). */
-    void UpdateSelect(float dt);
+    void fn_80331388(float dt);
     /* Waits for the box to close (name inferred). */
-    void UpdateClose(float dt);
+    void fn_803312B0(float dt);
     /* The Render's draw callback (name inferred). */
     void Draw(RednerDrawArgs &args);
     /* Whether the menu has to close (name inferred). */
-    bool IsInterrupted();
+    bool fn_803311D4();
 
     /* Tests a bit of m_flags (name inferred). */
     bool TestFlag(int bit) {
@@ -239,7 +243,8 @@ class SavePointSelectImpl {
     }
 
     /* The number of the save point under the cursor (name inferred). */
-    s32 GetSelected() {
+    // fn_80330FAC: get selected
+    s32 fn_80330FAC() {
         return m_entries[m_cursor].m_number;
     }
 
@@ -326,7 +331,7 @@ SavePointSelectImpl::SavePointSelectImpl(s32 count, s32 current) {
 
     m_box = new Chao::CSD::CProject(*(Chao::CSD::CProject *)resource);
     {
-        RCPtr<CScene> scene = fn_8036D890(m_box, s_boxScene, 0, 0);
+        RCPtr<CScene> scene = fn_8036D890(m_box, lbl_805ED4B0, 0, 0);
         fn_803659DC(scene.Get(), 0);
     }
 
@@ -351,10 +356,10 @@ SavePointSelectImpl::SavePointSelectImpl(s32 count, s32 current) {
             const char *name;
             int motion;
             if (m_cursor == i) {
-                name = s_iconScene;
+                name = lbl_805ED4B4;
                 motion = 3;
             } else {
-                name = s_iconScene;
+                name = lbl_805ED4B4;
                 motion = 1;
             }
             fn_8036D890(m_icons[i], name, motion, 0);
@@ -367,8 +372,8 @@ SavePointSelectImpl::SavePointSelectImpl(s32 count, s32 current) {
                 fn_803659DC(scene.Get(), 0);
             }
         } else {
-            fn_8036D890(m_icons[i], s_iconScene, 2, 0);
-            RCPtr<CScene> scene = fn_8036D660(m_icons[i], s_iconScene);
+            fn_8036D890(m_icons[i], lbl_805ED4B4, 2, 0);
+            RCPtr<CScene> scene = fn_8036D660(m_icons[i], lbl_805ED4B4);
             char text[32];
             sprintf(text, "%d", i + 1);
             RCPtr<CNode> node = fn_803666B4(scene.Get(), text);
@@ -379,8 +384,8 @@ SavePointSelectImpl::SavePointSelectImpl(s32 count, s32 current) {
     for (int i = 0; i < m_count; i++) {
         if (m_entries[i].m_number == m_current) {
             m_shadow = new Chao::CSD::CProject(*(Chao::CSD::CProject *)resource);
-            fn_8036D890(m_shadow, s_shadowScene, 1, 0);
-            RCPtr<CScene> scene = fn_8036D660(m_shadow, s_shadowScene);
+            fn_8036D890(m_shadow, lbl_805ED4B8, 1, 0);
+            RCPtr<CScene> scene = fn_8036D660(m_shadow, lbl_805ED4B8);
             char text[32];
             sprintf(text, "%d", i + 1);
             RCPtr<CNode> node = fn_803666B4(scene.Get(), text);
@@ -430,15 +435,16 @@ void SavePointSelectImpl::Tick(float dt) {
         m_state = 2;
         break;
     case 2:
-        UpdateSelect(dt);
+        fn_80331388(dt);
         break;
     case 3:
-        UpdateClose(dt);
+        fn_803312B0(dt);
         break;
     }
 }
 
-void SavePointSelectImpl::UpdateSelect(float dt) {
+// fn_80331388: update select
+void SavePointSelectImpl::fn_80331388(float dt) {
     s32 previous = m_cursor;
     if (fn_80356260(1, 4)) {
         if (m_entries[m_cursor].m_number == m_current) {
@@ -462,7 +468,7 @@ void SavePointSelectImpl::UpdateSelect(float dt) {
     if (previous != m_cursor) {
         fn_8036C248(m_icons[m_cursor]);
         {
-            RCPtr<CScene> scene = fn_8036D890(m_icons[m_cursor], s_iconScene, 3, 0);
+            RCPtr<CScene> scene = fn_8036D890(m_icons[m_cursor], lbl_805ED4B4, 3, 0);
             char text[32];
             sprintf(text, "%d", m_cursor + 1);
             RCPtr<CNode> node = fn_803666B4(scene.Get(), text);
@@ -471,7 +477,7 @@ void SavePointSelectImpl::UpdateSelect(float dt) {
         }
         fn_8036C248(m_icons[previous]);
         {
-            RCPtr<CScene> scene = fn_8036D890(m_icons[previous], s_iconScene, 1, 0);
+            RCPtr<CScene> scene = fn_8036D890(m_icons[previous], lbl_805ED4B4, 1, 0);
             char text[32];
             sprintf(text, "%d", previous + 1);
             RCPtr<CNode> node = fn_803666B4(scene.Get(), text);
@@ -480,7 +486,7 @@ void SavePointSelectImpl::UpdateSelect(float dt) {
         fn_801D560C(fn_80053164(), 0xE002, 0, 0);
     }
 
-    if (IsInterrupted()) {
+    if (fn_803311D4()) {
         m_flags.Set(3);
     }
 
@@ -492,7 +498,7 @@ void SavePointSelectImpl::UpdateSelect(float dt) {
         }
         for (int i = 0; i < m_count; i++) {
             fn_8036C248(m_icons[i]);
-            RCPtr<CScene> scene = fn_8036D890(m_icons[i], s_iconScene, 4, 0);
+            RCPtr<CScene> scene = fn_8036D890(m_icons[i], lbl_805ED4B4, 4, 0);
             char text[32];
             sprintf(text, "%d", i + 1);
             RCPtr<CNode> node = fn_803666B4(scene.Get(), text);
@@ -501,18 +507,19 @@ void SavePointSelectImpl::UpdateSelect(float dt) {
         }
         if (m_box != 0) {
             fn_8036C248(m_box);
-            RCPtr<CScene> scene = fn_8036D890(m_box, s_boxScene, 1, 0);
+            RCPtr<CScene> scene = fn_8036D890(m_box, lbl_805ED4B0, 1, 0);
             fn_803659DC(scene.Get(), 0);
         }
         m_state = 3;
     }
 }
 
-void SavePointSelectImpl::UpdateClose(float dt) {
-    if (IsInterrupted()) {
+// fn_803312B0: update close
+void SavePointSelectImpl::fn_803312B0(float dt) {
+    if (fn_803311D4()) {
         m_flags.Set(1);
     } else if (m_box != 0) {
-        RCPtr<CScene> scene = fn_8036D660(m_box, s_boxScene);
+        RCPtr<CScene> scene = fn_8036D660(m_box, lbl_805ED4B0);
         if (scene->IsEnd()) {
             if (m_flags.Test(2)) {
                 m_flags.Set(0);
@@ -537,7 +544,8 @@ void SavePointSelectImpl::Draw(RednerDrawArgs &args) {
     }
 }
 
-bool SavePointSelectImpl::IsInterrupted() {
+// fn_803311D4: is interrupted
+bool SavePointSelectImpl::fn_803311D4() {
     if (!fn_8020261C(fn_80117578())) {
         return true;
     }
@@ -560,7 +568,7 @@ void SavePointSelectTask::Tick(float dt) {
     m_impl->Tick(dt);
     if (m_impl->TestFlag(0)) {
         if (!m_onSelect.IsEmpty()) {
-            Args args(m_impl->GetSelected());
+            Args args(m_impl->fn_80330FAC());
             m_onSelect.Call(args);
         }
         m_flags |= 1;
@@ -583,7 +591,8 @@ class EventArgs : public SetAdapterEventArgs {
 };
 
 /* Counts the save points among the set objects (name inferred). */
-static void *CountSavePoints(UnkPlacement_800C9CD0 *owner, void *arg) {
+// fn_80330E54: count save points
+static void *fn_80330E54(UnkPlacement_800C9CD0 *owner, void *arg) {
     EventArgs *args = (EventArgs *)arg;
     if (owner != 0 && fn_800C9D24(owner) == 5 && args != 0) {
         args->m_count++;
@@ -597,9 +606,9 @@ static void *CountSavePoints(UnkPlacement_800C9CD0 *owner, void *arg) {
 extern "C" void fn_80330CC4(void) {
     SavePointSelect::EventArgs args;
     args.field_0x0 = 0;
-    fn_800CB47C(fn_800C9B84(), SavePointSelect::CountSavePoints, &args);
+    fn_800CB47C(fn_800C9B84(), SavePointSelect::fn_80330E54, &args);
     s_count = args.m_count;
-    s_enabled = 1;
+    lbl_805F0C39 = 1;
     switch (s_count) {
     case 5:
         fn_8006B474(fn_8004237C(fn_8003F8D4(), "CHECKPOINT5", 1), 0);
@@ -614,17 +623,17 @@ extern "C" void fn_80330CC4(void) {
         fn_8006B474(fn_8004237C(fn_8003F8D4(), "CHECKPOINT8", 1), 0);
         break;
     default:
-        s_enabled = 0;
+        lbl_805F0C39 = 0;
         break;
     }
 }
 
 /* Disables the menu (name inferred). */
 extern "C" void fn_80330CB8(void) {
-    s_enabled = 0;
+    lbl_805F0C39 = 0;
 }
 
 /* Whether the stage has a save point menu (name inferred). */
 extern "C" bool fn_80330CB0(void) {
-    return s_enabled;
+    return lbl_805F0C39;
 }

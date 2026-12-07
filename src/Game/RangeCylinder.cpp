@@ -165,13 +165,13 @@ bool fn_8003BADC(const UnkDebugLine_80020A20 *line, const RangeVecPair *plane, V
 }
 
 /* The sphere's tests (Game/RangeSphere.cpp). */
-bool TestSphere(const Vec3f *position, const UnkSphere_8004E6CC *sphere, float radius,
+bool fn_80035010(const Vec3f *position, const UnkSphere_8004E6CC *sphere, float radius,
                 UnkColliContact_8001FF00 *result);
-bool SweepSphere(const Vec3f *position, const UnkSphere_8004E6CC *sphere, Vec3f *move,
+bool fn_80034C1C(const Vec3f *position, const UnkSphere_8004E6CC *sphere, Vec3f *move,
                  UnkColliContact_8001FF00 *result, float radius);
-bool TestLine(const Vec3f *position, const UnkDebugLine_80020A20 *line, float radius,
+bool fn_800356A4(const Vec3f *position, const UnkDebugLine_80020A20 *line, float radius,
               UnkColliContact_8001FF00 *result);
-bool TestSegment(const Vec3f *position, const UnkDebugLine_80020A20 *segment, float radius,
+bool fn_80035840(const Vec3f *position, const UnkDebugLine_80020A20 *segment, float radius,
                  UnkColliContact_8001FF00 *result);
 
 Vec3f operator-(const Vec3f &a, const Vec3f &b);
@@ -253,8 +253,8 @@ inline float Dot(const Fn8040CopyVector3 &a, const Vec3f &b) {
 
 /* The sine and cosine of angle, and of the angle of (x, y) (an axis along x, or along nothing, when x is
  * zero); defined just before the cylinder-against-cylinder test, where retail has them. */
-void SinCos(float *s, float *c, float angle);
-void SinCos2(float *s, float *c, float y, float x);
+void fn_80031568(float *s, float *c, float angle);
+void fn_80031504(float *s, float *c, float y, float x);
 
 /* Vec2f sums and products (each calls another inline function, so GC/2.7 keeps them out of line). */
 inline Vec2f Vec2Add(const Vec2f &a, const Vec2f &b) {
@@ -275,7 +275,8 @@ extern "C" inline Vec2f fn_80033934(const Vec2f *v, float scale) {
 }
 
 /* The tests by the other shape's kind (sphere, box, capsule, cylinder). */
-static HitFn s_hitTable[] = {fn_800325D8, fn_80031EEC, (HitFn)fn_800315C4, (HitFn)fn_80030E08};
+// lbl_8051CBC8: hit table
+static HitFn lbl_8051CBC8[] = {fn_800325D8, fn_80031EEC, (HitFn)fn_800315C4, (HitFn)fn_80030E08};
 
 UnkCylinder_80034854::UnkCylinder_80034854(const Vec3f &center, float halfHeight, float radius,
                                            const Vec3f &rotation, int arg4) {
@@ -308,7 +309,7 @@ RangeCylinder::RangeCylinder(const UnkColliShapeDesc_80037668 *desc, const Vec3f
                              s32 order, boost::weak_ptr<CharaColliBase> owner)
     : RangeBase(3, *position, desc->field_0x8, desc->field_0xC, owner),
       m_cylinder(*reinterpret_cast<const UnkCylinder_80034854 *>(desc->field_0x4)) {
-    UpdateRotationFlags();
+    fn_80029178();
     Update(position, rotation, order);
     UpdateBounds();
 }
@@ -316,7 +317,7 @@ RangeCylinder::RangeCylinder(const UnkColliShapeDesc_80037668 *desc, const Vec3f
 RangeCylinder::~RangeCylinder() {}
 
 bool RangeCylinder::vf_0x48(RangeBase *other) {
-    return s_hitTable[other->m_priority](this, other);
+    return lbl_8051CBC8[other->m_priority](this, other);
 }
 
 bool RangeCylinder::vf_0x4C(RangeBase *other, UnkColliContact_8001FF00 *mine, UnkColliContact_8001FF00 *theirs) {
@@ -342,7 +343,7 @@ bool RangeCylinder::vf_0x30(const UnkDebugLine_80020A20 *line, UnkColliContact_8
     if (fn_8003C660(reinterpret_cast<const Vec3f *>(&m_position), line, 0) > bound * bound) {
         return false;
     }
-    return HitLine(line, result);
+    return fn_800342C4(line, result);
 }
 
 bool RangeCylinder::vf_0x34(const UnkDebugLine_80020A20 *segment, UnkColliContact_8001FF00 *result) {
@@ -350,10 +351,11 @@ bool RangeCylinder::vf_0x34(const UnkDebugLine_80020A20 *segment, UnkColliContac
     if (!fn_80028F64(reinterpret_cast<const Vec3f *>(&m_position), segment, bound * bound, 0, 0)) {
         return false;
     }
-    return HitLine(segment, result);
+    return fn_800342C4(segment, result);
 }
 
-bool RangeCylinder::HitLine(const UnkDebugLine_80020A20 *line, UnkColliContact_8001FF00 *result) {
+// fn_800342C4: hit line
+bool RangeCylinder::fn_800342C4(const UnkDebugLine_80020A20 *line, UnkColliContact_8001FF00 *result) {
     Fn8040CopyVector3 direction(((VectorSubtractFn)fn_8040CD74)(&line->m_end, &line->m_start));
     Fn8040CopyVector3 offset(((VectorSubtractFn)fn_8040CD74)(&line->m_start, &m_line.m_start));
     Fn8040CopyVector3 axis(((VectorSubtractFn)fn_8040CD74)(&m_line.m_end, &m_line.m_start));
@@ -368,8 +370,8 @@ bool RangeCylinder::HitLine(const UnkDebugLine_80020A20 *line, UnkColliContact_8
                 if (result != 0) {
                     result->SetPosition(hit);
                     result->m_distance = fn_8040D1B4(&line->m_start, &hit);
-                    result->field_0x10 = result->GetDistance();
-                    result->SetNormal(fn_80016284(reinterpret_cast<const Vec3f *>(&m_axis)));
+                    result->field_0x10 = result->fn_8002B270();
+                    result->fn_8002B278(fn_80016284(reinterpret_cast<const Vec3f *>(&m_axis)));
                     result->field_0x2C = 0;
                 }
                 return true;
@@ -386,8 +388,8 @@ bool RangeCylinder::HitLine(const UnkDebugLine_80020A20 *line, UnkColliContact_8
                 if (result != 0) {
                     result->SetPosition(hit);
                     result->m_distance = fn_8040D1B4(&line->m_start, &hit);
-                    result->field_0x10 = result->GetDistance();
-                    result->SetNormal(*reinterpret_cast<const Vec3f *>(&m_axis));
+                    result->field_0x10 = result->fn_8002B270();
+                    result->fn_8002B278(*reinterpret_cast<const Vec3f *>(&m_axis));
                     result->field_0x2C = 0;
                 }
                 return true;
@@ -421,7 +423,7 @@ bool RangeCylinder::vf_0x38(const UnkSphere_8004E6CC *sphere, UnkColliContact_80
                     result->m_distance = height;
                     result->field_0x10 = height - sphere->m_radius;
                     result->field_0x2C = 0;
-                    result->SetNormal(fn_80016284(reinterpret_cast<const Vec3f *>(&m_axis)));
+                    result->fn_8002B278(fn_80016284(reinterpret_cast<const Vec3f *>(&m_axis)));
                 }
                 return true;
             }
@@ -434,14 +436,14 @@ bool RangeCylinder::vf_0x38(const UnkSphere_8004E6CC *sphere, UnkColliContact_80
                     if (result != 0) {
                         result->SetPosition(*reinterpret_cast<const Vec3f *>(&rim));
                         result->m_distance = fn_8000FEE4(radius);
-                        result->field_0x10 = result->GetDistance() - sphere->m_radius;
+                        result->field_0x10 = result->fn_8002B270() - sphere->m_radius;
                         result->field_0x2C = 1;
-                        result->SetNormal(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(
+                        result->fn_8002B278(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(
                             &sphere->m_center, reinterpret_cast<const Vec3f *>(&rim))));
                         if (height < across) {
-                            result->SetEdgeNormal(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(&foot, &m_line.m_start)));
+                            result->fn_8002B24C(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(&foot, &m_line.m_start)));
                         } else {
-                            result->SetEdgeNormal(fn_80016284(reinterpret_cast<const Vec3f *>(&m_axis)));
+                            result->fn_8002B24C(fn_80016284(reinterpret_cast<const Vec3f *>(&m_axis)));
                         }
                     }
                     return true;
@@ -464,7 +466,7 @@ bool RangeCylinder::vf_0x38(const UnkSphere_8004E6CC *sphere, UnkColliContact_80
                     result->m_distance = height;
                     result->field_0x10 = height - sphere->m_radius;
                     result->field_0x2C = 0;
-                    result->SetNormal(*reinterpret_cast<const Vec3f *>(&m_axis));
+                    result->fn_8002B278(*reinterpret_cast<const Vec3f *>(&m_axis));
                 }
                 return true;
             }
@@ -477,14 +479,14 @@ bool RangeCylinder::vf_0x38(const UnkSphere_8004E6CC *sphere, UnkColliContact_80
                     if (result != 0) {
                         result->SetPosition(*reinterpret_cast<const Vec3f *>(&rim));
                         result->m_distance = fn_8000FEE4(radius);
-                        result->field_0x10 = result->GetDistance() - sphere->m_radius;
+                        result->field_0x10 = result->fn_8002B270() - sphere->m_radius;
                         result->field_0x2C = 1;
-                        result->SetNormal(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(
+                        result->fn_8002B278(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(
                             &sphere->m_center, reinterpret_cast<const Vec3f *>(&rim))));
                         if (height < across) {
-                            result->SetEdgeNormal(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(&foot, &m_line.m_end)));
+                            result->fn_8002B24C(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(&foot, &m_line.m_end)));
                         } else {
-                            result->SetEdgeNormal(*reinterpret_cast<const Vec3f *>(&m_axis));
+                            result->fn_8002B24C(*reinterpret_cast<const Vec3f *>(&m_axis));
                         }
                     }
                     return true;
@@ -507,10 +509,10 @@ bool RangeCylinder::vf_0x38(const UnkSphere_8004E6CC *sphere, UnkColliContact_80
                 result->field_0x10 = -sphere->m_radius - (radius - fn_8000FEE4(distanceSq));
                 if (0.0f == distanceSq) {
                     result->field_0x2C = 4;
-                    result->SetNormal(lbl_80570C00);
+                    result->fn_8002B278(lbl_80570C00);
                 } else {
                     result->field_0x2C = 3;
-                    result->SetNormal(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(
+                    result->fn_8002B278(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(
                         &sphere->m_center, reinterpret_cast<const Vec3f *>(&closest))));
                 }
             }
@@ -522,7 +524,7 @@ bool RangeCylinder::vf_0x38(const UnkSphere_8004E6CC *sphere, UnkColliContact_80
                     &sphere->m_center, reinterpret_cast<const Vec3f *>(&closest))));
                 result->SetPosition(fn_8040CDD0(reinterpret_cast<const Vec3f *>(&closest),
                                                 &fn_8040CDA8(reinterpret_cast<const Vec3f *>(&normal), radius)));
-                result->SetNormal(*reinterpret_cast<const Vec3f *>(&normal));
+                result->fn_8002B278(*reinterpret_cast<const Vec3f *>(&normal));
                 result->m_distance = fn_8000FEE4(distanceSq) - radius;
                 result->field_0x10 = fn_8000FEE4(distanceSq) - radius - sphere->m_radius;
                 result->field_0x2C = 0;
@@ -547,7 +549,7 @@ bool RangeCylinder::HitSide(const UnkDebugLine_80020A20 *line, UnkColliContact_8
                 Vec2f flat(start.x, start.y);
                 fn_8040CC6C(&flat);
                 Vec3f normal(flat.x, flat.y, 0.0f);
-                result->SetNormal(fn_8040CEE8(&fn_8040B618(&m_matrix, &normal)));
+                result->fn_8002B278(fn_8040CEE8(&fn_8040B618(&m_matrix, &normal)));
                 result->field_0x2C = 3;
             }
             return true;
@@ -580,13 +582,13 @@ bool RangeCylinder::HitSide(const UnkDebugLine_80020A20 *line, UnkColliContact_8
                 if (result != 0) {
                     result->SetPosition(fn_8040B67C(&m_matrix, reinterpret_cast<const Vec3f *>(&hit)));
                     result->m_distance = t * fn_8040CF50(reinterpret_cast<const Vec3f *>(&move));
-                    result->field_0x10 = result->GetDistance();
+                    result->field_0x10 = result->fn_8002B270();
                     Vec2f flat(hit.x, hit.y);
                     fn_8040CC6C(&flat);
                     hit.x = flat.x;
                     hit.y = flat.y;
                     hit.z = 0.0f;
-                    result->SetNormal(fn_8040B618(&m_matrix, reinterpret_cast<const Vec3f *>(&hit)));
+                    result->fn_8002B278(fn_8040B618(&m_matrix, reinterpret_cast<const Vec3f *>(&hit)));
                     result->field_0x2C = 0;
                 }
                 return true;
@@ -599,7 +601,8 @@ bool RangeCylinder::HitSide(const UnkDebugLine_80020A20 *line, UnkColliContact_8
 }
 
 /* The squared distance from the origin to the segment from point along direction (2D). */
-float DistanceSq2D(const Vec2f *point, const Vec2f *direction) {
+// fn_80033840: distance sq 2 d
+float fn_80033840(const Vec2f *point, const Vec2f *direction) {
     float along = -fn_8040CD20(point, direction);
     if (along > 0.0f) {
         float lengthSq = fn_8040CD20(direction, direction);
@@ -618,7 +621,8 @@ float DistanceSq2D(const Vec2f *point, const Vec2f *direction) {
  * py first in the first scheduling pass, and the declaration order (inv first, py and r4 early) gives
  * retail's float registers (wave 52, agent G2, probes/Game_RangeCylinder_W52G2.py). */
 #pragma opt_lifetimes off
-bool RangeCylinder::HitRim(const UnkSphere_8004E6CC *sphere, Vec3f *move, const Vec3f *start, const Vec3f *direction,
+// fn_80033548: hit rim
+bool RangeCylinder::fn_80033548(const UnkSphere_8004E6CC *sphere, Vec3f *move, const Vec3f *start, const Vec3f *direction,
                            UnkColliContact_8001FF00 *result, float height) {
     float angleA;
     float angleB;
@@ -670,7 +674,7 @@ bool RangeCylinder::HitRim(const UnkSphere_8004E6CC *sphere, Vec3f *move, const 
                             &Scaled(fn_8040CEE8(reinterpret_cast<const Vec3f *>(&rim)), m_cylinder.m_radius));
                 rim.z = height;
                 result->SetPosition(fn_8040B67C(&m_matrix, reinterpret_cast<const Vec3f *>(&rim)));
-                result->SetNormal(fn_8040B618(&m_matrix, &fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(
+                result->fn_8002B278(fn_8040B618(&m_matrix, &fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(
                                                              reinterpret_cast<const Vec3f *>(&hit),
                                                              reinterpret_cast<const Vec3f *>(&rim)))));
                 result->m_distance = sphere->m_radius;
@@ -687,7 +691,8 @@ bool RangeCylinder::HitRim(const UnkSphere_8004E6CC *sphere, Vec3f *move, const 
 
 #pragma opt_lifetimes reset
 
-bool RangeCylinder::HitTop(const UnkSphere_8004E6CC *sphere, Vec3f *move, const Vec3f *start, const Vec3f *end,
+// fn_800333D8: hit top
+bool RangeCylinder::fn_800333D8(const UnkSphere_8004E6CC *sphere, Vec3f *move, const Vec3f *start, const Vec3f *end,
                            const Vec3f *direction, UnkColliContact_8001FF00 *result) {
     float height = m_cylinder.m_halfHeight;
     float gap = height - (start->z - sphere->m_radius - 0.001f);
@@ -707,7 +712,7 @@ bool RangeCylinder::HitTop(const UnkSphere_8004E6CC *sphere, Vec3f *move, const 
             }
             fn_8040CE38(move, t);
             if (result != 0) {
-                result->SetNormal(*reinterpret_cast<const Vec3f *>(&m_axis));
+                result->fn_8002B278(*reinterpret_cast<const Vec3f *>(&m_axis));
                 hit.z -= sphere->m_radius;
                 result->SetPosition(fn_8040B67C(&m_matrix, reinterpret_cast<const Vec3f *>(&hit)));
                 result->m_distance = sphere->m_radius;
@@ -721,7 +726,8 @@ bool RangeCylinder::HitTop(const UnkSphere_8004E6CC *sphere, Vec3f *move, const 
     return false;
 }
 
-bool RangeCylinder::HitBottom(const UnkSphere_8004E6CC *sphere, Vec3f *move, const Vec3f *start, const Vec3f *end,
+// fn_80033258: hit bottom
+bool RangeCylinder::fn_80033258(const UnkSphere_8004E6CC *sphere, Vec3f *move, const Vec3f *start, const Vec3f *end,
                               const Vec3f *direction, UnkColliContact_8001FF00 *result) {
     float gap = -m_cylinder.m_halfHeight - (0.001f + (start->z + sphere->m_radius));
     float height = -m_cylinder.m_halfHeight;
@@ -741,7 +747,7 @@ bool RangeCylinder::HitBottom(const UnkSphere_8004E6CC *sphere, Vec3f *move, con
             }
             fn_8040CE38(move, t);
             if (result != 0) {
-                result->SetNormal(fn_80016284(reinterpret_cast<const Vec3f *>(&m_axis)));
+                result->fn_8002B278(fn_80016284(reinterpret_cast<const Vec3f *>(&m_axis)));
                 hit.z += sphere->m_radius;
                 result->SetPosition(fn_8040B67C(&m_matrix, reinterpret_cast<const Vec3f *>(&hit)));
                 result->m_distance = sphere->m_radius;
@@ -780,7 +786,7 @@ bool RangeCylinder::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move,
     Vec2f start2(start.x, start.y);
     bound = 0.001f + (sphere->m_radius + m_cylinder.m_radius);
     Vec2f direction2(direction.x, direction.y);
-    if (DistanceSq2D(&start2, &direction2) > bound * bound) {
+    if (fn_80033840(&start2, &direction2) > bound * bound) {
         return false;
     }
     fn_8040CCD4(&start2);
@@ -794,20 +800,20 @@ bool RangeCylinder::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move,
         Vec2f to(end.x, end.y);
         if (fn_8040CCD4(&to) <= bound) {
             if (direction.z < 0.0f) {
-                return HitTop(sphere, const_cast<Vec3f *>(move), reinterpret_cast<const Vec3f *>(&start),
+                return fn_800333D8(sphere, const_cast<Vec3f *>(move), reinterpret_cast<const Vec3f *>(&start),
                               reinterpret_cast<const Vec3f *>(&end), reinterpret_cast<const Vec3f *>(&direction), result);
             }
-            return HitBottom(sphere, const_cast<Vec3f *>(move), reinterpret_cast<const Vec3f *>(&start),
+            return fn_80033258(sphere, const_cast<Vec3f *>(move), reinterpret_cast<const Vec3f *>(&start),
                              reinterpret_cast<const Vec3f *>(&end), reinterpret_cast<const Vec3f *>(&direction), result);
         }
     }
     if (std::fabs(direction.x) < 0.0001f && std::fabs(direction.y) < 0.0001f) {
         if (start.z > 0.0f && direction.z < 0.0f) {
-            return HitRim(sphere, const_cast<Vec3f *>(move), reinterpret_cast<const Vec3f *>(&start),
+            return fn_80033548(sphere, const_cast<Vec3f *>(move), reinterpret_cast<const Vec3f *>(&start),
                           reinterpret_cast<const Vec3f *>(&direction), result, m_cylinder.m_halfHeight);
         }
         if (start.z < 0.0f && direction.z > 0.0f) {
-            return HitRim(sphere, const_cast<Vec3f *>(move), reinterpret_cast<const Vec3f *>(&start),
+            return fn_80033548(sphere, const_cast<Vec3f *>(move), reinterpret_cast<const Vec3f *>(&start),
                           reinterpret_cast<const Vec3f *>(&direction), result, -m_cylinder.m_halfHeight);
         }
     } else {
@@ -844,13 +850,13 @@ bool RangeCylinder::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move,
                         result->SetPosition(fn_8040B67C(&m_matrix, reinterpret_cast<const Vec3f *>(&rim)));
                         result->m_distance = sphere->m_radius;
                         result->field_0x10 = 0.0f;
-                        result->SetNormal(fn_8040B618(&m_matrix, reinterpret_cast<const Vec3f *>(&normal)));
+                        result->fn_8002B278(fn_8040B618(&m_matrix, reinterpret_cast<const Vec3f *>(&normal)));
                         result->field_0x34 = 0;
                         result->field_0x2C = 0;
                     }
                     return true;
                 }
-                return HitCaps(sphere, const_cast<Vec3f *>(move), reinterpret_cast<const Vec3f *>(&start),
+                return fn_80032B54(sphere, const_cast<Vec3f *>(move), reinterpret_cast<const Vec3f *>(&start),
                                reinterpret_cast<const Vec3f *>(&end), reinterpret_cast<const Vec3f *>(&direction),
                                result);
             }
@@ -858,13 +864,14 @@ bool RangeCylinder::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move,
         }
         return false;
     }
-        return HitCaps(sphere, const_cast<Vec3f *>(move), reinterpret_cast<const Vec3f *>(&start),
+        return fn_80032B54(sphere, const_cast<Vec3f *>(move), reinterpret_cast<const Vec3f *>(&start),
                        reinterpret_cast<const Vec3f *>(&end), reinterpret_cast<const Vec3f *>(&direction), result);
     }
     return false;
 }
 
-bool RangeCylinder::HitCaps(const UnkSphere_8004E6CC *sphere, Vec3f *move, const Vec3f *start, const Vec3f *end,
+// fn_80032B54: hit caps
+bool RangeCylinder::fn_80032B54(const UnkSphere_8004E6CC *sphere, Vec3f *move, const Vec3f *start, const Vec3f *end,
                             const Vec3f *direction, UnkColliContact_8001FF00 *result) {
     float height = m_cylinder.m_halfHeight;
     float z = start->z;
@@ -872,22 +879,22 @@ bool RangeCylinder::HitCaps(const UnkSphere_8004E6CC *sphere, Vec3f *move, const
     if (height < low) {
         if (end->z - sphere->m_radius - 0.001f < height) {
             if (height < z - sphere->m_radius - 0.001f && direction->z < 0.0f) {
-                if (HitTop(sphere, move, start, end, direction, result)) {
+                if (fn_800333D8(sphere, move, start, end, direction, result)) {
                     return true;
                 }
             }
-            return HitRim(sphere, move, start, direction, result, m_cylinder.m_halfHeight);
+            return fn_80033548(sphere, move, start, direction, result, m_cylinder.m_halfHeight);
         }
     }
     height = -height;
     if (height > z - sphere->m_radius - 0.001f) {
         if (height < 0.001f + (end->z + sphere->m_radius)) {
             if (height > low && direction->z > 0.0f) {
-                if (HitBottom(sphere, move, start, end, direction, result)) {
+                if (fn_80033258(sphere, move, start, end, direction, result)) {
                     return true;
                 }
             }
-            return HitRim(sphere, move, start, direction, result, -m_cylinder.m_halfHeight);
+            return fn_80033548(sphere, move, start, direction, result, -m_cylinder.m_halfHeight);
         }
     }
     return false;
@@ -968,7 +975,7 @@ extern "C" bool fn_800325D8(RangeBase *self, RangeBase *other) {
     if (fn_80029118(cylinder, sphere)) {
         RangeFloat4 local;
         fn_80021C04(reinterpret_cast<UnkSphere_8004E6CC *>(&local), reinterpret_cast<const Vec3f *>(&sphere->m_position),
-                    sphere->GetRadius());
+                    sphere->fn_8002A6FC());
         return cylinder->vf_0x38(reinterpret_cast<const UnkSphere_8004E6CC *>(&local), 0);
     }
     return false;
@@ -996,7 +1003,7 @@ extern "C" bool fn_80031EEC(RangeBase *self, RangeBase *other) {
         Vec3f c0(rotation.m.values[0][0], rotation.m.values[1][0], rotation.m.values[2][0]);
         Vec3f c1(rotation.m.values[0][1], rotation.m.values[1][1], rotation.m.values[2][1]);
         Vec3f c2(rotation.m.values[0][2], rotation.m.values[1][2], rotation.m.values[2][2]);
-        Fn8040CopyVector3 hb(box->GetHalfSize());
+        Fn8040CopyVector3 hb(box->fn_8002988C());
         float h = cylinder->m_cylinder.m_halfHeight;
         float r = cylinder->m_cylinder.m_radius;
         float s;
@@ -1009,17 +1016,17 @@ extern "C" bool fn_80031EEC(RangeBase *self, RangeBase *other) {
             return false;
         }
 
-        SinCos2(&s, &c, c0.y, c0.x);
+        fn_80031504(&s, &c, c0.y, c0.x);
         if (std::fabs(Dot(t, c0)) >
             0.001f + (hb.x + r * (std::fabs(c * c0.x) + std::fabs(s * c0.y)) + h * std::fabs(c0.z))) {
             return false;
         }
-        SinCos2(&s, &c, c1.y, c1.x);
+        fn_80031504(&s, &c, c1.y, c1.x);
         if (std::fabs(Dot(t, c1)) >
             0.001f + (hb.y + r * (std::fabs(c * c1.x) + std::fabs(s * c1.y)) + h * std::fabs(c1.z))) {
             return false;
         }
-        SinCos2(&s, &c, c2.y, c2.x);
+        fn_80031504(&s, &c, c2.y, c2.x);
         if (std::fabs(Dot(t, c2)) >
             0.001f + (hb.z + r * (std::fabs(c * c2.x) + std::fabs(s * c2.y)) + h * std::fabs(c2.z))) {
             return false;
@@ -1038,17 +1045,17 @@ extern "C" bool fn_80031EEC(RangeBase *self, RangeBase *other) {
             return false;
         }
 
-        SinCos2(&s, &c, c0.x, -c0.y);
+        fn_80031504(&s, &c, c0.x, -c0.y);
         if (std::fabs(-t.x * c0.y + t.y * c0.x) >
             0.001f + (r * (std::fabs(c * c0.y) + std::fabs(s * c0.x)) + hb.y * std::fabs(c2.z) + hb.z * std::fabs(c1.z))) {
             return false;
         }
-        SinCos2(&s, &c, c1.x, -c1.y);
+        fn_80031504(&s, &c, c1.x, -c1.y);
         if (std::fabs(-t.x * c1.y + t.y * c1.x) >
             0.001f + (r * (std::fabs(c * c1.y) + std::fabs(s * c1.x)) + hb.z * std::fabs(c0.z) + hb.x * std::fabs(c2.z))) {
             return false;
         }
-        SinCos2(&s, &c, c2.x, -c2.y);
+        fn_80031504(&s, &c, c2.x, -c2.y);
         return !(std::fabs(-t.x * c2.y + t.y * c2.x) >
                  0.001f + (r * (std::fabs(c * c2.y) + std::fabs(s * c2.x)) + hb.x * std::fabs(c1.z) +
                            hb.y * std::fabs(c0.z)));
@@ -1111,11 +1118,11 @@ extern "C" bool fn_800315C4(const RangeBase *self, const RangeBase *other) {
         if (std::fabs(t.z) > 0.001f + (ha + rb + hb * std::fabs(c2.z))) {
             return false;
         }
-        SinCos2(&s, &c, c0.y, c0.x);
+        fn_80031504(&s, &c, c0.y, c0.x);
         if (std::fabs(Dot(t, c0)) > 0.001f + (rb + ra * (std::fabs(c * c0.x) + std::fabs(s * c0.y)) + ha * std::fabs(c0.z))) {
             return false;
         }
-        SinCos2(&s, &c, c2.y, c2.x);
+        fn_80031504(&s, &c, c2.y, c2.x);
         if (std::fabs(Dot(t, c2)) >
             0.001f + (hb + rb + ra * (std::fabs(c * c2.x) + std::fabs(s * c2.y)) + ha * std::fabs(c2.z))) {
             return false;
@@ -1136,7 +1143,7 @@ extern "C" bool fn_800315C4(const RangeBase *self, const RangeBase *other) {
         }
         {
             float k = fn_8000FEE4(c1.y * c1.y + xx);
-            SinCos2(&s, &c, c1.x, -c1.y);
+            fn_80031504(&s, &c, c1.x, -c1.y);
             if (std::fabs(-t.x * c1.y + t.y * c1.x) >
                 0.001f + (ra * (std::fabs(c * c1.y) + std::fabs(s * c1.x)) + hb * std::fabs(c0.z) + rb * k)) {
                 return false;
@@ -1144,7 +1151,7 @@ extern "C" bool fn_800315C4(const RangeBase *self, const RangeBase *other) {
         }
         {
             float k = fn_8000FEE4(c2.y * c2.y + c2.x * c2.x);
-            SinCos2(&s, &c, c2.x, -c2.y);
+            fn_80031504(&s, &c, c2.x, -c2.y);
             if (std::fabs(-t.x * c2.y + t.y * c2.x) > 0.001f + (ra * (std::fabs(c * c2.y) + std::fabs(s * c2.x)) + rb * k)) {
                 return false;
             }
@@ -1209,17 +1216,19 @@ extern "C" bool fn_800315C4(const RangeBase *self, const RangeBase *other) {
     return false;
 }
 
-void SinCos(float *s, float *c, float angle) {
+// fn_80031568: sin cos
+void fn_80031568(float *s, float *c, float angle) {
     *s = std::sin(angle);
     *c = std::cos(angle);
 }
 
-void SinCos2(float *s, float *c, float y, float x) {
+// fn_80031504: sin cos 2
+void fn_80031504(float *s, float *c, float y, float x) {
     if (x == 0.0f) {
         *c = 0.0f;
         *s = y == 0.0f ? 0.0f : 1.0f;
     } else {
-        SinCos(s, c, fn_80016260(y, x));
+        fn_80031568(s, c, fn_80016260(y, x));
     }
 }
 
@@ -1266,20 +1275,20 @@ extern "C" bool fn_80030E08(const RangeBase *self, const RangeBase *other) {
         float s2;
         float c2v;
 
-        SinCos2(&s, &c, c1.x, c0.x);
+        fn_80031504(&s, &c, c1.x, c0.x);
         if (std::fabs(t.x) > 0.001f + (ra + rb * (std::fabs(c * c0.x) + std::fabs(s * c1.x)) + hb * std::fabs(c2.x))) {
             return false;
         }
-        SinCos2(&s, &c, c1.z, c0.z);
+        fn_80031504(&s, &c, c1.z, c0.z);
         if (std::fabs(t.z) > 0.001f + (ha + rb * (std::fabs(c * c0.z) + std::fabs(s * c1.z)) + hb * std::fabs(c2.z))) {
             return false;
         }
-        SinCos2(&s2, &c2v, c0.y, c0.x);
+        fn_80031504(&s2, &c2v, c0.y, c0.x);
         if (std::fabs(Dot(t, c0)) >
             0.001f + (rb + ra * (std::fabs(c2v * c0.x) + std::fabs(s2 * c0.y)) + ha * std::fabs(c0.z))) {
             return false;
         }
-        SinCos2(&s2, &c2v, c2.y, c2.x);
+        fn_80031504(&s2, &c2v, c2.y, c2.x);
         if (std::fabs(Dot(t, c2)) >
             0.001f + (hb + ra * (std::fabs(c2v * c2.x) + std::fabs(s2 * c2.y)) + ha * std::fabs(c2.z))) {
             return false;
@@ -1289,14 +1298,14 @@ extern "C" bool fn_80030E08(const RangeBase *self, const RangeBase *other) {
             0.001f + (ra * std::fabs(c1.z) + ha * std::fabs(c1.x) + hb * std::fabs(c0.y) + rb * std::fabs(c * c2.y))) {
             return false;
         }
-        SinCos2(&s, &c, c1.x * c2.z + c1.z * -c2.x, c0.x * c2.z + c0.z * -c2.x);
+        fn_80031504(&s, &c, c1.x * c2.z + c1.z * -c2.x, c0.x * c2.z + c0.z * -c2.x);
         if (std::fabs(-t.z * c2.x + t.x * c2.z) >
             0.001f + (ra * std::fabs(c2.z) + ha * std::fabs(c2.x) + rb * (std::fabs(c * c1.y) + std::fabs(s * c0.y)))) {
             return false;
         }
         {
             float ny = -c1.y;
-            SinCos2(&s2, &c2v, c1.x, ny);
+            fn_80031504(&s2, &c2v, c1.x, ny);
             c = 0.0f == c0.x * ny + c0.y * c1.x ? 0.0f : 1.0f;
             if (std::fabs(-t.x * c1.y + t.y * c1.x) >
                 0.001f + (ra * (std::fabs(c2v) * std::fabs(c1.y) + std::fabs(s2) * std::fabs(c1.x)) +
@@ -1304,8 +1313,8 @@ extern "C" bool fn_80030E08(const RangeBase *self, const RangeBase *other) {
                 return false;
             }
         }
-        SinCos2(&s2, &c2v, c2.x, -c2.y);
-        SinCos2(&s, &c, c1.x * -c2.y + c1.y * c2.x, c0.x * -c2.y + c0.y * c2.x);
+        fn_80031504(&s2, &c2v, c2.x, -c2.y);
+        fn_80031504(&s, &c, c1.x * -c2.y + c1.y * c2.x, c0.x * -c2.y + c0.y * c2.x);
         return !(std::fabs(-t.x * c2.y + t.y * c2.x) >
                  0.001f + (ra * (std::fabs(c2v) * std::fabs(c2.y) + std::fabs(s2) * std::fabs(c2.x)) +
                            rb * (std::fabs(c * c1.z) + std::fabs(s * c0.z))));
@@ -1319,7 +1328,7 @@ void RangeCylinder::SetBaseRotation(const Vec3f *rotation) {
     m_cylinder.m_rotation.x = rotation->x;
     m_cylinder.m_rotation.y = rotation->y;
     m_cylinder.m_rotation.z = rotation->z;
-    UpdateRotationFlags();
+    fn_80029178();
     if (m_owner.lock()) {
         CharaColliBase *owner = m_owner.lock().get();
         Update(owner->vf_0x14(), owner->vf_0x18(), owner->vf_0x24());
@@ -1328,7 +1337,7 @@ void RangeCylinder::SetBaseRotation(const Vec3f *rotation) {
 
 void RangeCylinder::SetOffset(const Vec3f *offset) {
     m_cylinder.m_center = fn_8001DFE8(offset);
-    UpdateRotationFlags();
+    fn_80029178();
     if (m_owner.lock()) {
         CharaColliBase *owner = m_owner.lock().get();
         Update(owner->vf_0x14(), owner->vf_0x18(), owner->vf_0x24());

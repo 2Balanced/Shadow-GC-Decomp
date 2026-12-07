@@ -78,7 +78,7 @@ inline void AssignVector(Vec3f &vector, const Vec3f &value) {
 }
 
 /* A camera mode starts with a placement and keeps its arguments at 0x34. */
-inline UnkCameraState_8000AA70 *ModeState(CameraMode *mode) {
+inline UnkCameraState_8000AA70 *fn_8000DA1C(CameraMode *mode) {
     return reinterpret_cast<UnkCameraState_8000AA70 *>(mode);
 }
 
@@ -90,7 +90,7 @@ namespace PJSCamera {
 
 CameraModeFixEye2::CameraModeFixEye2(UnkCameraOwner_8000E9BC *owner, int number)
     : PJSCameraMode(owner, number), m_rail(new UnkRail_801C0F90) {
-    *ModeState(this) = fn_8000B3B4(ModeArgs(this));
+    *fn_8000DA1C(this) = fn_8000B3B4(ModeArgs(this));
     fn_800091D0(&m_rail->m_start, &(const Vec3f &)fn_8000B398(ModeArgs(this)));
     fn_800091D0(&m_rail->m_end, &(const Vec3f &)fn_801C0F44(ModeArgs(this)));
 }

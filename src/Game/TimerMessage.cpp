@@ -30,7 +30,8 @@ namespace Mission {
 TimerMessage::~TimerMessage() {}
 
 /* Sorts the messages with the least time left first. */
-static bool CompareTime(boost::shared_ptr<TimerMessage> a, boost::shared_ptr<TimerMessage> b) {
+// fn_802EF60C: compare time
+static bool fn_802EF60C(boost::shared_ptr<TimerMessage> a, boost::shared_ptr<TimerMessage> b) {
     return a->m_time < b->m_time;
 }
 
@@ -88,7 +89,7 @@ void TimerMessageManage::Reset() {
                 m_messages.push_back(boost::shared_ptr<TimerMessage>(new TimerMessage(info, m_time)));
             }
         }
-        std::sort(m_messages.begin(), m_messages.end(), &CompareTime);
+        std::sort(m_messages.begin(), m_messages.end(), &fn_802EF60C);
         UpdateNext();
     }
 }

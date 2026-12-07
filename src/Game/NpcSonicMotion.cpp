@@ -160,7 +160,8 @@ static const int s_nodes[14] = {-1, -2, 0x1E, 0x18, 0x18, 0x1C, 0x1C, 0x2C, 0x2B
 
 static MotionSteps s_steps = {&MotionImpl::StartMotion, &MotionImpl::WaitForPlayer};
 static MotionSteps s_runSteps = {&MotionImpl::SelectRunMotion, 0};
-static MotionSteps s_turnSteps = {&MotionImpl::TurnToPlayer, 0};
+// lbl_8051FB1C: turn steps
+static MotionSteps lbl_8051FB1C = {&MotionImpl::TurnToPlayer, 0};
 static MotionSteps s_finishSteps = {0, &MotionImpl::FinishWithPlayer};
 static MotionSteps s_landSteps = {0, &MotionImpl::WaitForLanding};
 
@@ -170,7 +171,7 @@ static const MotionEntry s_motions[] = {
     {9, 3, 4, 1, &s_steps},
     {5, 0x13, -1, 1, &s_steps},
     {6, 0xD, -1, 0, &s_steps},
-    {7, -1, -1, 0, &s_turnSteps},
+    {7, -1, -1, 0, &lbl_8051FB1C},
     {0xC, 0x14, -1, 0, &s_finishSteps},
     {3, 0x17, -1, 0, &s_steps},
     {4, 0x18, -1, 0, &s_steps},
@@ -188,7 +189,7 @@ static const MotionEntry s_motions[] = {
 static const int s_runMotions[4][2] = {{0x11, 0x23}, {0x23, 0x1E}, {0x1E, 0x1B}, {0x1B, 0x1F}};
 
 /* The table's entry of motion (the first if it has none; name inferred). */
-inline const MotionEntry *FindMotion(int motion) {
+inline const MotionEntry *fn_80367148(int motion) {
     for (const MotionEntry *entry = s_motions; entry->m_motion < 0x30; entry++) {
         if (entry->m_motion == motion) {
             return entry;
@@ -198,7 +199,7 @@ inline const MotionEntry *FindMotion(int motion) {
 }
 
 MotionImpl::~MotionImpl() {
-    DestroyPart(m_part);
+    fn_801FCFD4(m_part);
     m_part = 0;
     if (m_work) {
         fn_8041B884(m_work);
@@ -226,7 +227,7 @@ void MotionImpl::vf_0x10(int motion, float blendTime) {
         m_motionId = motion;
         m_blendTime = blendTime;
         m_speed = 1.0f;
-        const MotionEntry *entry = FindMotion(m_motionId);
+        const MotionEntry *entry = fn_80367148(m_motionId);
         int index = entry->m_index;
         if (index >= 0) {
             m_nextMotion = index + (m_motionBase - 1);
@@ -296,7 +297,7 @@ void MotionImpl::Run(float dt) {
         if (m_before) {
             (this->*m_before)();
         }
-        PlaceOnNpc(offset);
+        fn_801FD1C4(offset);
         fn_80415EA4(m_work);
         fn_80014E1C(&m_flags, 2);
         if (fn_80073908(m_npc.get()) < 1.0f) {
@@ -311,7 +312,7 @@ void MotionImpl::Run(float dt) {
             }
         }
         fn_800A9EA0(this);
-        MoveByRoot(offset);
+        fn_801FD130(offset);
         if (m_after) {
             (this->*m_after)();
         }
@@ -336,7 +337,7 @@ void MotionImpl::StartMotion() {
 void MotionImpl::WaitForPlayer() {
     switch (m_step) {
     case 1:
-        const MotionEntry *entry = FindMotion(m_motionId);
+        const MotionEntry *entry = fn_80367148(m_motionId);
         if (entry->m_nextIndex >= 0) {
             if (fn_800A9E1C(m_npc)) {
                 m_nextMotion = entry->m_nextIndex + (m_motionBase - 1);

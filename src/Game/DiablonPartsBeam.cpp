@@ -30,7 +30,7 @@ float sin(float x);
 } // namespace std
 
 /* Degrees to radians: an out-of-line function of the game (0x8000AB90). */
-float DegToRad(float degrees);
+float fn_8000AB90(float degrees);
 
 extern const float lbl_805FAD38; /* pi */
 
@@ -121,8 +121,10 @@ inline float Span(float length) {
 }
 
 /* The length unit of the beam model, and the beam's full length (names inferred). */
-static float s_modelLength = Span(100.0f);
-static float s_maxLength = Span(3000.0f);
+// lbl_805F0ADC: model length
+static float lbl_805F0ADC = Span(100.0f);
+// lbl_805F0AE0: max length
+static float lbl_805F0AE0 = Span(3000.0f);
 
 namespace Boss {
 namespace Diablon {
@@ -136,7 +138,7 @@ class Beam : public PartsBase {
     virtual void OnAction(const Action &action);
 
     /* Names inferred. */
-    void StartBeam();
+    void fn_8031D4CC();
     void UpdateMatrix();
     void UpdateTarget();
     void Aim();
@@ -146,9 +148,9 @@ class Beam : public PartsBase {
     void OnAttackHit(AttackCallbackParam &param);
     void OnAttackEnd(AttackCallbackParam &param);
     void StartCharge();
-    void StopCharge();
-    void UpdateHitEffect(const Vec3f *position, const Vec3f *normal);
-    void StopHitEffect();
+    void fn_8031C74C();
+    void fn_8031C698(const Vec3f *position, const Vec3f *normal);
+    void fn_8031C61C();
 
     static PartsBase *Instantiate(PartsBase *parent, const boost::shared_ptr<Diablon> &owner,
                              const Mtx34f *matrix);
@@ -215,11 +217,11 @@ void Beam::Tick(float dt) {
         m_state++;
         break;
     case 101:
-        StartBeam();
+        fn_8031D4CC();
         m_state++;
     case 102: {
-        m_length += s_maxLength * dt / 0.35f;
-        m_length = fn_800704AC(m_length, s_maxLength);
+        m_length += lbl_805F0AE0 * dt / 0.35f;
+        m_length = fn_800704AC(m_length, lbl_805F0AE0);
         Mtx34f rotation;
         float angle = dt * m_owner->m_params->m_beamSweepAngle / m_owner->m_params->m_beamTime;
         fn_8040C148(&rotation, &(const Mtx34f &)fn_8040FD8C(
@@ -228,9 +230,9 @@ void Beam::Tick(float dt) {
         Vec3f position;
         Vec3f normal;
         if (FindGround(&position, &normal)) {
-            UpdateHitEffect(&position, &normal);
+            fn_8031C698(&position, &normal);
         } else {
-            StopHitEffect();
+            fn_8031C61C();
         }
         m_time += dt;
         if (m_time >= m_owner->m_params->m_beamTime) {
@@ -239,8 +241,8 @@ void Beam::Tick(float dt) {
         break;
     }
     case 200:
-        StopCharge();
-        StopHitEffect();
+        fn_8031C74C();
+        fn_8031C61C();
         if (!m_beamEffect.expired()) {
             m_beamEffect.lock()->Stop();
             m_beamEffect.reset();
@@ -270,7 +272,8 @@ void Beam::OnAction(const Action &action) {
     }
 }
 
-void Beam::StartBeam() {
+// fn_8031D4CC: start beam
+void Beam::fn_8031D4CC() {
     m_beamEffect = fn_802DC998(m_owner->field_0x6C, &m_beamMatrix, 0x14);
     CreateAttack();
     fn_801D54F4(fn_80053164(), 0x7E31, m_owner.px, 0, 1);
@@ -283,7 +286,7 @@ void Beam::UpdateMatrix() {
     Vec3f angles = fn_8040F7F8(&m_direction);
     fn_8040B848(&m_beamMatrix, angles.y);
     fn_8040B884(&m_beamMatrix, angles.x);
-    fn_8040B720(&m_beamMatrix, 1.0f, 1.0f, m_length / s_modelLength);
+    fn_8040B720(&m_beamMatrix, 1.0f, 1.0f, m_length / lbl_805F0ADC);
 }
 
 void Beam::UpdateTarget() {
@@ -327,7 +330,7 @@ void Beam::Aim() {
     fn_800091D0(&m_sweepAxis, &(const Vec3f &)fn_8040CFB8(&side, &m_direction));
     fn_8040CE74(&m_sweepAxis);
     AssignMatrix(rotation,
-                 fn_8040FD8C(&m_sweepAxis, DegToRad(-m_owner->m_params->m_beamSweepAngle / 2.0f)));
+                 fn_8040FD8C(&m_sweepAxis, fn_8000AB90(-m_owner->m_params->m_beamSweepAngle / 2.0f)));
     fn_800091D0(&m_direction, &(const Vec3f &)fn_8040B67C(&rotation, &m_direction));
 }
 
@@ -395,14 +398,16 @@ void Beam::StartCharge() {
     fn_801D54F4(fn_80053164(), 0x7E30, m_owner.px, 0, 1);
 }
 
-void Beam::StopCharge() {
+// fn_8031C74C: stop charge
+void Beam::fn_8031C74C() {
     if (!m_chargeEffect.expired()) {
         m_chargeEffect.lock()->Stop();
         m_chargeEffect.reset();
     }
 }
 
-void Beam::UpdateHitEffect(const Vec3f *position, const Vec3f *normal) {
+// fn_8031C698: update hit effect
+void Beam::fn_8031C698(const Vec3f *position, const Vec3f *normal) {
     if (m_hitEffect.expired()) {
         m_hitEffect = fn_802DC95C(m_owner->field_0x6C, 0x17);
     }
@@ -412,7 +417,8 @@ void Beam::UpdateHitEffect(const Vec3f *position, const Vec3f *normal) {
     }
 }
 
-void Beam::StopHitEffect() {
+// fn_8031C61C: stop hit effect
+void Beam::fn_8031C61C() {
     if (!m_hitEffect.expired()) {
         m_hitEffect.lock()->Stop();
         m_hitEffect.reset();

@@ -37,7 +37,7 @@ class TVehicleCarMove {
     ~TVehicleCarMove();
 
     /* The handling type of a car kind (1 to 4; 0x801BA558). */
-    static int ToType(int kind);
+    static int fn_801BA558(int kind);
     /* Called by the cars' loaders before their files load (0x801BF7C0, empty). */
     static void Initialize(int kind);
 
@@ -52,7 +52,7 @@ class TVehicleCarMove {
     /* Sets up the car on its first frame (0x801BF52C). */
     void Start();
     /* Switches the camera: 1 when the rider gets off, 2 when one gets on (0x801BEE58). */
-    void SetCamera(int mode, int arg);
+    void fn_801BEE58(int mode, int arg);
 
     Body *GetBody() {
         return &m_body;

@@ -213,7 +213,8 @@ inline float Plain(float x) {
 }
 
 /* The radius of the gadget's line target (name inferred). */
-static float s_targetRadius = Plain(20.0f);
+// lbl_805EEDC4: target radius
+static float lbl_805EEDC4 = Plain(20.0f);
 
 namespace TurnOver {
 
@@ -234,13 +235,13 @@ class TurnOverTask : public Gadget {
     virtual void ReloadPlacement(UnkPlacement_800C9CD0 *owner);
 
     /* Instantiate a TANK and a TURNOVER gadget under task layer 11 (names inferred). */
-    static void CreateTank(UnkPlacement_800C9CD0 *owner);
-    static void CreateTurnOver(UnkPlacement_800C9CD0 *owner);
+    static void fn_80125524(UnkPlacement_800C9CD0 *owner);
+    static void fn_801255B8(UnkPlacement_800C9CD0 *owner);
 
     /* Plays the variant's "liftup" (which 0) or "cancel" (which 1) sound (name inferred). */
     void PlaySound(int which);
     /* Drops the attack collision's handle (name inferred). */
-    void ReleaseHandle();
+    void fn_80125728();
     /* Creates the attack collision of the model variant and its handle (name inferred). */
     void SetupAttack();
     /* The attack collision's callbacks (names inferred). */
@@ -318,7 +319,7 @@ TurnOverTask::TurnOverTask(Task *parent, UnkPlacement_800C9CD0 *owner, int kind,
 }
 
 TurnOverTask::~TurnOverTask() {
-    ReleaseHandle();
+    fn_80125728();
 }
 
 void TurnOverTask::Behave(float dt) {
@@ -417,7 +418,7 @@ void TurnOverTask::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     LoadFromOwner(owner);
     if (model != m_params.model) {
         m_particle.reset();
-        ReleaseHandle();
+        fn_80125728();
         m_model->fn_80161880();
         m_model->fn_801604FC();
         m_model->fn_80162804();
@@ -489,7 +490,7 @@ void TurnOverTask::RebuildTransform() {
 
 void TurnOverTask::UpdateTarget() {
     if (m_target.get() != 0) {
-        m_target->SetRadius(s_targetRadius);
+        m_target->fn_80034B30(lbl_805EEDC4);
         Mtx34f matrix;
         Vec3f position(0.0f, 0.0f, 1.0f);
         fn_8040B6F8(&matrix);
@@ -581,7 +582,8 @@ void TurnOverTask::SetupAttack() {
     }
 }
 
-void TurnOverTask::ReleaseHandle() {
+// fn_80125728: release handle
+void TurnOverTask::fn_80125728() {
     m_handle.reset();
 }
 
@@ -618,7 +620,8 @@ extern "C" void fn_80125620(void) {
 
 extern "C" void fn_8012561C(void) {}
 
-void TurnOver::TurnOverTask::CreateTurnOver(UnkPlacement_800C9CD0 *owner) {
+// fn_801255B8: create turn over
+void TurnOver::TurnOverTask::fn_801255B8(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new TurnOverTask(parent, owner, 1, "TURNOVER.BIN");
 }
@@ -629,7 +632,8 @@ extern "C" void fn_8012558C(void) {
 
 extern "C" void fn_80125588(void) {}
 
-void TurnOver::TurnOverTask::CreateTank(UnkPlacement_800C9CD0 *owner) {
+// fn_80125524: create tank
+void TurnOver::TurnOverTask::fn_80125524(UnkPlacement_800C9CD0 *owner) {
     Task *parent = fn_801EB304(fn_8001C4F8(), 11);
     new TurnOverTask(parent, owner, 0, "TANK.BIN");
 }
@@ -641,11 +645,11 @@ static GadgetParamDesc lbl_80527D94[] = {
 };
 
 GadgetClassDesc lbl_80527E0C = {
-    "TURNOVER", fn_80125620, fn_8012561C, TurnOver::TurnOverTask::CreateTurnOver, 0, 0, 0x23, 1, 0, 10,
+    "TURNOVER", fn_80125620, fn_8012561C, TurnOver::TurnOverTask::fn_801255B8, 0, 0, 0x23, 1, 0, 10,
     lbl_80527D94,
 };
 
 GadgetClassDesc lbl_80527E30 = {
-    "TANK", fn_8012558C, fn_80125588, TurnOver::TurnOverTask::CreateTank, 0, 0, 0x21, 1, 0, 10,
+    "TANK", fn_8012558C, fn_80125588, TurnOver::TurnOverTask::fn_80125524, 0, 0, 0x21, 1, 0, 10,
     lbl_80527D94,
 };

@@ -56,7 +56,7 @@ void fn_804103E8(Vec3f *position, Vec3f *velocity,
 #define DEG2RAD(x) ((x) * (lbl_805FAD38 / 180.0f))
 
 /* Degrees to radians (name inferred). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return DEG2RAD(degrees);
 }
 
@@ -141,8 +141,10 @@ const float lbl_805F72B0 = 3.5f;
 
 const float lbl_805EFEE8 = DEG2RAD(-1080.0f);
 /* How hard the object is pulled in with a weapon and with only an owner (names inferred). */
-static float s_weaponPull = Span(1500.0f);
-static float s_ownerPull = Span(6000.0f);
+// lbl_805EFEEC: weapon pull
+static float lbl_805EFEEC = Span(1500.0f);
+// lbl_805EFEF0: owner pull
+static float lbl_805EFEF0 = Span(6000.0f);
 
 VacuumObject::Impl::Impl(int kind)
     : m_kind(kind), m_rotation(0.0f, 0.0f, 0.0f) {
@@ -168,20 +170,20 @@ Vec3f VacuumObject::Impl::GetPosition() {
 void VacuumObject::Impl::Tick(float dt) {
     bool arrived = false;
     if (!m_owner.expired()) {
-        m_spin += DegToRad(m_spinAcceleration * dt);
+        m_spin += fn_8000AB90(m_spinAcceleration * dt);
         AssignVector(m_offset, fn_8040D0AC(&m_offset, m_spin * dt));
         AssignVector(m_velocity, fn_8040D0AC(&m_velocity, m_spin * dt));
         Vec3f pull;
         fn_800091EC(&pull, &(const Vec3f &)fn_8040CDA8(
                                &(const Vec3f &)fn_80016284(
                                    &(const Vec3f &)fn_8040CEE8(&m_offset)),
-                               s_weaponPull));
+                               lbl_805EFEEC));
         fn_804103E8(&m_offset, &m_velocity, &pull, 20.0f, dt);
         if (fn_8040CF2C(&m_offset) < 4.0f) {
             arrived = true;
         }
     } else {
-        m_spin += DegToRad(m_spinAcceleration * dt);
+        m_spin += fn_8000AB90(m_spinAcceleration * dt);
         AssignVector(m_offset, fn_8040D044(&m_offset, m_spin * dt));
         AssignVector(m_velocity, fn_8040D044(&m_velocity, m_spin * dt));
         Vec3f pull;
@@ -190,7 +192,7 @@ void VacuumObject::Impl::Tick(float dt) {
             &(const Vec3f &)fn_8040CDA8(&(const Vec3f &)fn_80016284(&(const Vec3f &)fn_8040CEE8(
                             &(const Vec3f &)fn_8040CDD0(
                                 &m_offset, &Vec3f(m_offset.x, m_offset.y, 0.0f)))),
-                        s_ownerPull));
+                        lbl_805EFEF0));
         fn_804103E8(&m_offset, &m_velocity, &pull, 20.0f, dt);
         if (m_offset.z < 0.0f) {
             arrived = true;
@@ -292,7 +294,8 @@ u32 *VacuumObject::GetFlags() {
     return &m_impl->m_flags.m_bits;
 }
 
-int VacuumObject::GetKind() {
+// fn_802380AC: get kind
+int VacuumObject::fn_802380AC() {
     return m_impl->m_kind;
 }
 
@@ -308,7 +311,8 @@ boost::weak_ptr<WeaponVacuumBase> &VacuumObject::GetWeapon() {
     return m_impl->m_weapon;
 }
 
-float VacuumObject::GetProgress() {
+// fn_8023800C: get progress
+float VacuumObject::fn_8023800C() {
     return 1.0f - fn_8040CF50(&m_impl->m_offset) / m_impl->m_distance;
 }
 
@@ -364,7 +368,7 @@ VacuumObjectTask::VacuumObjectTask(const boost::shared_ptr<VacuumObject> &object
     boost::weak_ptr<WeaponVacuumBase> vacuum(m_object->GetWeapon());
     if (!vacuum.expired()) {
         boost::shared_ptr<WeaponVacuumBase> weapon = vacuum.lock();
-        switch (m_object->GetKind()) {
+        switch (m_object->fn_802380AC()) {
         case 0:
             break;
         case 1:
@@ -372,7 +376,7 @@ VacuumObjectTask::VacuumObjectTask(const boost::shared_ptr<VacuumObject> &object
             weapon->vf_0x38(m_object->m_impl->m_count);
             break;
         case 2:
-            weapon->SetObject(boost::weak_ptr<VacuumObject>(m_object));
+            weapon->fn_80239C28(boost::weak_ptr<VacuumObject>(m_object));
             weapon->vf_0x38(m_object->m_impl->m_count);
             break;
         }
@@ -383,7 +387,7 @@ VacuumObjectTask::~VacuumObjectTask() {
     boost::weak_ptr<WeaponVacuumBase> vacuum(m_object->GetWeapon());
     if (!vacuum.expired()) {
         boost::shared_ptr<WeaponVacuumBase> weapon = vacuum.lock();
-        switch (m_object->GetKind()) {
+        switch (m_object->fn_802380AC()) {
         case 0:
             break;
         case 1:
@@ -391,7 +395,7 @@ VacuumObjectTask::~VacuumObjectTask() {
             weapon->vf_0x3C(m_object->m_impl->m_count);
             break;
         case 2:
-            weapon->SetObject(boost::weak_ptr<VacuumObject>());
+            weapon->fn_80239C28(boost::weak_ptr<VacuumObject>());
             weapon->vf_0x3C(m_object->m_impl->m_count);
             break;
         }
@@ -403,7 +407,7 @@ void VacuumObjectTask::Tick(float dt) {
         m_flags |= 1;
         return;
     }
-    switch (m_object->GetKind()) {
+    switch (m_object->fn_802380AC()) {
     case 0:
     case 1:
         if (fn_80014E34(m_object->GetFlags(), 0)) {

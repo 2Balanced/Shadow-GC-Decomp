@@ -68,12 +68,12 @@ class UnkScreenHolder_8000DCC0 {
             m_camera = 0;
         }
     }
-    void PlaceCamera();
-    void ReadCamera();
-    void PlaceCameraFor(int player);
-    void SetViewport(int viewport);
+    void fn_8027195C();
+    void fn_80271A68();
+    void fn_80271BA8(int player);
+    void fn_80271D28(int viewport);
     void SetLayout(int layout);
-    void CreateScreens();
+    void fn_80271DB0();
 
     /* 0x00 */ UnkScreen_8000DCC0 *m_camera;
     /* 0x04 */ RwRaster *m_raster;
@@ -92,7 +92,7 @@ SIZE_ASSERT(UnkScreenHolder_8000DCC0, 0x68);
 /* The viewport index for a player under the current layout (0x80271D8C). The holder is const here:
  * GC/2.7 only loads m_layout above the store of the link register, as retail does, for a const
  * object parameter (see Game/CameraScreenSet.cpp). */
-extern "C" int GetViewport__24UnkScreenHolder_8000DCC0Fi(const UnkScreenHolder_8000DCC0 *holder,
+extern "C" int fn_80271D8C__24UnkScreenHolder_8000DCC0Fi(const UnkScreenHolder_8000DCC0 *holder,
                                                          int player);
 
 #endif

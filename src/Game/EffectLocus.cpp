@@ -67,7 +67,7 @@ class EffectLocusExecUnit {
     virtual ~EffectLocusExecUnit();
 
     static void *operator new(unsigned long) {
-        return fn_8042A5D0()->PoolAlloc();
+        return fn_8042A5D0()->fn_8042A50C();
     }
     static void operator delete(void *p);
 
@@ -160,7 +160,7 @@ EffectLocus::EffectLocus(UnkEffectDesc_801D0AFC *desc, EffectLaunchInfo *info,
 }
 
 EffectLocus::~EffectLocus() {
-    fn_8042A5D0()->SetPool(m_pointPool);
+    fn_8042A5D0()->fn_8042A5C0(m_pointPool);
     EffectLocusExecUnit *next;
     for (EffectLocusExecUnit *point = m_head; point; point = next) {
         next = point->m_next;
@@ -173,7 +173,7 @@ EffectLocus::~EffectLocus() {
         m_last = 0;
     }
     EffectCommandExec *command = m_commandHead;
-    fn_8042A5D0()->SetPool(m_commandPool);
+    fn_8042A5D0()->fn_8042A5C0(m_commandPool);
     while (command) {
         EffectCommandExec *nextCommand = command->m_next;
         delete command;
@@ -187,7 +187,8 @@ EffectLocus::~EffectLocus() {
     }
 }
 
-void EffectLocus::StartCommands() {
+// fn_8042BD8C: start commands
+void EffectLocus::fn_8042BD8C() {
     while (m_command) {
         if (m_commandTail && dynamic_cast<EffCmdWaitExec *>(m_commandTail)) {
             return;
@@ -302,7 +303,8 @@ void EffectLocus::StartCommands() {
     }
 }
 
-void EffectLocus::AddPoints(float dt) {
+// fn_8042B938: add points
+void EffectLocus::fn_8042B938(float dt) {
     Mtx34f matrix;
     if (m_config & 0x800) {
         fn_8040C148(&matrix, &lbl_805E0720);
@@ -318,7 +320,7 @@ void EffectLocus::AddPoints(float dt) {
                                matrix.values[2][1] * matrix.values[2][1]);
     float scaleZ = fn_8000FEE4(matrix.values[0][2] * matrix.values[0][2] + matrix.values[1][2] * matrix.values[1][2] +
                                matrix.values[2][2] * matrix.values[2][2]);
-    fn_8042A5D0()->SetPool(m_pointPool);
+    fn_8042A5D0()->fn_8042A5C0(m_pointPool);
     if (!m_last) {
         m_last = new EffectLocusExecUnit;
         fn_8040C148(&m_last->m_matrix, &matrix);
@@ -427,8 +429,8 @@ void EffectLocus::Update(float dt) {
         m_flags &= ~1;
         return;
     }
-    fn_8042A5D0()->SetPool(m_commandPool);
-    StartCommands();
+    fn_8042A5D0()->fn_8042A5C0(m_commandPool);
+    fn_8042BD8C();
     if (!(field_0x108 & 1)) {
         EffectCommandExec *next;
         EffectCommandExec *command = m_commandHead;
@@ -461,7 +463,7 @@ void EffectLocus::Update(float dt) {
     UpdateTransform(dt);
     if (m_flags & 0x10) {
         if ((m_config & 0x40000) && m_commandHead) {
-            AddPoints(dt);
+            fn_8042B938(dt);
             desc = LocusDesc(m_desc);
             if (!(m_config & 0x100)) {
                 float life = 0.0001f + desc->m_pointLife;
@@ -481,7 +483,7 @@ void EffectLocus::Update(float dt) {
         }
         if ((m_config & 0x100) && m_last && m_head) {
             m_elapsed += dt;
-            fn_8042A5D0()->SetPool(m_pointPool);
+            fn_8042A5D0()->fn_8042A5C0(m_pointPool);
             while (m_elapsed > m_interval && m_head) {
                 EffectLocusExecUnit *oldest = m_head;
                 m_head = oldest->m_next;
@@ -517,7 +519,7 @@ void EffectLocus::Update(float dt) {
         }
         return;
     }
-    AddPoints(dt);
+    fn_8042B938(dt);
     desc = LocusDesc(m_desc);
     if (!(m_config & 0x100)) {
         float life = 0.0001f + desc->m_pointLife;
@@ -536,7 +538,7 @@ void EffectLocus::Update(float dt) {
 }
 
 inline void EffectLocusExecUnit::operator delete(void *p) {
-    fn_8042A5D0()->PoolFree(p);
+    fn_8042A5D0()->fn_8042A444(p);
 }
 
 } // namespace System

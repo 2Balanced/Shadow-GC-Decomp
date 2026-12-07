@@ -11,7 +11,7 @@
 class UnkHintManager_801FB180;
 
 /* The out-of-line copy of the inline accessor HintRing.cpp defines (0x80109D64). */
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 extern "C" {
 /* The hint manager showing message id of branch (see HintRing.cpp). */
@@ -60,7 +60,7 @@ void Bomb::Tick(float dt) {
     case 0:
         fn_802D9E4C(m_owner->m_executer, Parts::Action(8));
         m_firing = true;
-        fn_801FAF00(GetHintManager(), m_owner->m_params->m_bombHintId, 0, 1, 0);
+        fn_801FAF00(fn_80109D64(), m_owner->m_params->m_bombHintId, 0, 1, 0);
         m_state++;
         break;
     case 1:
@@ -98,8 +98,9 @@ void Bomb::Setup(void *executer) {}
 void Bomb::Teardown(void *executer) {}
 
 /* The behavior table's entry (name inferred). */
-extern const Info g_bombInfo;
-const Info g_bombInfo = {Bomb::Instantiate, Bomb::Setup, Bomb::Teardown};
+// lbl_80507140: bomb info
+extern const Info lbl_80507140;
+const Info lbl_80507140 = {Bomb::Instantiate, Bomb::Setup, Bomb::Teardown};
 
 } // namespace Behavior
 } // namespace Diablon

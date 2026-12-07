@@ -44,7 +44,8 @@ void fn_8040D8DC(UnkPadManager_8040DC5C *manager, std::auto_ptr<IManagerImp> &im
 }
 
 /* The most pads the manager reads. */
-static u32 s_maxPads = 4;
+// lbl_805EDD38: max pads
+static u32 lbl_805EDD38 = 4;
 
 /* Takes the dead zone out of a stick's raw position and limits it to range (name inferred). */
 void fn_8040DE1C(s16 *px, s16 *py, s16 range, s16 deadZone) {
@@ -151,7 +152,7 @@ void fn_8040D9EC(UnkPadManager_8040DC5C *manager) {
                 pad->m_state.m_stick.m_rawY = state->m_stick[1];
                 pad->m_state.m_subStick.m_rawX = state->m_substick[0];
                 pad->m_state.m_subStick.m_rawY = state->m_substick[1];
-                manager->m_imp->GetStickRange(i, &range);
+                manager->m_imp->fn_80358908(i, &range);
                 fn_8040DD60(&pad->m_state.m_stick, range.m_deadZone[0], range.m_range[0]);
                 fn_8040DD60(&pad->m_state.m_subStick, range.m_deadZone[1], range.m_range[1]);
                 break;
@@ -178,8 +179,8 @@ void fn_8040D9EC(UnkPadManager_8040DC5C *manager) {
 void fn_8040D8DC(UnkPadManager_8040DC5C *manager, std::auto_ptr<IManagerImp> &imp) {
     manager->m_imp = imp;
     if (manager->m_imp.get() != 0) {
-        u32 count = manager->m_imp->GetPadCount();
-        manager->m_count = std::min(count, s_maxPads);
+        u32 count = manager->m_imp->fn_80358AE8();
+        manager->m_count = std::min(count, lbl_805EDD38);
     } else {
         manager->m_count = 0;
     }

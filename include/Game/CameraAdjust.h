@@ -38,7 +38,7 @@ class CameraAdjust {
     virtual void UpdateEye(CameraMode *mode, float dt) = 0;
     /* The rates at time of duration (time / duration in the base class). */
     virtual float GetEyeRate(float time, float duration);
-    virtual float GetLookRate(float time, float duration);
+    virtual float fn_8000ADC0(float time, float duration);
     virtual ~CameraAdjust();
     virtual void vf_0x20();
 };

@@ -78,15 +78,17 @@ template<> inline void checked_delete<Player::Npc::Bee::UnkFeather_8032D4C0>(
 SIZE_ASSERT(Player::Npc::Bee::UnkFeather_8032D4C0, 0x10);
 SIZE_ASSERT(Player::Npc::Bee::Feather, 0x30);
 
-static const UnkWeaponEffectSub_80063428 s_effectSubs[] = {
+// lbl_8050EA20: effect subs
+static const UnkWeaponEffectSub_80063428 lbl_8050EA20[] = {
     {0xB, 0xE, 0x0},
 };
 
 static const UnkWeaponEffect_80063428 s_effects[] = {
-    {-1, -1, 3, 10, s_effectSubs, 1},
+    {-1, -1, 3, 10, lbl_8050EA20, 1},
 };
 
-static const UnkWeaponEffectSet_80063428 s_effectSet = {s_effects, 1, 0, 0};
+// lbl_8050EA44: effect set
+static const UnkWeaponEffectSet_80063428 lbl_8050EA44 = {s_effects, 1, 0, 0};
 
 namespace Player {
 namespace Npc {
@@ -109,7 +111,7 @@ void UnkFeather_8032D4C0::Tick(float dt) {
 }
 
 void UnkFeather_8032D4C0::CreateModel() {
-    m_model = new UnkWeaponModel_80063428(fn_80078C4C(m_npc.get()), &s_effectSet);
+    m_model = new UnkWeaponModel_80063428(fn_80078C4C(m_npc.get()), &lbl_8050EA44);
 }
 
 void UnkFeather_8032D4C0::UpdateModel(float dt) {

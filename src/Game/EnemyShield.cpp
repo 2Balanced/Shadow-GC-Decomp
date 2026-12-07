@@ -86,8 +86,8 @@ struct UnkEnemyShield_801A7E1C {
 
     void Setup(const EnemyMotionTable &table, int bone);
     void Update(float dt);
-    void Hit(AttackCallbackParam &param);
-    void BreakOff();
+    void fn_801A7C4C(AttackCallbackParam &param);
+    void fn_801A7C04();
     void Release();
     bool Fall(float dt);
     float GetAlpha();
@@ -196,11 +196,12 @@ void UnkEnemyShield_801A7E1C::Update(float dt) {
     fn_801A38E8(&m_model);
 }
 
-void UnkEnemyShield_801A7E1C::Hit(AttackCallbackParam &param) {
+// fn_801A7C4C: hit
+void UnkEnemyShield_801A7E1C::fn_801A7C4C(AttackCallbackParam &param) {
     float health = m_health;
     if ((m_health = health - param.m_damage) <= 0.0f) {
         m_health = 0.0f;
-        BreakOff();
+        fn_801A7C04();
     }
     param.m_damage -= health - m_health;
     if (param.m_damage < 0.0f) {
@@ -208,7 +209,8 @@ void UnkEnemyShield_801A7E1C::Hit(AttackCallbackParam &param) {
     }
 }
 
-void UnkEnemyShield_801A7E1C::BreakOff() {
+// fn_801A7C04: break off
+void UnkEnemyShield_801A7E1C::fn_801A7C04() {
     if (m_state < 1) {
         Release();
         m_state = 1;
@@ -285,7 +287,7 @@ extern "C" boost::weak_ptr<EnemyShield> fn_801A752C(Enemy *enemy, const EnemyMot
 
 /* A hit on the shield. */
 void EnemyShield::fn_801A7508(AttackCallbackParam &param) {
-    m_impl->Hit(param);
+    m_impl->fn_801A7C4C(param);
 }
 
 /* Whether the shield is off the enemy. */
@@ -295,7 +297,7 @@ bool EnemyShield::fn_801A74E8() {
 
 /* Breaks the shield off the enemy. */
 void EnemyShield::fn_801A74C4() {
-    m_impl->BreakOff();
+    m_impl->fn_801A7C04();
 }
 
 /* Takes the shield away. */

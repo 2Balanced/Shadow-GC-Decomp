@@ -102,7 +102,7 @@ void CEnemyVacuumObject::fn_80238268(const Vec3f &rotation) {
 
 void CEnemyVacuumObject::Tick(float dt) {
     VacuumObject::Tick(dt);
-    float progress = GetProgress();
+    float progress = fn_8023800C();
     Mtx34f *matrix = GetMatrix();
     Vec3f target;
     target = fn_8040F364(&(const Vec3f &)fn_8040B618(matrix, &m_front),

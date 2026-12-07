@@ -132,11 +132,11 @@ void EnemyAIState_FlyerCommonAI_WaitFloating::Update() {
         }
     } else {
         fn_800091EC(&direction, &(const Vec3f &)fn_8040D0AC(&(const Vec3f &)Vec3f(0.0f, 0.0f, -1.0f),
-                                                             m_ai->m_enemy->GetHomeRotation()->y));
+                                                             m_ai->m_enemy->fn_80183EAC()->y));
         fn_8019F2E0(&m_ai->m_turn, &direction);
     }
     if (m_ai->m_flyer->field_0x2DC > 0.1f) {
-        float step = m_ai->m_flyer->vf_0x240() * m_ai->GetDeltaTime();
+        float step = m_ai->m_flyer->vf_0x240() * m_ai->fn_80181F28();
         if (m_ai->m_rising) {
             if ((m_ai->m_wave += step) > FloatWidth(m_ai)) {
                 m_ai->m_rising = 0;
@@ -153,13 +153,13 @@ void EnemyAIState_FlyerCommonAI_WaitFloating::Update() {
         wave *= width;
         switch (m_ai->m_flyer->field_0x2D8) {
         case 0:
-            SubtractSide(&move, wave, m_ai->m_enemy->GetHomeRotation()->y);
+            SubtractSide(&move, wave, m_ai->m_enemy->fn_80183EAC()->y);
             break;
         case 1:
             move.y += wave;
             break;
         case 2:
-            AddSide(&move, wave, m_ai->m_enemy->GetHomeRotation()->y);
+            AddSide(&move, wave, m_ai->m_enemy->fn_80183EAC()->y);
             break;
         case 3:
             move.y -= wave;
@@ -185,10 +185,10 @@ void EnemyAIState_FlyerCommonAI_MoveOnPath::Enter() {
 void EnemyAIState_FlyerCommonAI_MoveOnPath::Update() {
     switch (m_ai->m_step) {
     case 0:
-        if (m_ai->m_flyer->IsInAttackRange()) {
+        if (m_ai->m_flyer->fn_80193720()) {
             m_ai->m_step++;
             m_ai->m_flyer->vf_0x244();
-            m_ai->SetTimer(m_ai->m_flyer->GetAttackTime());
+            m_ai->SetTimer(m_ai->m_flyer->fn_80183A5C());
         }
         break;
     case 1: {
@@ -202,14 +202,14 @@ void EnemyAIState_FlyerCommonAI_MoveOnPath::Update() {
         }
         target.y += 10.0f * (1.0f - rate);
         fn_8019F2E0(&m_ai->m_turn, &target);
-        if (!m_ai->m_flyer->IsInAttackRange()) {
+        if (!m_ai->m_flyer->fn_80193720()) {
             m_ai->m_step--;
             m_ai->m_flyer->vf_0x248();
         }
         break;
     }
     }
-    m_ai->m_flyer->MoveAlongPath(m_ai->GetDeltaTime());
+    m_ai->m_flyer->fn_80193460(m_ai->fn_80181F28());
 }
 
 void EnemyAIState_FlyerCommonAI_MoveOnPath::Exit() {

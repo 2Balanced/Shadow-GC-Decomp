@@ -130,10 +130,10 @@ class MemoryCardFile {
     ~MemoryCardFile();
     u32 GetSize();
     u32 Build(u8 *dst);
-    s32 GetIconAnim();
-    s32 GetIconSpeed();
-    s32 GetIconFormat();
-    s32 GetBannerFormat();
+    s32 fn_8029BE10();
+    s32 fn_8029BE2C();
+    s32 fn_8029BE5C();
+    s32 fn_8029BE70();
 
     /* 0x00 */ u32 m_size;
     /* 0x04 */ char *m_comment;
@@ -174,55 +174,55 @@ class MemoryCard {
     MemoryCard(s32 channel);
     ~MemoryCard();
     static MemoryCard *Create(s32 channel);
-    s32 GetStatus();
-    s32 IsBusy();
+    s32 fn_8029BC20();
+    s32 fn_8029BC18();
     s32 GetResult();
-    s32 GetMatchCount();
-    bool HasRoom(s32 size);
-    bool BeginRequest(s32 request);
-    bool RequestFormat();
-    bool RequestCreate(const char *name, s32 size, void *data, MemoryCardFile *file);
-    bool RequestDelete(const char *name);
-    bool RequestRead(const char *name, s32 size, void *data);
-    bool RequestWrite(const char *name, s32 size, void *data, MemoryCardFile *file);
-    bool RequestSearch(const char *name);
-    bool RequestFreeBlocks();
+    s32 fn_8029BC04();
+    bool fn_8029BBDC(s32 size);
+    bool fn_8029BB78(s32 request);
+    bool fn_8029BB24();
+    bool fn_8029BAA0(const char *name, s32 size, void *data, MemoryCardFile *file);
+    bool fn_8029BA34(const char *name);
+    bool fn_8029B9B8(const char *name, s32 size, void *data);
+    bool fn_8029B93C(const char *name, s32 size, void *data, MemoryCardFile *file);
+    bool fn_8029B8BC(const char *name);
+    bool fn_8029B868();
     bool Start(s32 command);
     void Poll(s32 command);
     s32 Update();
-    void SetCommand(s32 command);
+    void fn_8029B62C(s32 command);
     void Finish();
-    void Fail();
-    void SetError(s32 result);
-    bool CheckCard();
-    void PollIdle();
-    void PollReady();
-    void PollError();
-    bool StartMount();
-    void PollMount();
-    bool StartCheck();
-    void PollCheck();
-    bool StartOpen();
-    void PollOpen();
-    bool StartGetStatus();
-    void PollGetStatus();
-    bool StartFormat();
-    void PollFormat();
-    bool StartCreate();
-    void PollCreate();
-    bool StartDelete();
-    void PollDelete();
-    bool StartRead();
-    void PollRead();
-    bool StartWrite();
-    void PollWrite();
-    bool StartFreeBlocks();
-    void PollFreeBlocks();
-    bool StartSetStatus();
-    void PollSetStatus();
-    bool StartSearch();
-    void PollSearch();
-    void SetGameCode(const char *company, const char *gameName);
+    void fn_8029B540();
+    void fn_8029B498(s32 result);
+    bool fn_8029B3E0();
+    void fn_8029B320();
+    void fn_8029B278();
+    void fn_8029B1D0();
+    bool fn_8029B15C();
+    void fn_8029B088();
+    bool fn_8029B020();
+    void fn_8029AF10();
+    bool fn_8029AE7C();
+    void fn_8029AD94();
+    bool fn_8029AD00();
+    void fn_8029ABD4();
+    bool fn_8029AB6C();
+    void fn_8029AAE8();
+    bool fn_8029AA70();
+    void fn_8029A990();
+    bool fn_8029A920();
+    void fn_8029A89C();
+    bool fn_8029A824();
+    void fn_8029A7A0();
+    bool fn_8029A728();
+    void fn_8029A5C0();
+    bool fn_8029A578();
+    void fn_8029A4DC();
+    bool fn_8029A468();
+    void fn_8029A3E4();
+    bool fn_8029A39C();
+    void fn_8029A278();
+    void fn_8029A228(const char *company, const char *gameName);
 
     /* 0x00 */ MemoryCardWork *m_work;
     /* 0x04 */ s32 m_channel;
@@ -241,7 +241,8 @@ class MemoryCard {
 };
 SIZE_ASSERT(MemoryCard, 0x38);
 
-static const char *s_iconNames[3] = {
+// lbl_805528C0: icon names
+static const char *lbl_805528C0[3] = {
     "mc_icon01.tp",
     "mc_icon02.tp",
     "mc_icon03.tp",
@@ -250,23 +251,33 @@ static const char *s_iconNames[3] = {
 static const char *s_taskName = "MemoryCardManager";
 
 /* The maker code and the game codes of the three regions' discs. */
-static const char s_makerCode[] = "8P";
-static const char s_gameCodeJapan[4] = {'G', 'U', 'P', 'J'};
-static const char s_gameCodeAmerica[4] = {'G', 'U', 'P', 'E'};
-static const char s_gameCodeEurope[4] = {'G', 'U', 'P', 'P'};
+// lbl_805F85D8: maker code
+static const char lbl_805F85D8[] = "8P";
+// lbl_805F85DC: game code japan
+static const char lbl_805F85DC[4] = {'G', 'U', 'P', 'J'};
+// lbl_805F85E0: game code america
+static const char lbl_805F85E0[4] = {'G', 'U', 'P', 'E'};
+// lbl_805F85E4: game code europe
+static const char lbl_805F85E4[4] = {'G', 'U', 'P', 'P'};
 
 /* Full-width digits (unused here). */
-static const char *const s_digits[10] = {
+// lbl_804FB8FC: digits
+static const char *const lbl_804FB8FC[10] = {
     "\x82\x4F", "\x82\x50", "\x82\x51", "\x82\x52", "\x82\x53",
     "\x82\x54", "\x82\x55", "\x82\x56", "\x82\x57", "\x82\x58",
 };
 
-static void *s_bannerTexture;
-static u8 s_cardActive;
-static UnkSaveData_800BB74C *s_saveData;
-static void *s_iconTextures[3];
+// lbl_805F0388: banner texture
+static void *lbl_805F0388;
+// lbl_805F038C: card active
+static u8 lbl_805F038C;
+// lbl_805F0390: save data
+static UnkSaveData_800BB74C *lbl_805F0390;
+// lbl_805843B8: icon textures
+static void *lbl_805843B8[3];
 
-MemoryCardFile *MemoryCardFile_Create(void *banner, void *bannerTlut, void *icon, void *iconTlut,
+// fn_8029C16C: memory card file create
+MemoryCardFile *fn_8029C16C(void *banner, void *bannerTlut, void *icon, void *iconTlut,
                                       s32 iconCount, s32 animType, s32 iconSpeed,
                                       const char *comment, const char *subComment) {
     return new MemoryCardFile(banner, bannerTlut, icon, iconTlut, iconCount, animType, iconSpeed,
@@ -356,18 +367,21 @@ u32 MemoryCardFile::Build(u8 *dst) {
     return m_size;
 }
 
-s32 MemoryCardFile::GetBannerFormat() {
+// fn_8029BE70: get banner format
+s32 MemoryCardFile::fn_8029BE70() {
     if (m_banner == 0) {
         return 0;
     }
     return m_bannerTlut == 0 ? 2 : 1;
 }
 
-s32 MemoryCardFile::GetIconFormat() {
+// fn_8029BE5C: get icon format
+s32 MemoryCardFile::fn_8029BE5C() {
     return m_iconTlut == 0 ? 2 : 1;
 }
 
-s32 MemoryCardFile::GetIconSpeed() {
+// fn_8029BE2C: get icon speed
+s32 MemoryCardFile::fn_8029BE2C() {
     switch (m_iconSpeed) {
     default:
         return 3;
@@ -378,7 +392,8 @@ s32 MemoryCardFile::GetIconSpeed() {
     }
 }
 
-s32 MemoryCardFile::GetIconAnim() {
+// fn_8029BE10: get icon anim
+s32 MemoryCardFile::fn_8029BE10() {
     switch (m_animType) {
     default:
         return 0;
@@ -429,11 +444,13 @@ MemoryCard::~MemoryCard() {
     }
 }
 
-s32 MemoryCard::GetStatus() {
+// fn_8029BC20: get status
+s32 MemoryCard::fn_8029BC20() {
     return m_status;
 }
 
-s32 MemoryCard::IsBusy() {
+// fn_8029BC18: is busy
+s32 MemoryCard::fn_8029BC18() {
     return m_busy;
 }
 
@@ -441,11 +458,13 @@ s32 MemoryCard::GetResult() {
     return m_result;
 }
 
-s32 MemoryCard::GetMatchCount() {
+// fn_8029BC04: get match count
+s32 MemoryCard::fn_8029BC04() {
     return m_work->m_matchCount;
 }
 
-bool MemoryCard::HasRoom(s32 size) {
+// fn_8029BBDC: has room
+bool MemoryCard::fn_8029BBDC(s32 size) {
     bool room = false;
     if (m_freeBytes >= size && m_freeFiles > 0) {
         room = true;
@@ -453,7 +472,8 @@ bool MemoryCard::HasRoom(s32 size) {
     return room;
 }
 
-bool MemoryCard::BeginRequest(s32 request) {
+// fn_8029BB78: begin request
+bool MemoryCard::fn_8029BB78(s32 request) {
     if (m_busy == 0 && Start(CMD_MOUNT)) {
         m_busy = 1;
         m_request = request;
@@ -463,8 +483,9 @@ bool MemoryCard::BeginRequest(s32 request) {
     return false;
 }
 
-bool MemoryCard::RequestFormat() {
-    if (BeginRequest(1)) {
+// fn_8029BB24: request format
+bool MemoryCard::fn_8029BB24() {
+    if (fn_8029BB78(1)) {
         m_started = 1;
         m_command = CMD_MOUNT;
         return true;
@@ -472,8 +493,9 @@ bool MemoryCard::RequestFormat() {
     return false;
 }
 
-bool MemoryCard::RequestCreate(const char *name, s32 size, void *data, MemoryCardFile *file) {
-    if (BeginRequest(2)) {
+// fn_8029BAA0: request create
+bool MemoryCard::fn_8029BAA0(const char *name, s32 size, void *data, MemoryCardFile *file) {
+    if (fn_8029BB78(2)) {
         fn_803ACABC(m_work->m_fileName, name, CARD_FILENAME_MAX);
         m_size = size;
         m_data = data;
@@ -485,8 +507,9 @@ bool MemoryCard::RequestCreate(const char *name, s32 size, void *data, MemoryCar
     return false;
 }
 
-bool MemoryCard::RequestDelete(const char *name) {
-    if (BeginRequest(3)) {
+// fn_8029BA34: request delete
+bool MemoryCard::fn_8029BA34(const char *name) {
+    if (fn_8029BB78(3)) {
         fn_803ACABC(m_work->m_fileName, name, CARD_FILENAME_MAX);
         m_started = 1;
         m_command = CMD_MOUNT;
@@ -495,20 +518,9 @@ bool MemoryCard::RequestDelete(const char *name) {
     return false;
 }
 
-bool MemoryCard::RequestRead(const char *name, s32 size, void *data) {
-    if (BeginRequest(4)) {
-        fn_803ACABC(m_work->m_fileName, name, CARD_FILENAME_MAX);
-        m_size = size;
-        m_data = data;
-        m_started = 1;
-        m_command = CMD_MOUNT;
-        return true;
-    }
-    return false;
-}
-
-bool MemoryCard::RequestWrite(const char *name, s32 size, void *data, MemoryCardFile *file) {
-    if (BeginRequest(5)) {
+// fn_8029B9B8: request read
+bool MemoryCard::fn_8029B9B8(const char *name, s32 size, void *data) {
+    if (fn_8029BB78(4)) {
         fn_803ACABC(m_work->m_fileName, name, CARD_FILENAME_MAX);
         m_size = size;
         m_data = data;
@@ -519,8 +531,22 @@ bool MemoryCard::RequestWrite(const char *name, s32 size, void *data, MemoryCard
     return false;
 }
 
-bool MemoryCard::RequestSearch(const char *name) {
-    if (BeginRequest(7)) {
+// fn_8029B93C: request write
+bool MemoryCard::fn_8029B93C(const char *name, s32 size, void *data, MemoryCardFile *file) {
+    if (fn_8029BB78(5)) {
+        fn_803ACABC(m_work->m_fileName, name, CARD_FILENAME_MAX);
+        m_size = size;
+        m_data = data;
+        m_started = 1;
+        m_command = CMD_MOUNT;
+        return true;
+    }
+    return false;
+}
+
+// fn_8029B8BC: request search
+bool MemoryCard::fn_8029B8BC(const char *name) {
+    if (fn_8029BB78(7)) {
         fn_803ACABC(m_work->m_fileName, name, CARD_FILENAME_MAX);
         m_work->m_matchCount = 0;
         m_work->m_searchIndex = 0;
@@ -531,8 +557,9 @@ bool MemoryCard::RequestSearch(const char *name) {
     return false;
 }
 
-bool MemoryCard::RequestFreeBlocks() {
-    if (BeginRequest(6)) {
+// fn_8029B868: request free blocks
+bool MemoryCard::fn_8029B868() {
+    if (fn_8029BB78(6)) {
         m_started = 1;
         m_command = CMD_MOUNT;
         return true;
@@ -548,40 +575,40 @@ bool MemoryCard::Start(s32 command) {
     case CMD_ERROR:
         break;
     case CMD_MOUNT:
-        started = StartMount();
+        started = fn_8029B15C();
         break;
     case CMD_CHECK:
-        started = StartCheck();
+        started = fn_8029B020();
         break;
     case CMD_OPEN:
-        started = StartOpen();
+        started = fn_8029AE7C();
         break;
     case CMD_GET_STATUS:
-        started = StartGetStatus();
+        started = fn_8029AD00();
         break;
     case CMD_FORMAT:
-        started = StartFormat();
+        started = fn_8029AB6C();
         break;
     case CMD_CREATE:
-        started = StartCreate();
+        started = fn_8029AA70();
         break;
     case CMD_DELETE:
-        started = StartDelete();
+        started = fn_8029A920();
         break;
     case CMD_READ:
-        started = StartRead();
+        started = fn_8029A824();
         break;
     case CMD_WRITE:
-        started = StartWrite();
+        started = fn_8029A728();
         break;
     case CMD_FREE_BLOCKS:
-        started = StartFreeBlocks();
+        started = fn_8029A578();
         break;
     case CMD_SET_STATUS:
-        started = StartSetStatus();
+        started = fn_8029A468();
         break;
     case CMD_SEARCH:
-        started = StartSearch();
+        started = fn_8029A39C();
         break;
     }
     return started;
@@ -590,49 +617,49 @@ bool MemoryCard::Start(s32 command) {
 void MemoryCard::Poll(s32 command) {
     switch (command) {
     case CMD_IDLE:
-        PollIdle();
+        fn_8029B320();
         break;
     case CMD_READY:
-        PollReady();
+        fn_8029B278();
         break;
     case CMD_ERROR:
-        PollError();
+        fn_8029B1D0();
         break;
     case CMD_MOUNT:
-        PollMount();
+        fn_8029B088();
         break;
     case CMD_CHECK:
-        PollCheck();
+        fn_8029AF10();
         break;
     case CMD_OPEN:
-        PollOpen();
+        fn_8029AD94();
         break;
     case CMD_GET_STATUS:
-        PollGetStatus();
+        fn_8029ABD4();
         break;
     case CMD_FORMAT:
-        PollFormat();
+        fn_8029AAE8();
         break;
     case CMD_CREATE:
-        PollCreate();
+        fn_8029A990();
         break;
     case CMD_DELETE:
-        PollDelete();
+        fn_8029A89C();
         break;
     case CMD_READ:
-        PollRead();
+        fn_8029A7A0();
         break;
     case CMD_WRITE:
-        PollWrite();
+        fn_8029A5C0();
         break;
     case CMD_FREE_BLOCKS:
-        PollFreeBlocks();
+        fn_8029A4DC();
         break;
     case CMD_SET_STATUS:
-        PollSetStatus();
+        fn_8029A3E4();
         break;
     case CMD_SEARCH:
-        PollSearch();
+        fn_8029A278();
         break;
     }
 }
@@ -649,7 +676,8 @@ s32 MemoryCard::Update() {
     return m_busy;
 }
 
-void MemoryCard::SetCommand(s32 command) {
+// fn_8029B62C: set command
+void MemoryCard::fn_8029B62C(s32 command) {
     if (Start(command)) {
         m_started = 1;
         m_command = command;
@@ -670,10 +698,11 @@ void MemoryCard::Finish() {
         CARDClose(&m_work->m_fileInfo);
     }
     m_flags = 0;
-    SetCommand(CMD_READY);
+    fn_8029B62C(CMD_READY);
 }
 
-void MemoryCard::Fail() {
+// fn_8029B540: fail
+void MemoryCard::fn_8029B540() {
     m_busy = 0;
     m_request = 0;
     if (m_flags & 1) {
@@ -683,10 +712,11 @@ void MemoryCard::Fail() {
         CARDClose(&m_work->m_fileInfo);
     }
     m_flags = 0;
-    SetCommand(CMD_ERROR);
+    fn_8029B62C(CMD_ERROR);
 }
 
-void MemoryCard::SetError(s32 result) {
+// fn_8029B498: set error
+void MemoryCard::fn_8029B498(s32 result) {
     s32 error;
     switch (result) {
     case CARD_RESULT_NOPERM:
@@ -714,7 +744,7 @@ void MemoryCard::SetError(s32 result) {
         break;
     }
     m_result = error;
-    Fail();
+    fn_8029B540();
 }
 
 /* Waits for the probe and turns its result into m_status: 0 ready, 2 error, 3 no card, 4 wrong
@@ -750,48 +780,53 @@ void MemoryCard::SetError(s32 result) {
         m_status = status;                     \
     }
 
-bool MemoryCard::CheckCard() {
+// fn_8029B3E0: check card
+bool MemoryCard::fn_8029B3E0() {
     s32 result;
     PROBE_CARD(result);
     SET_STATUS(result);
     if (result != CARD_RESULT_READY) {
         m_result = m_status;
-        Fail();
+        fn_8029B540();
         return true;
     }
     return false;
 }
 
-void MemoryCard::PollIdle() {
+// fn_8029B320: poll idle
+void MemoryCard::fn_8029B320() {
     s32 result;
     PROBE_CARD(result);
     SET_STATUS(result);
     if (result == CARD_RESULT_READY) {
-        SetCommand(CMD_READY);
+        fn_8029B62C(CMD_READY);
     } else if (result == CARD_RESULT_BUSY) {
-        SetCommand(CMD_ERROR);
+        fn_8029B62C(CMD_ERROR);
     }
 }
 
-void MemoryCard::PollReady() {
+// fn_8029B278: poll ready
+void MemoryCard::fn_8029B278() {
     s32 result;
     PROBE_CARD(result);
     SET_STATUS(result);
     if (result != CARD_RESULT_READY) {
-        SetCommand(CMD_ERROR);
+        fn_8029B62C(CMD_ERROR);
     }
 }
 
-void MemoryCard::PollError() {
+// fn_8029B1D0: poll error
+void MemoryCard::fn_8029B1D0() {
     s32 result;
     PROBE_CARD(result);
     SET_STATUS(result);
     if (result == CARD_RESULT_READY) {
-        SetCommand(CMD_READY);
+        fn_8029B62C(CMD_READY);
     }
 }
 
-bool MemoryCard::StartMount() {
+// fn_8029B15C: start mount
+bool MemoryCard::fn_8029B15C() {
     s32 result;
     PROBE_CARD(result);
     if (result != CARD_RESULT_READY) {
@@ -800,9 +835,10 @@ bool MemoryCard::StartMount() {
     return CARDMountAsync(m_channel, m_work->m_workArea, 0, 0) != CARD_RESULT_BUSY;
 }
 
-void MemoryCard::PollMount() {
+// fn_8029B088: poll mount
+void MemoryCard::fn_8029B088() {
     s32 result;
-    if (CheckCard()) {
+    if (fn_8029B3E0()) {
         return;
     }
     result = CARDGetResultCode(m_channel);
@@ -820,15 +856,16 @@ void MemoryCard::PollMount() {
         break;
     }
     if (result == CARD_RESULT_READY || result == CARD_RESULT_BROKEN) {
-        SetCommand(CMD_CHECK);
+        fn_8029B62C(CMD_CHECK);
     } else if (m_request == 1 && result == CARD_RESULT_ENCODING) {
-        SetCommand(CMD_FORMAT);
+        fn_8029B62C(CMD_FORMAT);
     } else {
-        SetError(result);
+        fn_8029B498(result);
     }
 }
 
-bool MemoryCard::StartCheck() {
+// fn_8029B020: start check
+bool MemoryCard::fn_8029B020() {
     s32 result;
     PROBE_CARD(result);
     if (result != CARD_RESULT_READY) {
@@ -837,9 +874,10 @@ bool MemoryCard::StartCheck() {
     return CARDCheckAsync(m_channel, 0) != CARD_RESULT_BUSY;
 }
 
-void MemoryCard::PollCheck() {
+// fn_8029AF10: poll check
+void MemoryCard::fn_8029AF10() {
     s32 result;
-    if (CheckCard()) {
+    if (fn_8029B3E0()) {
         return;
     }
     result = CARDGetResultCode(m_channel);
@@ -850,37 +888,38 @@ void MemoryCard::PollCheck() {
         switch (m_request) {
         case 0:
             m_result = 2;
-            Fail();
+            fn_8029B540();
             break;
         case 1:
-            SetCommand(CMD_FORMAT);
+            fn_8029B62C(CMD_FORMAT);
             break;
         case 6:
-            SetCommand(CMD_FREE_BLOCKS);
+            fn_8029B62C(CMD_FREE_BLOCKS);
             break;
         case 4:
         case 5:
-            SetCommand(CMD_OPEN);
+            fn_8029B62C(CMD_OPEN);
             break;
         case 2:
-            SetCommand(CMD_CREATE);
+            fn_8029B62C(CMD_CREATE);
             break;
         case 3:
-            SetCommand(CMD_DELETE);
+            fn_8029B62C(CMD_DELETE);
             break;
         case 7:
-            SetCommand(CMD_SEARCH);
+            fn_8029B62C(CMD_SEARCH);
             break;
         }
     } else if (m_request == 1) {
-        SetCommand(CMD_FORMAT);
+        fn_8029B62C(CMD_FORMAT);
     } else {
         m_result = 6;
-        Fail();
+        fn_8029B540();
     }
 }
 
-bool MemoryCard::StartOpen() {
+// fn_8029AE7C: start open
+bool MemoryCard::fn_8029AE7C() {
     s32 result;
     PROBE_CARD(result);
     if (result != CARD_RESULT_READY) {
@@ -903,9 +942,10 @@ bool MemoryCard::StartOpen() {
  * arms, as in retail (wave 43; see the note at the top of this file). */
 #pragma opt_dead_assignments off
 #pragma opt_propagation off
-void MemoryCard::PollOpen() {
+// fn_8029AD94: poll open
+void MemoryCard::fn_8029AD94() {
     s32 result;
-    if (CheckCard()) {
+    if (fn_8029B3E0()) {
         return;
     }
     if (m_flags & 2) {
@@ -928,21 +968,22 @@ void MemoryCard::PollOpen() {
             result = CARD_RESULT_READY;
         default:
             m_result = 2;
-            Fail();
+            fn_8029B540();
             break;
         case 4:
         case 5:
-            SetCommand(CMD_GET_STATUS);
+            fn_8029B62C(CMD_GET_STATUS);
             break;
         }
     } else {
-        SetError(result);
+        fn_8029B498(result);
     }
 }
 #pragma opt_dead_assignments reset
 #pragma opt_propagation reset
 
-bool MemoryCard::StartGetStatus() {
+// fn_8029AD00: start get status
+bool MemoryCard::fn_8029AD00() {
     s32 result;
     PROBE_CARD(result);
     if (result != CARD_RESULT_READY) {
@@ -957,9 +998,10 @@ bool MemoryCard::StartGetStatus() {
     return result != CARD_RESULT_BUSY;
 }
 
-void MemoryCard::PollGetStatus() {
+// fn_8029ABD4: poll get status
+void MemoryCard::fn_8029ABD4() {
     s32 result;
-    if (CheckCard()) {
+    if (fn_8029B3E0()) {
         return;
     }
     if (m_flags & 4) {
@@ -977,29 +1019,30 @@ void MemoryCard::PollGetStatus() {
         case 6:
         default:
             m_result = 2;
-            Fail();
+            fn_8029B540();
             break;
         case 2:
-            SetCommand(CMD_WRITE);
+            fn_8029B62C(CMD_WRITE);
             break;
         case 4:
         case 5:
             if (m_work->m_stat.iconAddr == 0xFFFFFFFF) {
                 m_result = 8;
-                Fail();
+                fn_8029B540();
             } else if (m_request == 4) {
-                SetCommand(CMD_READ);
+                fn_8029B62C(CMD_READ);
             } else {
-                SetCommand(CMD_WRITE);
+                fn_8029B62C(CMD_WRITE);
             }
             break;
         }
     } else {
-        SetError(result);
+        fn_8029B498(result);
     }
 }
 
-bool MemoryCard::StartFormat() {
+// fn_8029AB6C: start format
+bool MemoryCard::fn_8029AB6C() {
     s32 result;
     PROBE_CARD(result);
     if (result != CARD_RESULT_READY) {
@@ -1008,9 +1051,10 @@ bool MemoryCard::StartFormat() {
     return CARDFormatAsync(m_channel, 0) != CARD_RESULT_BUSY;
 }
 
-void MemoryCard::PollFormat() {
+// fn_8029AAE8: poll format
+void MemoryCard::fn_8029AAE8() {
     s32 result;
-    if (CheckCard()) {
+    if (fn_8029B3E0()) {
         return;
     }
     result = CARDGetResultCode(m_channel);
@@ -1022,14 +1066,15 @@ void MemoryCard::PollFormat() {
             Finish();
         } else {
             m_result = 2;
-            Fail();
+            fn_8029B540();
         }
     } else {
-        SetError(result);
+        fn_8029B498(result);
     }
 }
 
-bool MemoryCard::StartCreate() {
+// fn_8029AA70: start create
+bool MemoryCard::fn_8029AA70() {
     s32 result;
     PROBE_CARD(result);
     if (result != CARD_RESULT_READY) {
@@ -1039,9 +1084,10 @@ bool MemoryCard::StartCreate() {
            CARD_RESULT_BUSY;
 }
 
-void MemoryCard::PollCreate() {
+// fn_8029A990: poll create
+void MemoryCard::fn_8029A990() {
     s32 result;
-    if (CheckCard()) {
+    if (fn_8029B3E0()) {
         return;
     }
     result = CARDGetResultCode(m_channel);
@@ -1049,7 +1095,7 @@ void MemoryCard::PollCreate() {
         return;
     }
     if (result == CARD_RESULT_READY) {
-        SetCommand(CMD_GET_STATUS);
+        fn_8029B62C(CMD_GET_STATUS);
         m_flags |= 2;
         m_work->m_fileNo = m_work->m_fileInfo.fileNo;
         return;
@@ -1057,24 +1103,25 @@ void MemoryCard::PollCreate() {
     switch (result) {
     case CARD_RESULT_EXIST:
         m_result = 10;
-        Fail();
+        fn_8029B540();
         break;
     case CARD_RESULT_NOENT:
     case CARD_RESULT_INSSPACE:
         m_result = 7;
-        Fail();
+        fn_8029B540();
         break;
     case CARD_RESULT_NAMETOOLONG:
         m_result = 2;
-        Fail();
+        fn_8029B540();
         break;
     default:
-        SetError(result);
+        fn_8029B498(result);
         break;
     }
 }
 
-bool MemoryCard::StartDelete() {
+// fn_8029A920: start delete
+bool MemoryCard::fn_8029A920() {
     s32 result;
     PROBE_CARD(result);
     if (result != CARD_RESULT_READY) {
@@ -1083,9 +1130,10 @@ bool MemoryCard::StartDelete() {
     return CARDDeleteAsync(m_channel, m_work->m_fileName, 0) != CARD_RESULT_BUSY;
 }
 
-void MemoryCard::PollDelete() {
+// fn_8029A89C: poll delete
+void MemoryCard::fn_8029A89C() {
     s32 result;
-    if (CheckCard()) {
+    if (fn_8029B3E0()) {
         return;
     }
     result = CARDGetResultCode(m_channel);
@@ -1097,14 +1145,15 @@ void MemoryCard::PollDelete() {
             Finish();
         } else {
             m_result = 2;
-            Fail();
+            fn_8029B540();
         }
     } else {
-        SetError(result);
+        fn_8029B498(result);
     }
 }
 
-bool MemoryCard::StartRead() {
+// fn_8029A824: start read
+bool MemoryCard::fn_8029A824() {
     s32 result;
     PROBE_CARD(result);
     if (result != CARD_RESULT_READY) {
@@ -1113,9 +1162,10 @@ bool MemoryCard::StartRead() {
     return CARDReadAsync(&m_work->m_fileInfo, m_data, m_size, 0, 0) != CARD_RESULT_BUSY;
 }
 
-void MemoryCard::PollRead() {
+// fn_8029A7A0: poll read
+void MemoryCard::fn_8029A7A0() {
     s32 result;
-    if (CheckCard()) {
+    if (fn_8029B3E0()) {
         return;
     }
     result = CARDGetResultCode(m_channel);
@@ -1127,14 +1177,15 @@ void MemoryCard::PollRead() {
             Finish();
         } else {
             m_result = 2;
-            Fail();
+            fn_8029B540();
         }
     } else {
-        SetError(result);
+        fn_8029B498(result);
     }
 }
 
-bool MemoryCard::StartWrite() {
+// fn_8029A728: start write
+bool MemoryCard::fn_8029A728() {
     s32 result;
     PROBE_CARD(result);
     if (result != CARD_RESULT_READY) {
@@ -1143,9 +1194,10 @@ bool MemoryCard::StartWrite() {
     return CARDWriteAsync(&m_work->m_fileInfo, m_data, m_size, 0, 0) != CARD_RESULT_BUSY;
 }
 
-void MemoryCard::PollWrite() {
+// fn_8029A5C0: poll write
+void MemoryCard::fn_8029A5C0() {
     s32 result;
-    if (CheckCard()) {
+    if (fn_8029B3E0()) {
         return;
     }
     result = CARDGetResultCode(m_channel);
@@ -1159,39 +1211,41 @@ void MemoryCard::PollWrite() {
             int i;
             work->m_stat.commentAddr = m_file->m_commentOffset;
             work->m_stat.bannerFormat =
-                (work->m_stat.bannerFormat & ~3) | m_file->GetBannerFormat();
+                (work->m_stat.bannerFormat & ~3) | m_file->fn_8029BE70();
             work->m_stat.iconAddr = m_file->m_bannerOffset;
-            speed = m_file->GetIconSpeed();
+            speed = m_file->fn_8029BE2C();
             for (i = 0; i < m_file->m_iconCount; i++) {
                 work->m_stat.iconFormat = (work->m_stat.iconFormat & ~(3 << (i * 2))) |
-                                          (m_file->GetIconFormat() << (i * 2));
+                                          (m_file->fn_8029BE5C() << (i * 2));
                 work->m_stat.iconSpeed = (work->m_stat.iconSpeed & ~(3 << (i * 2))) | (speed << (i * 2));
             }
             work->m_stat.iconSpeed &= ~(3 << (m_file->m_iconCount * 2));
-            work->m_stat.bannerFormat = (work->m_stat.bannerFormat & ~4) | m_file->GetIconAnim();
-            SetCommand(CMD_SET_STATUS);
+            work->m_stat.bannerFormat = (work->m_stat.bannerFormat & ~4) | m_file->fn_8029BE10();
+            fn_8029B62C(CMD_SET_STATUS);
         } else if (m_request == 5) {
             Finish();
         } else {
             m_result = 2;
-            Fail();
+            fn_8029B540();
         }
     } else {
-        SetError(result);
+        fn_8029B498(result);
     }
 }
 
-bool MemoryCard::StartFreeBlocks() {
+// fn_8029A578: start free blocks
+bool MemoryCard::fn_8029A578() {
     s32 result;
     PROBE_CARD(result);
     return result == CARD_RESULT_READY;
 }
 
-void MemoryCard::PollFreeBlocks() {
+// fn_8029A4DC: poll free blocks
+void MemoryCard::fn_8029A4DC() {
     s32 result;
     s32 bytes;
     s32 files;
-    if (CheckCard()) {
+    if (fn_8029B3E0()) {
         return;
     }
     result = CARDFreeBlocks(m_channel, &bytes, &files);
@@ -1205,14 +1259,15 @@ void MemoryCard::PollFreeBlocks() {
             Finish();
         } else {
             m_result = 2;
-            Fail();
+            fn_8029B540();
         }
     } else {
-        SetError(result);
+        fn_8029B498(result);
     }
 }
 
-bool MemoryCard::StartSetStatus() {
+// fn_8029A468: start set status
+bool MemoryCard::fn_8029A468() {
     s32 result;
     PROBE_CARD(result);
     if (result != CARD_RESULT_READY) {
@@ -1221,9 +1276,10 @@ bool MemoryCard::StartSetStatus() {
     return CARDSetStatusAsync(m_channel, m_work->m_fileNo, &m_work->m_stat, 0) != CARD_RESULT_BUSY;
 }
 
-void MemoryCard::PollSetStatus() {
+// fn_8029A3E4: poll set status
+void MemoryCard::fn_8029A3E4() {
     s32 result;
-    if (CheckCard()) {
+    if (fn_8029B3E0()) {
         return;
     }
     result = CARDGetResultCode(m_channel);
@@ -1235,22 +1291,24 @@ void MemoryCard::PollSetStatus() {
             Finish();
         } else {
             m_result = 2;
-            Fail();
+            fn_8029B540();
         }
     } else {
-        SetError(result);
+        fn_8029B498(result);
     }
 }
 
-bool MemoryCard::StartSearch() {
+// fn_8029A39C: start search
+bool MemoryCard::fn_8029A39C() {
     s32 result;
     PROBE_CARD(result);
     return result == CARD_RESULT_READY;
 }
 
-void MemoryCard::PollSearch() {
+// fn_8029A278: poll search
+void MemoryCard::fn_8029A278() {
     s32 result;
-    if (CheckCard()) {
+    if (fn_8029B3E0()) {
         return;
     }
     while (m_work->m_searchIndex != 127) {
@@ -1271,7 +1329,7 @@ void MemoryCard::PollSearch() {
                 break;
             default:
                 m_work->m_matchCount = 0;
-                SetError(result);
+                fn_8029B498(result);
                 return;
             }
         }
@@ -1282,13 +1340,15 @@ void MemoryCard::PollSearch() {
     }
 }
 
-void MemoryCard::SetGameCode(const char *company, const char *gameName) {
+// fn_8029A228: set game code
+void MemoryCard::fn_8029A228(const char *company, const char *gameName) {
     memcpy(m_work->m_company, company, 2);
     memcpy(m_work->m_gameName, gameName, 4);
 }
 
 /* Encrypts (encrypt != 0) or decrypts the save data in place. */
-void CryptSaveData(void *data, int encrypt) {
+// fn_8029A164: crypt save data
+void fn_8029A164(void *data, int encrypt) {
     const u64 key = 0xEEB06CAEA4784990ULL;
     if (data != 0) {
         char in[8];
@@ -1300,7 +1360,7 @@ void CryptSaveData(void *data, int encrypt) {
         for (; size != 0; size -= 8) {
             memset(in, 0, 8);
             memcpy(in, block, 8);
-            des.Crypt(in, out, encrypt);
+            des.fn_80297AB0(in, out, encrypt);
             memcpy(block, out, 8);
             block += 8;
         }
@@ -1310,21 +1370,23 @@ void CryptSaveData(void *data, int encrypt) {
 }
 
 /* Stores the digest of the save data in front of it. */
-void SignSaveData(UnkSaveData_800BB74C *data) {
+// fn_8029A104: sign save data
+void fn_8029A104(UnkSaveData_800BB74C *data) {
     CardMd5 md5;
     md5.Init();
     md5.Update(data->field_0x10, sizeof(UnkSaveData_800BB74C) - 0x10);
-    md5.Final(data->m_digest);
+    md5.fn_80297FF4(data->m_digest);
 }
 
 /* Whether the digest in front of the save data matches it. */
-bool CheckSaveData(UnkSaveData_800BB74C *data) {
+// fn_8029A078: check save data
+bool fn_8029A078(UnkSaveData_800BB74C *data) {
     u8 digest[16];
     CardMd5 md5;
     bool ok;
     md5.Init();
     md5.Update(data->field_0x10, sizeof(UnkSaveData_800BB74C) - 0x10);
-    md5.Final(digest);
+    md5.fn_80297FF4(digest);
     ok = fn_803A8DA8(digest, data->m_digest, 16) == 0;
     memset(digest, 0, 16);
     return ok;
@@ -1332,31 +1394,31 @@ bool CheckSaveData(UnkSaveData_800BB74C *data) {
 
 extern "C" void fn_80299FE0(void) {
     int i;
-    if (s_bannerTexture == 0) {
-        s_bannerTexture = fn_8004509C(fn_800371D8(), "mc_bunner_e.tp", 0);
+    if (lbl_805F0388 == 0) {
+        lbl_805F0388 = fn_8004509C(fn_800371D8(), "mc_bunner_e.tp", 0);
     }
     for (i = 0; i != 3; i++) {
-        if (s_iconTextures[i] == 0) {
-            s_iconTextures[i] = fn_8004509C(fn_800371D8(), s_iconNames[i], 0);
+        if (lbl_805843B8[i] == 0) {
+            lbl_805843B8[i] = fn_8004509C(fn_800371D8(), lbl_805528C0[i], 0);
         }
     }
-    s_saveData = fn_800BB74C();
+    lbl_805F0390 = fn_800BB74C();
 }
 
 extern "C" void fn_80299F5C(void) {
     int i;
-    s_saveData = 0;
-    if (s_bannerTexture != 0) {
-        fn_80049B34(s_bannerTexture);
-        s_bannerTexture = 0;
+    lbl_805F0390 = 0;
+    if (lbl_805F0388 != 0) {
+        fn_80049B34(lbl_805F0388);
+        lbl_805F0388 = 0;
     }
     for (i = 0; i != 3; i++) {
-        if (s_iconTextures[i] != 0) {
-            fn_80049B34(s_iconTextures[i]);
-            s_iconTextures[i] = 0;
+        if (lbl_805843B8[i] != 0) {
+            fn_80049B34(lbl_805843B8[i]);
+            lbl_805843B8[i] = 0;
         }
     }
-    s_cardActive = 0;
+    lbl_805F038C = 0;
 }
 
 extern "C" TMemoryCardCtrl *fn_80299F14(Task *parent) {
@@ -1376,19 +1438,19 @@ TMemoryCardCtrl::TMemoryCardCtrl(Task *parent) : Task(parent) {
     }
     m_result = 0;
     m_card = MemoryCard::Create(0);
-    m_file = MemoryCardFile_Create(s_bannerTexture, 0, s_iconTextures[0], 0, 1, 0, 1, "GAMENAME",
+    m_file = fn_8029C16C(lbl_805F0388, 0, lbl_805843B8[0], 0, 1, 0, 1, "GAMENAME",
                                    "FILEINFO");
     if (m_card != 0) {
         switch (lbl_8057D6A0.m_region) {
         case 1:
-            m_card->SetGameCode(s_makerCode, s_gameCodeAmerica);
+            m_card->fn_8029A228(lbl_805F85D8, lbl_805F85E0);
             break;
         case 2:
-            m_card->SetGameCode(s_makerCode, s_gameCodeEurope);
+            m_card->fn_8029A228(lbl_805F85D8, lbl_805F85E4);
             break;
         case 0:
         default:
-            m_card->SetGameCode(s_makerCode, s_gameCodeJapan);
+            m_card->fn_8029A228(lbl_805F85D8, lbl_805F85DC);
             break;
         }
     }
@@ -1418,14 +1480,14 @@ TMemoryCardCtrl::~TMemoryCardCtrl() {
     if (m_card != 0) {
         delete m_card;
     }
-    s_cardActive = 0;
+    lbl_805F038C = 0;
 }
 
 void TMemoryCardCtrl::Tick(float dt) {
     int i;
     if (m_card != 0) {
         m_card->Update();
-        if (m_card->GetStatus() != 0) {
+        if (m_card->fn_8029BC20() != 0) {
             for (i = 0; i < 100; i++) {
                 m_slotStates[i] = 2;
             }
@@ -1433,79 +1495,79 @@ void TMemoryCardCtrl::Tick(float dt) {
     }
     switch (m_request) {
     case 1:
-        StepCreate(m_step);
+        fn_8029986C(m_step);
         break;
     case 5:
-        StepSearch(m_step);
+        fn_80299780(m_step);
         break;
     case 2:
-        StepLoad(m_step);
+        fn_802994A0(m_step);
         break;
     case 3:
-        StepLoadChecked(m_step);
+        fn_8029937C(m_step);
         break;
     case 4:
-        StepSave(m_step);
+        fn_80299130(m_step);
         break;
     case 6:
-        StepReadSlot(m_step);
+        fn_80299618(m_step);
         break;
     case 7:
-        StepFormat(m_step);
+        fn_80299598(m_step);
         break;
     case 8:
-        StepDelete(m_step);
+        fn_802990AC(m_step);
         break;
     case 9:
-        StepVerify(m_step);
+        fn_80298F98(m_step);
         break;
     }
 }
 
 /* Requests: 2 load, 1 create, 4 save, 5 search; 7 format and 8 delete (names inferred). */
 extern "C" bool fn_80299B4C(TMemoryCardCtrl *ctrl) {
-    if (ctrl->m_request == 0 && ctrl->m_card->IsBusy() == 0) {
-        ctrl->SetRequest(2, 0);
+    if (ctrl->m_request == 0 && ctrl->m_card->fn_8029BC18() == 0) {
+        ctrl->fn_80298ECC(2, 0);
         return true;
     }
     return false;
 }
 
 extern "C" bool fn_80299AEC(TMemoryCardCtrl *ctrl) {
-    if (ctrl->m_request == 0 && ctrl->m_card->IsBusy() == 0) {
-        ctrl->SetRequest(4, 0);
+    if (ctrl->m_request == 0 && ctrl->m_card->fn_8029BC18() == 0) {
+        ctrl->fn_80298ECC(4, 0);
         return true;
     }
     return false;
 }
 
 extern "C" bool fn_80299A8C(TMemoryCardCtrl *ctrl) {
-    if (ctrl->m_request == 0 && ctrl->m_card->IsBusy() == 0) {
-        ctrl->SetRequest(1, 0);
+    if (ctrl->m_request == 0 && ctrl->m_card->fn_8029BC18() == 0) {
+        ctrl->fn_80298ECC(1, 0);
         return true;
     }
     return false;
 }
 
 extern "C" bool fn_80299A2C(TMemoryCardCtrl *ctrl) {
-    if (ctrl->m_request == 0 && ctrl->m_card->IsBusy() == 0) {
-        ctrl->SetRequest(5, 0);
+    if (ctrl->m_request == 0 && ctrl->m_card->fn_8029BC18() == 0) {
+        ctrl->fn_80298ECC(5, 0);
         return true;
     }
     return false;
 }
 
 extern "C" bool fn_802999CC(TMemoryCardCtrl *ctrl) {
-    if (ctrl->m_request == 0 && ctrl->m_card->IsBusy() == 0) {
-        ctrl->SetRequest(7, 0);
+    if (ctrl->m_request == 0 && ctrl->m_card->fn_8029BC18() == 0) {
+        ctrl->fn_80298ECC(7, 0);
         return true;
     }
     return false;
 }
 
 extern "C" bool fn_8029996C(TMemoryCardCtrl *ctrl) {
-    if (ctrl->m_request == 0 && ctrl->m_card->IsBusy() == 0) {
-        ctrl->SetRequest(8, 0);
+    if (ctrl->m_request == 0 && ctrl->m_card->fn_8029BC18() == 0) {
+        ctrl->fn_80298ECC(8, 0);
         return true;
     }
     return false;
@@ -1520,61 +1582,64 @@ extern "C" s32 fn_80299950(TMemoryCardCtrl *ctrl) {
 }
 
 /* Writes a new file. */
-void TMemoryCardCtrl::StepCreate(int step) {
+// fn_8029986C: step create
+void TMemoryCardCtrl::fn_8029986C(int step) {
     switch (step) {
     case 0: {
-        UnkSaveData_800BB74C *saveData = s_saveData;
+        UnkSaveData_800BB74C *saveData = lbl_805F0390;
         saveData->m_stamp = fn_80051374();
         memset(m_image, 0, m_imageSize);
-        RebuildFile();
+        fn_80298D88();
         m_file->Build(m_image);
-        memcpy(m_saveData, s_saveData, sizeof(UnkSaveData_800BB74C));
-        SignSaveData((UnkSaveData_800BB74C *)m_saveData);
-        CryptSaveData((UnkSaveData_800BB74C *)m_saveData, 1);
-        m_card->RequestCreate(m_fileName, m_imageSize, m_image, m_file);
+        memcpy(m_saveData, lbl_805F0390, sizeof(UnkSaveData_800BB74C));
+        fn_8029A104((UnkSaveData_800BB74C *)m_saveData);
+        fn_8029A164((UnkSaveData_800BB74C *)m_saveData, 1);
+        m_card->fn_8029BAA0(m_fileName, m_imageSize, m_image, m_file);
         m_step = 1;
         break;
     }
     case 1:
-        if (m_card->IsBusy() == 0) {
+        if (m_card->fn_8029BC18() == 0) {
             m_result = m_card->GetResult();
-            SetRequest(0, 0);
+            fn_80298ECC(0, 0);
         }
         break;
     }
 }
 
 /* Counts the files whose name contains m_searchName. */
-void TMemoryCardCtrl::StepSearch(int step) {
+// fn_80299780: step search
+void TMemoryCardCtrl::fn_80299780(int step) {
     switch (step) {
     case 0:
-        if (m_card->IsBusy() == 0) {
-            m_card->RequestFreeBlocks();
+        if (m_card->fn_8029BC18() == 0) {
+            m_card->fn_8029B868();
             m_step = 1;
         }
         break;
     case 1:
-        if (m_card->IsBusy() == 0) {
-            m_card->RequestSearch(m_searchName);
+        if (m_card->fn_8029BC18() == 0) {
+            m_card->fn_8029B8BC(m_searchName);
             m_step = 2;
         }
         break;
     case 2:
-        if (m_card->IsBusy() == 0) {
+        if (m_card->fn_8029BC18() == 0) {
             if (m_card->GetResult() == 0) {
-                m_fileCount = m_card->GetMatchCount();
+                m_fileCount = m_card->fn_8029BC04();
             } else {
                 m_fileCount = 0;
             }
             m_result = m_card->GetResult();
-            SetRequest(0, 0);
+            fn_80298ECC(0, 0);
         }
         break;
     }
 }
 
 /* Reads the file of slot m_slot and records whether it is valid. */
-void TMemoryCardCtrl::StepReadSlot(int step) {
+// fn_80299618: step read slot
+void TMemoryCardCtrl::fn_80299618(int step) {
     switch (step) {
     case 0:
         if (m_slotImages == 0) {
@@ -1582,16 +1647,16 @@ void TMemoryCardCtrl::StepReadSlot(int step) {
         } else {
             m_slotImage = m_slotImages + m_imageSize * m_slot;
         }
-        m_card->RequestRead(m_fileName, m_imageSize, m_slotImage);
+        m_card->fn_8029B9B8(m_fileName, m_imageSize, m_slotImage);
         m_step = 1;
         break;
     case 1:
-        if (m_card->IsBusy() == 0) {
+        if (m_card->fn_8029BC18() == 0) {
             UnkSaveData_800BB74C *saveData = (UnkSaveData_800BB74C *)(m_slotImage + m_headerSize);
             switch (m_card->GetResult()) {
             case 0:
-                CryptSaveData(saveData, 0);
-                if (!CheckSaveData(saveData)) {
+                fn_8029A164(saveData, 0);
+                if (!fn_8029A078(saveData)) {
                     m_slotStates[m_slot] = 3;
                 } else {
                     m_slotStates[m_slot] = 1;
@@ -1607,53 +1672,55 @@ void TMemoryCardCtrl::StepReadSlot(int step) {
                 m_result = m_card->GetResult();
                 break;
             }
-            SetRequest(0, 0);
+            fn_80298ECC(0, 0);
         }
         break;
     }
 }
 
 /* Formats the card. */
-void TMemoryCardCtrl::StepFormat(int step) {
+// fn_80299598: step format
+void TMemoryCardCtrl::fn_80299598(int step) {
     switch (step) {
     case 0:
-        m_card->RequestFormat();
+        m_card->fn_8029BB24();
         m_step = 1;
         break;
     case 1:
-        if (m_card->IsBusy() == 0) {
+        if (m_card->fn_8029BC18() == 0) {
             m_result = m_card->GetResult();
-            SetRequest(0, 0);
+            fn_80298ECC(0, 0);
         }
         break;
     }
 }
 
 /* Loads the file into the game's save data. */
-void TMemoryCardCtrl::StepLoad(int step) {
+// fn_802994A0: step load
+void TMemoryCardCtrl::fn_802994A0(int step) {
     switch (step) {
     case 0:
-        m_card->RequestRead(m_fileName, m_imageSize, m_image);
+        m_card->fn_8029B9B8(m_fileName, m_imageSize, m_image);
         m_step = 1;
         break;
     case 1:
-        if (m_card->IsBusy() == 0) {
+        if (m_card->fn_8029BC18() == 0) {
             switch (m_card->GetResult()) {
             case 0: {
                 UnkSaveData_800BB74C *saveData = (UnkSaveData_800BB74C *)m_saveData;
-                CryptSaveData(saveData, 0);
-                if (!CheckSaveData(saveData)) {
+                fn_8029A164(saveData, 0);
+                if (!fn_8029A078(saveData)) {
                     m_result = 8;
                 } else {
-                    memcpy(s_saveData, saveData, sizeof(UnkSaveData_800BB74C));
+                    memcpy(lbl_805F0390, saveData, sizeof(UnkSaveData_800BB74C));
                     m_result = 0;
                 }
-                SetRequest(0, 0);
+                fn_80298ECC(0, 0);
                 break;
             }
             default:
                 m_result = m_card->GetResult();
-                SetRequest(0, 0);
+                fn_80298ECC(0, 0);
                 break;
             }
         }
@@ -1662,33 +1729,34 @@ void TMemoryCardCtrl::StepLoad(int step) {
 }
 
 /* Loads the file if its stamp matches the game's. */
-void TMemoryCardCtrl::StepLoadChecked(int step) {
+// fn_8029937C: step load checked
+void TMemoryCardCtrl::fn_8029937C(int step) {
     switch (step) {
     case 0:
-        m_card->RequestRead(m_fileName, m_imageSize, m_image);
+        m_card->fn_8029B9B8(m_fileName, m_imageSize, m_image);
         m_step = 1;
         break;
     case 1:
-        if (m_card->IsBusy() == 0) {
+        if (m_card->fn_8029BC18() == 0) {
             switch (m_card->GetResult()) {
             case 0: {
                 UnkSaveData_800BB74C *saveData = (UnkSaveData_800BB74C *)m_saveData;
-                CryptSaveData(saveData, 0);
-                if (!CheckSaveData(saveData)) {
+                fn_8029A164(saveData, 0);
+                if (!fn_8029A078(saveData)) {
                     m_result = 8;
-                } else if (saveData->m_stamp != s_saveData->m_stamp) {
+                } else if (saveData->m_stamp != lbl_805F0390->m_stamp) {
                     m_result = 11;
-                    SetRequest(0, 0);
+                    fn_80298ECC(0, 0);
                 } else {
-                    memcpy(s_saveData, saveData, sizeof(UnkSaveData_800BB74C));
+                    memcpy(lbl_805F0390, saveData, sizeof(UnkSaveData_800BB74C));
                     m_result = 0;
                 }
-                SetRequest(0, 0);
+                fn_80298ECC(0, 0);
                 break;
             }
             default:
                 m_result = m_card->GetResult();
-                SetRequest(0, 0);
+                fn_80298ECC(0, 0);
                 break;
             }
         }
@@ -1697,25 +1765,26 @@ void TMemoryCardCtrl::StepLoadChecked(int step) {
 }
 
 /* Checks the file on the card, then overwrites it. */
-void TMemoryCardCtrl::StepSave(int step) {
+// fn_80299130: step save
+void TMemoryCardCtrl::fn_80299130(int step) {
     if (m_subStep == 0) {
         switch (step) {
         case 0:
-            m_card->RequestRead(m_fileName, m_imageSize, m_image);
+            m_card->fn_8029B9B8(m_fileName, m_imageSize, m_image);
             m_step = 1;
             break;
         case 1:
-            if (m_card->IsBusy() == 0) {
+            if (m_card->fn_8029BC18() == 0) {
                 switch (m_card->GetResult()) {
                 case 0: {
                     UnkSaveData_800BB74C *saveData = (UnkSaveData_800BB74C *)m_saveData;
-                    CryptSaveData(saveData, 0);
-                    if (!CheckSaveData(saveData)) {
+                    fn_8029A164(saveData, 0);
+                    if (!fn_8029A078(saveData)) {
                         m_result = 8;
-                        SetRequest(0, 0);
-                    } else if (m_checkStamp != 0 && saveData->m_stamp != s_saveData->m_stamp) {
+                        fn_80298ECC(0, 0);
+                    } else if (m_checkStamp != 0 && saveData->m_stamp != lbl_805F0390->m_stamp) {
                         m_result = 11;
-                        SetRequest(0, 0);
+                        fn_80298ECC(0, 0);
                     } else {
                         m_step = 0;
                         m_subStep = 1;
@@ -1724,7 +1793,7 @@ void TMemoryCardCtrl::StepSave(int step) {
                 }
                 default:
                     m_result = m_card->GetResult();
-                    SetRequest(0, 0);
+                    fn_80298ECC(0, 0);
                     break;
                 }
             }
@@ -1734,31 +1803,31 @@ void TMemoryCardCtrl::StepSave(int step) {
     if (m_subStep == 1) {
         switch (m_step) {
         case 0: {
-            m_savedStamp = s_saveData->m_stamp;
-            UnkSaveData_800BB74C *saveData = s_saveData;
+            m_savedStamp = lbl_805F0390->m_stamp;
+            UnkSaveData_800BB74C *saveData = lbl_805F0390;
             saveData->m_stamp = fn_80051374();
             memset(m_image, 0, m_imageSize);
-            RebuildFile();
+            fn_80298D88();
             m_file->Build(m_image);
-            memcpy(m_saveData, s_saveData, sizeof(UnkSaveData_800BB74C));
-            SignSaveData((UnkSaveData_800BB74C *)m_saveData);
-            CryptSaveData((UnkSaveData_800BB74C *)m_saveData, 1);
-            m_card->RequestWrite(m_fileName, m_imageSize, m_image, m_file);
+            memcpy(m_saveData, lbl_805F0390, sizeof(UnkSaveData_800BB74C));
+            fn_8029A104((UnkSaveData_800BB74C *)m_saveData);
+            fn_8029A164((UnkSaveData_800BB74C *)m_saveData, 1);
+            m_card->fn_8029B93C(m_fileName, m_imageSize, m_image, m_file);
             m_step = 1;
             break;
         }
         case 1:
-            if (m_card->IsBusy() == 0) {
+            if (m_card->fn_8029BC18() == 0) {
                 switch (m_card->GetResult()) {
                 case 0: {
                     m_result = 0;
-                    SetRequest(0, 0);
+                    fn_80298ECC(0, 0);
                     break;
                 }
                 default:
-                    s_saveData->m_stamp = m_savedStamp;
+                    lbl_805F0390->m_stamp = m_savedStamp;
                     m_result = m_card->GetResult();
-                    SetRequest(0, 0);
+                    fn_80298ECC(0, 0);
                     break;
                 }
             }
@@ -1768,47 +1837,49 @@ void TMemoryCardCtrl::StepSave(int step) {
 }
 
 /* Deletes the file. */
-void TMemoryCardCtrl::StepDelete(int step) {
+// fn_802990AC: step delete
+void TMemoryCardCtrl::fn_802990AC(int step) {
     switch (step) {
     case 0:
-        m_card->RequestDelete(m_fileName);
+        m_card->fn_8029BA34(m_fileName);
         m_step = 1;
         break;
     case 1:
-        if (m_card->IsBusy() == 0) {
+        if (m_card->fn_8029BC18() == 0) {
             m_result = m_card->GetResult();
-            SetRequest(0, 0);
+            fn_80298ECC(0, 0);
         }
         break;
     }
 }
 
 /* Reads the file and checks its digest and stamp. */
-void TMemoryCardCtrl::StepVerify(int step) {
+// fn_80298F98: step verify
+void TMemoryCardCtrl::fn_80298F98(int step) {
     switch (step) {
     case 0:
-        m_card->RequestRead(m_fileName, m_imageSize, m_image);
+        m_card->fn_8029B9B8(m_fileName, m_imageSize, m_image);
         m_step = 1;
         break;
     case 1:
-        if (m_card->IsBusy() == 0) {
+        if (m_card->fn_8029BC18() == 0) {
             switch (m_card->GetResult()) {
             case 0: {
                 UnkSaveData_800BB74C *saveData = (UnkSaveData_800BB74C *)m_saveData;
-                CryptSaveData(saveData, 0);
-                if (!CheckSaveData(saveData)) {
+                fn_8029A164(saveData, 0);
+                if (!fn_8029A078(saveData)) {
                     m_result = 8;
-                } else if (m_checkStamp != 0 && saveData->m_stamp != s_saveData->m_stamp) {
+                } else if (m_checkStamp != 0 && saveData->m_stamp != lbl_805F0390->m_stamp) {
                     m_result = 11;
                 } else {
                     m_result = 0;
                 }
-                SetRequest(0, 0);
+                fn_80298ECC(0, 0);
                 break;
             }
             default:
                 m_result = m_card->GetResult();
-                SetRequest(0, 0);
+                fn_80298ECC(0, 0);
                 break;
             }
         }
@@ -1816,19 +1887,20 @@ void TMemoryCardCtrl::StepVerify(int step) {
     }
 }
 
-void TMemoryCardCtrl::SetRequest(int request, int slot) {
+// fn_80298ECC: set request
+void TMemoryCardCtrl::fn_80298ECC(int request, int slot) {
     int i;
     m_request = request;
     m_step = 0;
     m_subStep = 0;
-    s_cardActive = 0;
+    lbl_805F038C = 0;
     switch (request) {
     case 1:
-        s_cardActive = 1;
+        lbl_805F038C = 1;
         m_slot = 0;
         break;
     case 4:
-        s_cardActive = 1;
+        lbl_805F038C = 1;
         m_slot = 0;
         break;
     case 2:
@@ -1848,7 +1920,7 @@ void TMemoryCardCtrl::SetRequest(int request, int slot) {
         m_slot = slot;
         break;
     case 7:
-        s_cardActive = 1;
+        lbl_805F038C = 1;
         m_slot = 0;
         break;
     }
@@ -1868,7 +1940,7 @@ extern "C" s32 fn_80298EB4(TMemoryCardCtrl *ctrl) {
  * Game/VehicleBirdPath.cpp): only then does GC/2.7 read ctrl->m_card above the store of the link
  * register, the way retail does. */
 extern "C" bool fn_80298E88(const TMemoryCardCtrl *ctrl) {
-    return ctrl->m_card->HasRoom(ctrl->m_imageSize);
+    return ctrl->m_card->fn_8029BBDC(ctrl->m_imageSize);
 }
 
 extern "C" void fn_80298E80(TMemoryCardCtrl *ctrl, u8 checkStamp) {
@@ -1876,11 +1948,12 @@ extern "C" void fn_80298E80(TMemoryCardCtrl *ctrl, u8 checkStamp) {
 }
 
 extern "C" s32 fn_80298E5C(const TMemoryCardCtrl *ctrl) {
-    return ctrl->m_card->GetStatus();
+    return ctrl->m_card->fn_8029BC20();
 }
 
 /* Recreates the file description with the comment in the game's language. */
-void TMemoryCardCtrl::RebuildFile() {
+// fn_80298D88: rebuild file
+void TMemoryCardCtrl::fn_80298D88() {
     char subComment[64];
     char comment[64];
     if (m_file != 0) {
@@ -1894,6 +1967,6 @@ void TMemoryCardCtrl::RebuildFile() {
         sprintf(comment, "SHADOW THE HEDGEHOG");
         sprintf(subComment, "GAME DATA");
     }
-    m_file = MemoryCardFile_Create(s_bannerTexture, 0, s_iconTextures[0], 0, 1, 0, 1, comment,
+    m_file = fn_8029C16C(lbl_805F0388, 0, lbl_805843B8[0], 0, 1, 0, 1, comment,
                                    subComment);
 }

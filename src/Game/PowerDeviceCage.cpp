@@ -113,8 +113,10 @@ inline float Span(float length) {
 }
 
 /* How high above the device the positioned object sits, and its range (names inferred). */
-static const float s_soundHeight = Span(58.0f);
-static const float s_soundRange = Span(200.0f);
+// lbl_805EE774: sound height
+static const float lbl_805EE774 = Span(58.0f);
+// lbl_805EE778: sound range
+static const float lbl_805EE778 = Span(200.0f);
 
 /* A 32-bit flag word (class name unknown). */
 struct PowerDeviceCageFlags {
@@ -166,7 +168,7 @@ class PowerDeviceCage : public Gadget {
     void RebuildTransform();
     /* Starts and stops what state shows. */
     void EnterState(int state);
-    void LeaveState(int state);
+    void fn_800D2510(int state);
     /* The model's collision callback, and the callback of its attack collision. */
     void OnColliDetect(ColliDetectArgs &args);
     void OnAttack(AttackCallbackParam &param);
@@ -247,7 +249,7 @@ void PowerDeviceCage::Behave(float dt) {
     switch (m_state) {
     case 0:
         if (m_flags.Test(0)) {
-            LeaveState(m_state);
+            fn_800D2510(m_state);
             m_state = 1;
             EnterState(m_state);
             fn_8000D664(fn_80009548(), 0, 4.0f, 1.0f, 20.0f);
@@ -280,7 +282,7 @@ void PowerDeviceCage::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     if (m_params.model != old.model) {
         m_model->fn_80162804();
         m_model->fn_80162A68(m_params.model, 0);
-        LeaveState(m_state);
+        fn_800D2510(m_state);
         EnterState(m_state);
     }
     RebuildTransform();
@@ -288,7 +290,8 @@ void PowerDeviceCage::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     m_model->fn_80162EF4();
 }
 
-void PowerDeviceCage::LeaveState(int state) {
+// fn_800D2510: leave state
+void PowerDeviceCage::fn_800D2510(int state) {
     switch (state) {
     case 1:
         m_model->fn_801604FC();
@@ -326,9 +329,9 @@ void PowerDeviceCage::EnterState(int state) {
     case 0: {
         m_outSound = fn_801D3E58(0x7338, m_chara.get(), this);
         m_sound = fn_802B4254(0, 0);
-        fn_802B4498(m_sound.get(), s_soundRange);
+        fn_802B4498(m_sound.get(), lbl_805EE778);
         fn_802B4510(m_sound.get(), 1);
-        Vec3f offset(0.0f, s_soundHeight, 0.0f);
+        Vec3f offset(0.0f, lbl_805EE774, 0.0f);
         fn_802B44C8(m_sound.px, &(const Vec3f &)fn_8040CDD0(&offset, &m_chara->m_position));
         break;
     }

@@ -60,7 +60,7 @@ float cos(float x);
 } // namespace std
 
 /* Degrees to radians (out of line in the game; see ArkLaser.cpp). */
-float DegToRad(float degrees);
+float fn_8000AB90(float degrees);
 
 /* fn_8040CD74 called as returning a - b by value (it stores the result through its first
  * argument; see ArkCannon.cpp). */
@@ -297,7 +297,7 @@ void Balloon::Behave(float dt) {
         Vector3 delta(AsVector3(((VectorSubtractFn)fn_8040CD74)(AsVec3f(end), &origin)));
         float half = 0.5f * fn_8040CF50(AsVec3f(delta));
         delta = AsVector3(fn_8040CEE8(AsVec3f(delta)));
-        fn_8040CE38(AsVec3f(delta), half - half * std::cos(DegToRad(angle)));
+        fn_8040CE38(AsVec3f(delta), half - half * std::cos(fn_8000AB90(angle)));
         AsVector3(m_chara->m_position) = AsVector3(fn_8040CDD0(AsVec3f(delta), &origin));
         break;
     }
@@ -497,7 +497,7 @@ void VacuumBalloon::Tick(float dt) {
     if (m_model.get() != 0) {
         Vector3 position(AsVector3(fn_802382B0(this)));
         Vec3f rotation = fn_80238248(this);
-        float progress = GetProgress();
+        float progress = fn_8023800C();
         progress = fn_80070460(progress, 0.0f, 1.0f);
         float scale = 1.0f - (1.0f - s_minScale) * progress;
         Mtx34f matrix;

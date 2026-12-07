@@ -27,7 +27,7 @@ float fn_8019F6D4(UnkAITarget_8019F65C *target);
 }
 
 /* Degrees to radians (name inferred; as in BalloonGenerator.cpp). */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -84,7 +84,8 @@ class EnemyAIState_BkNinjaAI_WaitWarp : public TEnemyAIState {
 
 /* The states' objects (names inferred). They are inline, and the AI switches to them through
  * EnemyBaseAI::ChangeState, so they are called out of line (see Game/EnemyAI.h). */
-static inline TEnemyAIState *GetWaitWarpState() {
+// fn_802AEE94: get wait warp state
+static inline TEnemyAIState *fn_802AEE94() {
     static EnemyAIState_BkNinjaAI_WaitWarp s_state;
     return &s_state;
 }
@@ -94,7 +95,8 @@ static inline TEnemyAIState *GetAppearHomeState() {
     return &s_state;
 }
 
-static inline TEnemyAIState *GetMoveDisappearState() {
+// fn_802AE208: get move disappear state
+static inline TEnemyAIState *fn_802AE208() {
     static EnemyAIState_BkNinjaAI_MoveDisappear s_state;
     return &s_state;
 }
@@ -153,7 +155,7 @@ void BkNinjaAI::vfAI_0x38() {
         break;
     case 2:
     case 3:
-        ChangeState(GetWaitWarpState());
+        ChangeState(fn_802AEE94());
         break;
     case 0:
         fn_8019F944(&m_stateMachine, GetGoHomeState());
@@ -171,7 +173,7 @@ void BkNinjaAI::vfAI_0x3C() {
         break;
     case 2:
     case 3:
-        ChangeState(GetWaitWarpState());
+        ChangeState(fn_802AEE94());
         break;
     case 0:
         fn_8019F944(&m_stateMachine, GetWaitState());
@@ -188,7 +190,7 @@ void BkNinjaAI::vfAI_0x48() {
 
 void EnemyAIState_BkNinjaAI_WaitWarp::Enter() {
     m_ai->m_body->m_hidden = 1;
-    m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_body->GetWaitMotion(), true);
+    m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_body->fn_802AC9A4(), true);
     fn_800091D0(m_ai->m_enemy->GetPosition(), &(const Vec3f &)m_ai->m_body->GetWarpPosition());
     m_ai->m_enemy->GetRotation()->y = m_ai->m_body->GetWarpAngle();
     m_ai->m_body->Disappear();
@@ -204,8 +206,8 @@ void EnemyAIState_BkNinjaAI_WaitWarp::Update() {
         m_ai->m_step++;
     case 1:
         if (m_ai->IsTimeUp()) {
-            if (m_ai->m_body->GetWaitInterval() > 0.0f) {
-                m_ai->SetTimer(m_ai->m_body->GetWaitInterval());
+            if (m_ai->m_body->fn_802AEB94() > 0.0f) {
+                m_ai->SetTimer(m_ai->m_body->fn_802AEB94());
                 m_ai->m_step = 2;
             } else {
                 m_ai->m_step = 100;
@@ -222,7 +224,7 @@ void EnemyAIState_BkNinjaAI_WaitWarp::Update() {
         break;
     case 3:
         if (m_ai->IsTimeUp()) {
-            m_ai->SetTimer(m_ai->m_body->GetDisappearTime());
+            m_ai->SetTimer(m_ai->m_body->fn_802AD798());
             m_ai->m_step = 4;
         }
         break;
@@ -231,8 +233,8 @@ void EnemyAIState_BkNinjaAI_WaitWarp::Update() {
         if (m_ai->m_enemy->field_0xA8.Contains(key)) {
             m_ai->ChangeState(GetAppearHomeState());
         } else if (m_ai->IsTimeUp()) {
-            m_ai->m_body->NextWarpPoint();
-            m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_body->GetWaitMotion(), true);
+            m_ai->m_body->fn_802AD778();
+            m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_body->fn_802AC9A4(), true);
             fn_800091D0(m_ai->m_enemy->GetPosition(), &(const Vec3f &)m_ai->m_body->GetWarpPosition());
             m_ai->m_enemy->GetRotation()->y = m_ai->m_body->GetWarpAngle();
             m_ai->SetTimer(1.0f);
@@ -262,7 +264,7 @@ void EnemyAIState_BkNinjaAI_MoveDisappear::Update() {
     case 0:
         if (m_ai->IsTimeUp()) {
             fn_800091D0(m_ai->m_enemy->GetPosition(),
-                        reinterpret_cast<const Vec3f *>(&(const Fn8040CopyVector3 &)m_ai->m_body->FindWarpPoint(
+                        reinterpret_cast<const Vec3f *>(&(const Fn8040CopyVector3 &)m_ai->m_body->fn_802AD404(
                             static_cast<const Vec3f *>(m_ai->vfCtrl_0x10()), 100.0f)));
             m_ai->m_enemy->GetRotation()->y = fn_8019F6D4(&m_ai->m_target);
             m_ai->SetTimer(1.0f);
@@ -288,7 +290,7 @@ void EnemyAIState_BkNinjaAI_MoveDisappear::Exit() {
 void EnemyAIState_BkNinjaAI_AppearHome::Enter() {
     m_ai->m_enemy->m_status->vfStat_0x20(1, true);
     AssignVector(m_ai->m_enemy->GetPosition(), &m_ai->m_enemy->field_0x48);
-    *m_ai->m_enemy->GetRotation() = *m_ai->m_enemy->GetHomeRotation();
+    *m_ai->m_enemy->GetRotation() = *m_ai->m_enemy->fn_80183EAC();
     m_ai->m_enemy->GetRotation()->y = fn_8019F6D4(&m_ai->m_target);
     m_ai->SetTimer(1.0f);
     m_ai->m_body->Disappear();
@@ -348,8 +350,8 @@ void EnemyAIState_BkNinjaAI_GunAttack::Update() {
             if (!m_ai->m_enemy->field_0xA8.Contains(key)) {
                 m_ai->vfAI_0x3C();
             } else if (++m_ai->m_shots >= m_ai->m_body->GetShootCount()) {
-                m_ai->ChangeState(GetMoveDisappearState());
-            } else if (std::fabs(fn_8019F698(&m_ai->m_target)) > DegToRad(10.0f)) {
+                m_ai->ChangeState(fn_802AE208());
+            } else if (std::fabs(fn_8019F698(&m_ai->m_target)) > fn_8000AB90(10.0f)) {
                 m_ai->m_enemy->m_status->vfStat_0x20(m_ai->m_enemy->m_para->vfPara_0x4C(), true);
                 m_ai->m_enemy->m_disp->vfDisp_0x3C(false);
                 m_ai->SetTimer(1.0f);

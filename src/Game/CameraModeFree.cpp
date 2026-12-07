@@ -64,7 +64,7 @@ void fn_8040CE60(Vec3f *v);
 extern const float lbl_805FAD38; /* pi */
 
 /* Degrees to radians. */
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -104,14 +104,14 @@ void CameraModeFree::Update(float dt, UnkCameraUpdateArg_800099B8 *arg) {
     Vec3f angles = fn_8000A610(this);
     if ((fn_80051734()->m_held & 0x10000) == 0x10000 &&
         (fn_80051734()->m_held & 0x20000) == 0x20000) {
-        angles.z = DegToRad(0.0f);
+        angles.z = fn_8000AB90(0.0f);
     } else if ((fn_80051734()->m_held & 0x10000) == 0x10000) {
-        angles.z -= DegToRad(0.25f);
+        angles.z -= fn_8000AB90(0.25f);
     } else if ((fn_80051734()->m_held & 0x20000) == 0x20000) {
-        angles.z += DegToRad(0.25f);
+        angles.z += fn_8000AB90(0.25f);
     }
-    angles.x -= DegToRad(2.0f * rightY);
-    angles.y -= DegToRad(2.0f * rightX);
+    angles.x -= fn_8000AB90(2.0f * rightY);
+    angles.y -= fn_8000AB90(2.0f * rightX);
     fn_8000A304(this, &angles);
 }
 

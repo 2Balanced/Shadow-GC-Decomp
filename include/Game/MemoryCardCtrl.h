@@ -18,17 +18,17 @@ class TMemoryCardCtrl : public Task {
     virtual ~TMemoryCardCtrl();
     virtual void Tick(float dt);
 
-    void RebuildFile();
-    void SetRequest(int request, int slot);
-    void StepVerify(int step);
-    void StepDelete(int step);
-    void StepSave(int step);
-    void StepLoadChecked(int step);
-    void StepLoad(int step);
-    void StepFormat(int step);
-    void StepReadSlot(int step);
-    void StepSearch(int step);
-    void StepCreate(int step);
+    void fn_80298D88();
+    void fn_80298ECC(int request, int slot);
+    void fn_80298F98(int step);
+    void fn_802990AC(int step);
+    void fn_80299130(int step);
+    void fn_8029937C(int step);
+    void fn_802994A0(int step);
+    void fn_80299598(int step);
+    void fn_80299618(int step);
+    void fn_80299780(int step);
+    void fn_8029986C(int step);
 
     /* 0x028 */ MemoryCard *m_card;
     /* 0x02C */ MemoryCardFile *m_file;

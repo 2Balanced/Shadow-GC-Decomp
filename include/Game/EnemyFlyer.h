@@ -139,12 +139,12 @@ class FlyerCommonBase : public EnemyFlyerCommon {
     /* Game/FlyerCommonBase.cpp (names inferred): the point of the path at the end of the attack
      * stretch, one step along the path (state 0) or straight on past its end (state 1), and whether
      * the flyer is inside its attack stretch. The AI states call them. */
-    void GetAttackEndPoint(Vec3f *position); /* 0x80193434 */
-    void MoveAlongPath(float dt);            /* 0x80193460 */
-    bool IsInAttackRange();                  /* 0x80193720 */
+    void fn_80193434(Vec3f *position); /* 0x80193434 */
+    void fn_80193460(float dt);            /* 0x80193460 */
+    bool fn_80193720();                  /* 0x80193720 */
     /* The timer of the attack stretch: the float at 0x2F0 when vf_0x238 and vf_0x23C hold, else 0
      * (weak copy first at 0x80183A5C; name inferred). */
-    float GetAttackTime() {
+    float fn_80183A5C() {
         if (vf_0x238() && vf_0x23C()) {
             return field_0x2F0;
         }

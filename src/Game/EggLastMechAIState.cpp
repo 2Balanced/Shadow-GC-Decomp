@@ -53,7 +53,7 @@ namespace EggLastMech {
 
 inline EggLastMechAIStateBase::~EggLastMechAIStateBase() {}
 
-inline bool EggLastMechTimer::IsExpired() {
+inline bool EggLastMechTimer::fn_800E19F0() {
     bool expired = false;
     if (m_time < 0.0f) {
         expired = true;
@@ -144,7 +144,7 @@ inline float GetSpeed(EnemyCharInfo *info) {
     return info->field_0xAC;
 }
 
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -173,14 +173,15 @@ static const EventInfo s_events[8] = {
 };
 
 /* Where the boss stood when its event started (names inferred). */
-static Vec3f s_eventPosition(0.0f, 0.0f, 0.0f);
-static Vec3f s_eventRotation(0.0f, 0.0f, 0.0f);
+static Vec3f lbl_80584E00(0.0f, 0.0f, 0.0f);
+static Vec3f lbl_80584E0C(0.0f, 0.0f, 0.0f);
 /* Distances (meaning inferred; the first is not used here). */
 inline float DynamicFloat(float value) {
     return value;
 }
 static const float s_distance = DynamicFloat(300.0f);
-static const float s_effectRadius = DynamicFloat(100.0f);
+// lbl_805F097C: effect radius
+static const float lbl_805F097C = DynamicFloat(100.0f);
 
 namespace AIState {
 
@@ -376,12 +377,14 @@ EggLastMechAIStateBase *fn_803124BC(void); /* Nop */
 }
 
 /* Adds to the score (name inferred). */
-static void AddScore() {
+// fn_80312600: add score
+static void fn_80312600() {
     fn_8016F178(fn_80079808()->m_score, 1, lbl_805F4BF0);
 }
 
 /* Starts the effect around the player (name inferred). */
-static void StartPlayerEffect(boost::shared_ptr<CharInfo> &player) {
+// fn_803125B4: start player effect
+static void fn_803125B4(boost::shared_ptr<CharInfo> &player) {
     UnkParam_803577D4 param;
     AssignVector(param.m_position, fn_80334918());
     param.m_value = 30;
@@ -389,8 +392,9 @@ static void StartPlayerEffect(boost::shared_ptr<CharInfo> &player) {
 }
 
 /* Starts the effect at the player (name inferred). */
-static void StartPlayerEffect2(const boost::shared_ptr<CharInfo> &player) {
-    fn_801ED4B0(100, player.get(), s_effectRadius * s_effectRadius);
+// fn_80312584: start player effect 2
+static void fn_80312584(const boost::shared_ptr<CharInfo> &player) {
+    fn_801ED4B0(100, player.get(), lbl_805F097C * lbl_805F097C);
 }
 
 using namespace AIState;
@@ -412,18 +416,18 @@ extern "C" EggLastMechAIStateBase *fn_803123E8(void) {
 }
 
 void EventStart::Enter(EggLastMech *mech, int arg) {
-    mech->LockState();
+    mech->fn_802FCFD0();
     m_event = arg;
 }
 
 void EventStart::Tick(EggLastMech *mech) {
-    if (mech->IsStopped()) {
+    if (mech->fn_802FAC7C()) {
         mech->ChangeState(fn_80312274(), m_event);
     }
 }
 
 void EventStart::Exit(EggLastMech *mech) {
-    mech->UnlockState();
+    mech->fn_802FCFBC();
 }
 
 extern "C" EggLastMechAIStateBase *fn_80312274(void) {
@@ -438,10 +442,10 @@ static void StartEvent(EggLastMech *mech, int index) {
     mech->m_events.Set(index);
     const EventInfo *info = &s_events[index];
     fn_801A4898(mech->GetMotion(), info->m_motion, 0, 0.0f);
-    fn_800091D0(&s_eventPosition, &mech->m_position);
-    s_eventRotation.x = mech->m_rotation.x;
-    s_eventRotation.y = mech->m_rotation.y;
-    s_eventRotation.z = mech->m_rotation.z;
+    fn_800091D0(&lbl_80584E00, &mech->m_position);
+    lbl_80584E0C.x = mech->m_rotation.x;
+    lbl_80584E0C.y = mech->m_rotation.y;
+    lbl_80584E0C.z = mech->m_rotation.z;
     if (info->m_keepPosition) {
         mech->m_partF4->Start(info->m_camera, &mech->m_position, &mech->m_rotation);
     } else {
@@ -457,28 +461,29 @@ static void StartEvent(EggLastMech *mech, int index) {
 static void EndEvent(EggLastMech *mech) {
     const EventInfo *info = &s_events[mech->field_0x10C];
     if (!info->m_keepPosition) {
-        fn_800091D0(&mech->m_position, &s_eventPosition);
-        mech->m_rotation.x = s_eventRotation.x;
-        mech->m_rotation.y = s_eventRotation.y;
-        mech->m_rotation.z = s_eventRotation.z;
+        fn_800091D0(&mech->m_position, &lbl_80584E00);
+        mech->m_rotation.x = lbl_80584E0C.x;
+        mech->m_rotation.y = lbl_80584E0C.y;
+        mech->m_rotation.z = lbl_80584E0C.z;
     }
     mech->m_partF4->End();
     fn_80175EEC(fn_80074470(), 3, 0);
 }
 
 /* Plays the current event's sound and hint (name inferred). */
-static void PlayEventSound(EggLastMech *mech) {
+// fn_80312090: play event sound
+static void fn_80312090(EggLastMech *mech) {
     const EventInfo *info = &s_events[mech->field_0x10C];
     if (info->m_sound != 0xFFFF) {
         fn_80336B1C(mech->m_sound, info->m_sound);
     }
     if (info->m_hint != -1) {
-        EnemyHint::ShowBossHint(info->m_hint);
+        EnemyHint::fn_802FAB88(info->m_hint);
     }
 }
 
 void Event::Enter(EggLastMech *mech, int arg) {
-    mech->LockState();
+    mech->fn_802FCFD0();
     mech->m_step = 0;
     StartEvent(mech, arg);
 }
@@ -487,7 +492,7 @@ void Event::Tick(EggLastMech *mech) {
     lbl_8057D6A0.field_0x1C = 1.0f;
     switch (mech->m_step) {
     case 0:
-        PlayEventSound(mech);
+        fn_80312090(mech);
         mech->m_step = 1;
         break;
     case 1:
@@ -521,20 +526,20 @@ void Event::Tick(EggLastMech *mech) {
                 fn_800A8DFC(fn_80074194());
                 switch (mech->field_0x10C) {
                 case 7: {
-                    StartPlayerEffect(player);
+                    fn_803125B4(player);
                     Vec3f rotation(0.0f, fn_80016260(player->m_position.x, player->m_position.z), 0.0f);
-                    rotation.y = fn_8040E99C(rotation.y - DegToRad(45.0f));
+                    rotation.y = fn_8040E99C(rotation.y - fn_8000AB90(45.0f));
                     EggLastMechCamera *camera = mech->m_partF4;
                     camera->Start(info->m_nextCamera, &fn_80334918(), &rotation);
                     break;
                 }
                 case 3:
-                    StartPlayerEffect2(player);
+                    fn_80312584(player);
                     mech->m_partF4->Start(info->m_nextCamera, &player.get()->m_position,
                                 &player.get()->m_rotation);
                     break;
                 case 5:
-                    AddScore();
+                    fn_80312600();
                     mech->m_partF4->Start(info->m_nextCamera, &player.get()->m_position,
                                 &player.get()->m_rotation);
                     break;
@@ -556,7 +561,7 @@ void Event::Tick(EggLastMech *mech) {
 }
 
 void Event::Exit(EggLastMech *mech) {
-    mech->UnlockState();
+    mech->fn_802FCFBC();
     EndEvent(mech);
 }
 
@@ -566,19 +571,19 @@ extern "C" EggLastMechAIStateBase *fn_80311C5C(void) {
 }
 
 void Start::Enter(EggLastMech *mech, int arg) {
-    mech->LockState();
+    mech->fn_802FCFD0();
 }
 
 void Start::Tick(EggLastMech *mech) {
     if (*reinterpret_cast<s32 *>(reinterpret_cast<u8 *>(fn_80074470()) + 8) == 3) {
         fn_8035367C("csdFiles/BChara_EDealer", "bchara", "open");
         mech->ChangeState(fn_80312274(), 0);
-        EnemyHint::ShowBossHint(-2);
+        EnemyHint::fn_802FAB88(-2);
     }
 }
 
 void Start::Exit(EggLastMech *mech) {
-    mech->UnlockState();
+    mech->fn_802FCFBC();
 }
 
 extern "C" EggLastMechAIStateBase *fn_80311AE4(void) {
@@ -590,14 +595,14 @@ void Idle::Enter(EggLastMech *mech, int arg) {
     fn_801A4898(mech->GetMotion(), 0xC, 0, 30.0f);
     const UnkFloat *time = reinterpret_cast<const UnkFloat *>(arg);
     if (time != 0) {
-        mech->GetTimer()->Set(time->value);
+        mech->fn_803102B8()->Set(time->value);
     } else {
-        mech->GetTimer()->Set(1.0f);
+        mech->fn_803102B8()->Set(1.0f);
     }
 }
 
 void Idle::Tick(EggLastMech *mech) {
-    if (mech->GetTimer()->IsExpired()) {
+    if (mech->fn_803102B8()->fn_800E19F0()) {
         mech->ChangeState(fn_80311838(), 0);
     }
 }
@@ -605,7 +610,8 @@ void Idle::Tick(EggLastMech *mech) {
 void Idle::Exit(EggLastMech *mech) {}
 
 /* Plays the turning motions while the boss moves (name inferred). */
-static void UpdateMoveMotion(EggLastMech *mech) {
+// fn_80311900: update move motion
+static void fn_80311900(EggLastMech *mech) {
     if (fn_8033496C(mech->m_partF8)) {
         if (fn_801A4494(mech->GetMotion()) == 0xA && fn_8040CF50(&mech->field_0x18) > 300.0f) {
             if (*reinterpret_cast<s32 *>(reinterpret_cast<u8 *>(mech->m_partF0) + 0x5C) == 1) {
@@ -626,8 +632,8 @@ extern "C" EggLastMechAIStateBase *fn_80311838(void) {
 
 void Flee::Enter(EggLastMech *mech, int arg) {
     UnkPart_8032D6FC *part = mech->m_partF0;
-    fn_8032D674(part, &fn_80016284(&mech->GetPlayerOffset()));
-    mech->GetTimer()->Set(fn_8040EC80(8.0f, 12.0f));
+    fn_8032D674(part, &fn_80016284(&mech->fn_802FB504()));
+    mech->fn_803102B8()->Set(fn_8040EC80(8.0f, 12.0f));
     mech->m_step = 0;
     if (mech->m_slot->m_result >= 0) {
         fn_80313C8C(mech->m_slot);
@@ -642,27 +648,27 @@ void Flee::Enter(EggLastMech *mech, int arg) {
     } else {
         fn_801A4898(mech->GetMotion(), 0xA, 0, 10.0f);
     }
-    mech->StopSound(0);
-    mech->StopSound(3);
+    mech->fn_802FB644(0);
+    mech->fn_802FB644(3);
     fn_80336B58(mech->m_sound, 0x7F2F);
 }
 
 void Flee::Tick(EggLastMech *mech) {
     if (mech->field_0x105) {
-        if (mech->GetSlot()->IsAllDifferent()) {
-            mech->GetTimer()->Set(1.0f);
+        if (mech->fn_80311710()->fn_80314190()) {
+            mech->fn_803102B8()->Set(1.0f);
         } else {
-            mech->GetTimer()->Set(fn_8040EC80(8.0f, 12.0f));
+            mech->fn_803102B8()->Set(fn_8040EC80(8.0f, 12.0f));
         }
     }
-    if (mech->GetTimer()->IsExpired()) {
+    if (mech->fn_803102B8()->fn_800E19F0()) {
         UnkSlot_803142C0 *slot = mech->m_slot;
         fn_80314004(slot, fn_80313F48(slot), 1, -1);
-        if (mech->GetSlot()->IsAllDifferent()) {
-            mech->GetTimer()->Set(1.0f);
+        if (mech->fn_80311710()->fn_80314190()) {
+            mech->fn_803102B8()->Set(1.0f);
         } else {
-            mech->GetTimer()->Set(10.0f);
-            if (mech->GetSlot()->GetSpinMask()) {
+            mech->fn_803102B8()->Set(10.0f);
+            if (mech->fn_80311710()->GetSpinMask()) {
                 mech->ChangeState(fn_80311060(), (int)fn_80311AE4());
                 return;
             }
@@ -678,7 +684,7 @@ void Flee::Tick(EggLastMech *mech) {
         mech->field_0x124 = 0;
         fn_801A4898(mech->GetMotion(), 0xA, 0, 10.0f);
     }
-    UpdateMoveMotion(mech);
+    fn_80311900(mech);
     Vec3f target;
     Vec3f offset;
     fn_8032D518(mech->m_partF0, &target, &offset);
@@ -712,28 +718,28 @@ extern "C" EggLastMechAIStateBase *fn_80311378(void) {
 void Pursuit::Enter(EggLastMech *mech, int arg) {
     fn_801A4898(mech->GetMotion(), 0xA, 0, 30.0f);
     mech->field_0x124 = 0;
-    mech->GetTimer()->Set(10.0f);
+    mech->fn_803102B8()->Set(10.0f);
     UnkPart_8032D6FC *part = mech->m_partF0;
-    fn_8032D674(part, (const Vec3f *)&mech->GetPlayerOffset());
+    fn_8032D674(part, (const Vec3f *)&mech->fn_802FB504());
     m_speed = mech->field_0xAC;
     mech->field_0xAC = 800.0f;
     m_effectTimer = 0.6f;
-    mech->StopSound(0);
+    mech->fn_802FB644(0);
     fn_80336B58(mech->m_sound, 0x7F2F);
 }
 
 void Pursuit::Tick(EggLastMech *mech) {
-    if (mech->GetTimer()->IsExpired()) {
+    if (mech->fn_803102B8()->fn_800E19F0()) {
         mech->ChangeState(fn_80311060(), (int)fn_80311AE4());
         return;
     }
     if ((mech->field_0x118 < 0.0f ? 0.0f : mech->field_0x118) > 1.0f) {
         if ((m_effectTimer -= fn_8019FFE0(mech)) < 0.0f) {
             m_effectTimer = 0.6f;
-            mech->SpawnEffect(1);
+            mech->fn_802FACE8(1);
         }
     }
-    UpdateMoveMotion(mech);
+    fn_80311900(mech);
     Vec3f target;
     Vec3f offset;
     fn_8032D518(mech->m_partF0, &target, &offset);
@@ -769,12 +775,12 @@ void Brake::Enter(EggLastMech *mech, int arg) {
     } else {
         fn_801A4898(mech->GetMotion(), 0x14, 0, 10.0f);
     }
-    mech->StopSound(4);
+    mech->fn_802FB644(4);
     fn_80336B58(mech->m_sound, 0x7F30);
 }
 
 void Brake::Tick(EggLastMech *mech) {
-    if (mech->IsStopped()) {
+    if (mech->fn_802FAC7C()) {
         mech->ChangeState(m_next, 0);
     }
 }
@@ -796,7 +802,7 @@ void FeverMissile::Enter(EggLastMech *mech, int arg) {
 void FeverMissile::Tick(EggLastMech *mech) {
     switch (mech->m_step) {
     case 0:
-        if (mech->IsStopped()) {
+        if (mech->fn_802FAC7C()) {
             fn_801A4898(mech->GetMotion(), 6, 0, 10.0f);
             fn_80336B58(mech->m_sound, 0x7F3C);
             mech->m_step = 1;
@@ -832,7 +838,7 @@ void FeverBomb::Enter(EggLastMech *mech, int arg) {
 void FeverBomb::Tick(EggLastMech *mech) {
     switch (mech->m_step) {
     case 0:
-        if (mech->IsStopped()) {
+        if (mech->fn_802FAC7C()) {
             fn_801A4898(mech->GetMotion(), 4, 0, 10.0f);
             mech->m_step = 1;
         }
@@ -858,29 +864,29 @@ extern "C" EggLastMechAIStateBase *fn_80310AC0(void) {
 
 void FeverBombFailed::Enter(EggLastMech *mech, int arg) {
     fn_801A4898(mech->GetMotion(), 0x11, 0, 10.0f);
-    mech->GetTimer()->Set(0.8333333f);
+    mech->fn_803102B8()->Set(0.8333333f);
     mech->m_step = 0;
 }
 
 void FeverBombFailed::Tick(EggLastMech *mech) {
     switch (mech->m_step) {
     case 0:
-        if (mech->GetTimer()->IsExpired()) {
+        if (mech->fn_803102B8()->fn_800E19F0()) {
             fn_80336B58(mech->m_sound, 0x7F37);
-            mech->StopSound(1);
+            mech->fn_802FB644(1);
             mech->m_step = 1;
         }
         break;
     case 1:
         if (fn_801A4810(mech->GetMotion())) {
-            mech->SpawnEffect(0);
+            mech->fn_802FACE8(0);
             fn_801A4898(mech->GetMotion(), 0x12, 0, 10.0f);
-            mech->GetTimer()->Set(2.0f);
+            mech->fn_803102B8()->Set(2.0f);
             mech->m_step = 2;
         }
         break;
     case 2:
-        if (mech->GetTimer()->IsExpired()) {
+        if (mech->fn_803102B8()->fn_800E19F0()) {
             mech->PlaySound(1);
             fn_801A4898(mech->GetMotion(), 0x13, 0, 10.0f);
             mech->m_step = 3;
@@ -912,7 +918,7 @@ void FeverPawn::Tick(EggLastMech *mech) {
     if (fn_801A4810(mech->GetMotion())) {
         boost::shared_ptr<CharInfo> player = mech->GetPlayer().lock();
         if (player.get() != 0) {
-            StartPlayerEffect2(player);
+            fn_80312584(player);
             fn_80336B58(mech->m_sound, 0x7F40);
         }
         mech->ChangeState(fn_80311AE4(), 0);
@@ -933,7 +939,7 @@ void FeverShadow::Enter(EggLastMech *mech, int arg) {
 
 void FeverShadow::Tick(EggLastMech *mech) {
     if (fn_801A4810(mech->GetMotion())) {
-        AddScore();
+        fn_80312600();
         mech->ChangeState(fn_80311AE4(), 0);
     }
 }
@@ -953,7 +959,7 @@ void FeverRing::Tick(EggLastMech *mech) {
     if (fn_801A4810(mech->GetMotion())) {
         boost::shared_ptr<CharInfo> player = mech->GetPlayer().lock();
         if (player.get() != 0) {
-            StartPlayerEffect(player);
+            fn_803125B4(player);
         }
         mech->ChangeState(fn_80311AE4(), 0);
     }
@@ -968,12 +974,12 @@ extern "C" EggLastMechAIStateBase *fn_80310314(void) {
 
 void BreakTime::Enter(EggLastMech *mech, int arg) {
     fn_801A4898(mech->GetMotion(), 0xC, 0, 30.0f);
-    mech->GetTimer()->Set(1.0f);
+    mech->fn_803102B8()->Set(1.0f);
 }
 
 void BreakTime::Tick(EggLastMech *mech) {
-    if (mech->GetTimer()->IsExpired()) {
-        mech->GetPartF8()->GetObject14()->Stop();
+    if (mech->fn_803102B8()->fn_800E19F0()) {
+        mech->fn_803102B0()->fn_803102A8()->Stop();
         mech->ChangeState(fn_80311838(), 0);
     }
 }
@@ -986,16 +992,16 @@ extern "C" EggLastMechAIStateBase *fn_8031017C(void) {
 }
 
 void End::Enter(EggLastMech *mech, int arg) {
-    mech->LockState();
+    mech->fn_802FCFD0();
     mech->m_step = 0;
     StartEvent(mech, 2);
-    PlayEventSound(mech);
+    fn_80312090(mech);
 }
 
 void End::Tick(EggLastMech *mech) {
     switch (mech->m_step) {
     case 0:
-        if (mech->m_partF4->GetTimeLeft() < 180.0f) {
+        if (mech->m_partF4->fn_803127CC() < 180.0f) {
             fn_8032D970();
             fn_80175EEC(fn_80074470(), 6, 0);
             mech->m_step = 1;
@@ -1007,7 +1013,7 @@ void End::Tick(EggLastMech *mech) {
 }
 
 void End::Exit(EggLastMech *mech) {
-    mech->UnlockState();
+    mech->fn_802FCFBC();
 }
 
 End::~End() {}

@@ -301,7 +301,7 @@ class UnkPathManager_8001B494 {
 };
 
 /* The path manager made on first use (Game/PathCtrl.cpp holds the pointer). */
-extern UnkPathManager_8001B494 *g_pathManager;
+extern UnkPathManager_8001B494 *lbl_805EE008;
 
 extern "C" inline UnkPathManager_8001B494 *fn_8001B4C8(void) {
     static UnkPathManager_8001B494 s_manager;
@@ -309,10 +309,10 @@ extern "C" inline UnkPathManager_8001B494 *fn_8001B4C8(void) {
 }
 
 extern "C" inline UnkPathManager_8001B494 *fn_8001B494(void) {
-    if (g_pathManager == 0) {
-        g_pathManager = fn_8001B4C8();
+    if (lbl_805EE008 == 0) {
+        lbl_805EE008 = fn_8001B4C8();
     }
-    return g_pathManager;
+    return lbl_805EE008;
 }
 
 /* Instance pointers of objects made on first use (types unknown; see Game/PlayerBase.cpp and
@@ -529,7 +529,8 @@ extern "C" inline void fn_8001AE14(PathList *list, PathList *other) {
 }
 
 /* Adds a joint to path in a list of joints. */
-inline void AddJoint(UnkJointList_80016BB4 *list, const boost::weak_ptr<PathData> &path, bool atStart,
+// fn_8001AE40: add joint
+inline void fn_8001AE40(UnkJointList_80016BB4 *list, const boost::weak_ptr<PathData> &path, bool atStart,
                      bool flip) {
     JointPathData joint;
     joint.m_path = path;
@@ -580,7 +581,8 @@ inline float DistanceSq(float x, float y, float z) {
 }
 
 /* Joins path to the paths of the link whose ends meet it (within 1); true if it was joined. */
-bool UnkPathLink_80017DBC::Connect(PathPtr path) {
+// fn_8001AF0C: connect
+bool UnkPathLink_80017DBC::fn_8001AF0C(PathPtr path) {
     PathPoints *points = path->m_points;
     PathPoint *first = fn_8001974C(path.get(), 0);
     PathPoint *last = fn_8001974C(path.get(), points->m_count - 1);
@@ -594,13 +596,13 @@ bool UnkPathLink_80017DBC::Connect(PathPtr path) {
                 float dy = p->m_position.y - first->m_position.y;
                 float dz = p->m_position.z - first->m_position.z;
                 if (DistanceSq(dx, dy, dz) <= 1.0f) {
-                    Join(other, path, true, true);
+                    fn_8001A830(other, path, true, true);
                 }
                 dx = p->m_position.x - last->m_position.x;
                 dy = p->m_position.y - last->m_position.y;
                 dz = p->m_position.z - last->m_position.z;
                 if (DistanceSq(dx, dy, dz) <= 1.0f) {
-                    Join(other, path, true, false);
+                    fn_8001A830(other, path, true, false);
                 }
             }
             if (!other->field_0x52) {
@@ -609,13 +611,13 @@ bool UnkPathLink_80017DBC::Connect(PathPtr path) {
                 float dy = p->m_position.y - first->m_position.y;
                 float dz = p->m_position.z - first->m_position.z;
                 if (DistanceSq(dx, dy, dz) <= 1.0f) {
-                    Join(other, path, false, false);
+                    fn_8001A830(other, path, false, false);
                 }
                 dx = p->m_position.x - last->m_position.x;
                 dy = p->m_position.y - last->m_position.y;
                 dz = p->m_position.z - last->m_position.z;
                 if (DistanceSq(dx, dy, dz) <= 1.0f) {
-                    Join(other, path, false, true);
+                    fn_8001A830(other, path, false, true);
                 }
             }
         }
@@ -629,7 +631,8 @@ bool UnkPathLink_80017DBC::Connect(PathPtr path) {
  * path's in f0. GC/2.7 gives that when the value stored is not spelled like the value compared
  * (here it reads the pointer itself, the comparison goes through operator->); spelled alike, the
  * two share one node and the registers come out swapped (wave 39). */
-void UnkPathLink_80017DBC::Join(PathPtr other, PathPtr path, bool atStart, bool flip) {
+// fn_8001A830: join
+void UnkPathLink_80017DBC::fn_8001A830(PathPtr other, PathPtr path, bool atStart, bool flip) {
     if (atStart) {
         if (fn_80016A34(&other->m_startJoints) != 0) {
             m_branched = true;
@@ -639,11 +642,11 @@ void UnkPathLink_80017DBC::Join(PathPtr other, PathPtr path, bool atStart, bool 
             linked = false;
         }
         if (flip) {
-            AddJoint(&path->m_startJoints, other, true, flip);
-            AddJoint(&other->m_startJoints, path, true, flip);
+            fn_8001AE40(&path->m_startJoints, other, true, flip);
+            fn_8001AE40(&other->m_startJoints, path, true, flip);
         } else {
-            AddJoint(&path->m_endJoints, other, true, false);
-            AddJoint(&other->m_startJoints, path, false, false);
+            fn_8001AE40(&path->m_endJoints, other, true, false);
+            fn_8001AE40(&other->m_startJoints, path, false, false);
         }
         if (linked) {
             UnkPathLink_80017DBC *link = path->m_link;
@@ -678,11 +681,11 @@ void UnkPathLink_80017DBC::Join(PathPtr other, PathPtr path, bool atStart, bool 
             linked = false;
         }
         if (flip) {
-            AddJoint(&path->m_endJoints, other, false, flip);
-            AddJoint(&other->m_endJoints, path, false, flip);
+            fn_8001AE40(&path->m_endJoints, other, false, flip);
+            fn_8001AE40(&other->m_endJoints, path, false, flip);
         } else {
-            AddJoint(&path->m_startJoints, other, false, false);
-            AddJoint(&other->m_endJoints, path, true, false);
+            fn_8001AE40(&path->m_startJoints, other, false, false);
+            fn_8001AE40(&other->m_endJoints, path, true, false);
         }
         if (linked) {
             UnkPathLink_80017DBC *link = path->m_link;
@@ -865,7 +868,8 @@ extern "C" bool fn_8001A0EC(UnkPathLink_80017DBC *link, PathCtrl *path, const Ve
 }
 
 /* Sets each path's offset in the link. */
-void UnkPathLink_80017DBC::UpdateOffsets() {
+// fn_8001A058: update offsets
+void UnkPathLink_80017DBC::fn_8001A058() {
     float offset = 0.0f;
     for (PathList::iterator it = m_paths.begin(); it != m_paths.end(); it++) {
         PathData *data = it.operator->()->get();
@@ -875,24 +879,26 @@ void UnkPathLink_80017DBC::UpdateOffsets() {
 }
 
 /* Sets the rotation of every joint of the link's paths. */
-void UnkPathLink_80017DBC::UpdateJoints() {
+// fn_80019E2C: update joints
+void UnkPathLink_80017DBC::fn_80019E2C() {
     for (PathList::iterator it = m_paths.begin(); it != m_paths.end(); it++) {
         PathPtr path(*it.operator->());
         JointIterator j;
         for (j = fn_80016E18(&path->m_startJoints); j != fn_80016D84(&path->m_startJoints);
              fn_80016DB8(&j, 0)) {
-            UpdateJoint(path, j.operator->(), true);
+            fn_80019AFC(path, j.operator->(), true);
         }
         for (j = fn_80016E18(&path->m_endJoints); j != fn_80016D84(&path->m_endJoints);
              fn_80016DB8(&j, 0)) {
-            UpdateJoint(path, j.operator->(), false);
+            fn_80019AFC(path, j.operator->(), false);
         }
     }
 }
 
 /* Sets a joint's rotation: the turn from path's direction at the joint to that of the path the
  * joint leads to. */
-void UnkPathLink_80017DBC::UpdateJoint(PathPtr path, JointPathData *joint, bool atStart) {
+// fn_80019AFC: update joint
+void UnkPathLink_80017DBC::fn_80019AFC(PathPtr path, JointPathData *joint, bool atStart) {
     PathCtrl ctrl;
     ctrl.m_path = path;
     if (atStart) {
@@ -971,7 +977,8 @@ extern "C" PathPoint *fn_8001974C(PathData *data, int index) {
 }
 
 /* Sets the distance of each point from the path's start. */
-void PathData::UpdateDistances() {
+// fn_80019684: update distances
+void PathData::fn_80019684() {
     m_distances.assign(m_points->m_count, 0.0f);
     float distance = 0.0f;
     for (int i = 0; i < (int)m_points->m_count; i++) {

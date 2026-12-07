@@ -108,9 +108,12 @@ struct CarV3d {
 /* The axes and a zero vector (names inferred), and four words that no code reads. Their place in
  * .rodata, between the RTTI names of Game/TNumEdit.h and Game/CharaColliBaseCharInfo.h, puts them
  * between those includes. */
-static const CarV3d s_axisX = {1.0f, 0.0f, 0.0f};
-static const CarV3d s_axisY = {0.0f, 1.0f, 0.0f};
-static const CarV3d s_axisZ = {0.0f, 0.0f, 1.0f};
+// lbl_804CE3C4: axis x
+static const CarV3d lbl_804CE3C4 = {1.0f, 0.0f, 0.0f};
+// lbl_804CE3D0: axis y
+static const CarV3d lbl_804CE3D0 = {0.0f, 1.0f, 0.0f};
+// lbl_804CE3DC: axis z
+static const CarV3d lbl_804CE3DC = {0.0f, 0.0f, 1.0f};
 static const CarV3d s_zero = {0.0f, 0.0f, 0.0f};
 static const float s_unused[4] = {0.0f, 0.0f, 0.0f, 0.0f};
 
@@ -304,7 +307,7 @@ struct UnkCollision_80021E24 {
 };
 
 /* Whether the hit surface has id -1 (an inline function of another unit, out of line). */
-bool IsSpecialSurface(UnkCollision_80021E24 *hit);
+bool fn_800F8E88(UnkCollision_80021E24 *hit);
 
 /* A node of the sweep's hits (see Game/VehicleColliMove.cpp). */
 struct UnkColliContactNode_800587A0 {
@@ -531,18 +534,18 @@ struct UnkCarObject_80581068 {
 UnkCarObject_80581068 lbl_80581068;
 
 /* The handling of the car types (names inferred). */
-static CarVector s_jeepAnchor(0.0f, 16.0f, 0.0f);
-static CarVector s_jeepSize(6.0f, 5.0f, 15.0f);
-static CarVector s_jeepCamera(0.0f, 2.0f, 65.0f);
-static CarVector s_openAnchor(0.0f, 16.0f, 0.0f);
-static CarVector s_openSize(6.0f, 5.0f, 15.0f);
-static CarVector s_openCamera(0.0f, 2.0f, 60.0f);
-static CarVector s_gunAnchor(0.0f, 18.0f, 0.0f);
-static CarVector s_gunSize(8.0f, 8.0f, 22.0f);
-static CarVector s_gunCamera(0.0f, 10.0f, 75.0f);
-static CarVector s_bikeAnchor(0.0f, 16.0f, 0.0f);
-static CarVector s_bikeSize(3.0f, 5.0f, 15.0f);
-static CarVector s_bikeCamera(0.0f, 2.0f, 45.0f);
+static CarVector lbl_80581080(0.0f, 16.0f, 0.0f);
+static CarVector lbl_8058108C(6.0f, 5.0f, 15.0f);
+static CarVector lbl_80581098(0.0f, 2.0f, 65.0f);
+static CarVector lbl_805810A4(0.0f, 16.0f, 0.0f);
+static CarVector lbl_805810B0(6.0f, 5.0f, 15.0f);
+static CarVector lbl_805810BC(0.0f, 2.0f, 60.0f);
+static CarVector lbl_805810C8(0.0f, 18.0f, 0.0f);
+static CarVector lbl_805810D4(8.0f, 8.0f, 22.0f);
+static CarVector lbl_805810E0(0.0f, 10.0f, 75.0f);
+static CarVector lbl_805810EC(0.0f, 16.0f, 0.0f);
+static CarVector lbl_805810F8(3.0f, 5.0f, 15.0f);
+static CarVector lbl_80581104(0.0f, 2.0f, 45.0f);
 
 /* Degrees to radians (name inferred): pi is an extern constant, so these are stored by the static
  * initializer. */
@@ -553,39 +556,55 @@ inline float ToRadians(float degrees) {
 static CarParam s_params[4] = {
     {"Jeep", 6, 70, 3.0f, 24.0f, -0.1f, 450.0f, 180.0f, 360.0f, 180.0f, 1.0f, 1.5f, 9.0f, -127.0f, -9.0f,
      -0.1f, 3.0f, 14.0f, 0.97f, 0.011f, 2.6f, 1.0f, 1.52f, 360.0f, 1.3f, 150.0f, 0.2f, 60.0f, 1.0f, 0.03f,
-     0.075f, 1.75f, &V(s_jeepAnchor), &V(s_jeepSize), &V(s_jeepCamera), 13.0f, 12.0f, 9.5f, -1.5f, -0.0003f, 0.1f,
+     0.075f, 1.75f, &V(lbl_80581080), &V(lbl_8058108C), &V(lbl_80581098), 13.0f, 12.0f, 9.5f, -1.5f, -0.0003f, 0.1f,
      ToRadians(45.0f), 0.007f},
     {"Open", 6, 50, 2.4f, 19.2f, -0.1f, 600.0f, 180.0f, 450.0f, 225.0f, 1.0f, 1.5f, 9.0f, -127.0f, -9.0f,
      -0.1f, 3.0f, 14.0f, 0.97f, 0.011f, 2.6f, 1.0f, 1.3f, 360.0f, 1.3f, 180.0f, 0.2f, 60.0f, 1.0f, 0.03f,
-     0.075f, 1.75f, &V(s_openAnchor), &V(s_openSize), &V(s_openCamera), 13.0f, 12.0f, 9.5f, -1.5f, -0.0003f, 0.1f,
+     0.075f, 1.75f, &V(lbl_805810A4), &V(lbl_805810B0), &V(lbl_805810BC), 13.0f, 12.0f, 9.5f, -1.5f, -0.0003f, 0.1f,
      ToRadians(45.0f), 0.007f},
     {"GUN", 10, 200, 3.0f, 24.0f, -0.1f, 450.0f, 135.0f, 230.0f, 115.0f, 1.0f, 1.5f, 9.0f, -127.0f, -9.0f,
      -0.1f, 3.0f, 14.0f, 0.97f, 0.011f, 2.6f, 1.0f, 1.52f, 360.0f, 1.3f, 200.0f, 0.2f, 60.0f, 1.0f, 0.03f,
-     0.075f, 1.75f, &V(s_gunAnchor), &V(s_gunSize), &V(s_gunCamera), 20.0f, 12.0f, 10.5f, -1.5f, -0.0003f, 0.1f,
+     0.075f, 1.75f, &V(lbl_805810C8), &V(lbl_805810D4), &V(lbl_805810E0), 20.0f, 12.0f, 10.5f, -1.5f, -0.0003f, 0.1f,
      ToRadians(45.0f), 0.007f},
     {"BIKE", 4, 40, 1.5f, 14.0f, -0.1f, 700.0f, 150.0f, 350.0f, 200.0f, 1.0f, 1.3f, 9.0f, -127.0f, -9.0f,
      -0.1f, 3.0f, 14.0f, 0.97f, 0.011f, 2.6f, 1.0f, 1.52f, 12.0f, 0.3f, 150.0f, 0.2f, 60.0f, 0.5f, 0.04f,
-     0.1f, 1.75f, &V(s_bikeAnchor), &V(s_bikeSize), &V(s_bikeCamera), 13.0f, 8.0f, 5.5f, 7.0f, 0.0f, 0.6f,
+     0.1f, 1.75f, &V(lbl_805810EC), &V(lbl_805810F8), &V(lbl_80581104), 13.0f, 8.0f, 5.5f, 7.0f, 0.0f, 0.6f,
      ToRadians(60.0f), 0.01f},
 };
 
 /* Tuning values (names inferred). */
-static float s_bounceScale = 0.006667f;
-static float s_bounceLimit = 1.5f;
-static float s_springDamp = 0.8f;
-static float s_springPull = 0.1f;
-static float s_bounceTime = 0.25f;
-static float s_slowSpeed = 25.0f;
-static float s_stuckTime = 1.5f;
-static float s_radiusMargin = 0.1f;
-static float s_pushScale = 0.5f;
-static float s_steerRate = 8.0f;
-static float s_accelRiseRate = 18.0f;
-static float s_accelFallRate = 6.0f;
-static float s_boostRiseRate = 18.0f;
-static float s_boostFallRate = 6.0f;
-static float s_brakeRiseRate = 18.0f;
-static float s_brakeFallRate = 6.0f;
+// lbl_805E8578: bounce scale
+static float lbl_805E8578 = 0.006667f;
+// lbl_805E857C: bounce limit
+static float lbl_805E857C = 1.5f;
+// lbl_805E8580: spring damp
+static float lbl_805E8580 = 0.8f;
+// lbl_805E8584: spring pull
+static float lbl_805E8584 = 0.1f;
+// lbl_805E8588: bounce time
+static float lbl_805E8588 = 0.25f;
+// lbl_805E858C: slow speed
+static float lbl_805E858C = 25.0f;
+// lbl_805E8590: stuck time
+static float lbl_805E8590 = 1.5f;
+// lbl_805E8594: radius margin
+static float lbl_805E8594 = 0.1f;
+// lbl_805E8598: push scale
+static float lbl_805E8598 = 0.5f;
+// lbl_805E859C: steer rate
+static float lbl_805E859C = 8.0f;
+// lbl_805E85A0: accel rise rate
+static float lbl_805E85A0 = 18.0f;
+// lbl_805E85A4: accel fall rate
+static float lbl_805E85A4 = 6.0f;
+// lbl_805E85A8: boost rise rate
+static float lbl_805E85A8 = 18.0f;
+// lbl_805E85AC: boost fall rate
+static float lbl_805E85AC = 6.0f;
+// lbl_805E85B0: brake rise rate
+static float lbl_805E85B0 = 18.0f;
+// lbl_805E85B4: brake fall rate
+static float lbl_805E85B4 = 6.0f;
 
 /* A length (see Game/VehicleSweep.cpp): as a call it is not a constant expression, so the constant
  * s_skin (defined ahead of Sweep) is stored by a static initializer, as in retail. */
@@ -615,7 +634,7 @@ namespace Vehicle {
 class TVehicleCarMove {
   public:
     /* The rider's pad as the car reads it (struct name unknown). */
-    struct Input {
+    struct fn_802E5220 {
         /* 0x00 */ float m_steer;
         /* 0x04 */ bool m_horn;
         /* 0x05 */ bool m_getOff;
@@ -670,7 +689,7 @@ class TVehicleCarMove {
         /* 0x048 */ float m_roll;
         /* 0x04C */ float m_lift;
         /* 0x050 */ float m_stuck;
-        /* 0x054 */ Input m_input;
+        /* 0x054 */ fn_802E5220 m_input;
         /* 0x06C */ Boost m_boost;
         /* 0x08C */ Model m_model;
         /* 0x0B4 */ Wheel m_wheels[2];
@@ -704,7 +723,7 @@ class TVehicleCarMove {
     TVehicleCarMove(TVehicleCar *car, int type);
     ~TVehicleCarMove();
 
-    static int ToType(int kind);
+    static int fn_801BA558(int kind);
     static void Initialize(int kind);
 
     void SetPlacement(const Vec3f *position, const Vec3f *rotation);
@@ -712,39 +731,40 @@ class TVehicleCarMove {
     void UpdateModel();
     void Tick(float dt);
     void Start();
-    void SetCamera(int mode, int arg);
+    void fn_801BEE58(int mode, int arg);
 
-    void ReleaseAttack();
-    void OnDamaged(AttackCallbackParam &param);
+    void fn_801BF4E8();
+    void fn_801BB5F4(AttackCallbackParam &param);
     void OnAttackHit(AttackCallbackParam &param);
     void OnAttackEnd(AttackCallbackParam &param);
     void UpdateSound();
-    void ReadInput(float dt);
-    void UpdateBoost(float dt);
-    CarVector GetForce(Wheel &wheel, const Mtx34f *matrix);
-    void SlideWheel(float dt, Wheel &wheel, const Vec3f &force, const Vec3f &right);
-    void TurnWheel(float dt, Wheel &wheel, const Vec3f &force, const Vec3f &right);
-    float GetSteerAngle();
+    void fn_801BD800(float dt);
+    void fn_801BD55C(float dt);
+    CarVector fn_801BD2F4(Wheel &wheel, const Mtx34f *matrix);
+    void fn_801BD0C8(float dt, Wheel &wheel, const Vec3f &force, const Vec3f &right);
+    void fn_801BCEF4(float dt, Wheel &wheel, const Vec3f &force, const Vec3f &right);
+    float fn_801BCE58();
     void Run(float dt);
     void UpdateMotion(float dt);
-    void CheckFall();
-    void CreateEffects();
-    void UpdatePart(void *part);
-    void MoveWheel(float dt, Wheel &wheel, Vec3f *position);
-    void PushWheel(UnkSphere_80021C04 &a, CarVector &delta, UnkSphere_80021C04 &b);
+    void fn_801BC3F8();
+    void fn_801BC284();
+    void fn_801BC224(void *part);
+    void fn_801BC0E0(float dt, Wheel &wheel, Vec3f *position);
+    void fn_801BBFB0(UnkSphere_80021C04 &a, CarVector &delta, UnkSphere_80021C04 &b);
     void Move(float dt);
-    void UpdateSpring();
-    int GetDamage() const;
-    void UpdateStuck(float dt);
+    void fn_801BB750();
+    int fn_801BB698() const;
+    void fn_801BB3F0(float dt);
     void BeginFrame();
-    void UpdateGround();
+    void fn_801BB01C();
     void CreateColliders();
-    void SetBodyCollider(int flags, int arg, float sx, float sy, float sz);
-    void UpdateWheelOffsets();
+    void fn_801BA854(int flags, int arg, float sx, float sy, float sz);
+    void fn_801BA770();
     void *GetNode(int index) const;
-    void SetLamp(bool on) const;
+    void fn_801BA618(bool on) const;
     void GetOff();
-    bool SweepWheel(Vec3f *ground, Vec3f *normal, TVehicleBase *vehicle, Vec3f *position, Vec3f *velocity,
+    // fn_801B9BAC: sweep wheel
+    bool fn_801B9BAC(Vec3f *ground, Vec3f *normal, TVehicleBase *vehicle, Vec3f *position, Vec3f *velocity,
                     u32 *flags, const Vec3f *up, float radius);
     bool IsOnGround(State &state, Wheel &wheel);
     float GetStep();
@@ -844,23 +864,25 @@ TVehicleCarMove::TVehicleCarMove(TVehicleCar *car, int type) : m_type(type), m_c
 }
 
 TVehicleCarMove::~TVehicleCarMove() {
-    ReleaseAttack();
+    fn_801BF4E8();
 }
 
 void TVehicleCarMove::Start() {
-    SetCamera(1, 0);
+    fn_801BEE58(1, 0);
     CreateColliders();
-    CreateEffects();
+    fn_801BC284();
     SetPlacement(0, 0);
 }
 
-void TVehicleCarMove::ReleaseAttack() {
+// fn_801BF4E8: release attack
+void TVehicleCarMove::fn_801BF4E8() {
     fn_801B4CF4(m_attack);
     fn_801B4D60(m_attack);
     delete m_attack;
 }
 
-void TVehicleCarMove::SetCamera(int mode, int arg) {
+// fn_801BEE58: set camera
+void TVehicleCarMove::fn_801BEE58(int mode, int arg) {
     if (mode == m_states[0].m_mode) {
         return;
     }
@@ -874,9 +896,9 @@ void TVehicleCarMove::SetCamera(int mode, int arg) {
         m_camera = boost::shared_ptr<TVehicleCamera>(new TVehicleCamera(
             &V(m_target.m_position), &V(m_states[0].m_rotation), s_params[m_type].m_cameraOffset));
         SetMotion(6);
-        SetBodyCollider(0x200, 2, 1.25f, 1.25f, Param().field_0x7C);
+        fn_801BA854(0x200, 2, 1.25f, 1.25f, Param().field_0x7C);
         fn_801B4DAC(m_attack, &m_bodyCollider);
-        fn_801B4D18(m_attack, AttackCallback(boost::bind(&TVehicleCarMove::OnDamaged, this, _1)));
+        fn_801B4D18(m_attack, AttackCallback(boost::bind(&TVehicleCarMove::fn_801BB5F4, this, _1)));
         fn_801B4D3C(m_attack, AttackCallback(boost::bind(&TVehicleCarMove::OnAttackHit, this, _1)),
                     AttackCallback(boost::bind(&TVehicleCarMove::OnAttackEnd, this, _1)));
         m_target.m_noBrake = 1;
@@ -901,26 +923,26 @@ void TVehicleCarMove::Tick(float dt) {
     BeginFrame();
     switch (m_states[0].m_mode) {
     case 1:
-        memset(&m_states[0].m_input, 0, sizeof(Input));
+        memset(&m_states[0].m_input, 0, sizeof(fn_802E5220));
         Run(dt);
         Move(dt);
-        UpdateStuck(dt);
+        fn_801BB3F0(dt);
         UpdateMotion(dt);
         UpdateSound();
         break;
     case 2:
-        ReadInput(dt);
+        fn_801BD800(dt);
         Run(dt);
         Move(dt);
-        UpdateStuck(dt);
+        fn_801BB3F0(dt);
         fn_801C067C(m_car, fn_801B6380(m_car));
         UpdateMotion(dt);
         UpdateSound();
         break;
     }
-    UpdateGround();
+    fn_801BB01C();
     if (m_states[0].m_mode == 2) {
-        CheckFall();
+        fn_801BC3F8();
     }
     if (fn_801B64F8(m_car) <= 0.0f) {
         fn_801D560C(fn_80053164(), 0x202E, 0, 0);
@@ -929,7 +951,7 @@ void TVehicleCarMove::Tick(float dt) {
             fn_8040B80C(&M(matrix), m_states[0].m_rotation.z);
             fn_8040B884(&M(matrix), m_states[0].m_rotation.x);
             fn_8040B848(&M(matrix), m_states[0].m_rotation.y);
-            reinterpret_cast<Vehicle::Effect *>(m_car->field_0x74)->StartBurst(&M(matrix));
+            reinterpret_cast<Vehicle::Effect *>(m_car->field_0x74)->fn_8034F1D0(&M(matrix));
         }
         fn_801B6030(m_car, 0);
         fn_801B6944(m_car);
@@ -938,16 +960,19 @@ void TVehicleCarMove::Tick(float dt) {
 }
 
 /* Rotations of a matrix about Z, X and Y (names inferred). */
-static void RotateZ(RwFrame *matrix, float angle, int combine) {
-    fn_8047ECD4(matrix, &s_axisZ, 1.0f - std::cos(angle), std::sin(angle), combine);
+// fn_801BE830: rotate z
+static void fn_801BE830(RwFrame *matrix, float angle, int combine) {
+    fn_8047ECD4(matrix, &lbl_804CE3DC, 1.0f - std::cos(angle), std::sin(angle), combine);
 }
 
-static void RotateX(RwFrame *matrix, float angle, int combine) {
-    fn_8047ECD4(matrix, &s_axisX, 1.0f - std::cos(angle), std::sin(angle), combine);
+// fn_801BE7B0: rotate x
+static void fn_801BE7B0(RwFrame *matrix, float angle, int combine) {
+    fn_8047ECD4(matrix, &lbl_804CE3C4, 1.0f - std::cos(angle), std::sin(angle), combine);
 }
 
-static void RotateY(RwFrame *matrix, float angle, int combine) {
-    fn_8047ECD4(matrix, &s_axisY, 1.0f - std::cos(angle), std::sin(angle), combine);
+// fn_801BE730: rotate y
+static void fn_801BE730(RwFrame *matrix, float angle, int combine) {
+    fn_8047ECD4(matrix, &lbl_804CE3D0, 1.0f - std::cos(angle), std::sin(angle), combine);
 }
 
 /* Degrees from radians (name inferred). */
@@ -968,26 +993,26 @@ void TVehicleCarMove::UpdateModel() {
     RwFrame *model;
     CarV3d position = ToV3d(V(state.m_position));
     fn_8047F59C(body, &position, 0);
-    RotateZ(body, state.m_rotation.z, 1);
-    RotateX(body, state.m_rotation.x, 1);
-    RotateY(body, state.m_rotation.y, 1);
+    fn_801BE830(body, state.m_rotation.z, 1);
+    fn_801BE7B0(body, state.m_rotation.x, 1);
+    fn_801BE730(body, state.m_rotation.y, 1);
     if (m_type == 3) {
-        RotateZ(body, state.m_roll, 1);
+        fn_801BE830(body, state.m_roll, 1);
     }
     model = fn_8047F994();
     CarV3d modelPosition = ToV3d(V(state.m_model.m_position));
     CarV3d lift = {0.0f, state.m_lift, 0.0f};
-    RotateX(model, -state.m_boost.m_gauge, 0);
-    RotateZ(model, state.m_roll, 2);
-    RotateX(model, state.m_pitch, 2);
+    fn_801BE7B0(model, -state.m_boost.m_gauge, 0);
+    fn_801BE830(model, state.m_roll, 2);
+    fn_801BE7B0(model, state.m_pitch, 2);
     fn_8047F59C(model, &lift, 2);
-    RotateY(model, state.m_model.m_rotation.y, 2);
-    RotateX(model, state.m_model.m_rotation.x, 2);
-    RotateZ(model, state.m_model.m_rotation.z, 2);
+    fn_801BE730(model, state.m_model.m_rotation.y, 2);
+    fn_801BE7B0(model, state.m_model.m_rotation.x, 2);
+    fn_801BE830(model, state.m_model.m_rotation.z, 2);
     fn_8047F59C(model, &modelPosition, 2);
     for (i = 0; i < 3; i++) {
         if (m_car->m_parts[i].m_clump != 0) {
-            UpdatePart(m_car->m_parts[i].m_clump);
+            fn_801BC224(m_car->m_parts[i].m_clump);
             void *const partFrame = *reinterpret_cast<void **>(reinterpret_cast<u8 *>(m_car->m_parts[i].m_clump) + 4);
             frame = partFrame;
             if (i == 1) {
@@ -1001,9 +1026,9 @@ void TVehicleCarMove::UpdateModel() {
         }
     }
     if (state.m_row != m_states[1].m_row) {
-        m_car->DestroyRow(m_states[1].m_row);
-        m_car->CreateRow(state.m_row);
-        SetLamp(state.m_input.m_boost);
+        m_car->fn_801B8AFC(m_states[1].m_row);
+        m_car->fn_801B8C68(state.m_row);
+        fn_801BA618(state.m_input.m_boost);
         if (m_type == 3) {
             fn_801D560C(fn_80053164(), 0x202E, 0, 0);
         } else {
@@ -1013,7 +1038,7 @@ void TVehicleCarMove::UpdateModel() {
     for (i = 0; i < 3; i++) {
         row = state.m_row;
         if (m_car->m_rows[row][i].m_clump != 0) {
-            UpdatePart(m_car->m_rows[row][i].m_clump);
+            fn_801BC224(m_car->m_rows[row][i].m_clump);
             if (m_car->m_rows[row][i].m_motion != 0) {
                 Vec3f position = V(state.m_model.m_position);
                 Vec3f rotation;
@@ -1038,7 +1063,7 @@ void TVehicleCarMove::UpdateModel() {
         }
     }
     if (state.m_input.m_boost != m_states[1].m_input.m_boost) {
-        SetLamp(state.m_input.m_boost);
+        fn_801BA618(state.m_input.m_boost);
     }
     for (wheel = 0; wheel < 4; wheel++) {
         switch (wheel) {
@@ -1046,8 +1071,8 @@ void TVehicleCarMove::UpdateModel() {
             node = GetNode(1);
             if (node != 0) {
                 CarV3d nodePosition = *reinterpret_cast<CarV3d *>(&reinterpret_cast<UnkCarNode_80038E84 *>(node)->m_position);
-                fn_80487784(node, &s_axisX, ToDegrees(state.m_model.m_spin[wheel]), 0);
-                fn_80487784(node, &s_axisY, ToDegrees(m_drive.m_steer), 2);
+                fn_80487784(node, &lbl_804CE3C4, ToDegrees(state.m_model.m_spin[wheel]), 0);
+                fn_80487784(node, &lbl_804CE3D0, ToDegrees(m_drive.m_steer), 2);
                 fn_804875B0(node, &nodePosition, 2);
             }
             break;
@@ -1055,8 +1080,8 @@ void TVehicleCarMove::UpdateModel() {
             node = GetNode(0);
             if (node != 0) {
                 CarV3d nodePosition = *reinterpret_cast<CarV3d *>(&reinterpret_cast<UnkCarNode_80038E84 *>(node)->m_position);
-                fn_80487784(node, &s_axisX, ToDegrees(state.m_model.m_spin[wheel]), 0);
-                fn_80487784(node, &s_axisY, ToDegrees(m_drive.m_steer), 2);
+                fn_80487784(node, &lbl_804CE3C4, ToDegrees(state.m_model.m_spin[wheel]), 0);
+                fn_80487784(node, &lbl_804CE3D0, ToDegrees(m_drive.m_steer), 2);
                 fn_804875B0(node, &nodePosition, 2);
             }
             break;
@@ -1064,7 +1089,7 @@ void TVehicleCarMove::UpdateModel() {
             node = GetNode(3);
             if (node != 0) {
                 CarV3d nodePosition = *reinterpret_cast<CarV3d *>(&reinterpret_cast<UnkCarNode_80038E84 *>(node)->m_position);
-                fn_80487784(node, &s_axisX, ToDegrees(state.m_model.m_spin[wheel]), 0);
+                fn_80487784(node, &lbl_804CE3C4, ToDegrees(state.m_model.m_spin[wheel]), 0);
                 fn_804875B0(node, &nodePosition, 2);
             }
             break;
@@ -1072,7 +1097,7 @@ void TVehicleCarMove::UpdateModel() {
             node = GetNode(2);
             if (node != 0) {
                 CarV3d nodePosition = *reinterpret_cast<CarV3d *>(&reinterpret_cast<UnkCarNode_80038E84 *>(node)->m_position);
-                fn_80487784(node, &s_axisX, ToDegrees(state.m_model.m_spin[wheel]), 0);
+                fn_80487784(node, &lbl_804CE3C4, ToDegrees(state.m_model.m_spin[wheel]), 0);
                 fn_804875B0(node, &nodePosition, 2);
             }
             break;
@@ -1120,10 +1145,10 @@ void TVehicleCarMove::OnCommand(CharCommand *command) {
     case 5: {
         SetVelocityCommand *velocity = dynamic_cast<SetVelocityCommand *>(command);
         if (velocity != 0) {
-            fn_800091D0(&V(m_states[0].m_velocity), &(const Vec3f &)fn_8040CDA8(&velocity->m_velocity, s_pushScale));
+            fn_800091D0(&V(m_states[0].m_velocity), &(const Vec3f &)fn_8040CDA8(&velocity->m_velocity, lbl_805E8598));
             m_states[0].m_speed = fn_8040CF50(&V(m_states[0].m_velocity));
-            fn_800091D0(&V(m_states[0].m_wheels[0].m_velocity), &(const Vec3f &)fn_8040CDA8(&velocity->m_velocity, s_pushScale));
-            fn_800091D0(&V(m_states[0].m_wheels[1].m_velocity), &(const Vec3f &)fn_8040CDA8(&velocity->m_velocity, s_pushScale));
+            fn_800091D0(&V(m_states[0].m_wheels[0].m_velocity), &(const Vec3f &)fn_8040CDA8(&velocity->m_velocity, lbl_805E8598));
+            fn_800091D0(&V(m_states[0].m_wheels[1].m_velocity), &(const Vec3f &)fn_8040CDA8(&velocity->m_velocity, lbl_805E8598));
             CarMatrix matrix = ((RotationFn)fn_8040B1B0)(-m_states[0].m_rotation.x);
             fn_8040B80C(&M(matrix), -m_states[0].m_rotation.z);
             Vec3f direction;
@@ -1131,7 +1156,7 @@ void TVehicleCarMove::OnCommand(CharCommand *command) {
             Vec3f angles(0.0f, 0.0f, 0.0f);
             fn_8003B9E8(&(const Vec3f &)fn_80016284(&direction), &angles.x, &angles.y);
             m_states[0].m_rotation.y = angles.y;
-            UpdateWheelOffsets();
+            fn_801BA770();
         }
         command->Flags() |= 2;
         break;
@@ -1209,16 +1234,17 @@ void TVehicleCarMove::UpdateSound() {
     }
 }
 
-void TVehicleCarMove::ReadInput(float dt) {
-    Input &input = m_states[0].m_input;
+// fn_801BD800: read input
+void TVehicleCarMove::fn_801BD800(float dt) {
+    fn_802E5220 &input = m_states[0].m_input;
     UnkCarPad_80051734 &pad = Pad(m_pad);
-    Smooth(input.m_steer, pad.m_stickX, s_steerRate);
+    Smooth(input.m_steer, pad.m_stickX, lbl_805E859C);
     if ((Pad(m_pad).m_held & 1) == 1) {
         input.m_accel = 1;
-        Smooth(input.m_accelLevel, 1.0f, s_accelRiseRate);
+        Smooth(input.m_accelLevel, 1.0f, lbl_805E85A0);
     } else {
         input.m_accel = 0;
-        Smooth(input.m_accelLevel, 0.0f, s_accelFallRate);
+        Smooth(input.m_accelLevel, 0.0f, lbl_805E85A4);
     }
     if ((Pad(m_pad).m_pressed & 1) == 1) {
         input.m_horn = 1;
@@ -1230,29 +1256,30 @@ void TVehicleCarMove::ReadInput(float dt) {
     }
     if ((Pad(m_pad).m_held & 8) == 8) {
         input.m_boost = 1;
-        Smooth(input.m_boostLevel, 1.0f, s_boostRiseRate);
+        Smooth(input.m_boostLevel, 1.0f, lbl_805E85A8);
     } else {
         input.m_boost = 0;
-        Smooth(input.m_boostLevel, 0.0f, s_boostFallRate);
+        Smooth(input.m_boostLevel, 0.0f, lbl_805E85AC);
     }
     if (Pad(m_pad).m_trigger > 0.45f) {
         input.m_brake = 1;
-        Smooth(input.m_brakeLevel, 1.0f, s_brakeRiseRate);
+        Smooth(input.m_brakeLevel, 1.0f, lbl_805E85B0);
         if (m_target.m_noBrake) {
             m_target.m_noBrake = 0;
         }
     } else {
         input.m_brake = 0;
-        Smooth(input.m_brakeLevel, 0.0f, s_brakeFallRate);
+        Smooth(input.m_brakeLevel, 0.0f, lbl_805E85B4);
     }
-    if ((Pad(m_pad).m_pressed & 8) == 8 && std::fabs(m_states[0].m_speed) < s_slowSpeed) {
+    if ((Pad(m_pad).m_pressed & 8) == 8 && std::fabs(m_states[0].m_speed) < lbl_805E858C) {
         input.m_getOff = 1;
     } else {
         input.m_getOff = 0;
     }
 }
 
-void TVehicleCarMove::UpdateBoost(float dt) {
+// fn_801BD55C: update boost
+void TVehicleCarMove::fn_801BD55C(float dt) {
     State &state = m_states[0];
     const CarParam &param = s_params[m_type];
     if (!IsOnGround(state, state.m_wheels[0]) && !IsOnGround(state, state.m_wheels[1])) {
@@ -1268,7 +1295,7 @@ void TVehicleCarMove::UpdateBoost(float dt) {
             state.m_boost.m_hold = 0.0f;
             m_target.m_lampOff = 1;
         }
-        if (std::fabs(state.m_boost.m_push.x) < param.field_0x6C || state.m_speed < s_slowSpeed) {
+        if (std::fabs(state.m_boost.m_push.x) < param.field_0x6C || state.m_speed < lbl_805E858C) {
             state.m_boost.m_hold += dt;
             if (state.m_boost.m_hold >= param.field_0x70) {
                 state.m_boost.m_time = 0.0f;
@@ -1306,7 +1333,8 @@ void TVehicleCarMove::UpdateBoost(float dt) {
     }
 }
 
-CarVector TVehicleCarMove::GetForce(Wheel &wheel, const Mtx34f *matrix) {
+// fn_801BD2F4: get force
+CarVector TVehicleCarMove::fn_801BD2F4(Wheel &wheel, const Mtx34f *matrix) {
     float speed = m_states[1].m_speed;
     const CarParam &param = Param();
     State &state = m_states[0];
@@ -1319,10 +1347,10 @@ CarVector TVehicleCarMove::GetForce(Wheel &wheel, const Mtx34f *matrix) {
     CarVector force;
     CopyVector(V(force), lbl_805E07A0);
     if (IsOnGround(state, wheel)) {
-        if (state.m_input.m_brake && speed < s_slowSpeed) {
+        if (state.m_input.m_brake && speed < lbl_805E858C) {
             fn_800091D0(&V(force), &(const Vec3f &)ScaleBy(fn_8040CDA8(&forward, -param.field_0x24), state.m_input.m_brakeLevel));
         }
-        if (state.m_input.m_accel && speed > -s_slowSpeed && speed < param.field_0x18) {
+        if (state.m_input.m_accel && speed > -lbl_805E858C && speed < param.field_0x18) {
             fn_800091D0(&V(force), &(const Vec3f &)ScaleBy(fn_8040CDA8(&forward, param.field_0x20), state.m_input.m_accelLevel));
         }
     }
@@ -1337,7 +1365,8 @@ CarVector TVehicleCarMove::GetForce(Wheel &wheel, const Mtx34f *matrix) {
     return force;
 }
 
-void TVehicleCarMove::SlideWheel(float dt, Wheel &wheel, const Vec3f &force, const Vec3f &right) {
+// fn_801BD0C8: slide wheel
+void TVehicleCarMove::fn_801BD0C8(float dt, Wheel &wheel, const Vec3f &force, const Vec3f &right) {
     State &state = m_states[0];
     const CarParam &param = Param();
     if (fn_80014E34(&wheel.m_flags.m_bits, 0)) {
@@ -1376,7 +1405,8 @@ void TVehicleCarMove::SlideWheel(float dt, Wheel &wheel, const Vec3f &force, con
     }
 }
 
-void TVehicleCarMove::TurnWheel(float dt, Wheel &wheel, const Vec3f &force, const Vec3f &right) {
+// fn_801BCEF4: turn wheel
+void TVehicleCarMove::fn_801BCEF4(float dt, Wheel &wheel, const Vec3f &force, const Vec3f &right) {
     State &state = m_states[0];
     const CarParam &param = Param();
     if (fn_80014E34(&wheel.m_flags.m_bits, 0)) {
@@ -1407,7 +1437,8 @@ void TVehicleCarMove::TurnWheel(float dt, Wheel &wheel, const Vec3f &force, cons
     }
 }
 
-float TVehicleCarMove::GetSteerAngle() {
+// fn_801BCE58: get steer angle
+float TVehicleCarMove::fn_801BCE58() {
     const CarParam &param = Param();
     float speed = std::fabs(m_states[0].m_speed);
     if (speed < param.field_0x1C) {
@@ -1434,7 +1465,7 @@ void TVehicleCarMove::Run(float dt) {
     fn_800091EC(&up, &(const Vec3f &)fn_8040B618(&M(matrix), &Vec3f(0.0f, 1.0f, 0.0f)));
     Vec3f right;
     fn_800091EC(&right, &(const Vec3f &)fn_8040B618(&M(matrix), &Vec3f(1.0f, 0.0f, 0.0f)));
-    UpdateBoost(dt);
+    fn_801BD55C(dt);
     CarMatrix inverse = ((RotationFn)fn_8040B138)(-state.m_rotation.y);
     fn_8040B884(&M(inverse), -state.m_rotation.x);
     fn_8040B80C(&M(inverse), -state.m_rotation.z);
@@ -1444,15 +1475,15 @@ void TVehicleCarMove::Run(float dt) {
         CopyVector(force, lbl_805E07A0);
         float turn = param.field_0xA8 * (dt * (param.field_0x58 * (-state.m_input.m_steer * param.field_0xC)));
         state.m_rotation.y += turn;
-        UpdateWheelOffsets();
-        m_drive.m_steer = GetSteerAngle();
+        fn_801BA770();
+        m_drive.m_steer = fn_801BCE58();
         if (state.m_input.m_accel) {
             fn_800091D0(&force, &(const Vec3f &)fn_8040CDD0(&(const Vec3f &)ScaleBy(ScaleBy(forward, param.field_0x5C),
                                                                          state.m_input.m_accelLevel),
                                              &(const Vec3f &)ScaleBy(up, param.field_0x34)));
         }
-        TurnWheel(dt, state.m_wheels[0], force, right);
-        TurnWheel(dt, state.m_wheels[1], force, right);
+        fn_801BCEF4(dt, state.m_wheels[0], force, right);
+        fn_801BCEF4(dt, state.m_wheels[1], force, right);
         state.m_speed = fn_8040CF50(&V(state.m_velocity));
         if (fn_8040CF90(&V(state.m_velocity), &forward) < 0.0f) {
             state.m_speed *= -1.0f;
@@ -1470,18 +1501,18 @@ void TVehicleCarMove::Run(float dt) {
         }
         /* Retail takes the rear force's address after the call and keeps it in a register. */
         CarVector *rearAddress;
-        CarVector &rear = *(rearAddress = &rearForce) = GetForce(state.m_wheels[1], &M(matrix));
+        CarVector &rear = *(rearAddress = &rearForce) = fn_801BD2F4(state.m_wheels[1], &M(matrix));
         float speed = std::fabs(state.m_speed);
         CarMatrix turn = ((MultiplyFn)fn_8001E044)(
-            &M(matrix), &(const Mtx34f &)((RotationFn)fn_8040B138)(m_drive.m_steer = GetSteerAngle()));
-        frontForce = GetForce(state.m_wheels[0], &M(turn));
+            &M(matrix), &(const Mtx34f &)((RotationFn)fn_8040B138)(m_drive.m_steer = fn_801BCE58()));
+        frontForce = fn_801BD2F4(state.m_wheels[0], &M(turn));
         if (!IsOnGround(state, state.m_wheels[1]) && IsOnGround(state, state.m_wheels[0])) {
             fn_8040CFF8(&V(rear), &V(frontForce));
         } else if (!IsOnGround(state, state.m_wheels[0]) && IsOnGround(state, state.m_wheels[1])) {
             fn_8040CFF8(&V(frontForce), &V(rear));
         }
-        SlideWheel(dt, state.m_wheels[0], V(frontForce), right);
-        SlideWheel(dt, state.m_wheels[1], V(rear), right);
+        fn_801BD0C8(dt, state.m_wheels[0], V(frontForce), right);
+        fn_801BD0C8(dt, state.m_wheels[1], V(rear), right);
         state.m_speed = fn_8040CF50(&V(state.m_velocity));
         if (fn_8040CF90(&V(state.m_velocity), &forward) < 0.0f) {
             state.m_speed *= -1.0f;
@@ -1526,43 +1557,43 @@ void TVehicleCarMove::UpdateMotion(float dt) {
         }
     }
     if (m_states[0].m_mode == 2 && m_motionWait == 0 && m_motion != m_lastMotion) {
-        boost::shared_ptr<CharInfo> rider = m_car->GetRider().lock();
+        boost::shared_ptr<CharInfo> rider = m_car->fn_801B67C4().lock();
         switch (m_motion) {
         case 1:
             if (rider.get() != 0) {
                 rider.get()->PushCommand(new Player::SetExternalMotionCommand(
-                    &UnkCarResource_801B9950::GetInstance()->GetFiles(m_type, 0)->a, 4, 0.0f));
+                    &UnkCarResource_801B9950::GetInstance()->fn_801B982C(m_type, 0)->a, 4, 0.0f));
             }
             break;
         case 2:
             if (rider.get() != 0) {
                 rider.get()->PushCommand(new Player::SetExternalMotionCommand(
-                    &UnkCarResource_801B9950::GetInstance()->GetFiles(m_type, 1)->a, 4, 0.0f));
+                    &UnkCarResource_801B9950::GetInstance()->fn_801B982C(m_type, 1)->a, 4, 0.0f));
             }
             break;
         case 3:
             if (rider.get() != 0) {
                 rider.get()->PushCommand(new Player::SetExternalMotionCommand(
-                    &UnkCarResource_801B9950::GetInstance()->GetFiles(m_type, 2)->a, 4, 0.0f));
+                    &UnkCarResource_801B9950::GetInstance()->fn_801B982C(m_type, 2)->a, 4, 0.0f));
             }
             break;
         case 4:
             if (rider.get() != 0) {
                 rider.get()->PushCommand(new Player::SetExternalMotionCommand(
-                    &UnkCarResource_801B9950::GetInstance()->GetFiles(m_type, 3)->a, 4, 0.0f));
+                    &UnkCarResource_801B9950::GetInstance()->fn_801B982C(m_type, 3)->a, 4, 0.0f));
             }
             break;
         case 5:
             if (rider.get() != 0) {
                 m_motionWait = 60;
                 rider.get()->PushCommand(new Player::SetExternalMotionCommand(
-                    &UnkCarResource_801B9950::GetInstance()->GetFiles(m_type, 4)->a, 4, 0.0f));
+                    &UnkCarResource_801B9950::GetInstance()->fn_801B982C(m_type, 4)->a, 4, 0.0f));
             }
             break;
         case 6:
             if (rider.get() != 0) {
                 rider.get()->PushCommand(new Player::SetExternalMotionCommand(
-                    &UnkCarResource_801B9950::GetInstance()->GetFiles(m_type, 5)->a, 4, 0.0f));
+                    &UnkCarResource_801B9950::GetInstance()->fn_801B982C(m_type, 5)->a, 4, 0.0f));
             }
             break;
         }
@@ -1571,36 +1602,40 @@ void TVehicleCarMove::UpdateMotion(float dt) {
     }
 }
 
-void TVehicleCarMove::CheckFall() {
+// fn_801BC3F8: check fall
+void TVehicleCarMove::fn_801BC3F8() {
     Sonicteam::System::Geometry::Line line;
     AssignVector(line.m_start, V(m_states[1].m_position));
     AssignVector(line.m_end, V(m_states[0].m_position));
     if (fn_801BFB70(&line)) {
         fn_801B4CF4(m_attack);
         fn_801B4D60(m_attack);
-        SetBodyCollider(0x203, 10, 1.0f, 1.0f, 1.0f);
+        fn_801BA854(0x203, 10, 1.0f, 1.0f, 1.0f);
         fn_801B5FA4(m_car);
     }
 }
 
-void TVehicleCarMove::CreateEffects() {
+// fn_801BC284: create effects
+void TVehicleCarMove::fn_801BC284() {
     for (int i = 0; i <= 3; i++) {
         m_effects[i] = boost::shared_ptr<CollisionEffect>(new CollisionEffect());
     }
 }
 
-void TVehicleCarMove::UpdatePart(void *part) {
+// fn_801BC224: update part
+void TVehicleCarMove::fn_801BC224(void *part) {
     if (m_states[0].m_wait != m_states[1].m_wait) {
         if (m_states[0].m_wait & 1) {
             fn_80038FC0(part);
         } else {
             fn_80038F94(part);
-            SetLamp(m_states[0].m_input.m_boost);
+            fn_801BA618(m_states[0].m_input.m_boost);
         }
     }
 }
 
-void TVehicleCarMove::MoveWheel(float dt, Wheel &wheel, Vec3f *position) {
+// fn_801BC0E0: move wheel
+void TVehicleCarMove::fn_801BC0E0(float dt, Wheel &wheel, Vec3f *position) {
     const CarParam &param = Param();
     Vec3f velocity;
     fn_800091EC(&velocity, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&V(wheel.m_offset), position));
@@ -1611,13 +1646,14 @@ void TVehicleCarMove::MoveWheel(float dt, Wheel &wheel, Vec3f *position) {
         velocity.y += param.field_0x38 * dt;
     }
     Vec3f ground;
-    SweepWheel(&ground, &V(wheel.m_normal), m_car, position, &velocity, &wheel.m_flags.m_bits, 0, param.m_radius);
+    fn_801B9BAC(&ground, &V(wheel.m_normal), m_car, position, &velocity, &wheel.m_flags.m_bits, 0, param.m_radius);
     if (fn_8040CF50(&velocity) != 0.0f) {
         fn_8040F990(&V(wheel.m_velocity), 0, &V(wheel.m_velocity), &(const Vec3f &)fn_8040CEE8(&velocity));
     }
 }
 
-void TVehicleCarMove::PushWheel(UnkSphere_80021C04 &sphere, CarVector &delta, UnkSphere_80021C04 &other) {
+// fn_801BBFB0: push wheel
+void TVehicleCarMove::fn_801BBFB0(UnkSphere_80021C04 &sphere, CarVector &delta, UnkSphere_80021C04 &other) {
     float radius = sphere.radius + other.radius;
     Vec3f offset;
     fn_800091EC(&offset, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(reinterpret_cast<Vec3f *>(sphere.center),
@@ -1649,37 +1685,37 @@ void TVehicleCarMove::Move(float dt) {
     }
     float radius;
     if (param.m_radius > param.field_0x94) {
-        radius = param.field_0x94 - s_radiusMargin;
+        radius = param.field_0x94 - lbl_805E8594;
     } else {
         radius = param.m_radius;
     }
     Vec3f ends[2];
     if (state.m_speed > 0.0f) {
         AssignVector(ends[0], V(previous.m_wheels[0].m_offset));
-        MoveWheel(dt, state.m_wheels[0], &ends[0]);
+        fn_801BC0E0(dt, state.m_wheels[0], &ends[0]);
         UnkSphere_80021C04 frontSphere;
         fn_80021C04(&frontSphere, &ends[0], radius);
         UnkSphere_80021C04 rearSphere;
         fn_80021C04(&rearSphere, &V(previous.m_wheels[1].m_offset), radius);
         CarVector delta;
         fn_800091EC(&V(delta), &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&V(state.m_wheels[1].m_offset), &V(previous.m_wheels[1].m_offset)));
-        PushWheel(rearSphere, delta, frontSphere);
+        fn_801BBFB0(rearSphere, delta, frontSphere);
         AssignVector(V(state.m_wheels[1].m_offset), *reinterpret_cast<Vec3f *>(rearSphere.center));
         AssignVector(ends[1], V(previous.m_wheels[1].m_offset));
-        MoveWheel(dt, state.m_wheels[1], &ends[1]);
+        fn_801BC0E0(dt, state.m_wheels[1], &ends[1]);
     } else {
         AssignVector(ends[1], V(previous.m_wheels[1].m_offset));
-        MoveWheel(dt, state.m_wheels[1], &ends[1]);
+        fn_801BC0E0(dt, state.m_wheels[1], &ends[1]);
         UnkSphere_80021C04 rearSphere;
         fn_80021C04(&rearSphere, &ends[1], radius);
         UnkSphere_80021C04 frontSphere;
         fn_80021C04(&frontSphere, &V(previous.m_wheels[0].m_offset), radius);
         CarVector delta;
         fn_800091EC(&V(delta), &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&V(state.m_wheels[0].m_offset), &V(previous.m_wheels[0].m_offset)));
-        PushWheel(frontSphere, delta, rearSphere);
+        fn_801BBFB0(frontSphere, delta, rearSphere);
         AssignVector(V(state.m_wheels[0].m_offset), *reinterpret_cast<Vec3f *>(frontSphere.center));
         AssignVector(ends[0], V(previous.m_wheels[0].m_offset));
-        MoveWheel(dt, state.m_wheels[0], &ends[0]);
+        fn_801BC0E0(dt, state.m_wheels[0], &ends[0]);
     }
     Vec3f angles(0.0f, 0.0f, 0.0f);
     Vec3f direction;
@@ -1714,7 +1750,7 @@ void TVehicleCarMove::Move(float dt) {
     fn_800091EC(&back, &(const Vec3f &)fn_8040B618(&M(matrix), &Vec3f(0.0f, 0.0f, -1.0f)));
     fn_800091D0(&V(state.m_position), &(const Vec3f &)fn_8040CDA8(&(const Vec3f &)fn_8040CDD0(&ends[0], &ends[1]), 0.5f));
     fn_8040CFF8(&V(state.m_position), &(const Vec3f &)fn_800091A4(&(const Vec3f &)fn_80016284(&V(state.m_up)), param.m_radius));
-    UpdateWheelOffsets();
+    fn_801BA770();
     if (0.0f != dt) {
         fn_800091D0(&V(state.m_velocity), &(const Vec3f &)fn_8040CDA8(&(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&V(state.m_position), &V(previous.m_position)), 1.0f / dt));
         state.m_speed = fn_8040CF50(&V(state.m_velocity));
@@ -1751,11 +1787,11 @@ void TVehicleCarMove::Move(float dt) {
     state.m_roll = fn_8004924C(roll, state.m_roll, 16.0f, 1.0f);
     for (int i = 0; i <= 1; i++) {
         if (fn_80014E34(&state.m_wheels[i].m_flags.m_bits, 0)) {
-            if (state.m_wheels[i].m_air >= s_bounceTime) {
+            if (state.m_wheels[i].m_air >= lbl_805E8588) {
                 m_drive.m_bounced = 1;
-                state.m_wheels[i].m_spring = previous.m_wheels[i].m_velocity.y * s_bounceScale;
-                if (state.m_wheels[i].m_spring < -s_bounceLimit) {
-                    state.m_wheels[i].m_spring = -s_bounceLimit;
+                state.m_wheels[i].m_spring = previous.m_wheels[i].m_velocity.y * lbl_805E8578;
+                if (state.m_wheels[i].m_spring < -lbl_805E857C) {
+                    state.m_wheels[i].m_spring = -lbl_805E857C;
                 }
             }
             state.m_wheels[i].m_air = 0.0f;
@@ -1768,18 +1804,19 @@ void TVehicleCarMove::Move(float dt) {
         state.m_wait = 60;
         fn_801D560C(fn_80053164(), 0x202F, 0, 0);
         if (fn_801B64F8(m_car) < 0.0f) {
-            m_car->SetField98Float(0.0f);
+            m_car->fn_801B6504(0.0f);
         }
     }
 }
 
-void TVehicleCarMove::UpdateSpring() {
+// fn_801BB750: update spring
+void TVehicleCarMove::fn_801BB750() {
     State &state = m_states[0];
     const CarParam &param = Param();
     for (int i = 0; i < 2; i++) {
         float spring = state.m_wheels[i].m_spring;
         float speed = spring - state.m_wheels[i].m_springOld;
-        float force = speed * s_springDamp + -spring * s_springPull;
+        float force = speed * lbl_805E8580 + -spring * lbl_805E8584;
         state.m_wheels[i].m_springOld = spring;
         state.m_wheels[i].m_spring = force;
     }
@@ -1790,19 +1827,21 @@ void TVehicleCarMove::UpdateSpring() {
     state.m_pitch = angles.x;
 }
 
-int TVehicleCarMove::GetDamage() const {
+// fn_801BB698: get damage
+int TVehicleCarMove::fn_801BB698() const {
     int damage = 0;
     const CarParam &param = Param();
     if (m_states[0].m_mode == 2) {
         damage = (int)(((float)param.field_0x4 * (2.0f * std::fabs(m_states[0].m_speed))) / param.field_0x18);
-        if (std::fabs(m_states[0].m_speed) > 0.2f * s_slowSpeed) {
+        if (std::fabs(m_states[0].m_speed) > 0.2f * lbl_805E858C) {
             damage++;
         }
     }
     return damage;
 }
 
-void TVehicleCarMove::OnDamaged(AttackCallbackParam &param) {
+// fn_801BB5F4: on damaged
+void TVehicleCarMove::fn_801BB5F4(AttackCallbackParam &param) {
     if (m_states[0].m_wait == 0) {
         fn_801B6510(m_car, -CarParam_(param).m_damage);
         if (fn_801B64F8(m_car) > 0.0f) {
@@ -1810,7 +1849,7 @@ void TVehicleCarMove::OnDamaged(AttackCallbackParam &param) {
             fn_801D560C(fn_80053164(), 0x202F, 0, 0);
         } else {
             CarParam_(param).m_result = 3;
-            m_car->SetField98Float(0.0f);
+            m_car->fn_801B6504(0.0f);
         }
         m_states[0].m_wait = 60;
     } else {
@@ -1828,7 +1867,7 @@ void TVehicleCarMove::OnAttackHit(AttackCallbackParam &param) {
             return;
         }
     }
-    m_drive.m_damage = GetDamage();
+    m_drive.m_damage = fn_801BB698();
     CarParam_(param).m_damage = m_drive.m_damage;
 }
 
@@ -1838,7 +1877,7 @@ void TVehicleCarMove::OnAttackEnd(AttackCallbackParam &param) {
     case 1:
         fn_801B6510(m_car, -m_drive.m_damage);
         if (fn_801B64F8(m_car) < 0.0f) {
-            m_car->SetField98Float(0.0f);
+            m_car->fn_801B6504(0.0f);
         }
         m_drive.m_hit = 0;
         break;
@@ -1848,14 +1887,15 @@ void TVehicleCarMove::OnAttackEnd(AttackCallbackParam &param) {
     }
 }
 
-void TVehicleCarMove::UpdateStuck(float dt) {
-    UpdateSpring();
+// fn_801BB3F0: update stuck
+void TVehicleCarMove::fn_801BB3F0(float dt) {
+    fn_801BB750();
     State &state = m_states[0];
     if (fn_80014E34(&state.m_wheels[0].m_flags.m_bits, 0) && fn_80014E34(&state.m_wheels[1].m_flags.m_bits, 0) &&
         !IsOnGround(state, state.m_wheels[0]) && !IsOnGround(state, state.m_wheels[1])) {
         state.m_stuck += dt;
-        if (state.m_stuck >= s_stuckTime) {
-            m_car->SetField98Float(0.0f);
+        if (state.m_stuck >= lbl_805E8590) {
+            m_car->fn_801B6504(0.0f);
         }
     }
 }
@@ -1866,7 +1906,8 @@ void TVehicleCarMove::BeginFrame() {
     fn_8035511C(&m_hits);
 }
 
-void TVehicleCarMove::UpdateGround() {
+// fn_801BB01C: update ground
+void TVehicleCarMove::fn_801BB01C() {
     if (m_frame < 2) {
         fn_800091D0(&V(m_states[0].m_velocity), &Vec3f(0.0f, 0.0f, 0.0f));
     }
@@ -1933,7 +1974,7 @@ void TVehicleCarMove::UpdateGround() {
             &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&start, &Vec3f(0.0f, 1.0f, 0.0f)));
     m_target.m_grounded = LineTest(*(UnkDebugLine_80020A20 *)line, &V(m_target.m_ground), &kind);
     if (m_effects[corner].get() != 0) {
-        if (m_target.m_grounded && std::fabs(m_states[0].m_speed) > s_slowSpeed) {
+        if (m_target.m_grounded && std::fabs(m_states[0].m_speed) > lbl_805E858C) {
             fn_803444E0(m_effects[corner].get(), &V(m_target.m_ground), &V(m_states[0].m_up), 0, kind);
         } else {
             fn_803444BC(m_effects[corner].get());
@@ -1972,18 +2013,18 @@ void TVehicleCarMove::SetPlacement(const Vec3f *position, const Vec3f *rotation)
         fn_80014E10(&m_states[0].m_wheels[i].m_flags.m_bits);
     }
     m_states[1] = m_states[0];
-    UpdateWheelOffsets();
-    SetLamp(false);
+    fn_801BA770();
+    fn_801BA618(false);
     m_frame = 0;
     fn_801B6570(m_car, param.m_life);
-    m_car->SetField98Float(param.m_life);
+    m_car->fn_801B6504(param.m_life);
     m_target.m_grounded = 0;
     m_target.m_lampOff = 0;
 }
 
 void TVehicleCarMove::CreateColliders() {
     const CarParam &param = Param();
-    boost::weak_ptr<CharInfo> self = boost::static_pointer_cast<CharInfo>(m_car->GetSelf().lock());
+    boost::weak_ptr<CharInfo> self = boost::static_pointer_cast<CharInfo>(m_car->fn_800E8CD4().lock());
     CarVector size(*param.m_size);
     Vec3f offset;
     offset.z = 0.0f;
@@ -1995,12 +2036,13 @@ void TVehicleCarMove::CreateColliders() {
     fn_801B63D4(m_car, m_body2);
     m_attack = new UnkBirdCollision_801B4EBC();
     fn_801B4DD0(m_attack, m_car);
-    SetBodyCollider(0x203, 10, 1.0f, 1.0f, 1.0f);
+    fn_801BA854(0x203, 10, 1.0f, 1.0f, 1.0f);
 }
 
-void TVehicleCarMove::SetBodyCollider(int flags, int arg, float sx, float sy, float sz) {
+// fn_801BA854: set body collider
+void TVehicleCarMove::fn_801BA854(int flags, int arg, float sx, float sy, float sz) {
     const CarParam &param = Param();
-    boost::weak_ptr<CharInfo> self = boost::static_pointer_cast<CharInfo>(m_car->GetSelf().lock());
+    boost::weak_ptr<CharInfo> self = boost::static_pointer_cast<CharInfo>(m_car->fn_800E8CD4().lock());
     CarVector size(*param.m_size);
     Vec3f offset;
     offset.z = 0.0f;
@@ -2013,7 +2055,8 @@ void TVehicleCarMove::SetBodyCollider(int flags, int arg, float sx, float sy, fl
     fn_801B6470(m_car, m_bodyCollider);
 }
 
-void TVehicleCarMove::UpdateWheelOffsets() {
+// fn_801BA770: update wheel offsets
+void TVehicleCarMove::fn_801BA770() {
     const CarParam &param = Param();
     CarMatrix matrix = ((TranslationFn)fn_8040B034)(&V(m_states[0].m_position));
     fn_8040B80C(&M(matrix), m_states[0].m_rotation.z);
@@ -2037,7 +2080,8 @@ void *TVehicleCarMove::GetNode(int index) const {
     return 0;
 }
 
-void TVehicleCarMove::SetLamp(bool on) const {
+// fn_801BA618: set lamp
+void TVehicleCarMove::fn_801BA618(bool on) const {
     const CarModelDesc &desc = ModelDesc();
     RpClump *clump;
     if (desc.m_nodes[10].m_inParts) {
@@ -2059,13 +2103,14 @@ void TVehicleCarMove::SetLamp(bool on) const {
 
 void TVehicleCarMove::GetOff() {
     fn_801B6030(m_car, 0);
-    SetCamera(1, 0);
+    fn_801BEE58(1, 0);
     fn_801B4CF4(m_attack);
     fn_801B4D60(m_attack);
-    SetBodyCollider(0x203, 10, 1.0f, 1.0f, 1.0f);
+    fn_801BA854(0x203, 10, 1.0f, 1.0f, 1.0f);
 }
 
-int TVehicleCarMove::ToType(int kind) {
+// fn_801BA558: to type
+int TVehicleCarMove::fn_801BA558(int kind) {
     switch (kind) {
     case 1:
         return 0;
@@ -2106,11 +2151,12 @@ static bool AcceptHit(UnkCarCandidate_80021934 *candidate) {
 
 /* The attack collision of a collider attached to a character (see Game/BulletUtil.cpp; an inline
  * function of another unit, out of line). */
-boost::weak_ptr<CharaColliAttack> AttackOf(CharaColliBaseCharInfo *collider);
+boost::weak_ptr<CharaColliAttack> fn_8005AFC0(CharaColliBaseCharInfo *collider);
 
 /* How far the sweep pushes away from what it touched (name inferred). Defined here, ahead of the
  * sweep, its .sbss word follows the guards of the shared_ptr constructors, as in retail. */
-static float s_skin = Span(0.020000001f);
+// lbl_805EF860: skin
+static float lbl_805EF860 = Span(0.020000001f);
 
 /* Sweeps a sphere of radius around position along velocity through the world, sliding along what
  * it touches (along the slope when slide is set) at most count times; chara gets the character
@@ -2174,7 +2220,7 @@ static bool Sweep(TVehicleBase *vehicle, u32 mask, Vec3f *position, Vec3f *veloc
             for (UnkColliContactIter_8001EDFC it(fn_8001EE04(hits)); (node = it.m_node) != fn_8001EDEC(hits);
                  fn_80027374(&it, 0)) {
                 object = node->m_object;
-                if (!IsSpecialSurface(reinterpret_cast<UnkCollision_80021E24 *>(node)) &&
+                if (!fn_800F8E88(reinterpret_cast<UnkCollision_80021E24 *>(node)) &&
                     reinterpret_cast<UnkCollision_80021E24 *>(node)->m_surface->m_id == 1) {
                     boost::weak_ptr<CharaColliBase> weakCollider = fn_800587A0(node);
                     boost::shared_ptr<CharaColliBase> collider = weakCollider.lock();
@@ -2183,11 +2229,11 @@ static bool Sweep(TVehicleBase *vehicle, u32 mask, Vec3f *position, Vec3f *veloc
                         if (charCollider != 0) {
                             boost::weak_ptr<CharInfo> weakOwner = fn_800586EC(charCollider);
                             boost::shared_ptr<CharInfo> owner = weakOwner.lock();
-                            if (owner.get() != 0 && owner.get()->GetKind() == 0x27) {
-                                boost::weak_ptr<CharaColliAttack> weakAttack = AttackOf(charCollider);
+                            if (owner.get() != 0 && owner.get()->fn_802380AC() == 0x27) {
+                                boost::weak_ptr<CharaColliAttack> weakAttack = fn_8005AFC0(charCollider);
                                 boost::shared_ptr<CharaColliAttack> attack = weakAttack.lock();
                                 if (attack.get() != 0) {
-                                    vehicle->SetField98Float(0.0f);
+                                    vehicle->fn_801B6504(0.0f);
                                     continue;
                                 }
                             }
@@ -2230,7 +2276,7 @@ static bool Sweep(TVehicleBase *vehicle, u32 mask, Vec3f *position, Vec3f *veloc
                         AssignVector(*velocity, across);
                     }
                 }
-                fn_8040CFF8(reinterpret_cast<Vec3f *>(sphere.center), &(const Vec3f &)fn_800091A4(&hitNormal, s_skin));
+                fn_8040CFF8(reinterpret_cast<Vec3f *>(sphere.center), &(const Vec3f &)fn_800091A4(&hitNormal, lbl_805EF860));
                 if (fn_80099080(object) == 1) {
                     Vec3f offset;
                     fn_800091EC(&offset, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(
@@ -2291,7 +2337,7 @@ static bool Sweep(TVehicleBase *vehicle, u32 mask, Vec3f *position, Vec3f *veloc
     return hit;
 }
 
-bool TVehicleCarMove::SweepWheel(Vec3f *ground, Vec3f *normal, TVehicleBase *vehicle, Vec3f *position,
+bool TVehicleCarMove::fn_801B9BAC(Vec3f *ground, Vec3f *normal, TVehicleBase *vehicle, Vec3f *position,
                                  Vec3f *velocity, u32 *flags, const Vec3f *up, float radius) {
     boost::weak_ptr<CharInfo> chara;
     fn_8006127C(flags, 0);
@@ -2350,5 +2396,6 @@ Sonicteam::Gindows::Utility::VariableEditor::Variable *CreateTuningVariable(floa
 /* Never used: retail's .bss ends with 0x1c8 bytes nothing references (0x80581110); kept so that the
  * sections after it keep their places (wave 51). */
 #pragma force_active on
-static u8 s_unusedBss[0x1c8];
+// lbl_80581110: unused bss
+static u8 lbl_80581110[0x1c8];
 #pragma force_active reset

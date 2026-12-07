@@ -165,17 +165,20 @@ class EnemyAIState_GunSoldierAI_ToHinshi : public TEnemyAIState {
 
 /* The states' objects (names inferred). They are inline, and the AI switches to them through
  * EnemyBaseAI::ChangeState, so they are called out of line (see Game/EnemyAI.h). */
-static inline TEnemyAIState *GetToHinshiState() {
+// fn_8018816C: get to hinshi state
+static inline TEnemyAIState *fn_8018816C() {
     static EnemyAIState_GunSoldierAI_ToHinshi s_state;
     return &s_state;
 }
 
-static inline TEnemyAIState *GetHinshiState() {
+// fn_80187C0C: get hinshi state
+static inline TEnemyAIState *fn_80187C0C() {
     static EnemyAIState_GunSoldierAI_Hinshi s_state;
     return &s_state;
 }
 
-static inline TEnemyAIState *GetThanksState() {
+// fn_80187F80: get thanks state
+static inline TEnemyAIState *fn_80187F80() {
     static EnemyAIState_GunSoldierAI_Thanks s_state;
     return &s_state;
 }
@@ -308,7 +311,7 @@ GunSoldierAI::GunSoldierAI() {
 
 void GunSoldierAI::vfAI_0x38() {
     if (m_body->m_contacted) {
-        ChangeState(::GunSoldier::GetThanksState());
+        ChangeState(::GunSoldier::fn_80187F80());
         return;
     }
     switch (m_body->m_appearType) {
@@ -324,18 +327,18 @@ void GunSoldierAI::vfAI_0x38() {
         ChangeState(::GunSoldier::GetAppearHomeState());
         break;
     case 5:
-        ChangeState(::GunSoldier::GetHinshiState());
+        ChangeState(::GunSoldier::fn_80187C0C());
         break;
     }
 }
 
 void GunSoldierAI::vfAI_0x58() {
-    ChangeState(::GunSoldier::GetToHinshiState());
+    ChangeState(::GunSoldier::fn_8018816C());
 }
 
 void GunSoldierAI::vfAI_0x3C() {
     if (m_body->m_contacted) {
-        ChangeState(::GunSoldier::GetThanksState());
+        ChangeState(::GunSoldier::fn_80187F80());
         return;
     }
     switch (m_body->m_appearType) {
@@ -349,7 +352,7 @@ void GunSoldierAI::vfAI_0x3C() {
         fn_8019F944(&m_stateMachine, GetMovingState());
         break;
     case 5:
-        ChangeState(::GunSoldier::GetHinshiState());
+        ChangeState(::GunSoldier::fn_80187C0C());
         break;
     }
 }
@@ -357,7 +360,7 @@ void GunSoldierAI::vfAI_0x3C() {
 void GunSoldierAI::vfAI_0x60() {
     m_body->m_contacted = 1;
     fn_8019F9F0(&m_stateMachine);
-    ChangeState(::GunSoldier::GetThanksState());
+    ChangeState(::GunSoldier::fn_80187F80());
 }
 
 void GunSoldierAI::vfAI_0x44() {
@@ -391,7 +394,7 @@ void EnemyAIState_GunSoldierAI_ToHinshi::Update() {
         m_ai->m_enemy->m_set->vfSet_0x10();
     } else if (m_ai->m_enemy->m_status->vfStat_0x2C()) {
         fn_8019F9F0(&m_ai->m_stateMachine);
-        m_ai->ChangeState(GetHinshiState());
+        m_ai->ChangeState(fn_80187C0C());
     }
 }
 

@@ -51,7 +51,7 @@ bool UnkEventPropList_8017251C::Load(UnkOneFile_8004CFB0 *archive, int index) {
         UnkEventProp *prop = Find(name);
         prop->m_model->LoadMotion(archive, index, 0, fn_80329524(name));
     } else if (IsExtension(fn_8004CA28(archive, index), ".BON")) {
-        Find(name)->m_model->LoadBones(archive, index);
+        Find(name)->m_model->fn_801703EC(archive, index);
     } else {
         fn_80174250(fn_801723E0(), "[%s]...\x83\x77\x83\x93\x82\xc8\x83\x66\x81\x5b\x83\x5e\x82\xaa\x83\x49\x83\x75\x83\x57\x83\x46\x83\x4e\x83\x67\x82\xc6\x82\xb5\x82\xc4\x93\xc7\x82\xdc\x82\xea\x82\xc4\x82\xe9\x89\xc2\x94\x5c\x90\xab\x82\xa0\x82\xe8", name);
         return false;

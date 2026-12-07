@@ -106,8 +106,10 @@ inline float Span(float length) {
 }
 
 /* How high above the switch the target and the positioned object sit (names inferred). */
-static const float s_targetHeight = Span(10.0f);
-static const float s_soundHeight = Span(50.0f);
+// lbl_805F090C: target height
+static const float lbl_805F090C = Span(10.0f);
+// lbl_805F0910: sound height
+static const float lbl_805F0910 = Span(50.0f);
 
 namespace BASwitch {
 
@@ -149,7 +151,7 @@ class BASwitch : public Gadget {
     /* The attack collision's callback (name inferred). */
     void OnAttack(AttackCallbackParam &param);
     /* Flips the switch (name inferred). */
-    void Toggle();
+    void fn_803028B0();
     /* Loads the three models and their particles (name inferred). */
     void LoadModels();
     /* Shows look 1 (off) or 2 (on) (name inferred). */
@@ -264,13 +266,13 @@ void BASwitch::UpdatePosition() {
     if (m_sound.px != 0) {
         Vec3f position;
         fn_800091EC(&position, &m_chara->m_position);
-        position.y += s_soundHeight;
+        position.y += lbl_805F0910;
         fn_802B44C8(m_sound.px, &position);
     }
     if (m_target.px != 0) {
         Vec3f position;
         fn_800091EC(&position, &m_chara->m_position);
-        position.y += s_targetHeight;
+        position.y += lbl_805F090C;
         m_target->fn_800CCE38(&position);
     }
 }
@@ -288,12 +290,13 @@ void BASwitch::OnAttack(AttackCallbackParam &param) {
             m_timer = 2.0f;
             m_flags2.Set(0);
             param.m_result = 1;
-            Toggle();
+            fn_803028B0();
         }
     }
 }
 
-void BASwitch::Toggle() {
+// fn_803028B0: toggle
+void BASwitch::fn_803028B0() {
     if (fn_8016904C(fn_800CB69C(), m_switchId) == 1) {
         fn_801690D0(fn_800CB69C(), m_switchId, 0);
         fn_80160A84(m_models[0].px, 0, 1);
@@ -383,7 +386,7 @@ void BASwitch::OnCommand(CharCommand &command) {
     switch (command.TypeId()) {
     case 0x14:
         if (!m_flags2.Test(0)) {
-            Toggle();
+            fn_803028B0();
             m_timer = 2.0f;
             m_flags2.Set(0);
         }
@@ -422,7 +425,8 @@ SIZE_ASSERT(SwitchState, 0xC);
 } // namespace BASwitch
 
 /* The BA switch states (name inferred). */
-static BASwitch::SwitchState s_switchStates[4];
+// lbl_80584CE0: switch states
+static BASwitch::SwitchState lbl_80584CE0[4];
 
 extern "C" {
 void fn_80301CD0(void);
@@ -451,8 +455,8 @@ extern "C" {
 /* Clears the table. */
 void fn_80301ED4(void) {
     for (int i = 0; i < 4; i++) {
-        s_switchStates[i].m_id = s_switchStates[i].m_savedId = -1;
-        s_switchStates[i].m_on = s_switchStates[i].m_savedOn = false;
+        lbl_80584CE0[i].m_id = lbl_80584CE0[i].m_savedId = -1;
+        lbl_80584CE0[i].m_on = lbl_80584CE0[i].m_savedOn = false;
     }
 }
 
@@ -467,16 +471,16 @@ void fn_80301E94(void) {
 /* Restores the saved states. */
 void fn_80301E60(void) {
     for (int i = 0; i < 4; i++) {
-        s_switchStates[i].m_id = s_switchStates[i].m_savedId;
-        s_switchStates[i].m_on = s_switchStates[i].m_savedOn;
+        lbl_80584CE0[i].m_id = lbl_80584CE0[i].m_savedId;
+        lbl_80584CE0[i].m_on = lbl_80584CE0[i].m_savedOn;
     }
 }
 
 bool fn_80301E1C(int id) {
     for (int i = 0; i < 4; i++) {
-        s32 entry = s_switchStates[i].m_id;
+        s32 entry = lbl_80584CE0[i].m_id;
         if (entry == id) {
-            return s_switchStates[i].m_on;
+            return lbl_80584CE0[i].m_on;
         }
     }
     return false;
@@ -485,17 +489,17 @@ bool fn_80301E1C(int id) {
 /* Records switch id as on, and as off. */
 void fn_80301D90(int id) {
     for (int i = 0; i < 4; i++) {
-        s32 entry = s_switchStates[i].m_id;
+        s32 entry = lbl_80584CE0[i].m_id;
         if (entry == id) {
-            s_switchStates[i].m_id = id;
-            s_switchStates[i].m_on = true;
+            lbl_80584CE0[i].m_id = id;
+            lbl_80584CE0[i].m_on = true;
             return;
         }
     }
     for (int i = 0; i < 4; i++) {
-        if (s_switchStates[i].m_id == -1) {
-            s_switchStates[i].m_id = id;
-            s_switchStates[i].m_on = true;
+        if (lbl_80584CE0[i].m_id == -1) {
+            lbl_80584CE0[i].m_id = id;
+            lbl_80584CE0[i].m_on = true;
             return;
         }
     }
@@ -503,17 +507,17 @@ void fn_80301D90(int id) {
 
 void fn_80301D04(int id) {
     for (int i = 0; i < 4; i++) {
-        s32 entry = s_switchStates[i].m_id;
+        s32 entry = lbl_80584CE0[i].m_id;
         if (entry == id) {
-            s_switchStates[i].m_id = id;
-            s_switchStates[i].m_on = false;
+            lbl_80584CE0[i].m_id = id;
+            lbl_80584CE0[i].m_on = false;
             return;
         }
     }
     for (int i = 0; i < 4; i++) {
-        if (s_switchStates[i].m_id == -1) {
-            s_switchStates[i].m_id = id;
-            s_switchStates[i].m_on = false;
+        if (lbl_80584CE0[i].m_id == -1) {
+            lbl_80584CE0[i].m_id = id;
+            lbl_80584CE0[i].m_on = false;
             return;
         }
     }
@@ -522,8 +526,8 @@ void fn_80301D04(int id) {
 /* Saves the states. */
 void fn_80301CD0(void) {
     for (int i = 0; i < 4; i++) {
-        s_switchStates[i].m_savedId = s_switchStates[i].m_id;
-        s_switchStates[i].m_savedOn = s_switchStates[i].m_on;
+        lbl_80584CE0[i].m_savedId = lbl_80584CE0[i].m_id;
+        lbl_80584CE0[i].m_savedOn = lbl_80584CE0[i].m_on;
     }
 }
 

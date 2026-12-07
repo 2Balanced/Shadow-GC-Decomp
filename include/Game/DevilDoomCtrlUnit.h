@@ -269,7 +269,7 @@ class DevilDoomCtrlUnit_WingControl : public DevilDoomCtrlUnit,
     virtual void OnDamage(SonicteamUSA::System::CharaColli::AttackCallbackParam &param);
     virtual void OnMotion(_stMtnCallbackParam &param);
     void OnCommand(CharCommand &command);
-    float GetWingAngle();
+    float fn_80306FEC();
 
     /* 0x14 */ float m_open[2];
     /* 0x1C */ float m_health[2];
@@ -400,7 +400,7 @@ class DevilDoomCtrlUnit_PsychoObjectControl : public DevilDoomCtrlUnit {
     virtual int Tick(float dt);
 
     /* Spaces the objects of each row out by their widths (name inferred). */
-    void UpdateAngles();
+    void fn_80324070();
 
     /* 0x0C */ u8 field_0xC[0x10 - 0xC];
 };
@@ -434,7 +434,7 @@ class DevilDoomCtrlUnit_BitAttackControl : public DevilDoomCtrlUnit {
     virtual int Tick(float dt);
 
     /* Puts the three groups back in their rings and ends the attack (name inferred). */
-    void ResetGroups();
+    void fn_80327680();
 
     /* 0x0C */ float m_time;
 };

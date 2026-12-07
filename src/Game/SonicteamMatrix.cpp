@@ -98,7 +98,7 @@ struct UnkMatrix_80325384 : public Mtx34f {
     }
 };
 
-void SinCos(float *s, float *c, float angle);
+void fn_80031568(float *s, float *c, float angle);
 
 extern "C" {
 float fn_8040CA84(const Quatf *q);
@@ -395,21 +395,21 @@ UnkMatrixValues_805E0720 fn_8040B228(const Quatf *q) {
 UnkMatrixValues_805E0720 fn_8040B1B0(float radians) {
     float s;
     float c;
-    SinCos(&s, &c, radians);
+    fn_80031568(&s, &c, radians);
     return UnkMatrixValues_805E0720(1.0f, 0.0f, 0.0f, 0.0f, 0.0f, c, -s, 0.0f, 0.0f, s, c, 0.0f);
 }
 
 UnkMatrixValues_805E0720 fn_8040B138(float radians) {
     float s;
     float c;
-    SinCos(&s, &c, radians);
+    fn_80031568(&s, &c, radians);
     return UnkMatrixValues_805E0720(c, 0.0f, s, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, -s, 0.0f, c, 0.0f);
 }
 
 UnkMatrixValues_805E0720 fn_8040B0C0(float radians) {
     float s;
     float c;
-    SinCos(&s, &c, radians);
+    fn_80031568(&s, &c, radians);
     return UnkMatrixValues_805E0720(c, -s, 0.0f, 0.0f, s, c, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f);
 }
 

@@ -14,7 +14,7 @@
 /* The matrix stack (as in Game/SonicteamMatrixStack.cpp). */
 struct UnkMotionHeapBlock_8040C2B8 {
     /* The top matrix. */
-    Mtx34f *Top() {
+    Mtx34f *fn_8035F84C() {
         return &m_matrices[m_top];
     }
 
@@ -54,7 +54,7 @@ inline void CopyMatrix(Mtx34f *m, const Mtx34f *from) {
 
 /* The top matrix of a stack. */
 Mtx34f *fn_80411700(UnkMotionHeapBlock_8040C2B8 *stack) {
-    return stack->Top();
+    return stack->fn_8035F84C();
 }
 
 /* Installs the current matrix stack. */
@@ -70,14 +70,14 @@ void fn_80411634(Mtx34f *out, const Mtx34f *load, const Mtx34f *m) {
         if (load != 0) {
             CopyMatrix(fn_80411700(lbl_805F13A8), load);
         }
-        fn_8040BAC4(lbl_805F13A8->Top(), m);
+        fn_8040BAC4(lbl_805F13A8->fn_8035F84C(), m);
         CopyMatrix(out, fn_80411700(lbl_805F13A8));
         fn_8040C244(lbl_805F13A8);
     } else {
         if (load != 0) {
             CopyMatrix(fn_80411700(lbl_805F13A8), load);
         }
-        fn_8040BAC4(lbl_805F13A8->Top(), m);
+        fn_8040BAC4(lbl_805F13A8->fn_8035F84C(), m);
     }
 }
 

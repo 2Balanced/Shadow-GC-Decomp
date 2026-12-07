@@ -90,7 +90,8 @@ void DesireManager::Set(int index, const boost::shared_ptr<DesireBase> &desire) 
     m_impl->m_desires[index] = desire;
 }
 
-void DesireManager::SetFlag(int bit, bool on) {
+// fn_80337300: set flag
+void DesireManager::fn_80337300(int bit, bool on) {
     m_impl->m_flags.Set(bit, on);
 }
 

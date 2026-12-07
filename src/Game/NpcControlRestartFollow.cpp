@@ -152,9 +152,9 @@ class NpcRestartFollow : public ControlBase {
     /* Puts the NPC back to following (control 2) after placing it. */
     void Restart();
     /* Gives up and switches the NPC back to control 2. */
-    void GiveUp();
+    void fn_8006D360();
     /* A free point on the ground near leader (false: none). */
-    bool FindRestartPoint(const shared_ptr<PlayerBase> &leader, Vec3f *point);
+    bool fn_8006D3B4(const shared_ptr<PlayerBase> &leader, Vec3f *point);
 
     static const char *s_taskName;
 
@@ -198,7 +198,8 @@ inline const Vec3f &Ref(const Vec3f &vector) {
 
 /* The point at place index around the player the NPC of self follows, returned through out (names
  * inferred). */
-static void GetFollowPoint(Vec3f *out, const weak_ptr<PlayerBase> &self, int index) {
+// fn_8006DA60: get follow point
+static void fn_8006DA60(Vec3f *out, const weak_ptr<PlayerBase> &self, int index) {
     float right = 15.0f;
     float above = 20.0f;
     float front = 20.0f;
@@ -257,16 +258,16 @@ void NpcRestartFollow::vf_0x14(float dt) {
     if (fn_80073908(m_npc.get()) >= 1.0f) {
         shared_ptr<PlayerBase> leader = fn_8007363C(m_npc.get()).lock();
         if (!leader) {
-            GiveUp();
+            fn_8006D360();
             return;
         }
         s32 current = fn_8006D6A8()->m_currentPlayer;
         if (current != fn_80073A08(m_npc.get())) {
-            GiveUp();
+            fn_8006D360();
             return;
         }
         Vec3f point;
-        if (FindRestartPoint(leader, &point)) {
+        if (fn_8006D3B4(leader, &point)) {
             fn_800B8000(m_player.get()->m_self, point, leader.get()->m_rotation);
             fn_800091D0(&Fields(m_npc.get())->m_ground, &Fields(leader.get())->m_ground);
             Restart();
@@ -274,7 +275,8 @@ void NpcRestartFollow::vf_0x14(float dt) {
     }
 }
 
-bool NpcRestartFollow::FindRestartPoint(const shared_ptr<PlayerBase> &leader, Vec3f *point) {
+// fn_8006D3B4: find restart point
+bool NpcRestartFollow::fn_8006D3B4(const shared_ptr<PlayerBase> &leader, Vec3f *point) {
     if (!fn_8006CD78(leader.get()->m_stateBits, 2)) {
         return false;
     }
@@ -286,7 +288,7 @@ bool NpcRestartFollow::FindRestartPoint(const shared_ptr<PlayerBase> &leader, Ve
     }
     for (int i = 0; i < 4; i++) {
         Vec3f candidate;
-        fn_800091EC(&candidate, &(const Vec3f &)((FollowPointFn)GetFollowPoint)(m_player.get()->m_self, i));
+        fn_800091EC(&candidate, &(const Vec3f &)((FollowPointFn)fn_8006DA60)(m_player.get()->m_self, i));
         UnkShadow_8009368C ground;
         fn_800935B4(&ground, &candidate, &fn_8040CDA8(&Fields(m_npc.get())->m_ground, -50.0f), 0);
         if (ground.m_visible) {
@@ -304,7 +306,8 @@ bool NpcRestartFollow::FindRestartPoint(const shared_ptr<PlayerBase> &leader, Ve
     return false;
 }
 
-void NpcRestartFollow::GiveUp() {
+// fn_8006D360: give up
+void NpcRestartFollow::fn_8006D360() {
     fn_8009EBA4(m_npc.get()->m_task, &Player::Control::InitializeArgs(2));
 }
 

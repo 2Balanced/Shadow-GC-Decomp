@@ -38,7 +38,7 @@ namespace Mission {
 
 class Mission {
   public:
-    void SetFlag() {
+    void fn_80337300() {
         m_flag = 1;
     }
     bool IsState(s32 state) const {
@@ -104,7 +104,7 @@ extern "C" double pow(double x, double y);
 
 /* The partner's level hint (Game/NpcHint.cpp). */
 
-void ShowLevelHint(const weak_ptr<PlayerBase> &player);
+void fn_802F2C1C(const weak_ptr<PlayerBase> &player);
 
 /* Returns x (an inline call, so that the accessors below are not inlined themselves; deferred
  * inlining is one level deep). */
@@ -145,7 +145,7 @@ class UnkNpcState_800745C8 {
     UnkNpcState_800745C8(int player);
     ~UnkNpcState_800745C8();
     /* Whether the NPC may start following the character nearest to it. */
-    bool CanFollow(const shared_ptr<PlayerBase> &self, const weak_ptr<CharInfo> &nearest);
+    bool fn_8007435C(const shared_ptr<PlayerBase> &self, const weak_ptr<CharInfo> &nearest);
 
     /* 0x00 */ UnkFlags_80014E04 m_flags;
     /* 0x04 */ s32 m_player;
@@ -193,7 +193,8 @@ extern "C" inline StageActionManager *fn_80074470(void) {
     return Instance<StageActionManager>::s_instance;
 }
 
-bool UnkNpcState_800745C8::CanFollow(const shared_ptr<PlayerBase> &self, const weak_ptr<CharInfo> &nearest) {
+// fn_8007435C: can follow
+bool UnkNpcState_800745C8::fn_8007435C(const shared_ptr<PlayerBase> &self, const weak_ptr<CharInfo> &nearest) {
     if (nearest.expired()) {
         return false;
     }
@@ -284,7 +285,7 @@ void fn_80073AD0(Npc *npc) {
         return;
     }
     weak_ptr<CharInfo> nearest = fn_800A8A7C(fn_80074194(), &npc->m_position);
-    if (STATE(npc)->CanFollow(npc->m_self.lock(), nearest)) {
+    if (STATE(npc)->fn_8007435C(npc->m_self.lock(), nearest)) {
         shared_ptr<PlayerBase> leader = boost::dynamic_pointer_cast<PlayerBase>(nearest.lock());
         fn_80073730(npc, true);
         fn_80073664(npc, weak_ptr<PlayerBase>(leader));
@@ -294,11 +295,11 @@ void fn_80073AD0(Npc *npc) {
             weak_ptr<Mission::Mission> missionRef = fn_800740E4(fn_8006D6A8(), fn_80073A08(npc));
             shared_ptr<Mission::Mission> mission = missionRef.lock();
             if (mission && !mission->IsState(2)) {
-                mission->SetFlag();
+                mission->fn_80337300();
             }
         }
 
-        ShowLevelHint(npc->m_self);
+        fn_802F2C1C(npc->m_self);
         if (*greeted == 0) {
             *greeted = 1;
             if (lbl_8057D6A0.field_0xB1 == 0) {

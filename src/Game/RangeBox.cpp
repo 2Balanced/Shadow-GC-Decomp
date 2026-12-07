@@ -126,9 +126,9 @@ inline float Dot(const Fn8040CopyVector3 &a, const Vec3f &b) {
 #define RANGE_COPY_TWICE(to, from)                                                                             fn_800091EC(reinterpret_cast<Vec3f *>(&(to)),                                                                           fn_800091EC(reinterpret_cast<Vec3f *>(&Fn8040CopyVector3()), reinterpret_cast<const Vec3f *>(&(from))))
 
 /* The sphere's and the capsule's sweeps (Game/RangeCapsule.cpp). */
-bool SweepSphere(const Vec3f *position, const UnkSphere_8004E6CC *sphere, Vec3f *move,
+bool fn_80034C1C(const Vec3f *position, const UnkSphere_8004E6CC *sphere, Vec3f *move,
                  UnkColliContact_8001FF00 *result, float radius);
-bool SweepCapsule(const Line *segment, const UnkSphere_8004E6CC *sphere, Vec3f *move, UnkColliContact_8001FF00 *result,
+bool fn_8002DFB4(const Line *segment, const UnkSphere_8004E6CC *sphere, Vec3f *move, UnkColliContact_8001FF00 *result,
                   float radius, float halfHeight);
 
 typedef bool (*HitFn)(RangeBase *self, RangeBase *other);
@@ -138,24 +138,25 @@ extern "C" void fn_80029DA8(RangeBox *box, const Vec3f *point, s32 *x, s32 *y, s
 extern "C" bool fn_80029ED0(RangeBase *self, RangeBase *other);
 
 /* The tests by the other shape's kind (sphere, box). */
-static HitFn s_hitTable[] = {fn_8002A67C, fn_80029ED0};
+// lbl_805E36A0: hit table
+static HitFn lbl_805E36A0[] = {fn_8002A67C, fn_80029ED0};
 
 /* The zeroes both of the constructor's temporaries start from. Retail reads this one object twice,
  * once per copy, and keeps it in .rodata: a const object would have its loads shared between the
  * two copies, and two aggregate initializers would be two objects, so it is a plain object placed
  * in .rodata by hand (the compiler warns that the object is writable; the section stays read-only). */
-__declspec(section ".rodata") static RangeFloat3 s_zeroTriple = {0.0f, 0.0f, 0.0f};
+__declspec(section ".rodata") static RangeFloat3 lbl_804AAEA8 = {0.0f, 0.0f, 0.0f};
 
 UnkBox_8002DBC8::UnkBox_8002DBC8(const Vec3f &center, const Vec3f &size, const Vec3f &rotation, int arg3) {
     {
-        RangeFloat3 c = s_zeroTriple;
+        RangeFloat3 c = lbl_804AAEA8;
         c.v[0] = center.x;
         c.v[1] = center.y;
         c.v[2] = center.z;
         *reinterpret_cast<RangeFloat3 *>(&m_center) = c;
     }
     {
-        RangeFloat3 c = s_zeroTriple;
+        RangeFloat3 c = lbl_804AAEA8;
         c.v[0] = size.x;
         c.v[1] = size.y;
         c.v[2] = size.z;
@@ -180,7 +181,7 @@ RangeBox::RangeBox(const UnkColliShapeDesc_80037668 *desc, const Vec3f *position
                    boost::weak_ptr<CharaColliBase> owner)
     : RangeBase(1, *position, desc->field_0x8, desc->field_0xC, owner),
       m_box(*reinterpret_cast<const UnkBox_8002DBC8 *>(desc->field_0x4)) {
-    UpdateRotationFlags();
+    fn_80029178();
     Update(position, rotation, order);
     UpdateBounds();
 }
@@ -188,7 +189,7 @@ RangeBox::RangeBox(const UnkColliShapeDesc_80037668 *desc, const Vec3f *position
 RangeBox::~RangeBox() {}
 
 bool RangeBox::vf_0x48(RangeBase *other) {
-    return s_hitTable[other->m_priority](this, other);
+    return lbl_805E36A0[other->m_priority](this, other);
 }
 
 bool RangeBox::vf_0x4C(RangeBase *other, UnkColliContact_8001FF00 *mine, UnkColliContact_8001FF00 *theirs) {
@@ -216,11 +217,11 @@ bool RangeBox::vf_0x30(const UnkDebugLine_80020A20 *line, UnkColliContact_8001FF
     }
     RangeLineData local;
     fn_80020A20(reinterpret_cast<UnkDebugLine_80020A20 *>(&local), &fn_8040B67C(&m_inverse, &line->m_start), &fn_8040B67C(&m_inverse, &line->m_end));
-    bool hit = HitSegment(reinterpret_cast<const UnkDebugLine_80020A20 *>(&local), result);
+    bool hit = fn_8002CFAC(reinterpret_cast<const UnkDebugLine_80020A20 *>(&local), result);
     if (hit && result != 0) {
         result->SetPosition(fn_8040B67C(&m_matrix, reinterpret_cast<const Vec3f *>(&result->m_position)));
-        result->SetNormal(fn_8040B618(&m_matrix, reinterpret_cast<const Vec3f *>(&result->m_normal)));
-        result->SetEdgeNormal(fn_8040B618(&m_matrix, EdgeNormal(result)));
+        result->fn_8002B278(fn_8040B618(&m_matrix, reinterpret_cast<const Vec3f *>(&result->m_normal)));
+        result->fn_8002B24C(fn_8040B618(&m_matrix, EdgeNormal(result)));
     }
     return hit;
 }
@@ -232,16 +233,17 @@ bool RangeBox::vf_0x34(const UnkDebugLine_80020A20 *segment, UnkColliContact_800
     }
     RangeLineData local;
     fn_80020A20(reinterpret_cast<UnkDebugLine_80020A20 *>(&local), &fn_8040B67C(&m_inverse, &segment->m_start), &fn_8040B67C(&m_inverse, &segment->m_end));
-    bool hit = HitSegment(reinterpret_cast<const UnkDebugLine_80020A20 *>(&local), result);
+    bool hit = fn_8002CFAC(reinterpret_cast<const UnkDebugLine_80020A20 *>(&local), result);
     if (hit && result != 0) {
         result->SetPosition(fn_8040B67C(&m_matrix, reinterpret_cast<const Vec3f *>(&result->m_position)));
-        result->SetNormal(fn_8040B618(&m_matrix, reinterpret_cast<const Vec3f *>(&result->m_normal)));
-        result->SetEdgeNormal(fn_8040B618(&m_matrix, EdgeNormal(result)));
+        result->fn_8002B278(fn_8040B618(&m_matrix, reinterpret_cast<const Vec3f *>(&result->m_normal)));
+        result->fn_8002B24C(fn_8040B618(&m_matrix, EdgeNormal(result)));
     }
     return hit;
 }
 
-bool RangeBox::HitSegment(const UnkDebugLine_80020A20 *segment, UnkColliContact_8001FF00 *result) {
+// fn_8002CFAC: hit segment
+bool RangeBox::fn_8002CFAC(const UnkDebugLine_80020A20 *segment, UnkColliContact_8001FF00 *result) {
     s32 startRegion;
     s32 endRegion;
     s32 sx;
@@ -263,13 +265,13 @@ bool RangeBox::HitSegment(const UnkDebugLine_80020A20 *segment, UnkColliContact_
         if (result != 0) {
             result->SetPosition(segment->m_start);
             result->m_distance = 0.0f;
-            result->field_0x10 = result->GetDistance();
-            result->SetNormal(fn_80016284(&fn_8040CEE8(reinterpret_cast<const Vec3f *>(&dir))));
+            result->field_0x10 = result->fn_8002B270();
+            result->fn_8002B278(fn_80016284(&fn_8040CEE8(reinterpret_cast<const Vec3f *>(&dir))));
             result->field_0x2C = 3;
         }
         return true;
     }
-    Fn8040CopyVector3 half(GetHalfSize());
+    Fn8040CopyVector3 half(fn_8002988C());
     if ((startRegion == 12 && endRegion == 14) || (startRegion == 14 && endRegion == 12) ||
         (startRegion == 10 && endRegion == 16) || (startRegion == 16 && endRegion == 10) ||
         (startRegion == 4 && endRegion == 22) || (startRegion == 22 && endRegion == 4)) {
@@ -278,31 +280,31 @@ bool RangeBox::HitSegment(const UnkDebugLine_80020A20 *segment, UnkColliContact_
             if (startRegion == 12 || startRegion == 14) {
                 t = ((sx == 0 ? -half.x : half.x) - segment->m_start.x) / dir.x;
                 if (startRegion == 12) {
-                    result->SetNormal(Vec3f(-1.0f, 0.0f, 0.0f));
+                    result->fn_8002B278(Vec3f(-1.0f, 0.0f, 0.0f));
                 }
                 if (startRegion == 14) {
-                    result->SetNormal(Vec3f(1.0f, 0.0f, 0.0f));
+                    result->fn_8002B278(Vec3f(1.0f, 0.0f, 0.0f));
                 }
             } else if (startRegion == 10 || startRegion == 16) {
                 t = ((sy == 0 ? -half.y : half.y) - segment->m_start.y) / dir.y;
                 if (startRegion == 10) {
-                    result->SetNormal(Vec3f(0.0f, -1.0f, 0.0f));
+                    result->fn_8002B278(Vec3f(0.0f, -1.0f, 0.0f));
                 }
                 if (startRegion == 16) {
-                    result->SetNormal(Vec3f(0.0f, 1.0f, 0.0f));
+                    result->fn_8002B278(Vec3f(0.0f, 1.0f, 0.0f));
                 }
             } else if (startRegion == 4 || startRegion == 22) {
                 t = ((sz == 0 ? -half.z : half.z) - segment->m_start.z) / dir.z;
                 if (startRegion == 4) {
-                    result->SetNormal(Vec3f(0.0f, 0.0f, -1.0f));
+                    result->fn_8002B278(Vec3f(0.0f, 0.0f, -1.0f));
                 }
                 if (startRegion == 22) {
-                    result->SetNormal(Vec3f(0.0f, 0.0f, 1.0f));
+                    result->fn_8002B278(Vec3f(0.0f, 0.0f, 1.0f));
                 }
             }
             result->SetPosition(fn_8040CDD0(&segment->m_start, &fn_8040CDA8(reinterpret_cast<const Vec3f *>(&dir), t)));
             result->m_distance = t * fn_8040CF50(reinterpret_cast<const Vec3f *>(&dir));
-            result->field_0x10 = result->GetDistance();
+            result->field_0x10 = result->fn_8002B270();
             result->field_0x2C = 0;
         }
         return true;
@@ -313,13 +315,13 @@ bool RangeBox::HitSegment(const UnkDebugLine_80020A20 *segment, UnkColliContact_
         if (std::fabs(point.y) < half.y && std::fabs(point.z) < half.z) {
             result->SetPosition(*reinterpret_cast<const Vec3f *>(&point));
             result->m_distance = t * fn_8040CF50(reinterpret_cast<const Vec3f *>(&dir));
-            result->field_0x10 = result->GetDistance();
+            result->field_0x10 = result->fn_8002B270();
             result->field_0x2C = 0;
             if (sx == 0) {
-                result->SetNormal(Vec3f(-1.0f, 0.0f, 0.0f));
+                result->fn_8002B278(Vec3f(-1.0f, 0.0f, 0.0f));
             }
             if (sx == 2) {
-                result->SetNormal(Vec3f(1.0f, 0.0f, 0.0f));
+                result->fn_8002B278(Vec3f(1.0f, 0.0f, 0.0f));
             }
             return true;
         }
@@ -330,13 +332,13 @@ bool RangeBox::HitSegment(const UnkDebugLine_80020A20 *segment, UnkColliContact_
         if (std::fabs(point.x) < half.x && std::fabs(point.z) < half.z) {
             result->SetPosition(*reinterpret_cast<const Vec3f *>(&point));
             result->m_distance = t * fn_8040CF50(reinterpret_cast<const Vec3f *>(&dir));
-            result->field_0x10 = result->GetDistance();
+            result->field_0x10 = result->fn_8002B270();
             result->field_0x2C = 0;
             if (sy == 0) {
-                result->SetNormal(Vec3f(0.0f, -1.0f, 0.0f));
+                result->fn_8002B278(Vec3f(0.0f, -1.0f, 0.0f));
             }
             if (sy == 2) {
-                result->SetNormal(Vec3f(0.0f, 1.0f, 0.0f));
+                result->fn_8002B278(Vec3f(0.0f, 1.0f, 0.0f));
             }
             return true;
         }
@@ -347,13 +349,13 @@ bool RangeBox::HitSegment(const UnkDebugLine_80020A20 *segment, UnkColliContact_
         if (std::fabs(point.x) < half.x && std::fabs(point.y) < half.y) {
             result->SetPosition(*reinterpret_cast<const Vec3f *>(&point));
             result->m_distance = t * fn_8040CF50(reinterpret_cast<const Vec3f *>(&dir));
-            result->field_0x10 = result->GetDistance();
+            result->field_0x10 = result->fn_8002B270();
             result->field_0x2C = 0;
             if (sz == 0) {
-                result->SetNormal(Vec3f(0.0f, 0.0f, -1.0f));
+                result->fn_8002B278(Vec3f(0.0f, 0.0f, -1.0f));
             }
             if (sz == 2) {
-                result->SetNormal(Vec3f(0.0f, 0.0f, 1.0f));
+                result->fn_8002B278(Vec3f(0.0f, 0.0f, 1.0f));
             }
             return true;
         }
@@ -370,13 +372,14 @@ bool RangeBox::vf_0x38(const UnkSphere_8004E6CC *sphere, UnkColliContact_8001FF0
     bool hit = HitSphere(reinterpret_cast<const Vec3f *>(&center), sphere->m_radius, result);
     if (hit && result != 0) {
         result->SetPosition(fn_8040B67C(&m_matrix, reinterpret_cast<const Vec3f *>(&result->m_position)));
-        result->SetNormal(fn_8040B618(&m_matrix, reinterpret_cast<const Vec3f *>(&result->m_normal)));
-        result->SetEdgeNormal(fn_8040B618(&m_matrix, EdgeNormal(result)));
+        result->fn_8002B278(fn_8040B618(&m_matrix, reinterpret_cast<const Vec3f *>(&result->m_normal)));
+        result->fn_8002B24C(fn_8040B618(&m_matrix, EdgeNormal(result)));
     }
     return hit;
 }
 
-Vec3f RangeBox::FaceNormal(const Vec3f *point, const Vec3f *half) {
+// fn_8002CD30: face normal
+Vec3f RangeBox::fn_8002CD30(const Vec3f *point, const Vec3f *half) {
     float dx = std::fabs(point->x) - half->x;
     float dy = std::fabs(point->y) - half->y;
     float dz = std::fabs(point->z) - half->z;
@@ -435,12 +438,12 @@ bool RangeBox::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, UnkC
         fn_8040CE60(const_cast<Vec3f *>(move));
         if (result != 0) {
             result->SetPosition(fn_8040B67C(&m_matrix, reinterpret_cast<const Vec3f *>(&result->m_position)));
-            result->SetNormal(fn_8040B618(&m_matrix, reinterpret_cast<const Vec3f *>(&result->m_normal)));
-            result->SetEdgeNormal(fn_8040B618(&m_matrix, EdgeNormal(result)));
+            result->fn_8002B278(fn_8040B618(&m_matrix, reinterpret_cast<const Vec3f *>(&result->m_normal)));
+            result->fn_8002B24C(fn_8040B618(&m_matrix, EdgeNormal(result)));
         }
         return true;
     }
-    Fn8040CopyVector3 half(GetHalfSize());
+    Fn8040CopyVector3 half(fn_8002988C());
     s32 index;
     s32 sx;
     s32 sy;
@@ -461,8 +464,8 @@ bool RangeBox::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, UnkC
         if (region == 0 || region == 2 || region == 6 || region == 8 || region == 18 || region == 20 ||
             region == 24 || region == 26) {
             index = (z == 2 ? 4 : 0) + (y == 2 ? 2 : 0) + (x == 2 ? 1 : 0);
-            Fn8040CopyVector3 corner(GetCorner(index));
-            if (SweepSphere(reinterpret_cast<const Vec3f *>(&corner), sphere, const_cast<Vec3f *>(move), result, 0.0f)) {
+            Fn8040CopyVector3 corner(fn_80029700(index));
+            if (fn_80034C1C(reinterpret_cast<const Vec3f *>(&corner), sphere, const_cast<Vec3f *>(move), result, 0.0f)) {
                 if (result != 0) {
                     result->field_0x2C = 2;
                     result->field_0x30 = index;
@@ -474,20 +477,20 @@ bool RangeBox::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, UnkC
         float length;
         if (z == 1) {
             index = (y == 2 ? 2 : 0) + (x == 2 ? 1 : 0);
-            length = GetHalfSize().z;
+            length = fn_8002988C().z;
         } else if (y == 1) {
             index = 4 + (z == 2 ? 2 : 0) + (x == 2 ? 1 : 0);
-            length = GetHalfSize().y;
+            length = fn_8002988C().y;
         } else {
             index = 8 + (z == 2 ? 2 : 0) + (y == 2 ? 1 : 0);
-            length = GetHalfSize().x;
+            length = fn_8002988C().x;
         }
-        UnkDebugLine_80020A20 edge(GetEdge(index));
-        if (SweepCapsule(reinterpret_cast<const Line *>(&edge), sphere, const_cast<Vec3f *>(move), result, 0.0f, length)) {
+        UnkDebugLine_80020A20 edge(fn_800298BC(index));
+        if (fn_8002DFB4(reinterpret_cast<const Line *>(&edge), sphere, const_cast<Vec3f *>(move), result, 0.0f, length)) {
             if (result != 0) {
                 result->field_0x2C = 1;
                 result->field_0x30 = index;
-                result->SetEdgeNormal(fn_8040B618(&m_matrix, &FaceNormal(reinterpret_cast<const Vec3f *>(&center),
+                result->fn_8002B24C(fn_8040B618(&m_matrix, &fn_8002CD30(reinterpret_cast<const Vec3f *>(&center),
                                                                          reinterpret_cast<const Vec3f *>(&half))));
             }
             return true;
@@ -512,9 +515,9 @@ bool RangeBox::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, UnkC
             if (result != 0) {
                 result->SetPosition(fn_8040B67C(&m_matrix, &hit));
                 if (sx == 0) {
-                    result->SetNormal(Vec3f(-m_matrix.values[0][0], -m_matrix.values[1][0], -m_matrix.values[2][0]));
+                    result->fn_8002B278(Vec3f(-m_matrix.values[0][0], -m_matrix.values[1][0], -m_matrix.values[2][0]));
                 } else {
-                    result->SetNormal(Vec3f(m_matrix.values[0][0], m_matrix.values[1][0], m_matrix.values[2][0]));
+                    result->fn_8002B278(Vec3f(m_matrix.values[0][0], m_matrix.values[1][0], m_matrix.values[2][0]));
                 }
                 result->m_distance = sphere->m_radius;
                 result->field_0x10 = 0.0f;
@@ -527,12 +530,12 @@ bool RangeBox::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, UnkC
         Line line;
         if (std::fabs(hit.y) <= half.y + sphere->m_radius && std::fabs(hit.z) <= half.z) {
             index = (hit.y > 0.0f ? 2 : 0) + (hit.x > 0.0f ? 1 : 0);
-            fn_8002CCF0(&line, reinterpret_cast<const Line *>(&GetEdge(index)));
-            if (SweepCapsule(&line, sphere, const_cast<Vec3f *>(move), result, 0.0f, half.z)) {
+            fn_8002CCF0(&line, reinterpret_cast<const Line *>(&fn_800298BC(index)));
+            if (fn_8002DFB4(&line, sphere, const_cast<Vec3f *>(move), result, 0.0f, half.z)) {
                 if (result != 0) {
                     result->field_0x2C = 1;
                     result->field_0x30 = index;
-                    result->SetEdgeNormal(fn_8040B618(&m_matrix, &FaceNormal(reinterpret_cast<const Vec3f *>(&center),
+                    result->fn_8002B24C(fn_8040B618(&m_matrix, &fn_8002CD30(reinterpret_cast<const Vec3f *>(&center),
                                                                              reinterpret_cast<const Vec3f *>(&half))));
                 }
                 return true;
@@ -541,12 +544,12 @@ bool RangeBox::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, UnkC
         }
         if (std::fabs(hit.y) <= half.y && std::fabs(hit.z) <= half.z + sphere->m_radius) {
             index = 4 + (hit.z > 0.0f ? 2 : 0) + (hit.x > 0.0f ? 1 : 0);
-            fn_8002CCF0(&line, reinterpret_cast<const Line *>(&GetEdge(index)));
-            if (SweepCapsule(&line, sphere, const_cast<Vec3f *>(move), result, 0.0f, half.y)) {
+            fn_8002CCF0(&line, reinterpret_cast<const Line *>(&fn_800298BC(index)));
+            if (fn_8002DFB4(&line, sphere, const_cast<Vec3f *>(move), result, 0.0f, half.y)) {
                 if (result != 0) {
                     result->field_0x2C = 1;
                     result->field_0x30 = index;
-                    result->SetEdgeNormal(fn_8040B618(&m_matrix, &FaceNormal(reinterpret_cast<const Vec3f *>(&center),
+                    result->fn_8002B24C(fn_8040B618(&m_matrix, &fn_8002CD30(reinterpret_cast<const Vec3f *>(&center),
                                                                              reinterpret_cast<const Vec3f *>(&half))));
                 }
                 return true;
@@ -557,8 +560,8 @@ bool RangeBox::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, UnkC
         float dz = std::fabs(hit.z) - half.z;
         if (dy * dy + dz * dz <= sphere->m_radius * sphere->m_radius) {
             index = (hit.x >= 0.0f ? 4 : 0) + (hit.y >= 0.0f ? 2 : 0) + (hit.z >= 0.0f ? 1 : 0);
-            Fn8040CopyVector3 corner(GetCorner(index));
-            if (SweepSphere(reinterpret_cast<const Vec3f *>(&corner), sphere, const_cast<Vec3f *>(move), result, 0.0f)) {
+            Fn8040CopyVector3 corner(fn_80029700(index));
+            if (fn_80034C1C(reinterpret_cast<const Vec3f *>(&corner), sphere, const_cast<Vec3f *>(move), result, 0.0f)) {
                 if (result != 0) {
                     result->field_0x2C = 2;
                     result->field_0x30 = index;
@@ -584,9 +587,9 @@ bool RangeBox::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, UnkC
             if (result != 0) {
                 result->SetPosition(fn_8040B67C(&m_matrix, &hit));
                 if (sy == 0) {
-                    result->SetNormal(Vec3f(-m_matrix.values[0][1], -m_matrix.values[1][1], -m_matrix.values[2][1]));
+                    result->fn_8002B278(Vec3f(-m_matrix.values[0][1], -m_matrix.values[1][1], -m_matrix.values[2][1]));
                 } else {
-                    result->SetNormal(Vec3f(m_matrix.values[0][1], m_matrix.values[1][1], m_matrix.values[2][1]));
+                    result->fn_8002B278(Vec3f(m_matrix.values[0][1], m_matrix.values[1][1], m_matrix.values[2][1]));
                 }
                 result->m_distance = sphere->m_radius;
                 result->field_0x10 = 0.0f;
@@ -603,12 +606,12 @@ bool RangeBox::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, UnkC
         Line line;
         if (std::fabs(hit.x) <= half.x + sphere->m_radius && std::fabs(hit.z) <= half.z) {
             index = (hit.y > 0.0f ? 2 : 0) + (hit.x > 0.0f ? 1 : 0);
-            fn_8002CCF0(&line, reinterpret_cast<const Line *>(&GetEdge(index)));
-            if (SweepCapsule(&line, sphere, const_cast<Vec3f *>(move), result, 0.0f, half.z)) {
+            fn_8002CCF0(&line, reinterpret_cast<const Line *>(&fn_800298BC(index)));
+            if (fn_8002DFB4(&line, sphere, const_cast<Vec3f *>(move), result, 0.0f, half.z)) {
                 if (result != 0) {
                     result->field_0x2C = 1;
                     result->field_0x30 = index;
-                    result->SetEdgeNormal(fn_8040B618(&m_matrix, &FaceNormal(reinterpret_cast<const Vec3f *>(&center),
+                    result->fn_8002B24C(fn_8040B618(&m_matrix, &fn_8002CD30(reinterpret_cast<const Vec3f *>(&center),
                                                                              reinterpret_cast<const Vec3f *>(&half))));
                 }
                 return true;
@@ -617,12 +620,12 @@ bool RangeBox::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, UnkC
         }
         if (std::fabs(hit.x) <= half.x && std::fabs(hit.z) <= half.z + sphere->m_radius) {
             index = 8 + (hit.z > 0.0f ? 2 : 0) + (hit.y > 0.0f ? 1 : 0);
-            fn_8002CCF0(&line, reinterpret_cast<const Line *>(&GetEdge(index)));
-            if (SweepCapsule(&line, sphere, const_cast<Vec3f *>(move), result, 0.0f, half.x)) {
+            fn_8002CCF0(&line, reinterpret_cast<const Line *>(&fn_800298BC(index)));
+            if (fn_8002DFB4(&line, sphere, const_cast<Vec3f *>(move), result, 0.0f, half.x)) {
                 if (result != 0) {
                     result->field_0x2C = 1;
                     result->field_0x30 = index;
-                    result->SetEdgeNormal(fn_8040B618(&m_matrix, &FaceNormal(reinterpret_cast<const Vec3f *>(&center),
+                    result->fn_8002B24C(fn_8040B618(&m_matrix, &fn_8002CD30(reinterpret_cast<const Vec3f *>(&center),
                                                                              reinterpret_cast<const Vec3f *>(&half))));
                 }
                 return true;
@@ -633,8 +636,8 @@ bool RangeBox::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, UnkC
         float dz = std::fabs(hit.z) - half.z;
         if (dx * dx + dz * dz <= sphere->m_radius * sphere->m_radius) {
             index = (hit.x >= 0.0f ? 4 : 0) + (hit.y >= 0.0f ? 2 : 0) + (hit.z >= 0.0f ? 1 : 0);
-            Fn8040CopyVector3 corner(GetCorner(index));
-            if (SweepSphere(reinterpret_cast<const Vec3f *>(&corner), sphere, const_cast<Vec3f *>(move), result, 0.0f)) {
+            Fn8040CopyVector3 corner(fn_80029700(index));
+            if (fn_80034C1C(reinterpret_cast<const Vec3f *>(&corner), sphere, const_cast<Vec3f *>(move), result, 0.0f)) {
                 if (result != 0) {
                     result->field_0x2C = 2;
                     result->field_0x30 = index;
@@ -660,9 +663,9 @@ bool RangeBox::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, UnkC
             if (result != 0) {
                 result->SetPosition(fn_8040B67C(&m_matrix, &hit));
                 if (sz == 0) {
-                    result->SetNormal(Vec3f(-m_matrix.values[0][2], -m_matrix.values[1][2], -m_matrix.values[2][2]));
+                    result->fn_8002B278(Vec3f(-m_matrix.values[0][2], -m_matrix.values[1][2], -m_matrix.values[2][2]));
                 } else {
-                    result->SetNormal(Vec3f(m_matrix.values[0][2], m_matrix.values[1][2], m_matrix.values[2][2]));
+                    result->fn_8002B278(Vec3f(m_matrix.values[0][2], m_matrix.values[1][2], m_matrix.values[2][2]));
                 }
                 result->m_distance = sphere->m_radius;
                 result->field_0x10 = 0.0f;
@@ -679,12 +682,12 @@ bool RangeBox::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, UnkC
         Line line;
         if (std::fabs(hit.x) <= half.x + sphere->m_radius && std::fabs(hit.y) <= half.y) {
             index = 4 + (hit.z > 0.0f ? 2 : 0) + (hit.x > 0.0f ? 1 : 0);
-            fn_8002CCF0(&line, reinterpret_cast<const Line *>(&GetEdge(index)));
-            if (SweepCapsule(&line, sphere, const_cast<Vec3f *>(move), result, 0.0f, half.y)) {
+            fn_8002CCF0(&line, reinterpret_cast<const Line *>(&fn_800298BC(index)));
+            if (fn_8002DFB4(&line, sphere, const_cast<Vec3f *>(move), result, 0.0f, half.y)) {
                 if (result != 0) {
                     result->field_0x2C = 1;
                     result->field_0x30 = index;
-                    result->SetEdgeNormal(fn_8040B618(&m_matrix, &FaceNormal(reinterpret_cast<const Vec3f *>(&center),
+                    result->fn_8002B24C(fn_8040B618(&m_matrix, &fn_8002CD30(reinterpret_cast<const Vec3f *>(&center),
                                                                              reinterpret_cast<const Vec3f *>(&half))));
                 }
                 return true;
@@ -693,12 +696,12 @@ bool RangeBox::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, UnkC
         }
         if (std::fabs(hit.x) <= half.x && std::fabs(hit.y) <= half.y + sphere->m_radius) {
             index = 8 + (hit.z > 0.0f ? 2 : 0) + (hit.y > 0.0f ? 1 : 0);
-            fn_8002CCF0(&line, reinterpret_cast<const Line *>(&GetEdge(index)));
-            if (SweepCapsule(&line, sphere, const_cast<Vec3f *>(move), result, 0.0f, half.x)) {
+            fn_8002CCF0(&line, reinterpret_cast<const Line *>(&fn_800298BC(index)));
+            if (fn_8002DFB4(&line, sphere, const_cast<Vec3f *>(move), result, 0.0f, half.x)) {
                 if (result != 0) {
                     result->field_0x2C = 1;
                     result->field_0x30 = index;
-                    result->SetEdgeNormal(fn_8040B618(&m_matrix, &FaceNormal(reinterpret_cast<const Vec3f *>(&center),
+                    result->fn_8002B24C(fn_8040B618(&m_matrix, &fn_8002CD30(reinterpret_cast<const Vec3f *>(&center),
                                                                              reinterpret_cast<const Vec3f *>(&half))));
                 }
                 return true;
@@ -709,8 +712,8 @@ bool RangeBox::vf_0x3C(const UnkSphere_8004E6CC *sphere, const Vec3f *move, UnkC
         float dy = std::fabs(hit.y) - half.y;
         if (dx * dx + dy * dy <= sphere->m_radius * sphere->m_radius) {
             s32 cornerIndex = (hit.x >= 0.0f ? 4 : 0) + (hit.y >= 0.0f ? 2 : 0) + (hit.z >= 0.0f ? 1 : 0);
-            Fn8040CopyVector3 corner(GetCorner(cornerIndex));
-            if (SweepSphere(reinterpret_cast<const Vec3f *>(&corner), sphere, const_cast<Vec3f *>(move), result, 0.0f)) {
+            Fn8040CopyVector3 corner(fn_80029700(cornerIndex));
+            if (fn_80034C1C(reinterpret_cast<const Vec3f *>(&corner), sphere, const_cast<Vec3f *>(move), result, 0.0f)) {
                 if (result != 0) {
                     result->field_0x2C = 2;
                     result->field_0x30 = cornerIndex;
@@ -745,7 +748,7 @@ void RangeBox::SetMatrix(Mtx34f *matrix) {
 }
 
 void RangeBox::UpdateBounds() {
-    Fn8040CopyVector3 half(GetHalfSize());
+    Fn8040CopyVector3 half(fn_8002988C());
     float x = half.x * half.x;
     float y = half.y * half.y;
     float z = half.z * half.z;
@@ -762,12 +765,12 @@ void RangeBox::SetScale(const Vec3f *scale) {
         CharaColliBase *owner = m_owner.lock().get();
         Update(owner->vf_0x14(), owner->vf_0x18(), owner->vf_0x24());
     }
-    Fn8040CopyVector3 half(GetHalfSize());
+    Fn8040CopyVector3 half(fn_8002988C());
     SetSize(half.x * scale->x, half.y * scale->y, half.z * scale->z);
 }
 
 void RangeBox::GetSize(float *x, float *y, float *z) {
-    Fn8040CopyVector3 half(GetHalfSize());
+    Fn8040CopyVector3 half(fn_8002988C());
     if (x != 0) {
         *x = half.x;
     }
@@ -779,13 +782,14 @@ void RangeBox::GetSize(float *x, float *y, float *z) {
     }
 }
 
-void RangeBox::SetHalfSize(const Vec3f *half) {
+// fn_8002B34C: set half size
+void RangeBox::fn_8002B34C(const Vec3f *half) {
     *reinterpret_cast<Vec3f *>(&m_box.m_size) = fn_8001DFE8(half);
 }
 
 void RangeBox::SetSize(float x, float y, float z) {
     Vec3f half(x, y, z);
-    SetHalfSize(&half);
+    fn_8002B34C(&half);
     UpdateBounds();
 }
 
@@ -835,7 +839,7 @@ bool RangeBox::HitSphere(const Vec3f *center, float radius, UnkColliContact_8001
     s32 sx;
     s32 sy;
     s32 sz;
-    Fn8040CopyVector3 half(GetHalfSize());
+    Fn8040CopyVector3 half(fn_8002988C());
     Vec3f closest(Clamp(center->x, half.x, &sx), Clamp(center->y, half.y, &sy), Clamp(center->z, half.z, &sz));
     float reach = 0.001f + radius;
     if (InReach(fn_8040D180(&closest, center), 0.001f + radius)) {
@@ -859,15 +863,15 @@ bool RangeBox::HitSphere(const Vec3f *center, float radius, UnkColliContact_8001
                 result->field_0x2C = 4;
                 switch (SmallestAxis(half.x, half.y, half.z)) {
                 case 0:
-                    result->SetNormal(Vec3f(1.0f, 0.0f, 0.0f));
+                    result->fn_8002B278(Vec3f(1.0f, 0.0f, 0.0f));
                     result->field_0x10 = -half.x - radius;
                     break;
                 case 1:
-                    result->SetNormal(Vec3f(0.0f, 1.0f, 0.0f));
+                    result->fn_8002B278(Vec3f(0.0f, 1.0f, 0.0f));
                     result->field_0x10 = -half.y - radius;
                     break;
                 case 2:
-                    result->SetNormal(Vec3f(0.0f, 0.0f, 1.0f));
+                    result->fn_8002B278(Vec3f(0.0f, 0.0f, 1.0f));
                     result->field_0x10 = -half.z - radius;
                     break;
                 }
@@ -878,15 +882,15 @@ bool RangeBox::HitSphere(const Vec3f *center, float radius, UnkColliContact_8001
                 float dz = half.z - std::fabs(center->z);
                 switch (SmallestAxis(dx, dy, dz)) {
                 case 0:
-                    result->SetNormal(Vec3f(Sign(center->x), 0.0f, 0.0f));
+                    result->fn_8002B278(Vec3f(Sign(center->x), 0.0f, 0.0f));
                     result->field_0x10 = -dx - radius;
                     break;
                 case 1:
-                    result->SetNormal(Vec3f(0.0f, Sign(center->y), 0.0f));
+                    result->fn_8002B278(Vec3f(0.0f, Sign(center->y), 0.0f));
                     result->field_0x10 = -dy - radius;
                     break;
                 case 2:
-                    result->SetNormal(Vec3f(0.0f, 0.0f, Sign(center->z)));
+                    result->fn_8002B278(Vec3f(0.0f, 0.0f, Sign(center->z)));
                     result->field_0x10 = -dz - radius;
                     break;
                 }
@@ -900,9 +904,9 @@ bool RangeBox::HitSphere(const Vec3f *center, float radius, UnkColliContact_8001
             if (result != 0) {
                 result->SetPosition(((VectorSubtractFn)fn_8040CD74)(center, &offset));
                 result->m_distance = std::fabs(d);
-                result->field_0x10 = result->GetDistance() - radius;
+                result->field_0x10 = result->fn_8002B270() - radius;
                 result->field_0x2C = 0;
-                result->SetNormal(Vec3f(0.0f, 0.0f, d < 0.0f ? -1.0f : 1.0f));
+                result->fn_8002B278(Vec3f(0.0f, 0.0f, d < 0.0f ? -1.0f : 1.0f));
             }
             return true;
         }
@@ -914,9 +918,9 @@ bool RangeBox::HitSphere(const Vec3f *center, float radius, UnkColliContact_8001
             if (result != 0) {
                 result->SetPosition(((VectorSubtractFn)fn_8040CD74)(center, &offset));
                 result->m_distance = std::fabs(d);
-                result->field_0x10 = result->GetDistance() - radius;
+                result->field_0x10 = result->fn_8002B270() - radius;
                 result->field_0x2C = 0;
-                result->SetNormal(Vec3f(0.0f, d < 0.0f ? -1.0f : 1.0f, 0.0f));
+                result->fn_8002B278(Vec3f(0.0f, d < 0.0f ? -1.0f : 1.0f, 0.0f));
 
             }
             return true;
@@ -929,9 +933,9 @@ bool RangeBox::HitSphere(const Vec3f *center, float radius, UnkColliContact_8001
             if (result != 0) {
                 result->SetPosition(((VectorSubtractFn)fn_8040CD74)(center, &offset));
                 result->m_distance = std::fabs(d);
-                result->field_0x10 = result->GetDistance() - radius;
+                result->field_0x10 = result->fn_8002B270() - radius;
                 result->field_0x2C = 0;
-                result->SetNormal(Vec3f(Sign(d), 0.0f, 0.0f));
+                result->fn_8002B278(Vec3f(Sign(d), 0.0f, 0.0f));
             }
             return true;
         }
@@ -945,10 +949,10 @@ bool RangeBox::HitSphere(const Vec3f *center, float radius, UnkColliContact_8001
             if (result != 0) {
                 result->SetPosition(corner);
                 result->m_distance = fn_8000FEE4(distance);
-                result->field_0x10 = result->GetDistance() - radius;
+                result->field_0x10 = result->fn_8002B270() - radius;
                 result->field_0x2C = 2;
-                result->SetNormal(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(center, &corner)));
-                result->SetEdgeNormal(FaceNormal(center, reinterpret_cast<const Vec3f *>(&half)));
+                result->fn_8002B278(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(center, &corner)));
+                result->fn_8002B24C(fn_8002CD30(center, reinterpret_cast<const Vec3f *>(&half)));
             }
             return true;
         }
@@ -997,29 +1001,29 @@ bool RangeBox::HitSphere(const Vec3f *center, float radius, UnkColliContact_8001
             if (result != 0) {
                 result->SetPosition(nearest);
                 result->m_distance = fn_8000FEE4(distance);
-                result->field_0x10 = result->GetDistance() - radius;
+                result->field_0x10 = result->fn_8002B270() - radius;
                 result->field_0x2C = 1;
-                result->SetNormal(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(center, &nearest)));
+                result->fn_8002B278(fn_8040CEE8(&((VectorSubtractFn)fn_8040CD74)(center, &nearest)));
                 float dx = std::fabs(center->x) - half.x;
                 float dy = std::fabs(center->y) - half.y;
                 float dz = std::fabs(center->z) - half.z;
                 if (sx == 1) {
                     if (dz < dy) {
-                        result->SetEdgeNormal(Vec3f(0.0f, Sign(center->y), 0.0f));
+                        result->fn_8002B24C(Vec3f(0.0f, Sign(center->y), 0.0f));
                     } else {
-                        result->SetEdgeNormal(Vec3f(0.0f, 0.0f, Sign(center->z)));
+                        result->fn_8002B24C(Vec3f(0.0f, 0.0f, Sign(center->z)));
                     }
                 } else if (sy == 1) {
                     if (dz < dx) {
-                        result->SetEdgeNormal(Vec3f(Sign(center->x), 0.0f, 0.0f));
+                        result->fn_8002B24C(Vec3f(Sign(center->x), 0.0f, 0.0f));
                     } else {
-                        result->SetEdgeNormal(Vec3f(0.0f, 0.0f, Sign(center->z)));
+                        result->fn_8002B24C(Vec3f(0.0f, 0.0f, Sign(center->z)));
                     }
                 } else {
                     if (dy < dx) {
-                        result->SetEdgeNormal(Vec3f(Sign(center->x), 0.0f, 0.0f));
+                        result->fn_8002B24C(Vec3f(Sign(center->x), 0.0f, 0.0f));
                     } else {
-                        result->SetEdgeNormal(Vec3f(0.0f, Sign(center->y), 0.0f));
+                        result->fn_8002B24C(Vec3f(0.0f, Sign(center->y), 0.0f));
                     }
                 }
             }
@@ -1034,7 +1038,7 @@ extern "C" bool fn_8002A67C(RangeBase *self, RangeBase *other) {
     RangeSphere *sphere = static_cast<RangeSphere *>(other);
     if (fn_80029118(box, sphere)) {
         Fn8040CopyVector3 center(fn_8040B67C(&box->m_inverse, reinterpret_cast<const Vec3f *>(&sphere->m_position)));
-        return box->HitSphere(reinterpret_cast<const Vec3f *>(&center), sphere->GetRadius(), 0);
+        return box->HitSphere(reinterpret_cast<const Vec3f *>(&center), sphere->fn_8002A6FC(), 0);
     }
     return false;
 }
@@ -1051,9 +1055,9 @@ extern "C" bool fn_80029ED0(RangeBase *self, RangeBase *other) {
                                                            reinterpret_cast<const Vec3f *>(&b->m_position),
                                                            reinterpret_cast<const Vec3f *>(&a->m_position))));
         Fn8040CopyVector3 ha;
-        RANGE_COPY_TWICE(ha, a->GetHalfSize());
+        RANGE_COPY_TWICE(ha, a->fn_8002988C());
         Fn8040CopyVector3 hb;
-        RANGE_COPY_TWICE(hb, b->GetHalfSize());
+        RANGE_COPY_TWICE(hb, b->fn_8002988C());
 
         {
             if (std::fabs(t.x) > 0.001f + (ha.x + hb.x * std::fabs(c0.x) + hb.y * std::fabs(c1.x) + hb.z * std::fabs(c2.x))) {
@@ -1137,7 +1141,7 @@ extern "C" bool fn_80029ED0(RangeBase *self, RangeBase *other) {
 /* Where point lies against the box's half sizes along each axis (0 below, 1 within, 2 above), and
  * the region those make (x + 3 y + 9 z). */
 extern "C" void fn_80029DA8(RangeBox *box, const Vec3f *point, s32 *x, s32 *y, s32 *z, s32 *region) {
-    const Fn8040CopyVector3 &half = box->GetHalfSize();
+    const Fn8040CopyVector3 &half = box->fn_8002988C();
     if (point->x < -half.x) {
         *x = 0;
     } else if (half.x < point->x) {
@@ -1171,68 +1175,71 @@ inline Vec3f Scaled(const Vec3f &v, float scale) {
     return fn_8040CDA8(&v, scale);
 }
 
-UnkDebugLine_80020A20 RangeBox::GetEdge(int index) {
+// fn_800298BC: get edge
+UnkDebugLine_80020A20 RangeBox::fn_800298BC(int index) {
     Line line;
     Vec3f center(m_matrix.values[0][3], m_matrix.values[1][3], m_matrix.values[2][3]);
     if (index >= 0 && index <= 3) {
-        float s = (index & 1) ? GetHalfSize().x : -GetHalfSize().x;
+        float s = (index & 1) ? fn_8002988C().x : -fn_8002988C().x;
         fn_8040CFF8(&center, &fn_800091A4(fn_80008E1C(&Vec3f(), m_matrix.values[0][0], m_matrix.values[1][0], m_matrix.values[2][0]), s));
-        s = (index & 2) ? GetHalfSize().y : -GetHalfSize().y;
+        s = (index & 2) ? fn_8002988C().y : -fn_8002988C().y;
         fn_8040CFF8(&center, &fn_800091A4(fn_80008E1C(&Vec3f(), m_matrix.values[0][1], m_matrix.values[1][1], m_matrix.values[2][1]), s));
         fn_800091D0(&line.m_start,
                     &fn_8040CDD0(&center, &Scaled(Vec3f(m_matrix.values[0][2], m_matrix.values[1][2],
                                                               m_matrix.values[2][2]),
-                                                        -GetHalfSize().z)));
+                                                        -fn_8002988C().z)));
         fn_800091D0(&line.m_end,
                     &fn_8040CDD0(&center, &Scaled(Vec3f(m_matrix.values[0][2], m_matrix.values[1][2],
                                                               m_matrix.values[2][2]),
-                                                        GetHalfSize().z)));
+                                                        fn_8002988C().z)));
         return reinterpret_cast<const UnkDebugLine_80020A20 &>(line);
     } else if (index >= 4 && index <= 7) {
-        float s = ((index - 4) & 1) ? GetHalfSize().x : -GetHalfSize().x;
+        float s = ((index - 4) & 1) ? fn_8002988C().x : -fn_8002988C().x;
         fn_8040CFF8(&center, &fn_800091A4(fn_80008E1C(&Vec3f(), m_matrix.values[0][0], m_matrix.values[1][0], m_matrix.values[2][0]), s));
-        s = ((index - 4) & 2) ? GetHalfSize().z : -GetHalfSize().z;
+        s = ((index - 4) & 2) ? fn_8002988C().z : -fn_8002988C().z;
         fn_8040CFF8(&center, &fn_800091A4(fn_80008E1C(&Vec3f(), m_matrix.values[0][2], m_matrix.values[1][2], m_matrix.values[2][2]), s));
         fn_800091D0(&line.m_start,
                     &fn_8040CDD0(&center, &Scaled(Vec3f(m_matrix.values[0][1], m_matrix.values[1][1],
                                                               m_matrix.values[2][1]),
-                                                        -GetHalfSize().y)));
+                                                        -fn_8002988C().y)));
         fn_800091D0(&line.m_end,
                     &fn_8040CDD0(&center, &Scaled(Vec3f(m_matrix.values[0][1], m_matrix.values[1][1],
                                                               m_matrix.values[2][1]),
-                                                        GetHalfSize().y)));
+                                                        fn_8002988C().y)));
         return reinterpret_cast<const UnkDebugLine_80020A20 &>(line);
     } else {
-        float s = ((index - 8) & 1) ? GetHalfSize().y : -GetHalfSize().y;
+        float s = ((index - 8) & 1) ? fn_8002988C().y : -fn_8002988C().y;
         fn_8040CFF8(&center, &fn_800091A4(fn_80008E1C(&Vec3f(), m_matrix.values[0][1], m_matrix.values[1][1], m_matrix.values[2][1]), s));
-        s = ((index - 8) & 2) ? GetHalfSize().z : -GetHalfSize().z;
+        s = ((index - 8) & 2) ? fn_8002988C().z : -fn_8002988C().z;
         fn_8040CFF8(&center, &fn_800091A4(fn_80008E1C(&Vec3f(), m_matrix.values[0][2], m_matrix.values[1][2], m_matrix.values[2][2]), s));
         fn_800091D0(&line.m_start,
                     &fn_8040CDD0(&center, &Scaled(Vec3f(m_matrix.values[0][0], m_matrix.values[1][0],
                                                               m_matrix.values[2][0]),
-                                                        -GetHalfSize().x)));
+                                                        -fn_8002988C().x)));
         fn_800091D0(&line.m_end,
                     &fn_8040CDD0(&center, &Scaled(Vec3f(m_matrix.values[0][0], m_matrix.values[1][0],
                                                               m_matrix.values[2][0]),
-                                                        GetHalfSize().x)));
+                                                        fn_8002988C().x)));
         return reinterpret_cast<const UnkDebugLine_80020A20 &>(line);
     }
 }
 
-Fn8040CopyVector3 RangeBox::GetHalfSize() {
+// fn_8002988C: get half size
+Fn8040CopyVector3 RangeBox::fn_8002988C() {
     return ((VectorCopyFn)fn_800169F8)(reinterpret_cast<const Vec3f *>(&m_box.m_size));
 }
 
-Fn8040CopyVector3 RangeBox::GetCorner(int index) {
+// fn_80029700: get corner
+Fn8040CopyVector3 RangeBox::fn_80029700(int index) {
     Fn8040CopyVector3 corner;
-    float s = (index & 1) ? GetHalfSize().x : -GetHalfSize().x;
+    float s = (index & 1) ? fn_8002988C().x : -fn_8002988C().x;
     fn_800091EC(reinterpret_cast<Vec3f *>(&corner),
                 &fn_8040CDD0(&Vec3f(m_matrix.values[0][3], m_matrix.values[1][3], m_matrix.values[2][3]),
                              &Scaled(Vec3f(m_matrix.values[0][0], m_matrix.values[1][0], m_matrix.values[2][0]), s)));
-    s = (index & 2) ? GetHalfSize().y : -GetHalfSize().y;
+    s = (index & 2) ? fn_8002988C().y : -fn_8002988C().y;
     fn_8040CFF8(reinterpret_cast<Vec3f *>(&corner),
                 &fn_800091A4(fn_80008E1C(&Vec3f(), m_matrix.values[0][1], m_matrix.values[1][1], m_matrix.values[2][1]), s));
-    s = (index & 4) ? GetHalfSize().z : -GetHalfSize().z;
+    s = (index & 4) ? fn_8002988C().z : -fn_8002988C().z;
     fn_8040CFF8(reinterpret_cast<Vec3f *>(&corner),
                 &fn_800091A4(fn_80008E1C(&Vec3f(), m_matrix.values[0][2], m_matrix.values[1][2], m_matrix.values[2][2]), s));
     return corner;
@@ -1245,7 +1252,7 @@ void RangeBox::SetBaseRotation(const Vec3f *rotation) {
     m_box.m_rotation.x = rotation->x;
     m_box.m_rotation.y = rotation->y;
     m_box.m_rotation.z = rotation->z;
-    UpdateRotationFlags();
+    fn_80029178();
     if (!m_owner.expired()) {
         CharaColliBase *owner = m_owner.lock().get();
         Update(owner->vf_0x14(), owner->vf_0x18(), owner->vf_0x24());
@@ -1254,7 +1261,7 @@ void RangeBox::SetBaseRotation(const Vec3f *rotation) {
 
 void RangeBox::SetOffset(const Vec3f *offset) {
     *reinterpret_cast<Vec3f *>(&m_box.m_center) = fn_8001DFE8(offset);
-    UpdateRotationFlags();
+    fn_80029178();
     if (!m_owner.expired()) {
         CharaColliBase *owner = m_owner.lock().get();
         Update(owner->vf_0x14(), owner->vf_0x18(), owner->vf_0x24());

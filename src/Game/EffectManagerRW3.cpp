@@ -132,7 +132,7 @@ extern "C" void fn_804325E8(EffectManagerRW3 *manager) {
     if (!system) {
         return;
     }
-    RwCamera_804325E8 *camera = (RwCamera_804325E8 *)system->GetCamera();
+    RwCamera_804325E8 *camera = (RwCamera_804325E8 *)system->fn_80028730();
     if (!camera) {
         return;
     }

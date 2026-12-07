@@ -164,8 +164,8 @@ extern boost::shared_ptr<CharaColliAttack> lbl_805EE6A0;
 
 /* Inline functions of the game that Game/BulletUtil.cpp emits first: the attack collision of a
  * collider attached to a character, and whether an attack collision ignores another. */
-boost::weak_ptr<CharaColliAttack> AttackOf(CharaColliBaseCharInfo *collider);
-bool IsIgnoring(CharaColliAttack *attack, boost::weak_ptr<CharaColliAttack> other);
+boost::weak_ptr<CharaColliAttack> fn_8005AFC0(CharaColliBaseCharInfo *collider);
+bool fn_8005AEAC(CharaColliAttack *attack, boost::weak_ptr<CharaColliAttack> other);
 
 namespace boost {
 /* Out of line in the game (boost 1.32's definition). */
@@ -265,7 +265,8 @@ struct UnkColliNode_800C4D5C {
 SIZE_ASSERT(UnkColliNode_800C4D5C, 0x18);
 
 /* Gives node back to the pool the lists share (AttackIgnorePool). */
-inline void FreeNode(UnkAttackIgnorePool_800535A4 *pool, UnkColliNode_800C4D5C *node) {
+// fn_800C4B34: free node
+inline void fn_800C4B34(UnkAttackIgnorePool_800535A4 *pool, UnkColliNode_800C4D5C *node) {
     pool->m_free->m_prev = reinterpret_cast<UnkAttackIgnoreNode_80053644 *>(node);
     node->m_next = reinterpret_cast<UnkColliNode_800C4D5C *>(pool->m_free);
     node->m_prev = 0;
@@ -274,7 +275,7 @@ inline void FreeNode(UnkAttackIgnorePool_800535A4 *pool, UnkColliNode_800C4D5C *
     pool->m_used--;
 }
 
-UnkAttackIgnorePool_800535A4 *AttackIgnorePool();
+UnkAttackIgnorePool_800535A4 *fn_8005A91C();
 
 /* The colliders of one kind (class name unknown): a list of weak pointers whose nodes come from the
  * pool Game/AttackIgnoreList.h's lists use. */
@@ -304,7 +305,7 @@ struct UnkColliList_800C7768 {
         Node *m_node;
     };
 
-    UnkColliList_800C7768() : m_pool(AttackIgnorePool()) {
+    UnkColliList_800C7768() : m_pool(fn_8005A91C()) {
         Node *node;
         NewNode(node);
         node->m_raw = 0;
@@ -315,7 +316,7 @@ struct UnkColliList_800C7768 {
         Clear();
         Node *node = m_head;
         if (!node->m_allocated) {
-            FreeNode(m_pool, node);
+            fn_800C4B34(m_pool, node);
         } else {
             delete node;
         }
@@ -326,7 +327,7 @@ struct UnkColliList_800C7768 {
         while (node != m_tail) {
             Node *next = node->m_next;
             if (!node->m_allocated) {
-                FreeNode(m_pool, node);
+                fn_800C4B34(m_pool, node);
             } else {
                 delete node;
             }
@@ -392,7 +393,7 @@ struct UnkColliList_800C7768 {
                 m_tail = node->m_prev;
             }
             if (!node->m_allocated) {
-                FreeNode(m_pool, node);
+                fn_800C4B34(m_pool, node);
             } else {
                 delete node;
             }
@@ -907,17 +908,17 @@ void fn_800C6664(Manager *manager, CharaColliBase *collider, CharaColliBase *oth
     }
     CharaColliBaseCharInfo *info = dynamic_cast<CharaColliBaseCharInfo *>(collider);
     CharaColliBaseCharInfo *otherInfo = dynamic_cast<CharaColliBaseCharInfo *>(other);
-    if (fn_80053538(&AttackOf(info)) || fn_80053538(&AttackOf(otherInfo))) {
+    if (fn_80053538(&fn_8005AFC0(info)) || fn_80053538(&fn_8005AFC0(otherInfo))) {
         return;
     }
-    boost::shared_ptr<CharaColliAttack> attack = AttackOf(info).lock();
+    boost::shared_ptr<CharaColliAttack> attack = fn_8005AFC0(info).lock();
     CharaColliAttack *attacker = attack.get();
-    boost::shared_ptr<CharaColliAttack> otherAttack = AttackOf(otherInfo).lock();
+    boost::shared_ptr<CharaColliAttack> otherAttack = fn_8005AFC0(otherInfo).lock();
     CharaColliAttack *defender = otherAttack.get();
     if (info && attacker && otherInfo && defender) {
         UnkAttackHit_800C6600 hit;
         if (Byte(attacker, 0x54) && Byte(defender, 0x55) &&
-            !IsIgnoring(attacker, AttackOf(otherInfo)) && !fn_800C402C(&attacker->m_hitCallback) &&
+            !fn_8005AEAC(attacker, fn_8005AFC0(otherInfo)) && !fn_800C402C(&attacker->m_hitCallback) &&
             !fn_800C402C(&defender->m_attackCallback) &&
             Word(attacker, 0x38) > Word(defender, 0x3C)) {
             hit.m_damage = attacker->m_power;
@@ -941,7 +942,7 @@ void fn_800C6664(Manager *manager, CharaColliBase *collider, CharaColliBase *oth
             }
         }
         if (Byte(attacker, 0x55) && Byte(defender, 0x54) &&
-            !IsIgnoring(defender, AttackOf(info)) && !fn_800C402C(&defender->m_hitCallback) &&
+            !fn_8005AEAC(defender, fn_8005AFC0(info)) && !fn_800C402C(&defender->m_hitCallback) &&
             !fn_800C402C(&attacker->m_attackCallback) &&
             Word(attacker, 0x3C) < Word(defender, 0x38)) {
             hit.m_damage = defender->m_power;
@@ -981,11 +982,11 @@ void fn_800C6220(Manager *manager, boost::weak_ptr<CharaColliAttack> attack, Cha
         return;
     }
     CharaColliBaseCharInfo *info = dynamic_cast<CharaColliBaseCharInfo *>(victim);
-    boost::shared_ptr<CharaColliAttack> otherAttack = AttackOf(info).lock();
+    boost::shared_ptr<CharaColliAttack> otherAttack = fn_8005AFC0(info).lock();
     CharaColliAttack *defender = otherAttack.get();
     if (info && defender) {
         UnkAttackHit_800C6600 hit;
-        if (Byte(attacker, 0x54) && Byte(defender, 0x55) && !IsIgnoring(attacker, AttackOf(info)) &&
+        if (Byte(attacker, 0x54) && Byte(defender, 0x55) && !fn_8005AEAC(attacker, fn_8005AFC0(info)) &&
             !fn_800C402C(&attacker->m_hitCallback) && !fn_800C402C(&defender->m_attackCallback) &&
             Word(attacker, 0x38) > Word(defender, 0x3C)) {
             hit.m_damage = attacker->m_power;
@@ -1004,7 +1005,7 @@ void fn_800C6220(Manager *manager, boost::weak_ptr<CharaColliAttack> attack, Cha
                 fn_800C6538(reinterpret_cast<UnkAttackCallback_80054E28 *>(attacker->field_0x28), &hit.Param());
             }
         }
-        if (Byte(attacker, 0x55) && Byte(defender, 0x54) && !IsIgnoring(defender, attack) &&
+        if (Byte(attacker, 0x55) && Byte(defender, 0x54) && !fn_8005AEAC(defender, attack) &&
             !fn_800C402C(&defender->m_hitCallback) && !fn_800C402C(&attacker->m_attackCallback) &&
             Word(attacker, 0x3C) < Word(defender, 0x38)) {
             hit.m_damage = defender->m_power;

@@ -43,7 +43,7 @@ class UnkHintManager_801FB180 {
 };
 
 /* The out-of-line copy of the inline accessor Game/HintRing.cpp defines (0x80109D64). */
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 /* An object with a word at 0x30 (class unknown; see Game/EventAction.cpp). */
 struct UnkObject_805EF9F4;
@@ -114,10 +114,10 @@ FlashbackAction::FlashbackAction() {
     fn_801D4E78(fn_80053164());
     fn_80058B38(fn_800522A8());
     fn_800A8D9C(fn_80074194());
-    UnkHintManager_801FB180 *hints = GetHintManager();
+    UnkHintManager_801FB180 *hints = fn_80109D64();
     hints->m_taskActive = 1;
-    fn_801FAAB4(GetHintManager());
-    hints = GetHintManager();
+    fn_801FAAB4(fn_80109D64());
+    hints = fn_80109D64();
     hints->m_altLayout = 1;
 }
 
@@ -125,8 +125,8 @@ FlashbackAction::~FlashbackAction() {
     fn_801D4E50(fn_80053164());
     lbl_8057D6A0.field_0x1C = 1.0f;
     fn_800A8DFC(fn_80074194());
-    fn_801FAAA4(GetHintManager());
-    UnkHintManager_801FB180 *hints = GetHintManager();
+    fn_801FAAA4(fn_80109D64());
+    UnkHintManager_801FB180 *hints = fn_80109D64();
     hints->m_altLayout = 0;
 }
 
@@ -134,7 +134,7 @@ void FlashbackAction::Execute() {
     switch (m_state) {
     case 0:
         if (fn_801723E0()->m_task == 0) {
-            m_entry = lbl_80584720.m_flashbacks.Front();
+            m_entry = lbl_80584720.m_flashbacks.fn_803546C0();
             if (m_entry != 0 && m_entry->m_stageId != 0) {
                 if (m_entry->m_stageId == lbl_8057D6A0.m_stageRecord[0]) {
                     m_state = 1;

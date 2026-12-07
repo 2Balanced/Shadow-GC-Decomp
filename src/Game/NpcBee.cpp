@@ -31,7 +31,8 @@ shared_ptr<Player::Behavior::Factory> fn_80296A90(const shared_ptr<Npc> &npc);
 static const char s_name[] = "Bee";
 
 /* The two ranges the constructor sets (names inferred). */
-static const float s_value274 = NpcValue(3.5f);
+// lbl_805EFD28: value 274
+static const float lbl_805EFD28 = NpcValue(3.5f);
 static const float s_range = NpcValue(2.0f);
 
 namespace Player {
@@ -63,7 +64,7 @@ shared_ptr<Npc> NpcBee::Create() {
 }
 
 NpcBee::NpcBee() : Npc(2, 0xA, s_name, 2) {
-    field_0x274 = s_value274;
+    field_0x274 = lbl_805EFD28;
     fn_80073820(this, s_range);
 }
 

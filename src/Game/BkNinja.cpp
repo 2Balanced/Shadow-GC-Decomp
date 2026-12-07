@@ -59,7 +59,7 @@ class UnkLabelQuery_800CBC20 {
 class UnkVehicleSlot_801B48D4 {
   public:
     /* The vehicle of the slot (inline; weak copy 0x8018DF2C; name inferred). */
-    boost::weak_ptr<Vehicle::TVehicleBase> GetVehicle() {
+    boost::weak_ptr<Vehicle::TVehicleBase> fn_8018DF2C() {
         return m_vehicle;
     }
 
@@ -312,8 +312,8 @@ void BkNinja::OnModelUpdate(void *data) {
     Vec3f position;
     fn_800091EC(&position, &(const Vec3f &)fn_8040FB08(&matrix));
     Vec2f angles(0.0f, 0.0f);
-    Matrix34 rotation = MakeRotation(self->GetRotation(), 0);
-    if (self->IsAttacking()) {
+    Matrix34 rotation = fn_8018F870(self->GetRotation(), 0);
+    if (self->fn_802AC26C()) {
         Vec3f target;
         fn_800091EC(&target, &(const Vec3f &)self->m_ctrl->vfCtrl_0x1C(-1.0f));
         fn_8040FA20(&rotation, &position);
@@ -336,8 +336,8 @@ void BkNinja::OnModelUpdate(void *data) {
             angles.y = -limit;
         }
     }
-    self->m_aim.x = fn_8040F314(self->m_aim.x, angles.x, 0.2f * self->GetFrameTime2());
-    self->m_aim.y = fn_8040F314(self->m_aim.y, angles.y, 0.2f * self->GetFrameTime2());
+    self->m_aim.x = fn_8040F314(self->m_aim.x, angles.x, 0.2f * self->fn_8018F860());
+    self->m_aim.y = fn_8040F314(self->m_aim.y, angles.y, 0.2f * self->fn_8018F860());
     Mtx34f turn;
     fn_8040B6F8(&turn);
     fn_8040B848(&turn, self->m_aim.y + self->GetRotation()->y);
@@ -392,14 +392,16 @@ float BkNinja::GetWarpAngle() const {
     return GetWarpAngle(m_warpIndex);
 }
 
-float BkNinja::GetDisappearTime() {
+// fn_802AD798: get disappear time
+float BkNinja::fn_802AD798() {
     if (m_warpIndex == 0) {
         return m_params.Pos0_DisappearTime;
     }
     return m_params.Pos1_DisappearTime;
 }
 
-void BkNinja::NextWarpPoint() {
+// fn_802AD778: next warp point
+void BkNinja::fn_802AD778() {
     int index = m_warpIndex;
     index++;
     index %= 2;
@@ -436,11 +438,13 @@ void BkNinja::vfSet_0x1C(UnkPlacement_800C9CD0 *placement) {
 }
 
 /* Whether the line test counts a collider (name inferred). */
-static bool IsFloor(const UnkLineObject_8005B5A0 *object) {
+// fn_802AD62C: is floor
+static bool fn_802AD62C(const UnkLineObject_8005B5A0 *object) {
     return (object->m_flags & 0x41) != 0;
 }
 
-Fn8040CopyVector3 BkNinja::FindWarpPoint(const Vec3f *center, float radius) {
+// fn_802AD404: find warp point
+Fn8040CopyVector3 BkNinja::fn_802AD404(const Vec3f *center, float radius) {
     UnkLine_80020A20 line;
     Vec3f point(0.0f, 0.0f, -radius);
     for (int i = 0; i < 10; i++) {
@@ -456,7 +460,7 @@ Fn8040CopyVector3 BkNinja::FindWarpPoint(const Vec3f *center, float radius) {
             point.y = center->y;
         }
         fn_80020A20(&line, Raise(&point, 100.0f), Raise(&point, -1000.0f));
-        UnkLineHits_80021FE4 *hits = fn_80021FE4(fn_80020D40(), &line, 1, 4, IsFloor, 0);
+        UnkLineHits_80021FE4 *hits = fn_80021FE4(fn_80020D40(), &line, 1, 4, fn_802AD62C, 0);
         if (hits != 0) {
             if (hits->m_first != 0 && hits->m_first->m_object != 0) {
                 point.y = fn_8001E9BC(hits->m_first->m_object)->y;
@@ -526,7 +530,7 @@ void BkNinja::vfDisp_0x08() {
             fn_800C9938(m_set->vfSet_0x2C());
             fn_801B5D1C(slot);
             fn_801B5D24(slot, GetPosition(), GetRotation());
-            m_vehicle = slot->GetVehicle();
+            m_vehicle = slot->fn_8018DF2C();
             boost::shared_ptr<Vehicle::TVehicleBase> vehicle = m_vehicle.lock();
             if (vehicle) {
                 fn_801B67CC(vehicle.get(), fn_8017D014(this));
@@ -648,7 +652,8 @@ int BkNinja::vfPara_0x60() const {
     return const_cast<BkNinja *>(this)->vfStat_0x74() == 0 ? 10 : 11;
 }
 
-int BkNinja::GetWaitMotion() {
+// fn_802AC9A4: get wait motion
+int BkNinja::fn_802AC9A4() {
     return lbl_804FCF50[m_warpIndex == 0 ? m_params.Pos0_WaitType : m_params.Pos1_WaitType];
 }
 
@@ -753,7 +758,8 @@ void BkNinja::Disappear() {
     fn_8019AA40(this, 0x6068, 1);
 }
 
-bool BkNinja::IsAttacking() {
+// fn_802AC26C: is attacking
+bool BkNinja::fn_802AC26C() {
     if (vfStat_0x24() == vfPara_0x58() && field_0xA8.Contains(m_ctrl->vfCtrl_0x10())) {
         return true;
     }

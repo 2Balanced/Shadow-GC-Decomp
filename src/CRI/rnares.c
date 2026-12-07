@@ -18,12 +18,18 @@
 unsigned long fn_80381A78(unsigned long len);  /* ARAlloc */
 unsigned long fn_80381AE0(unsigned long *len); /* ARFree */
 
-static unsigned long axrna_res_cnt = 0;
-static unsigned long axrna_res_ext = 0; /* nonzero when the A-RAM block was given (never here) */
-static unsigned long axrna_res_num = 0;
-static unsigned long axrna_res_size = 0;
-static unsigned long axrna_res_aram = 0;
-static AxrnaRes axrna_res[AXRNA_MAX_RES];
+// lbl_805C3C50: axrna res cnt
+static unsigned long lbl_805C3C50 = 0;
+// lbl_805C3C54: axrna res ext
+static unsigned long lbl_805C3C54 = 0; /* nonzero when the A-RAM block was given (never here) */
+// lbl_805C3C58: axrna res num
+static unsigned long lbl_805C3C58 = 0;
+// lbl_805C3C5C: axrna res size
+static unsigned long lbl_805C3C5C = 0;
+// lbl_805C3C60: axrna res aram
+static unsigned long lbl_805C3C60 = 0;
+// lbl_805C3C64: axrna res
+static AxrnaRes lbl_805C3C64[AXRNA_MAX_RES];
 
 /* RNARES: size in samples. */
 unsigned long fn_803CF394(AxrnaRes *res) {
@@ -54,7 +60,7 @@ AxrnaRes *fn_803CF3D8(void) {
     int i;
     AxrnaRes *res;
     for (i = 0; i < AXRNA_MAX_RES; i++) {
-        if (axrna_res[i].used == 0) {
+        if (lbl_805C3C64[i].used == 0) {
             break;
         }
     }
@@ -62,7 +68,7 @@ AxrnaRes *fn_803CF3D8(void) {
         fn_803CDAC4("E1070313:Not enough RNARES handle.\n");
         return 0;
     }
-    res = &axrna_res[i];
+    res = &lbl_805C3C64[i];
     res->used = 1;
     return res;}
 
@@ -71,23 +77,23 @@ AxrnaRes *fn_803CF3D8(void) {
 void fn_803CF4E0(void) {
     int i;
     unsigned long len;
-    if (--axrna_res_cnt != 0) {
+    if (--lbl_805C3C50 != 0) {
         return;
     }
     for (i = 0; i < AXRNA_MAX_RES; i++) {
-        if (axrna_res[i].used == 1) {
-            fn_803CF3C4(&axrna_res[i]);
+        if (lbl_805C3C64[i].used == 1) {
+            fn_803CF3C4(&lbl_805C3C64[i]);
         }
     }
-    memset(axrna_res, 0, sizeof(axrna_res));
-    if (axrna_res_ext == 0) {
+    memset(lbl_805C3C64, 0, sizeof(lbl_805C3C64));
+    if (lbl_805C3C54 == 0) {
         fn_80381AE0(&len);
-        if (len != axrna_res_size) {
+        if (len != lbl_805C3C5C) {
             fn_803CDAC4("E1090601:Free area other than ADX buffer.\n");
         }
-        axrna_res_num = 0;
-        axrna_res_size = 0;
-        axrna_res_aram = 0;
+        lbl_805C3C58 = 0;
+        lbl_805C3C5C = 0;
+        lbl_805C3C60 = 0;
     }
 }
 
@@ -97,20 +103,20 @@ void fn_803CF64C(void) {
     unsigned long num;
     unsigned long i;
     AxrnaRes *res;
-    if (axrna_res_cnt == 0) {
-        if (axrna_res_ext == 0) {
-            axrna_res_num = AXRNA_MAX_RES;
-            axrna_res_size = 0x40000;
-            axrna_res_aram = fn_80381A78(0x40000);
+    if (lbl_805C3C50 == 0) {
+        if (lbl_805C3C54 == 0) {
+            lbl_805C3C58 = AXRNA_MAX_RES;
+            lbl_805C3C5C = 0x40000;
+            lbl_805C3C60 = fn_80381A78(0x40000);
         }
-        memset(axrna_res, 0, sizeof(axrna_res));
-        num = axrna_res_num;
-        for (i = 0, res = axrna_res; i < num; i++, res++) {
-            res->adr = (axrna_res_aram + i * 0x2000) >> 1;
+        memset(lbl_805C3C64, 0, sizeof(lbl_805C3C64));
+        num = lbl_805C3C58;
+        for (i = 0, res = lbl_805C3C64; i < num; i++, res++) {
+            res->adr = (lbl_805C3C60 + i * 0x2000) >> 1;
             res->size = 0x1000;
         }
     }
-    axrna_res_cnt++;
+    lbl_805C3C50++;
 }
 #pragma opt_strength_reduction reset
 

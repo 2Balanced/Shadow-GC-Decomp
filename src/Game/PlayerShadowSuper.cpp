@@ -68,7 +68,8 @@ class UnkClumpUpdater_80015A7C {
     ~UnkClumpUpdater_80015A7C();
 
     /* Emitted out of line (0x8027E4D8) where its result feeds the inline RemoveFromWorld. */
-    RpClump *GetClump() {
+    // fn_8027E4D8: get clump
+    RpClump *fn_8027E4D8() {
         return m_clump;
     }
 
@@ -171,12 +172,15 @@ boost::shared_ptr<Weapon::WeaponGunBase> fn_802F0740(const boost::weak_ptr<CharI
 }
 
 /* The models of the parts that follow the motions, and of the five selectable models (-1: none). */
-static const s32 s_partModels[4] = {3, 4, 5, 6};
-static const s32 s_models[5] = {-1, 9, 10, 11, 12};
+// lbl_804F8100: part models
+static const s32 lbl_804F8100[4] = {3, 4, 5, 6};
+// lbl_804F8110: models
+static const s32 lbl_804F8110[5] = {-1, 9, 10, 11, 12};
 
 /* The lowest alpha (retail keeps it in .sdata, hence explicit_zero_data). */
 #pragma explicit_zero_data on
-static float s_minAlpha = 0.0f;
+// lbl_805EAC98: min alpha
+static float lbl_805EAC98 = 0.0f;
 #pragma explicit_zero_data reset
 
 /* Passes a returned owner on by reference, so that the local copies it (as retail does). */
@@ -224,12 +228,12 @@ class Super::Impl {
     void Load();
     void ResetFade();
     void FadeOut(float dt);
-    void CreateModels();
-    void DestroyModels();
+    void fn_8027EB78();
+    void fn_8027EAA0();
     void UpdateModels(float dt);
     void UpdateVisibility();
-    void AddAllToWorld();
-    void RemoveAllFromWorld();
+    void fn_8027E4E0();
+    void fn_8027E3E0();
     void AddToWorld(RpClump *clump);
 
     /* 0x00 */ Super **m_slot;
@@ -301,7 +305,7 @@ Super::Impl::Impl(const boost::shared_ptr<PlayerBase> &player) : m_player(player
 }
 
 Super::Impl::~Impl() {
-    DestroyModels();
+    fn_8027EAA0();
     fn_80078C88()->Unload(0xE);
     fn_801D2D14(2);
 }
@@ -317,7 +321,7 @@ bool Super::Impl::Update(float dt) {
     case 2:
         FadeOut(dt);
         if (m_alpha <= 0.0f) {
-            RemoveAllFromWorld();
+            fn_8027E3E0();
             return false;
         }
         break;
@@ -329,7 +333,7 @@ bool Super::Impl::Update(float dt) {
 
 void Super::Impl::Load() {
     if (fn_80078C88()->IsLoaded(0xE)) {
-        CreateModels();
+        fn_8027EB78();
         m_state = 1;
         if (m_player->m_motion) {
             void *loader = fn_800122D4();
@@ -350,14 +354,15 @@ void Super::Impl::ResetFade() {
 
 void Super::Impl::FadeOut(float dt) {
     m_alpha -= dt / 0.3f;
-    m_alpha = *fn_80070494(&m_alpha, &s_minAlpha);
+    m_alpha = *fn_80070494(&m_alpha, &lbl_805EAC98);
     m_fade.m_color[3] = m_alpha;
     if (m_player->m_motion) {
         fn_800AA58C(m_player->m_motion, 1.0f - m_alpha);
     }
 }
 
-void Super::Impl::CreateModels() {
+// fn_8027EB78: create models
+void Super::Impl::fn_8027EB78() {
     void *loader = fn_800122D4();
     s32 handle = fn_80078C88()->GetHandle(0xE);
     if (m_player->m_motion) {
@@ -365,7 +370,7 @@ void Super::Impl::CreateModels() {
         works[1] = works[0] = fn_800AA758(m_player->m_motion);
         ((UnkMotionSlots_800AA748 *)m_player->m_motion)->GetPartWorks(&works[2], &works[3]);
         for (int i = 0; i < 4; i++) {
-            RpClump *clump = (RpClump *)fn_8001277C(loader, handle, s_partModels[i]);
+            RpClump *clump = (RpClump *)fn_8001277C(loader, handle, lbl_804F8100[i]);
             if (clump && works[i]) {
                 clump = fn_80457090(clump);
                 m_parts[i] = new UnkClumpUpdater_80015A7C(clump, works[i]);
@@ -382,8 +387,8 @@ void Super::Impl::CreateModels() {
             }
         }
         for (int i = 0; i < 5; i++) {
-            if (s_models[i] >= 0) {
-                m_models[i] = (RpClump *)fn_8001277C(loader, handle, s_models[i]);
+            if (lbl_804F8110[i] >= 0) {
+                m_models[i] = (RpClump *)fn_8001277C(loader, handle, lbl_804F8110[i]);
                 if (m_models[i]) {
                     m_models[i] = fn_80457090(m_models[i]);
                     fn_80038198(m_models[i], &m_fade);
@@ -392,7 +397,7 @@ void Super::Impl::CreateModels() {
             }
         }
     }
-    AddAllToWorld();
+    fn_8027E4E0();
 }
 
 /* Destroys clump (name inferred). */
@@ -413,11 +418,12 @@ inline void DestroyClumps(RpClump **models, int count) {
     }
 }
 
-void Super::Impl::DestroyModels() {
-    RemoveAllFromWorld();
+// fn_8027EAA0: destroy models
+void Super::Impl::fn_8027EAA0() {
+    fn_8027E3E0();
     for (int i = 0; i < 4; i++) {
         if (m_parts[i]) {
-            RpClump *clump = m_parts[i]->GetClump();
+            RpClump *clump = m_parts[i]->fn_8027E4D8();
             delete m_parts[i];
             m_parts[i] = 0;
             fn_80457468(clump);
@@ -536,7 +542,8 @@ void Super::Impl::UpdateVisibility() {
     }
 }
 
-void Super::Impl::AddAllToWorld() {
+// fn_8027E4E0: add all to world
+void Super::Impl::fn_8027E4E0() {
     int i;
     for (i = 0; i < 4; i++) {
         if (m_parts[i]) {
@@ -555,11 +562,12 @@ void Super::Impl::AddAllToWorld() {
     }
 }
 
-void Super::Impl::RemoveAllFromWorld() {
+// fn_8027E3E0: remove all from world
+void Super::Impl::fn_8027E3E0() {
     int i;
     for (i = 0; i < 4; i++) {
         if (m_parts[i]) {
-            RemoveFromWorld(m_parts[i]->GetClump());
+            RemoveFromWorld(m_parts[i]->fn_8027E4D8());
         }
     }
     for (i = 0; i < 2; i++) {
@@ -622,7 +630,7 @@ void Super::Finish() {
     fn_80079334(m_impl->m_player.get(), false);
     fn_80076CC8(m_impl->m_player->m_stateBits, 0x33);
     if (m_impl->m_player->m_weapon) {
-        m_impl->m_player->m_weapon->DropWeapon();
+        m_impl->m_player->m_weapon->fn_8023AFF0();
     }
     m_impl->m_state = 2;
 }

@@ -195,42 +195,48 @@ void fn_801EB314(void *root);
 }
 
 /* The messages for each language, by error (cover open, no disc, wrong disc, unreadable, fatal). */
-static const char *s_english[5] = {
+// lbl_8055D130: english
+static const char *lbl_8055D130[5] = {
     "The Disc Cover is open.\nIf you want to continue the game,\nplease close the Disc Cover.",
     "Please insert the SHADOW THE\nHEDGEHOG\x99 Game Disc.",
     "This is not the SHADOW\nTHE HEDGEHOG\x99 Game Disc.\nPlease insert the SHADOW THE\nHEDGEHOG\x99 Game Disc.",
     "The Game Disc could not be read.\nPlease read the\nNintendo GameCube Instruction Booklet\nfor more information.",
     "An error has occurred.\nTurn the power off and refer to the\nNintendo GameCube Instruction Booklet\nfor further instructions.",
 };
-static const char *s_german[5] = {
+// lbl_8055D144: german
+static const char *lbl_8055D144[5] = {
     "Der Disc-Deckel ist ge\xF6" "ffnet.\nBitte den Disc-Deckel schlie\xDF" "en,\num mit dem Spiel fortzufahren.",
     "Bitte legen Sie die SHADOW\nTHE HEDGEHOG\x99-Disc ein.",
     "Dies ist nicht die SHADOW\nTHE HEDGEHOG\x99-Disc.\nBitte legen Sie die SHADOW\nTHE HEDGEHOG\x99-Disc ein.",
     "Diese Game Disc kann nicht gelesen\nwerden. Bitte lesen Sie die\nBedienungsanleitung des\nNintendo GameCube, um weitere\nInformationen zu erhalten.",
     "Ein Fehler ist aufgetreten.\nBitte schalten Sie den\nNintendo GameCube aus und lesen Sie die\nBedienungsanleitung, um weitere\nInformationen zu erhalten.",
 };
-static const char *s_french[5] = {
+// lbl_8055D158: french
+static const char *lbl_8055D158[5] = {
     "Le couvercle est ouvert.\nPour continuer \xE0 jouer,\nveuillez fermer le couvercle.",
     "Veuillez ins\xE9rer le disque\nSHADOW THE HEDGEHOG\x99.",
     "Ce n'est pas le disque\nSHADOW THE HEDGEHOG\x99.\nVeuillez ins\xE9rer le disque\nSHADOW THE HEDGEHOG\x99.",
     "La lecture du disque a \xE9" "chou\xE9.\nVeuillez vous r\xE9" "f\xE9rer au manuel d'instructions\nNintendo GameCube pour de plus\namples informations.",
     "Une erreur est survenue.\nEteignez la console et r\xE9" "f\xE9rez-vous\nau manuel d'instructions\nNintendo GameCube pour de plus\namples informations.",
 };
-static const char *s_spanish[5] = {
+// lbl_8055D16C: spanish
+static const char *lbl_8055D16C[5] = {
     "La tapa est\xE1 abierta.\nSi quieres seguir jugando,\ndebes cerrar la tapa.",
     "Coloca el disco de\nSHADOW THE HEDGEHOG\x99.",
     "Este disco no es el original\nSHADOW THE HEDGEHOG\x99.\nColoca el disco de\nSHADOW THE HEDGEHOG\x99.",
     "No se puede leer el disco.\nConsulta el manual de instrucciones de\nNintendo GameCube  para obtener\nm\xE1s informaci\xF3n.",
     "Se ha producido un error.\nApaga la consola y consulta el manual\nde instrucciones de\nNintendo GameCube para obtener\nm\xE1s informaci\xF3n.",
 };
-static const char *s_italian[5] = {
+// lbl_8055D180: italian
+static const char *lbl_8055D180[5] = {
     "Il coperchio del disco \xE8 aperto.\nSe vuoi proseguire nel gioco,\nchiudi il coperchio del disco.",
     "Inserisci il disco di gioco\nSHADOW THE HEDGEHOG\x99.",
     "Questo non \xE8 il disco di gioco\nSHADOW THE HEDGEHOG\x99.\nInserisci il disco di gioco\nSHADOW THE HEDGEHOG\x99.",
     "Impossibile leggere il disco di gioco.\nPer ulteriori indicazioni consulta il\nmanuale di istruzioni del\nNintendo GameCube.",
     "Si \xE8 verificato un errore.\nSpegni e consulta il manuale di\nistruzioni del\nNintendo GameCube per ulteriori\nindicazioni.",
 };
-static const char *s_dutch[5] = {
+// lbl_8055D194: dutch
+static const char *lbl_8055D194[5] = {
     "De disc-deksel is open.\nSluit de disc-deksel als je verder\nwilt spelen.",
     "Plaats de spel-disc met\nSHADOW THE HEDGEHOG\x99.",
     "Plaats de spel-disc met\nSHADOW THE HEDGEHOG\x99.",
@@ -467,8 +473,8 @@ extern "C" void fn_8032C5A0(s32 status, s32 language) {
     case 5: {
         const char *messages[] = {
             "\x83" "f\x83" "B\x83X\x83N\x83J\x83o\x81[\x82\xAA\x8AJ\x82\xA2\x82\xC4\x82\xA2\x82\xDC\x82\xB7\x81" "B\n\x83Q\x81[\x83\x80\x82\xF0\x91\xB1\x82\xAF\x82\xE9\x8F\xEA\x8D\x87\x82\xCD\x81" "A\n\x83" "f\x83" "B\x83X\x83N\x83J\x83o\x81[\x82\xF0\x95\xC2\x82\xDF\x82\xC4\x82\xAD\x82\xBE\x82\xB3\x82\xA2\x81" "B",
-            s_english[0], s_german[0], s_french[0],
-            s_spanish[0], s_italian[0], s_dutch[0],
+            lbl_8055D130[0], lbl_8055D144[0], lbl_8055D158[0],
+            lbl_8055D16C[0], lbl_8055D180[0], lbl_8055D194[0],
         };
         message = messages[language];
         break;
@@ -476,8 +482,8 @@ extern "C" void fn_8032C5A0(s32 status, s32 language) {
     case 4: {
         const char *messages[] = {
             "\x83V\x83\x83\x83h\x83" "E\x81" "E\x83U\x81" "E\x83w\x83" "b\x83W\x83z\x83" "b\x83O\n\x82\xCC\x83" "f\x83" "B\x83X\x83N\x82\xF0\x83Z\x83" "b\x83g\x82\xB5\x82\xC4\x82\xAD\x82\xBE\x82\xB3\x82\xA2\x81" "B",
-            s_english[1], s_german[1], s_french[1],
-            s_spanish[1], s_italian[1], s_dutch[1],
+            lbl_8055D130[1], lbl_8055D144[1], lbl_8055D158[1],
+            lbl_8055D16C[1], lbl_8055D180[1], lbl_8055D194[1],
         };
         message = messages[language];
         break;
@@ -485,8 +491,8 @@ extern "C" void fn_8032C5A0(s32 status, s32 language) {
     case 6: {
         const char *messages[] = {
             "\x83V\x83\x83\x83h\x83" "E\x81" "E\x83U\x81" "E\x83w\x83" "b\x83W\x83z\x83" "b\x83O\n\x82\xCC\x83" "f\x83" "B\x83X\x83N\x82\xF0\x83Z\x83" "b\x83g\x82\xB5\x82\xC4\x82\xAD\x82\xBE\x82\xB3\x82\xA2\x81" "B",
-            s_english[2], s_german[2], s_french[2],
-            s_spanish[2], s_italian[2], s_dutch[2],
+            lbl_8055D130[2], lbl_8055D144[2], lbl_8055D158[2],
+            lbl_8055D16C[2], lbl_8055D180[2], lbl_8055D194[2],
         };
         message = messages[language];
         break;
@@ -494,8 +500,8 @@ extern "C" void fn_8032C5A0(s32 status, s32 language) {
     case 11: {
         const char *messages[] = {
             "\x83" "f\x83" "B\x83X\x83N\x82\xF0\x93\xC7\x82\xDF\x82\xDC\x82\xB9\x82\xF1\x82\xC5\x82\xB5\x82\xBD\x81" "B\n\x82\xAD\x82\xED\x82\xB5\x82\xAD\x82\xCD\x81" "A\x96{\x91\xCC\x82\xCC\x8E\xE6\x88\xB5\x90\xE0\x96\xBE\x8F\x91\x82\xF0\x82\xA8\x93\xC7\x82\xDD\x82\xAD\x82\xBE\x82\xB3\x82\xA2\x81" "B",
-            s_english[3], s_german[3], s_french[3],
-            s_spanish[3], s_italian[3], s_dutch[3],
+            lbl_8055D130[3], lbl_8055D144[3], lbl_8055D158[3],
+            lbl_8055D16C[3], lbl_8055D180[3], lbl_8055D194[3],
         };
         message = messages[language];
         break;
@@ -503,8 +509,8 @@ extern "C" void fn_8032C5A0(s32 status, s32 language) {
     case -1: {
         const char *messages[] = {
             "\x83G\x83\x89\x81[\x82\xAA\x94\xAD\x90\xB6\x82\xB5\x82\xDC\x82\xB5\x82\xBD\x81" "B\n\x96{\x91\xCC\x82\xCC\x83p\x83\x8F\x81[\x83{\x83^\x83\x93\x82\xF0\x89\x9F\x82\xB5\x82\xC4\x93" "d\x8C\xB9\x82\xF0OFF\x82\xC9\x82\xB5\x81" "A\n\x96{\x91\xCC\x82\xCC\x8E\xE6\x88\xB5\x90\xE0\x96\xBE\x8F\x91\x82\xCC\x8Ew\x8E\xA6\x82\xC9\x8F]\x82\xC1\x82\xC4\x82\xAD\x82\xBE\x82\xB3\x82\xA2\x81" "B",
-            s_english[4], s_german[4], s_french[4],
-            s_spanish[4], s_italian[4], s_dutch[4],
+            lbl_8055D130[4], lbl_8055D144[4], lbl_8055D158[4],
+            lbl_8055D16C[4], lbl_8055D180[4], lbl_8055D194[4],
         };
         message = messages[language];
         break;

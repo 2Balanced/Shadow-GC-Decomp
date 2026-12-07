@@ -99,7 +99,7 @@ class Target {
     /* Moves the target to position (name inferred). */
     void fn_800CCE38(const Vec3f *position);
     /* Sets the target's range (name inferred). */
-    void SetRange(float range) {
+    void fn_80168798(float range) {
         m_reach = range;
     }
     /* Bit 0 of the target's flags: whether characters may aim at it (names and meaning
@@ -187,7 +187,7 @@ Vec3f fn_8000A610(const u8 *camera);
 }
 
 /* The angles of camera index (name inferred; as in HintRing.cpp). */
-inline Vec3f GetCameraAngles(UnkCameraManager_80009548 *manager, int index) {
+inline Vec3f fn_80109B80(UnkCameraManager_80009548 *manager, int index) {
     return fn_8000A610(reinterpret_cast<const u8 *>(fn_8000D0F0(manager, index).get()) + 0x8);
 }
 
@@ -346,7 +346,7 @@ class SetItemBoxTask : public Gadget {
     /* Copies the owner's position, rotation and item (name inferred). */
     void LoadFromOwner(UnkPlacement_800C9CD0 *owner);
     /* Moves the box to the character info (name inferred). */
-    void PlaceBox();
+    void fn_8010BBE8();
 
     static const char *s_taskName;
 
@@ -415,7 +415,7 @@ ItemBox::ItemBox(int item, float delay) {
     fn_80062CD0(&m_render->m_drawCallbacks, boost::bind(&ItemBox::Draw, this, _1));
     LoadClump();
     m_target = fn_801E7128(m_chara, 0xC90);
-    m_target->SetRange(fn_8005AE20(5.0f));
+    m_target->fn_80168798(fn_8005AE20(5.0f));
     m_mode = 0;
     m_delay = delay;
     m_flags.Clear();
@@ -555,7 +555,7 @@ void ItemBox::Draw(RednerDrawArgs &args) {
     sphere.center.z = m_state.m_position.z;
     if (fn_804856C8(lbl_805F15B4->curCamera, &sphere) != 0) {
         RwFrame *frame = (RwFrame *)m_state.m_clump->object.parent;
-        Vec3f angles = GetCameraAngles(fn_80009548(), 0);
+        Vec3f angles = fn_80109B80(fn_80009548(), 0);
 
         fn_80109AF8(frame, angles.z, 0);
         fn_800E9C64(frame, angles.x, 2);
@@ -618,7 +618,7 @@ SetItemBoxTask::SetItemBoxTask(Task *parent, UnkPlacement_800C9CD0 *owner)
     m_chara = fn_8015CB88(0x17, 4, "ItemBox");
     LoadFromOwner(owner);
     m_box = boost::shared_ptr<ItemBox>(new ItemBox(m_item, 0.0f));
-    PlaceBox();
+    fn_8010BBE8();
 }
 
 SetItemBoxTask::~SetItemBoxTask() {}
@@ -640,7 +640,7 @@ void SetItemBoxTask::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
     s32 previous = m_item;
 
     LoadFromOwner(owner);
-    PlaceBox();
+    fn_8010BBE8();
     if (previous != m_item) {
         m_box.reset();
         m_box = boost::shared_ptr<ItemBox>(new ItemBox(m_item, 0.0f));
@@ -654,7 +654,8 @@ void SetItemBoxTask::LoadFromOwner(UnkPlacement_800C9CD0 *owner) {
     m_item = m_param;
 }
 
-void SetItemBoxTask::PlaceBox() {
+// fn_8010BBE8: place box
+void SetItemBoxTask::fn_8010BBE8() {
     if (m_box.get() != 0) {
         m_box->SetPlacement(m_chara->m_position, m_chara->m_rotation);
     }

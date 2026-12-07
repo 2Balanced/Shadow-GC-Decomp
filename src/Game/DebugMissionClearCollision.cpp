@@ -67,10 +67,12 @@ inline float ToRadian(float degrees) {
 /* The radius that clears the mission, the size of the "M", and the width of its lines. */
 static const float s_radius = Span(10.0f);
 static const float s_size = Span(5.0f);
-static const float s_width = Span(1.0f);
+// lbl_805F05B8: width
+static const float lbl_805F05B8 = Span(1.0f);
 
 /* Nothing reads it (its meaning is unknown). */
-static Vec3f s_unused;
+// lbl_805845A0: unused
+static Vec3f lbl_805845A0;
 
 /* A vector filled in member by member (no constructor, so that the lines' constructor below has
  * no inline calls and is inlined into the static initializer; as in BlackDoomCtrlUnit.cpp). */
@@ -98,28 +100,31 @@ struct DebugMissionLine {
     float m_end[3];
 };
 
-static DebugMissionLine s_line0(-s_size, -s_size, s_size, -s_size);
-static DebugMissionLine s_line1(s_size, -s_size, 0.0f, 0.0f);
-static DebugMissionLine s_line2(0.0f, 0.0f, s_size, s_size);
-static DebugMissionLine s_line3(s_size, s_size, -s_size, s_size);
+static DebugMissionLine lbl_805845AC(-s_size, -s_size, s_size, -s_size);
+static DebugMissionLine lbl_805845C4(s_size, -s_size, 0.0f, 0.0f);
+static DebugMissionLine lbl_805845DC(0.0f, 0.0f, s_size, s_size);
+static DebugMissionLine lbl_805845F4(s_size, s_size, -s_size, s_size);
 
 /* The lines' and the sphere's colours of the dark, normal, hero and boss sides. */
-static UnkColor_8040D2D8 s_darkLine(0xC0, 0xE0, 0x10, 0x00);
-static UnkColor_8040D2D8 s_darkSphere(0x80, 0xE0, 0x10, 0x00);
-static UnkColor_8040D2D8 s_normalLine(0xC0, 0xFF, 0xFF, 0x10);
-static UnkColor_8040D2D8 s_normalSphere(0x80, 0xFF, 0xFF, 0x10);
-static UnkColor_8040D2D8 s_heroLine(0xC0, 0x35, 0xAD, 0xFF);
-static UnkColor_8040D2D8 s_heroSphere(0x80, 0x35, 0xAD, 0xFF);
-static UnkColor_8040D2D8 s_bossLine(0xC0, 0xFF, 0xFF, 0xFF);
-static UnkColor_8040D2D8 s_bossSphere(0x80, 0xFF, 0xFF, 0xFF);
+static UnkColor_8040D2D8 lbl_805F05BC(0xC0, 0xE0, 0x10, 0x00);
+static UnkColor_8040D2D8 lbl_805F05C0(0x80, 0xE0, 0x10, 0x00);
+static UnkColor_8040D2D8 lbl_805F05C4(0xC0, 0xFF, 0xFF, 0x10);
+static UnkColor_8040D2D8 lbl_805F05C8(0x80, 0xFF, 0xFF, 0x10);
+static UnkColor_8040D2D8 lbl_805F05CC(0xC0, 0x35, 0xAD, 0xFF);
+static UnkColor_8040D2D8 lbl_805F05D0(0x80, 0x35, 0xAD, 0xFF);
+static UnkColor_8040D2D8 lbl_805F05D4(0xC0, 0xFF, 0xFF, 0xFF);
+static UnkColor_8040D2D8 lbl_805F05D8(0x80, 0xFF, 0xFF, 0xFF);
 
 /* How fast the "M" turns, in radians a second. */
 static const float s_turnSpeed = ToRadian(90.0f);
 
-static DebugMissionLine *s_lineTable[4] = {&s_line0, &s_line1, &s_line2, &s_line3};
-static UnkColor_8040D2D8 *s_sphereColors[4] = {&s_darkSphere, &s_normalSphere, &s_heroSphere,
-                                                &s_bossSphere};
-static UnkColor_8040D2D8 *s_lineColors[4] = {&s_darkLine, &s_normalLine, &s_heroLine, &s_bossLine};
+// lbl_80557BD4: line table
+static DebugMissionLine *lbl_80557BD4[4] = {&lbl_805845AC, &lbl_805845C4, &lbl_805845DC, &lbl_805845F4};
+// lbl_80557BE4: sphere colors
+static UnkColor_8040D2D8 *lbl_80557BE4[4] = {&lbl_805F05C0, &lbl_805F05C8, &lbl_805F05D0,
+                                                &lbl_805F05D8};
+// lbl_80557BF4: line colors
+static UnkColor_8040D2D8 *lbl_80557BF4[4] = {&lbl_805F05BC, &lbl_805F05C4, &lbl_805F05CC, &lbl_805F05D4};
 
 class DebugMissionClearCollision : public Gadget {
   public:
@@ -182,7 +187,7 @@ void DebugMissionClearCollision::Behave(float dt) {
             }
             boost::shared_ptr<Mission::Mission> player = fn_800740E4(fn_8006D6A8(), side).lock();
             if (player.get() != 0 && !player->IsState(1)) {
-                player->SetFlag();
+                player->fn_80337300();
                 fn_8016B2A4(player.get());
                 fn_800C9B34(m_owner);
                 m_flags |= 1;
@@ -206,17 +211,17 @@ void DebugMissionClearCollision::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
 }
 
 void DebugMissionClearCollision::DebugDraw() {
-    fn_802E0E84(&m_chara->m_position, (const UnkDrawColor_802E0E84 *)s_sphereColors[m_params.side],
+    fn_802E0E84(&m_chara->m_position, (const UnkDrawColor_802E0E84 *)lbl_80557BE4[m_params.side],
                 s_radius);
     Mtx34f matrix;
     fn_8040C148(&matrix, &lbl_805E0720);
     fn_8040B59C(&matrix, &m_chara->m_position);
     fn_8040B848(&matrix, m_chara->m_rotation.y);
     for (u32 i = 0; i < 4; i++) {
-        UnkDebugLine_80020A20 line(*(UnkDebugLine_80020A20 *)s_lineTable[i]);
+        UnkDebugLine_80020A20 line(*(UnkDebugLine_80020A20 *)lbl_80557BD4[i]);
         fn_800091D0(&line.m_start, &Ref(fn_8040B67C(&matrix, &line.m_start)));
         fn_800091D0(&line.m_end, &Ref(fn_8040B67C(&matrix, &line.m_end)));
-        fn_802E0AA0(&line, s_lineColors[m_params.side], s_width);
+        fn_802E0AA0(&line, lbl_80557BF4[m_params.side], lbl_805F05B8);
     }
 }
 
@@ -233,7 +238,8 @@ GadgetClassDesc lbl_80557C54 = {
 /* Never used: retail's .bss ends with 0x114 bytes nothing references (0x8058460C); kept so that the
  * sections after it keep their places (wave 51). */
 #pragma force_active on
-static u8 s_unusedBss[0x114];
+// lbl_8058460C: unused bss
+static u8 lbl_8058460C[0x114];
 #pragma force_active reset
 
 /* Then the stage information the adventure modes fill and read (Game/AdvBattleMode.cpp,

@@ -58,18 +58,24 @@ struct EnemyHitBone {
 };
 
 /* The motion sequences an enemy starts with: one sequence of one step (names inferred). */
-static const MotionSequenceStep s_defaultSteps[] = {{1, -1, -1, 0, 0}};
-static const MotionSequence s_defaultSequences[] = {{s_defaultSteps, 1, 0}};
-static const MotionSequenceTable s_defaultSequenceTable = {s_defaultSequences, 1};
+// lbl_805F5800: default steps
+static const MotionSequenceStep lbl_805F5800[] = {{1, -1, -1, 0, 0}};
+// lbl_805F5808: default sequences
+static const MotionSequence lbl_805F5808[] = {{lbl_805F5800, 1, 0}};
+// lbl_805F5810: default sequence table
+static const MotionSequenceTable lbl_805F5810 = {lbl_805F5808, 1};
 
 /* The enemies' kinds, by enemy type: 0 GUN, 2 Black Arms, 1 Eggman (name inferred). */
-static const s32 s_kinds[15] = {0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1};
+// lbl_804CC260: kinds
+static const s32 lbl_804CC260[15] = {0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1};
 
 /* The bone the enemies' effects and target hang from, by enemy type (name inferred). */
-static const s16 s_bones[15] = {40, 1000, 3201, 10, 10, 10, 3151, 4101, 3007, 2000, 5000, 10, 10, 10, 10};
+// lbl_804CC29C: bones
+static const s16 lbl_804CC29C[15] = {40, 1000, 3201, 10, 10, 10, 3151, 4101, 3007, 2000, 5000, 10, 10, 10, 10};
 
 /* The bodies' sizes, by enemy type (names inferred). */
-static const EnemyBodyParam s_bodies[15] = {
+// lbl_804CC2BC: bodies
+static const EnemyBodyParam lbl_804CC2BC[15] = {
     {7.0f, 22.0f, 0.0f, 10.0f, 5.0f, 4.0f}, /* GUN_SOLDIER */
     {15.0f, 22.0f, -8.0f, 0.0f, 9.0f, 8.0f}, /* GUN_BEETLE */
     {20.0f, 40.0f, 0.0f, 0.0f, 20.0f, 18.0f}, /* GUN_BIGFOOT */
@@ -108,7 +114,8 @@ extern const EnemyMoveParam lbl_804CC424[15] = {
 };
 
 /* A value by enemy type (meaning unknown; name inferred). */
-static const float s_values[15] = {2.0f, 2.0f, 18.0f, 8.0f, 24.0f, 4.0f, 6.0f, 2.0f, 12.0f, 1.0f, 1.0f, 16.0f, 4.0f, 10.0f, 8.0f};
+// lbl_804CC5C8: values
+static const float lbl_804CC5C8[15] = {2.0f, 2.0f, 18.0f, 8.0f, 24.0f, 4.0f, 6.0f, 2.0f, 12.0f, 1.0f, 1.0f, 16.0f, 4.0f, 10.0f, 8.0f};
 
 /* The jumps, by enemy type (names inferred; Game/BkLarva.cpp reads the table by its address
  * name). */
@@ -132,77 +139,94 @@ extern const EnemyJumpParam lbl_804CC604[15] = {
 
 /* The bones the enemies can be hit at, by enemy type: lists of a bone and the attack flags that
  * hit it, each ended by -1 (meanings and names inferred). The lists are defined in this order. */
-static const EnemyHitBone s_hitBonesGunSoldier[] = {{40, 0xC80}, {-1, 0x0}};
-static const EnemyHitBone s_hitBonesBkSoldier[] = {{10, 0xC80}, {-1, 0x0}};
-static const EnemyHitBone s_hitBonesEggPawn[] = {{10, 0xC80}, {-1, 0x0}};
-static const EnemyHitBone s_hitBonesGunBeetle[] = {{1000, 0xC80}, {-1, 0x0}};
-static const EnemyHitBone s_hitBonesBkWingsmall[] = {{4101, 0xC80}, {-1, 0x0}};
-static const EnemyHitBone s_hitBonesBkWinglarge[] = {{3151, 0xC80}, {-1, 0x0}};
-static const EnemyHitBone s_hitBonesBkLarva[] = {{2000, 0xC80}, {-1, 0x0}};
-static const EnemyHitBone s_hitBonesGunRobot[] = {{30, 0x1400}, {10, 0x800}, {-1, 0x0}};
-static const EnemyHitBone s_hitBonesGunBigfoot[] = {{9000, 0x1400}, {3201, 0x800}, {-1, 0x0}};
-static const EnemyHitBone s_hitBonesBkWorm[] = {{3007, 0xC80}, {3007, 0x1000}, {-1, 0x0}};
-static const EnemyHitBone s_hitBonesBkGiant[] = {{30, 0x1400}, {10, 0x800}, {-1, 0x0}};
-static const EnemyHitBone s_hitBonesBkChaos[] = {{5000, 0xC80}, {-1, 0x0}};
-static const EnemyHitBone s_hitBonesBkNinja[] = {{30, 0x1400}, {10, 0x800}, {-1, 0x0}};
-static const EnemyHitBone s_hitBonesEggPierrot[] = {{10, 0x480}, {-1, 0x0}};
-static const EnemyHitBone s_hitBonesEggShadowandroid[] = {{10, 0xC80}, {-1, 0x0}};
+// lbl_804CC6B8: hit bones gun soldier
+static const EnemyHitBone lbl_804CC6B8[] = {{40, 0xC80}, {-1, 0x0}};
+// lbl_804CC6C8: hit bones bk soldier
+static const EnemyHitBone lbl_804CC6C8[] = {{10, 0xC80}, {-1, 0x0}};
+// lbl_804CC6D8: hit bones egg pawn
+static const EnemyHitBone lbl_804CC6D8[] = {{10, 0xC80}, {-1, 0x0}};
+// lbl_804CC6E8: hit bones gun beetle
+static const EnemyHitBone lbl_804CC6E8[] = {{1000, 0xC80}, {-1, 0x0}};
+// lbl_804CC6F8: hit bones bk wingsmall
+static const EnemyHitBone lbl_804CC6F8[] = {{4101, 0xC80}, {-1, 0x0}};
+// lbl_804CC708: hit bones bk winglarge
+static const EnemyHitBone lbl_804CC708[] = {{3151, 0xC80}, {-1, 0x0}};
+// lbl_804CC718: hit bones bk larva
+static const EnemyHitBone lbl_804CC718[] = {{2000, 0xC80}, {-1, 0x0}};
+// lbl_804CC728: hit bones gun robot
+static const EnemyHitBone lbl_804CC728[] = {{30, 0x1400}, {10, 0x800}, {-1, 0x0}};
+// lbl_804CC740: hit bones gun bigfoot
+static const EnemyHitBone lbl_804CC740[] = {{9000, 0x1400}, {3201, 0x800}, {-1, 0x0}};
+// lbl_804CC758: hit bones bk worm
+static const EnemyHitBone lbl_804CC758[] = {{3007, 0xC80}, {3007, 0x1000}, {-1, 0x0}};
+// lbl_804CC770: hit bones bk giant
+static const EnemyHitBone lbl_804CC770[] = {{30, 0x1400}, {10, 0x800}, {-1, 0x0}};
+// lbl_804CC788: hit bones bk chaos
+static const EnemyHitBone lbl_804CC788[] = {{5000, 0xC80}, {-1, 0x0}};
+// lbl_804CC798: hit bones bk ninja
+static const EnemyHitBone lbl_804CC798[] = {{30, 0x1400}, {10, 0x800}, {-1, 0x0}};
+// lbl_804CC7B0: hit bones egg pierrot
+static const EnemyHitBone lbl_804CC7B0[] = {{10, 0x480}, {-1, 0x0}};
+// lbl_804CC7C0: hit bones egg shadowandroid
+static const EnemyHitBone lbl_804CC7C0[] = {{10, 0xC80}, {-1, 0x0}};
 
-static const EnemyHitBone *s_hitBones[15] = {
-    s_hitBonesGunSoldier,
-    s_hitBonesGunBeetle,
-    s_hitBonesGunBigfoot,
-    s_hitBonesGunRobot,
-    s_hitBonesBkGiant,
-    s_hitBonesBkSoldier,
-    s_hitBonesBkWinglarge,
-    s_hitBonesBkWingsmall,
-    s_hitBonesBkWorm,
-    s_hitBonesBkLarva,
-    s_hitBonesBkChaos,
-    s_hitBonesBkNinja,
-    s_hitBonesEggPawn,
-    s_hitBonesEggPierrot,
-    s_hitBonesEggShadowandroid,
+// lbl_8053AA40: hit bones
+static const EnemyHitBone *lbl_8053AA40[15] = {
+    lbl_804CC6B8,
+    lbl_804CC6E8,
+    lbl_804CC740,
+    lbl_804CC728,
+    lbl_804CC770,
+    lbl_804CC6C8,
+    lbl_804CC708,
+    lbl_804CC6F8,
+    lbl_804CC758,
+    lbl_804CC718,
+    lbl_804CC788,
+    lbl_804CC798,
+    lbl_804CC6D8,
+    lbl_804CC7B0,
+    lbl_804CC7C0,
 };
 
 /* A motion by enemy type (EnemyBaseAI plays it; name inferred). */
 static const u16 s_motions[15] = {48, 3, 0, 12, 0, 22, 6, 5, 8, 0, 0, 5, 22, 8, 1};
 
 EnemyParamCommon::EnemyParamCommon() {
-    field_0x8 = reinterpret_cast<int>(&s_defaultSequenceTable);
+    field_0x8 = reinterpret_cast<int>(&lbl_805F5810);
 }
 
 EnemyParamCommon::~EnemyParamCommon() {}
 
 int EnemyParamCommon::vfPara_0x08() {
-    return s_kinds[m_enemy->m_type];
+    return lbl_804CC260[m_enemy->m_type];
 }
 
 /* The enemy's type (name inferred). An empty inline call keeps it out of line, as retail has it. */
 inline void UnkEnemyParamNothing() {}
-inline s32 EnemyTypeOf(Enemy *enemy) {
+// fn_801A642C: enemy type of
+inline s32 fn_801A642C(Enemy *enemy) {
     UnkEnemyParamNothing();
     return enemy->m_type;
 }
 
 /* The enemy's resource files (names inferred from Game/EnemyTypeData.cpp). */
 int EnemyParamCommon::vfPara_0x0C() const {
-    return reinterpret_cast<int>(lbl_804CBF2C[EnemyTypeOf(m_enemy)][0]);
+    return reinterpret_cast<int>(lbl_804CBF2C[fn_801A642C(m_enemy)][0]);
 }
 
 int EnemyParamCommon::vfPara_0x10() const {
-    s32 type = EnemyTypeOf(m_enemy);
+    s32 type = fn_801A642C(m_enemy);
     return reinterpret_cast<int>(lbl_804CBF2C[type][1]);
 }
 
 int EnemyParamCommon::vfPara_0x14() const {
-    s32 type = EnemyTypeOf(m_enemy);
+    s32 type = fn_801A642C(m_enemy);
     return reinterpret_cast<int>(lbl_804CBF2C[type][2]);
 }
 
 int EnemyParamCommon::vfPara_0x18() const {
-    s32 type = EnemyTypeOf(m_enemy);
+    s32 type = fn_801A642C(m_enemy);
     return reinterpret_cast<int>(lbl_804CBF2C[type][3]);
 }
 
@@ -211,11 +235,11 @@ int EnemyParamCommon::vfPara_0x38() const {
 }
 
 int EnemyParamCommon::vfPara_0x3C() {
-    return s_bones[m_enemy->m_type];
+    return lbl_804CC29C[m_enemy->m_type];
 }
 
 int EnemyParamCommon::vfPara_0x1C() {
-    return reinterpret_cast<int>(&s_bodies[m_enemy->m_type]);
+    return reinterpret_cast<int>(&lbl_804CC2BC[m_enemy->m_type]);
 }
 
 float EnemyParamCommon::vfPara_0x20() {
@@ -262,7 +286,7 @@ float EnemyParamCommon::vfPara_0x68() {
 #pragma opt_propagation reset
 
 float EnemyParamCommon::vfPara_0x6C() {
-    return s_values[m_enemy->m_type];
+    return lbl_804CC5C8[m_enemy->m_type];
 }
 
 int EnemyParamCommon::vfPara_0x70() {
@@ -270,7 +294,7 @@ int EnemyParamCommon::vfPara_0x70() {
 }
 
 int EnemyParamCommon::vfPara_0x74() {
-    return reinterpret_cast<int>(s_hitBones[m_enemy->m_type]);
+    return reinterpret_cast<int>(lbl_8053AA40[m_enemy->m_type]);
 }
 
 /* The motion EnemyBaseAI plays for enemy type type; the Shadow android's comes from its resources

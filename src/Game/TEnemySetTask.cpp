@@ -98,7 +98,7 @@ inline EnemySetFuncDt *SetDt(Enemy *enemy) {
 }
 
 /* The placement record, as slot 0x2C hands it out. */
-inline UnkPlacement_800C9CD0 *GetPlacement(TEnemySetBase *set) {
+inline UnkPlacement_800C9CD0 *fn_80334734(TEnemySetBase *set) {
     return reinterpret_cast<UnkPlacement_800C9CD0 *>(set->vfSet_0x2C());
 }
 
@@ -190,7 +190,7 @@ extern "C" void vfSet_0x24__13TEnemySetBaseFv(TEnemySetBase *set, float dt) {
         }
         {
             Vec3f position;
-            fn_800C9F14(GetPlacement(set), &position);
+            fn_800C9F14(fn_80334734(set), &position);
             set->m_block = fn_8003A154(&position);
         }
         set->m_state = 2;
@@ -235,7 +235,7 @@ extern "C" void vfSet_0x24__13TEnemySetBaseFv(TEnemySetBase *set, float dt) {
 
 void TEnemySetBase::vfSet_0x14() {
     field_0x15 = 1;
-    UnkPlacement_800C9CD0 *placement = GetPlacement(this);
+    UnkPlacement_800C9CD0 *placement = fn_80334734(this);
     if (placement != 0) {
         fn_800C9B04(placement);
     }
@@ -243,7 +243,7 @@ void TEnemySetBase::vfSet_0x14() {
 
 void TEnemySetBase::vfSet_0x18() {
     field_0x15 = 1;
-    UnkPlacement_800C9CD0 *placement = GetPlacement(this);
+    UnkPlacement_800C9CD0 *placement = fn_80334734(this);
     if (placement != 0) {
         fn_800C9AD4(placement);
     }
@@ -267,7 +267,7 @@ TEnemySetTask::~TEnemySetTask() {
 }
 
 void TEnemySetTask::Tick(float) {
-    float dt = m_enemy->GetFrameTime();
+    float dt = m_enemy->fn_8017C3B0();
     if (m_enemy->m_set->vfSet_0x08()) {
         m_flags |= 1;
         return;

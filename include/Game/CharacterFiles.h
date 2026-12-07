@@ -47,7 +47,7 @@ class CharacterFileManager {
     CharacterFileManager();
     ~CharacterFileManager();
 
-    void ReleaseAll();
+    void fn_8027A9A8();
     void Release(int index);
     void Acquire(int index);
     void Unload(int index);

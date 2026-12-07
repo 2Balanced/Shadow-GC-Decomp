@@ -43,7 +43,8 @@ using SonicteamUSA::System::CharaColli::AttackCallbackParam;
 using SonicteamUSA::System::CharaColli::CharaColliAttack;
 
 /* The stages whose soldier data the task loads (indexed by fn_801A2064; name inferred). */
-static const char *s_stageNames[9] = {
+// lbl_80538338: stage names
+static const char *lbl_80538338[9] = {
     "ark00", "ark50", "citii", "densi", "iseki", "jungl", "kichi", "nazca", "ark00",
 };
 
@@ -57,7 +58,8 @@ inline float Square(float x) {
 }
 
 /* The squared distance within which the soldier shows the approach hints (name inferred). */
-static float s_hintDistanceSq = Square(300.0f);
+// lbl_805EF6C8: hint distance sq
+static float lbl_805EF6C8 = Square(300.0f);
 
 /* A status flag set of EnemyStatusCommon's object at 0x8 (defined elsewhere; meaning unknown). */
 extern const u32 lbl_805F56D0;
@@ -503,7 +505,7 @@ void GunSoldierBase::vfDisp_0x10(float dt) {
             m_hintShown = 1;
         }
     } else {
-        if (!m_hintApproach && fn_8019B200(this, m_ctrl->vfCtrl_0x10()) < s_hintDistanceSq &&
+        if (!m_hintApproach && fn_8019B200(this, m_ctrl->vfCtrl_0x10()) < lbl_805EF6C8 &&
             m_appearType != 5) {
             int type = m_points[field_0x280].field_0x14;
             if (type == 0) {
@@ -961,7 +963,7 @@ GunSoldier::GunSoldier::~GunSoldier() {
 
 void GunSoldier::GunSoldier::LoadFiles() {
     char path[0x20];
-    sprintf(path, "enemy/GunSoldierData_%s.one", s_stageNames[fn_801A2064()]);
+    sprintf(path, "enemy/GunSoldierData_%s.one", lbl_80538338[fn_801A2064()]);
     void *loader = fn_800122D4();
     fn_8001299C(loader, 7, new ResourceOneFile(path, false));
 }

@@ -35,8 +35,8 @@ using Chao::CSD::RCPtr;
 
 namespace Chao {
 namespace CSD {
-void InitializeRW(float width, float height);
-void Terminate();
+void fn_80363BF0(float width, float height);
+void fn_80361CF8();
 } // namespace CSD
 } // namespace Chao
 
@@ -72,7 +72,7 @@ RCPtr<CScene> lbl_805EE118;
 RCPtr<CNode> lbl_805EE11C;
 
 TCsdSystem::TCsdSystem() {
-    Chao::CSD::InitializeRW(640.0f, 480.0f);
+    Chao::CSD::fn_80363BF0(640.0f, 480.0f);
     fn_803605BC(this);
     lbl_805EE110 = RCPtr<CTexList>(0);
     lbl_805EE114 = UnkCsdHandle_80042DF0(0);
@@ -81,7 +81,7 @@ TCsdSystem::TCsdSystem() {
 }
 
 TCsdSystem::~TCsdSystem() {
-    Chao::CSD::Terminate();
+    Chao::CSD::fn_80361CF8();
 }
 
 void *TCsdSystem::Allocate(u32 size) {

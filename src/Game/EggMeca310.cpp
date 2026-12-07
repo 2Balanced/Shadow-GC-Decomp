@@ -30,7 +30,7 @@ boost::shared_ptr<Effect::PJS::Launcher> fn_801D2CA4(int index);
 s32 fn_801FAF00(UnkHintManager_801FB180 *manager, s32 id, s32 branch, int arg3, int arg4);
 }
 
-UnkHintManager_801FB180 *GetHintManager();
+UnkHintManager_801FB180 *fn_80109D64();
 
 /* The boss's effects (defined in another unit). */
 extern boost::shared_ptr<SonicteamUSA::System::Effect::EffectLaunchInfoUSA> lbl_805F0240;
@@ -46,27 +46,31 @@ void EggMeca310PoolOrder(float *out) {
 }
 
 /* The boss's collision sphere and its target (names inferred). */
-static UnkSphere_80035CEC s_bodySphere(Vec3f(0.0f, 0.0f, 0.0f), 25.0f);
-static Vec3f s_target(0.0f, 1.0f, 0.0f);
+static UnkSphere_80035CEC lbl_80584B58(Vec3f(0.0f, 0.0f, 0.0f), 25.0f);
+static Vec3f lbl_80584B68(0.0f, 1.0f, 0.0f);
 
 /* The shapes of the boss's collision, ended by an empty entry. */
-static const UnkBossColliShape s_bodyShapes[2] = {
-    {0, &s_bodySphere, 0x80, 0x1E},
+// lbl_80507AE8: body shapes
+static const UnkBossColliShape lbl_80507AE8[2] = {
+    {0, &lbl_80584B58, 0x80, 0x1E},
     {0},
 };
 
-static UnkBossColli s_collis[3] = {
-    {s_bodyShapes, -1, 4, 1.0f, 1, 1, 0, 1, 1},
+// lbl_805599A8: collis
+static UnkBossColli lbl_805599A8[3] = {
+    {lbl_80507AE8, -1, 4, 1.0f, 1, 1, 0, 1, 1},
     {0, 0x14, 4, 1.0f, 1, 1, 1, 1, 0},
     {0, -1, 0, 1.0f, 6, 0, 0, 6, 0},
 };
 
-static UnkBossTargetEntry s_targets[2] = {
-    {0x2C00, 0x1E, &s_target},
+// lbl_80559A14: targets
+static UnkBossTargetEntry lbl_80559A14[2] = {
+    {0x2C00, 0x1E, &lbl_80584B68},
     {0, 0, 0},
 };
 
-static UnkBossDef s_def = {6, 0x10, 0x13, 1, 2, s_collis, s_targets, 0};
+// lbl_80559A2C: def
+static UnkBossDef lbl_80559A2C = {6, 0x10, 0x13, 1, 2, lbl_805599A8, lbl_80559A14, 0};
 
 /* EGG_MECA_0310 has no parameters: its table holds only the end entry. */
 static GadgetParamDesc s_params[1] = {
@@ -135,7 +139,7 @@ static void fn_802EAE2C() {}
 
 void EggMeca310::Init() {
     fn_8027DE28(this);
-    m_param.m_def = &s_def;
+    m_param.m_def = &lbl_80559A2C;
     new BossCtrl(this, &m_param);
     m_param.m_maxHealth = 100.0f;
     m_param.m_settings.m_nearDistance = 300.0f;
@@ -165,7 +169,7 @@ void EggMeca310::Init() {
     } else {
         m_param.m_nextMode = 0xE;
     }
-    fn_801FAF00(GetHintManager(), 0xBB, 0, 0, 0);
+    fn_801FAF00(fn_80109D64(), 0xBB, 0, 0, 0);
 }
 
 EggMeca310::~EggMeca310() {}

@@ -168,10 +168,10 @@ ElecPanel::ElecPanel(Task *parent, UnkPlacement_800C9CD0 *owner) : Gadget(parent
     m_collision = fn_8015B8C4(collider);
     fn_800F5980(m_collision.get(), boost::bind(&ElecPanel::OnColliDetect, this, _1));
     /* fn_800F5980 assigns the callback at the start of its first argument. */
-    fn_800F5980(reinterpret_cast<GadgetCharCollision *>(&m_collision.get()->m_onLeave), boost::bind(&ElecPanel::OnColliLeave, this, _1));
+    fn_800F5980(reinterpret_cast<GadgetCharCollision *>(&m_collision.get()->m_onLeave), boost::bind(&ElecPanel::fn_80259974, this, _1));
     m_collision->TurnOn();
     RebuildTransform();
-    fn_801E6114()->AddPanel(this);
+    fn_801E6114()->fn_8025BDE0(this);
     m_timer = 0.0f;
 }
 
@@ -183,7 +183,7 @@ ElecPanel::~ElecPanel() {
         delete m_model;
         m_model = 0;
     }
-    fn_801E6114()->RemovePanel(this);
+    fn_801E6114()->fn_8025BD5C(this);
     m_inside.clear();
 }
 
@@ -283,7 +283,7 @@ void ElecPanel::ReloadPlacement(UnkPlacement_800C9CD0 *owner) {
         fn_802E0B58(fn_80020A20(segment, &start, &end), &lbl_805F06D8);
         m_model->fn_8016108C();
     }
-    fn_801E6114()->RemoveOwner(owner);
+    fn_801E6114()->fn_8025BB94(owner);
 }
 
 void ElecPanel::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
@@ -316,18 +316,18 @@ void ElecPanel::OnColliDetect(ColliDetectArgs &args) {
     std::set<boost::weak_ptr<CharInfo> > inside;
     for (it = m_inside.begin(); it != m_inside.end(); it++) {
         boost::shared_ptr<CharInfo> chara(*it);
-        if (chara.get() != 0 && chara->GetKind() == 1 && chara->field_0x5C == 1) {
+        if (chara.get() != 0 && chara->fn_802380AC() == 1 && chara->field_0x5C == 1) {
             m_timer = 0.3333f;
         }
     }
     UnkColliContactIter_8001EDFC contact;
     for (contact = fn_8001EDFC(fn_8001EE04(args.m_contacts)); contact.m_node != fn_8001EDEC(args.m_contacts); fn_80027374(&contact, 0)) {
         boost::shared_ptr<CharInfo> chara(fn_800C4568(fn_80021B08(), fn_800587A0(contact.m_node)));
-        if (chara.get() != 0 && chara->GetKind() == 1 && chara->field_0x5C == 1) {
+        if (chara.get() != 0 && chara->fn_802380AC() == 1 && chara->field_0x5C == 1) {
             if (0.0f == m_timer) {
                 it = m_inside.find(chara);
                 if (it == m_inside.end() && !m_changed) {
-                    NextColor();
+                    fn_80259514();
                     m_changed = 1;
                     m_timer = 0.3333f;
                 }
@@ -338,7 +338,8 @@ void ElecPanel::OnColliDetect(ColliDetectArgs &args) {
     m_inside = inside;
 }
 
-void ElecPanel::OnColliLeave(ColliDetectArgs &args) {
+// fn_80259974: on colli leave
+void ElecPanel::fn_80259974(ColliDetectArgs &args) {
     if (fn_8016904C(fn_800CB69C(), m_circuitId) != 1) {
         m_timer = 0.3333f;
     }
@@ -374,7 +375,7 @@ void ElecPanel::OnAttack(AttackCallbackParam &param) {
             it = m_inside.find(chara);
             if (it == m_inside.end()) {
                 if (!m_changed && !standing) {
-                    NextColor();
+                    fn_80259514();
                     m_changed = 1;
                 }
                 m_inside.insert(chara);
@@ -383,7 +384,8 @@ void ElecPanel::OnAttack(AttackCallbackParam &param) {
     }
 }
 
-void ElecPanel::NextColor() {
+// fn_80259514: next color
+void ElecPanel::fn_80259514() {
     if (++m_color >= 4) {
         m_color = 0;
     }
@@ -391,7 +393,7 @@ void ElecPanel::NextColor() {
     m_model->fn_80162804();
     m_model->fn_80162A68(m_color, 0);
     fn_8016239C(m_model, "mat");
-    fn_801E6114()->SetChanged(m_circuitId);
+    fn_801E6114()->fn_8025BAA8(m_circuitId);
     switch (m_color) {
     case 0:
         fn_801D54F4(fn_80053164(), 0x7232, m_chara.get(), 0, 1);

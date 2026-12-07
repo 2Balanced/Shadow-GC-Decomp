@@ -264,7 +264,7 @@ inline void CopyRotation(Vec3f &rotation, const Vec3f &value) {
     rotation.z = value.z;
 }
 
-inline float DegToRad(float degrees) {
+inline float fn_8000AB90(float degrees) {
     return degrees * (lbl_805FAD38 / 180.0f);
 }
 
@@ -321,17 +321,17 @@ class Helicopter : public Gadget {
     /* Places the model, the targets and the hang point (name inferred). */
     void RebuildTransform();
     /* The two move types (names inferred). */
-    void UpdateStraight(float dt);
-    void UpdateCircle(float dt);
+    void fn_802F7CF8(float dt);
+    void fn_802F7C28(float dt);
     /* Turns the helicopter towards its motion and tilts it (name inferred). */
-    void UpdateTilt(float dt);
+    void fn_802F79A4(float dt);
     /* Hangs character on the skid (name inferred). */
-    void HangCharacter(boost::shared_ptr<CharInfo> character);
+    void fn_802F78C8(boost::shared_ptr<CharInfo> character);
     /* The skid colliders' callbacks (names inferred). */
-    void OnColliDetectFront(ColliDetectArgs &args);
-    void OnColliDetectBack(ColliDetectArgs &args);
+    void fn_802F78A4(ColliDetectArgs &args);
+    void fn_802F7880(ColliDetectArgs &args);
     /* Catches the player when it touches a skid (name inferred). */
-    void CatchPlayer(ColliDetectArgs &args, bool front);
+    void fn_802F75F8(ColliDetectArgs &args, bool front);
     /* The command unit's callback (name inferred). */
     void OnCommand(CharCommand &command);
     /* Lets the hanging character go (name inferred). */
@@ -366,9 +366,10 @@ class Helicopter : public Gadget {
 SIZE_ASSERT(Helicopter, 0xE8);
 
 /* The skids' positions in model space, and the segments along them (names inferred). */
-static Vec3f s_unused; /* never used; it starts the unit's .bss */
-static Vec3f s_frontSkid(13.25f, -19.3f, 0.325f);
-static Vec3f s_backSkid(-13.25f, -19.3f, 0.325f);
+// lbl_80584B78: unused
+static Vec3f lbl_80584B78; /* never used; it starts the unit's .bss */
+static Vec3f lbl_80584B84(13.25f, -19.3f, 0.325f);
+static Vec3f lbl_80584B90(-13.25f, -19.3f, 0.325f);
 /* fn_8040CDD0 called through its result pointer (a + b). */
 typedef void (*VectorAddOutFn)(float *result, const Vec3f *a, const float *b);
 
@@ -403,8 +404,8 @@ struct SkidSegment {
     /* 0x00 */ u8 m_data[0x18]; /* the start and end points */
 };
 
-static SkidSegment s_frontSegment(&s_frontSkid);
-static SkidSegment s_backSegment(&s_backSkid);
+static SkidSegment lbl_80584B9C(&lbl_80584B84);
+static SkidSegment lbl_80584BB4(&lbl_80584B90);
 
 const char *Helicopter::s_taskName = "Helicopter";
 
@@ -435,17 +436,17 @@ Helicopter::Helicopter(Task *parent, UnkPlacement_800C9CD0 *owner)
     }
     {
         boost::shared_ptr<CharaColliBase> front =
-            fn_800C78D4(fn_80021B08(), m_chara, 0x10000002, 7, 0, 13.5f, 1.0f, &s_frontSkid,
+            fn_800C78D4(fn_80021B08(), m_chara, 0x10000002, 7, 0, 13.5f, 1.0f, &lbl_80584B84,
                         &lbl_805E07B8, 0);
         Activate(front.operator->());
         m_frontHandle = fn_8015B8C4(front);
-        fn_800F5980(m_frontHandle.get(), boost::bind(&Helicopter::OnColliDetectFront, this, _1));
+        fn_800F5980(m_frontHandle.get(), boost::bind(&Helicopter::fn_802F78A4, this, _1));
         boost::shared_ptr<CharaColliBase> back =
-            fn_800C78D4(fn_80021B08(), m_chara, 0x10000002, 7, 0, 13.5f, 1.0f, &s_backSkid,
+            fn_800C78D4(fn_80021B08(), m_chara, 0x10000002, 7, 0, 13.5f, 1.0f, &lbl_80584B90,
                         &lbl_805E07B8, 0);
         Activate(back.operator->());
         m_backHandle = fn_8015B8C4(back);
-        fn_800F5980(m_backHandle.get(), boost::bind(&Helicopter::OnColliDetectBack, this, _1));
+        fn_800F5980(m_backHandle.get(), boost::bind(&Helicopter::fn_802F7880, this, _1));
     }
     RebuildTransform();
     m_particles = fn_80166AF4();
@@ -503,10 +504,10 @@ void Helicopter::Behave(float dt) {
         fn_800091EC(&delta, &m_chara->m_position);
         switch (m_params.moveType) {
         case 0:
-            UpdateStraight(dt);
+            fn_802F7CF8(dt);
             break;
         case 1:
-            UpdateCircle(dt);
+            fn_802F7C28(dt);
             break;
         }
         fn_800091D0(&delta, &(const Vec3f &)((VectorSubtractFn)fn_8040CD74)(&m_chara->m_position, &delta));
@@ -515,12 +516,12 @@ void Helicopter::Behave(float dt) {
         } else {
             AssignVector(m_chara.px->field_0x18, fn_8040CDA8(&delta, 1.0f / dt));
         }
-        UpdateTilt(dt);
+        fn_802F79A4(dt);
     }
     if (m_flags2.Test(2)) {
         boost::shared_ptr<CharInfo> rider = m_rider.lock();
         if (rider.get() != 0) {
-            HangCharacter(rider);
+            fn_802F78C8(rider);
         } else {
             LetGo();
         }
@@ -568,7 +569,7 @@ void Helicopter::ReadPlacement(UnkPlacement_800C9CD0 *owner) {
         Vec3f offset;
 
         fn_800091EC(&offset, &Vec3f(0.0f, 0.0f, -m_params.param0));
-        fn_800091D0(&offset, &(const Vec3f &)fn_8040D0AC(&offset, DegToRad(m_params.param2)));
+        fn_800091D0(&offset, &(const Vec3f &)fn_8040D0AC(&offset, fn_8000AB90(m_params.param2)));
         AddVector(m_chara->m_position, offset);
         if (!fn_8000A950(m_params.param0) && !fn_8000A950(m_params.param1)) {
             Vec3f direction;
@@ -599,8 +600,8 @@ void Helicopter::RebuildTransform() {
     fn_8040B884(&matrix, m_chara->m_rotation.x);
     m_model->fn_801633DC(&matrix);
     m_target->fn_800CCE38(&m_chara->m_position);
-    MoveTarget(m_frontTarget.px, fn_8040B67C(&matrix, &s_frontSkid));
-    MoveTarget(m_backTarget.px, fn_8040B67C(&matrix, &s_backSkid));
+    MoveTarget(m_frontTarget.px, fn_8040B67C(&matrix, &lbl_80584B84));
+    MoveTarget(m_backTarget.px, fn_8040B67C(&matrix, &lbl_80584B90));
     if (m_flags2.Test(2)) {
         AssignVector(m_hangPosition, fn_8040B67C(&matrix, &m_hangOffset));
         Vec3f direction;
@@ -613,7 +614,8 @@ void Helicopter::RebuildTransform() {
     }
 }
 
-void Helicopter::UpdateStraight(float dt) {
+// fn_802F7CF8: update straight
+void Helicopter::fn_802F7CF8(float dt) {
     m_timer += dt;
     switch (m_moveState) {
     case 0:
@@ -650,7 +652,8 @@ void Helicopter::UpdateStraight(float dt) {
     }
 }
 
-void Helicopter::UpdateCircle(float dt) {
+// fn_802F7C28: update circle
+void Helicopter::fn_802F7C28(float dt) {
     if (!fn_8000A950(m_params.param1)) {
         Vec3f center;
         Vec3f offset;
@@ -667,7 +670,8 @@ void Helicopter::UpdateCircle(float dt) {
 
 /* fn_8040F8FC is declared returning float here: retail stores the angle (stfs) before it rounds
  * the result for fn_8000A950 (frsp), which GC/2.7 only does for a float result. */
-void Helicopter::UpdateTilt(float dt) {
+// fn_802F79A4: update tilt
+void Helicopter::fn_802F79A4(float dt) {
     if (!IsZero(m_chara->field_0x18)) {
         Vec3f horizontal;
         Vec3f up(0.0f, 1.0f, 0.0f);
@@ -679,8 +683,8 @@ void Helicopter::UpdateTilt(float dt) {
             fn_800091D0(&forward, &(const Vec3f &)fn_8040D0AC(&forward, m_chara.px->m_rotation.y));
             float angle = fn_8040F8FC(&forward, &horizontal);
             if (!fn_8000A950(angle)) {
-                m_turnSpeed += dt * DegToRad(10.0f);
-                m_turnSpeed = fn_80070460(m_turnSpeed, 0.0f, DegToRad(15.0f));
+                m_turnSpeed += dt * fn_8000AB90(10.0f);
+                m_turnSpeed = fn_80070460(m_turnSpeed, 0.0f, fn_8000AB90(15.0f));
                 angle = fn_80070460(angle, 0.0f, m_turnSpeed * dt);
                 Vec3f axis;
 
@@ -697,28 +701,32 @@ void Helicopter::UpdateTilt(float dt) {
             }
             float tilt = fn_8040CF50(&horizontal) / 60.0f;
             tilt = fn_80070460(tilt, 0.0f, 1.0f);
-            m_chara.px->m_rotation.x = tilt * DegToRad(16.0f);
+            m_chara.px->m_rotation.x = tilt * fn_8000AB90(16.0f);
         } else {
             m_chara.px->m_rotation.x = 0.0f;
         }
     }
 }
 
-void Helicopter::HangCharacter(boost::shared_ptr<CharInfo> character) {
+// fn_802F78C8: hang character
+void Helicopter::fn_802F78C8(boost::shared_ptr<CharInfo> character) {
     character->PushCommand(new Player::TouchHangCommand(m_chara, &m_hangPosition, &m_hangRotation, 3, 4));
 }
 
-void Helicopter::OnColliDetectFront(ColliDetectArgs &args) {
-    CatchPlayer(args, true);
+// fn_802F78A4: on colli detect front
+void Helicopter::fn_802F78A4(ColliDetectArgs &args) {
+    fn_802F75F8(args, true);
 }
 
-void Helicopter::OnColliDetectBack(ColliDetectArgs &args) {
-    CatchPlayer(args, false);
+// fn_802F7880: on colli detect back
+void Helicopter::fn_802F7880(ColliDetectArgs &args) {
+    fn_802F75F8(args, false);
 }
 
 /* The skid's line is a copy-constructed local: that sets fn_8040FC3C's result pointer (r3) before
  * the line's address (r4) and keeps the result temporary in the lowest stack slot. */
-void Helicopter::CatchPlayer(ColliDetectArgs &args, bool front) {
+// fn_802F75F8: catch player
+void Helicopter::fn_802F75F8(ColliDetectArgs &args, bool front) {
     if (args.m_contacts != 0) {
         boost::shared_ptr<CharInfo> player = fn_800A8B74(fn_80074194(), lbl_805EE588).lock();
         for (UnkColliContactIter_8001EDFC it = fn_8001EE04(args.m_contacts); it.m_node != fn_8001EDEC(args.m_contacts); fn_80027374(&it, 0)) {
@@ -731,7 +739,7 @@ void Helicopter::CatchPlayer(ColliDetectArgs &args, bool front) {
                 fn_8040B59C(&matrix, &m_chara->m_position);
                 fn_8040B848(&matrix, m_chara->m_rotation.y);
                 fn_8040B884(&matrix, m_chara->m_rotation.x);
-                const SkidSegment *skid = front ? &s_frontSegment : &s_backSegment;
+                const SkidSegment *skid = front ? &lbl_80584B9C : &lbl_80584BB4;
                 UnkDebugLine_80020A20 line(*(const UnkDebugLine_80020A20 *)fn_80020A20(
                     &UnkDebugLine_80020A20(), &(const Vec3f &)fn_8040B67C(&matrix, skid->Start()),
                     &(const Vec3f &)fn_8040B67C(&matrix, skid->End())));
@@ -740,7 +748,7 @@ void Helicopter::CatchPlayer(ColliDetectArgs &args, bool front) {
                 Mtx34f inverse;
                 fn_8040C148(&inverse, &(const Mtx34f &)fn_8040BEF8(&matrix));
                 AssignVector(m_hangOffset, fn_8040B67C(&inverse, &m_hangPosition));
-                HangCharacter(player);
+                fn_802F78C8(player);
                 m_flags2.Set(1);
                 return;
             }
@@ -771,8 +779,8 @@ void Helicopter::LetGo() {
     m_flags2.Clear(1);
     m_frontHandle->TurnOn();
     m_backHandle->TurnOn();
-    m_frontHandle->StartTimer(1.0f);
-    m_backHandle->StartTimer(1.0f);
+    m_frontHandle->fn_801CFFDC(1.0f);
+    m_backHandle->fn_801CFFDC(1.0f);
     m_rider.reset();
 }
 
@@ -847,5 +855,6 @@ GadgetClassDesc lbl_8055A508 = {
 /* Never used: retail's .bss ends with 0x114 bytes nothing references (0x80584BCC); kept so that the
  * sections after it keep their places (wave 51). */
 #pragma force_active on
-static u8 s_unusedBss[0x114];
+// lbl_80584BCC: unused bss
+static u8 lbl_80584BCC[0x114];
 #pragma force_active reset

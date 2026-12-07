@@ -60,7 +60,8 @@ SoldierCommonAI::SoldierCommonAI() {
 }
 
 /* The direction the enemy's home rotation faces (name inferred). */
-static Fn8040CopyVector3 GetForward(SoldierCommonAI *ai) {
+// fn_801892E0: get forward
+static Fn8040CopyVector3 fn_801892E0(SoldierCommonAI *ai) {
     Fn8040CopyVector3 forward;
     forward.x = 0.0f;
     forward.y = 0.0f;
@@ -185,7 +186,7 @@ void EnemyAIState_SoldierCommonAI_WaitAction_Moving::Update() {
         } else {
             float speed = m_ai->m_enemy->m_para->vfPara_0x20();
             if (fn_8040CF50(&direction) < speed) {
-                if (fn_8000A950(m_ai->m_enemy->GetFrameTime())) {
+                if (fn_8000A950(m_ai->m_enemy->fn_8017C3B0())) {
                     m_ai->m_enemy->m_disp->vfDisp_0x30(0.0f);
                 } else {
                     float full = m_ai->m_enemy->m_para->vfPara_0x20();
@@ -197,11 +198,11 @@ void EnemyAIState_SoldierCommonAI_WaitAction_Moving::Update() {
     case 2: {
         m_ai->m_enemy->m_disp->vfDisp_0x30(0.2f);
         if (fn_8019F53C(&m_ai->m_turn, reinterpret_cast<const Vec3f *>(
-                                           &(const Fn8040CopyVector3 &)GetForward(m_ai)))) {
+                                           &(const Fn8040CopyVector3 &)fn_801892E0(m_ai)))) {
             m_ai->m_step = 3;
             m_ai->m_enemy->m_status->vfStat_0x20(
                 m_ai->m_soldier->vf_0x238(m_ai->m_soldier->field_0x280), true);
-            m_ai->SetTimer(m_ai->m_soldier->GetWaitTime(m_ai->m_soldier->GetPointIndex()));
+            m_ai->SetTimer(m_ai->m_soldier->fn_80188DF4(m_ai->m_soldier->fn_80188E04()));
             m_ai->m_enemy->m_disp->vfDisp_0x3C(true);
         }
         break;

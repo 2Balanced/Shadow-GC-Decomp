@@ -64,7 +64,7 @@ struct UnkEdgeRange_80097EB0 {
 };
 
 /* Degrees to radians (0x8000AB90). */
-float DegToRad(float degrees);
+float fn_8000AB90(float degrees);
 
 extern "C" {
 /* The player's flag word and state bits (see Game/PlayerShadowSuper.cpp). */
@@ -139,7 +139,7 @@ class Fall : public Behavior {
     static Behavior *Create(const boost::shared_ptr<PlayerBase> &player);
     static void Release();
 
-    void UpdateEffectMatrix();
+    void fn_80080784();
     void StartEffect();
     void StopEffect();
 
@@ -160,8 +160,10 @@ const char *Fall::s_name = "Fall";
 inline float DynamicFloat(float value) {
     return value;
 }
-static float s_edgeDown = DynamicFloat(6.0f);
-static float s_edgeUp = DynamicFloat(3.0f);
+// lbl_805EE3E8: edge down
+static float lbl_805EE3E8 = DynamicFloat(6.0f);
+// lbl_805EE3EC: edge up
+static float lbl_805EE3EC = DynamicFloat(3.0f);
 
 Fall::Fall(const boost::shared_ptr<PlayerBase> &player) : Behavior(player, s_name, 2) {}
 
@@ -228,7 +230,7 @@ void Fall::Update(float dt) {
         }
     }
     fn_8009728C(&m_player, 0);
-    UpdateEffectMatrix();
+    fn_80080784();
     m_wait -= dt;
     if (m_wait <= 0.0f) {
         m_wait = 0.0f;
@@ -236,8 +238,8 @@ void Fall::Update(float dt) {
         Vec3f normal;
         boost::weak_ptr<CharInfo> chara;
         UnkEdgeRange_80097EB0 range;
-        range.m_up = s_edgeUp;
-        range.m_down = s_edgeDown;
+        range.m_up = lbl_805EE3EC;
+        range.m_down = lbl_805EE3E8;
         if (fn_80097EB0(&position, &normal, &chara, &m_player, &range)) {
             InitializeArgsEdgeHang args(position, normal, chara);
             fn_800A7F14(m_player.get()->m_behaviors, &args);
@@ -265,7 +267,8 @@ void Fall::Update(float dt) {
 
 /* Places the fall effect at the player's motion's root node, below the player (behaviour
  * inferred). */
-void Fall::UpdateEffectMatrix() {
+// fn_80080784: update effect matrix
+void Fall::fn_80080784() {
     UnkSkeletonNode_800AA760 *node = fn_800AA760(m_player.get()->m_motion, 0);
     Vec3f offset;
     AssignMtx(m_effectMatrix,
@@ -273,7 +276,7 @@ void Fall::UpdateEffectMatrix() {
                               node->m_matrix,
                               &(const Mtx34f &)TranslationMtx(fn_80008E1C(
                                   &offset, 0.0f, -fn_8007E514(m_player.operator->()), 0.0f))),
-                          &(const Mtx34f &)fn_8040B1B0(DegToRad(-90.0f))));
+                          &(const Mtx34f &)fn_8040B1B0(fn_8000AB90(-90.0f))));
 }
 
 void Fall::StartEffect() {
@@ -282,7 +285,7 @@ void Fall::StartEffect() {
         fn_80077950(reinterpret_cast<void *>(m_player.get()->field_0x234), 4);
         m_effect = fn_800A2814(reinterpret_cast<void *>(m_player.get()->field_0x23C), &m_effectMatrix,
                                lbl_804F1834[FieldsOf(m_player.get())->m_kind].m_fallEffect);
-        UpdateEffectMatrix();
+        fn_80080784();
     }
 }
 
