@@ -16,8 +16,8 @@
  * of its own, and the system header's entry loop tests at the top (written for (;;) with a break).
  * The byte-order probe is read as the first byte of a word (dtk had split it in two).
  *
- * NonMatching (24 of 25 functions match, data matches; the 4-byte .bss gap after mps_work is the
- * padding to mpv_pic.c's 8-aligned .bss).  Wave 47: fn_803D42D4 matches with its first 2-bit read
+ * Matching (25/25 since wave 59, data matches; the 4-byte .bss gap after mps_work is the padding
+ * to mpv_pic.c's 8-aligned .bss, main.dol OK).  Wave 47: fn_803D42D4 matches with its first 2-bit read
  * written out (retail shifts by the constant 1 in the straddling case); in fn_803D4F90 the handle
  * loop is a static inline function (mps_InitHn), which gives retail's shared zero register for
  * the cleared error fields and the loop index.  fn_803D4F90 is still 4 rows off: retail has two
@@ -55,7 +55,15 @@
  * arm into a register and tests it (`li r0,1; cmpwi r0,0; beq`: 29-30 rows; GC/2.7's back end
  * never folds a compare of a constant).  `if (1)`/`if (0)` forms under opt_dead_code and
  * opt_dead_assignments off, and `n || 1`, `(n, 1)`, `n && 0` conditions are folded before the
- * blocks exist (4 rows). */
+ * blocks exist (4 rows).
+ * Wave 59 (probes/CRI_mps_w59c1a..d.py, probes/CRI_sfd_mpv_w59c1x.py): matched.  sfd_mpv's
+ * fn_803F82D4 has the same kind of dead block (`b next; bl; b epilogue` after a compare of a long
+ * local holding a constant).  An always-false test of a long local defined in its own block,
+ * after the loop, whose then-block returns a VALUE (`long size = sizeof(MpsHn); if (size !=
+ * 0x100) return -1;`, also `long err = 0; if (err != 0) return err;`) gives retail's tail with
+ * no compare left: 0 rows.  The same test with a value-less `return;` keeps `li; cmpwi; bne`
+ * (27-36 rows), `>` keeps the compare (4), an unsigned long or a literal sizeof folds (4), and
+ * the long local declared at the top of the function stays a register and a test (14-17). */
 #include "CRI/c3.h"
 
 typedef long long Sint64;
@@ -769,6 +777,18 @@ int fn_803D4F90(int n, MpsWork *work) {
     mps_ResetErr(lbl_805C8CA0);
     lbl_805C8CA0->count = n;
     mps_InitHn(lbl_805C8CA0->hn, n);
+    /* A handle-size check written like sfd_mpv's fn_803F82D4 (a constant read from a long
+     * variable): a reconstruction, not known to be the original's code.  It is always false and
+     * changes nothing at run time.  GC/2.7 does not fold a compare of long values, so the
+     * `return` block survives the optimizer; code generation then resolves the branch and drops
+     * the compare and the dead block's return value, which leaves retail's `b; b` between the
+     * handle loop and the calls (a value-less `return;` keeps the compare and its branch). */
+    {
+        long size = sizeof(MpsHn);
+        if (size != 0x100) {
+            return -1;
+        }
+    }
     fn_803D4870();
     fn_803D4B20();
     return 0;

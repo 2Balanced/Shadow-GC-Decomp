@@ -82,7 +82,16 @@
  * schedule.  Dead assignments `V = 0;` under opt_dead_assignments off (they reach the allocator,
  * which deletes them, and give V interference where they are scheduled): after V's last use or
  * before the first call y, cx, cy 39 rows (no change), col 40, row 43, x and t 45, set 51-56; at
- * the top hy, hc, offC, offY 39, cy 40, cx, t, x, y 53. */
+ * the top hy, hc, offC, offY 39, cy 40, cx, t, x, y 53.
+ * Wave 59 (probes/CRI_mpv_idct_w59c1a..b.py): each call set up by one static inline helper gives
+ * 65-73 rows (one helper cannot give both retail's chroma src + (sC + hc) and luma sY + (hy + src)).
+ * Matched by dataflow onto the allocator's IR, 21 of 68 values have other registers than retail.
+ * The interference graph rebuilt from block 1's instruction order (exact for our order once the
+ * call's r3/r12 uses, the r0 edge of every base register and the dropped dead clrlwi's are
+ * modelled) and block 1 reordered freely within its dependences by annealing reaches 10 wrong at
+ * best: the stuck group shrinks to y >> 1, x >> 1 and set as retail's colours imply, but src0,
+ * the table temporaries and the pos->offY load stay off, so the first-pass order alone may not
+ * explain retail's graph (an extra or missing temporary is the next thing to test). */
 #include "CRI/c4.h"
 
 const float lbl_80518530[2] = {1.0f, 0.0f};
