@@ -14,13 +14,13 @@
  * NonMatching (2/4): fn_803C502C (mono) matches with the scale an s16, the sample byte read before
  * the pointer steps, the low nibble's table value written back into the sample variable, and s2
  * declared before s1 (the trace showed s1 coloured first and taking r11). fn_803C4ADC (stereo,
- * 94 rows since wave 58) has the same table write-back but its parameters and histories still
- * take other registers (k0/k1 saved where retail keeps them in r9/r10, one saved register more);
- * fn_803C4D3C (the mixing stereo decoder) clips each mixed sample to 16 bits as well (wave 51:
- * that was the 20 instructions it lacked; 223 rows to 200, one instruction off): what is left is
- * the same register question as the stereo decoder (k0/k1 in r9/r10, the constants and mul in
- * saved registers) plus retail's copy of v1R into s2R where GC/2.7 copies both new histories at
- * the end of the loop; moving the history updates does not change the code.
+ * 28 rows since wave 59) has the same table write-back; k0/k1 now stay in r9/r10 as in retail, and
+ * what is left is the table's address coloured first (r31; retail r22, after scaleR), which moves
+ * s2L, scaleL and a key temporary one saved register each, plus two products of the fourth
+ * prediction in the other order. fn_803C4D3C (the mixing stereo decoder) clips each mixed sample to
+ * 16 bits as well (wave 51: that was the 20 instructions it lacked); since wave 59 it has retail's
+ * 188 instructions (60 rows) and the same question: the table's address is coloured first and takes
+ * r12 where retail has s2L, which moves s2R, scaleL and the table one register each.
  * Wave 56 (C3): alloctrace of fn_803C4ADC shows retail's r9/r10 parameters (k0, k1, key, mul,
  * add) need to be coloured in the third simplify pass; here s1R reaches degree 29 and is deferred
  * with them, and with s32 c0/c1 locals declared last k0/k1 move to pass 3 but v1L and dL follow.
@@ -55,7 +55,23 @@
  * away), register/const/array parameter declarations, old-style definitions, optimizer pragmas
  * alone and in pairs, optimization_level 1-3. nsmpl keeps its variable only because it is returned
  * (returning nblk * 2 drops it). GC/1.3.2 to 2.7 build this unit identically. Probe tables:
- * probes/CRI_adx_adpcm_w58C3*.py. */
+ * probes/CRI_adx_adpcm_w58C3*.py.
+ * Wave 59 (C3): the two nodes are histL and histR. A parameter gets a variable of its own when a
+ * use is reached by two definitions, so both stereo decoders copy the pointers (hL/hR) and store
+ * them back at the end of each block (marked below as not the original's code); GC/2.7 coalesces
+ * the copies into r6/r8, live through the function like src, nsmpl, dstL and dstR, and k0/k1 then
+ * keep r9/r10. With the table read through a declared pointer (its address no longer takes k0's
+ * r9), the restore before the source step and the declarations climbed again over real compiles:
+ * fn_803C4ADC 94 -> 28 rows (152 instructions), fn_803C4D3C 106 -> 60 with all 188 instructions
+ * (an order climbed without that condition reaches 47 rows, but there v1R gets s2R's register and
+ * the copy goes as a move to itself; this one keeps it, and autowant can align it). The table's
+ * address is a back-end temporary, numbered above every local, so it is pushed after the
+ * block-loop locals and coloured before them; retail colours it right after scaleR in both
+ * decoders. A second definition of the pointer is folded into the same address, a third
+ * live-everywhere phantom makes colsim worse, and dead assignments to histL/histR leave 107+
+ * rows. In fn_803C4D3C the copy of v1R into s2R written where retail has it (after the first
+ * mix, s1R's prediction reading s2R) gives both one register for every declaration order (187).
+ * Probe tables: probes/CRI_adx_adpcm_w59C3*.py. */
 #include "CRI/c2.h"
 
 static const s32 lbl_80515A00[16] = {0, 1, 2, 3, 4, 5, 6, 7, -8, -7, -6, -5, -4, -3, -2, -1};
@@ -87,18 +103,21 @@ s32 fn_803C4A78(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
 
 s32 fn_803C4ADC(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR, s16 k0, s16 k1,
                 s16 *key, s16 mul, s16 add) {
-    s32 s1L;
-    s32 i;
+    const s32 *tbl = lbl_80515A00;
+    s32 s2R;
+    s32 s1R;
     s32 j;
     s32 nblk;
-    s32 s2L;
-    s32 s1R;
-    s32 s2R;
-    s16 scaleL;
-    s16 scaleR;
-    s32 dR;
-    s32 v1R;
+    s32 s1L;
+    s32 i;
     s32 dL;
+    s32 dR;
+    s32 s2L;
+    s16 scaleR;
+    s16 scaleL;
+    s32 v1R;
+    s16 *hL = histL;
+    s16 *hR = histR;
 
     nblk = nsmpl / 2;
     s1L = histL[0];
@@ -131,8 +150,8 @@ s32 fn_803C4ADC(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
             CLIP16(v1R);
             dstL[0] = s2L;
             dstR[0] = v1R;
-            dL = lbl_80515A00[dL & 0xF];
-            dR = lbl_80515A00[dR & 0xF];
+            dL = tbl[dL & 0xF];
+            dR = tbl[dR & 0xF];
             s1L = dL * scaleL + ((k0 * s2L + k1 * s1L) >> 12);
             CLIP16(s1L);
             s1R = dR * scaleR + ((k0 * v1R + k1 * s1R) >> 12);
@@ -143,6 +162,12 @@ s32 fn_803C4ADC(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
             dstL += 2;
             dstR += 2;
         }
+        /* Not the original's code: histL/histR never change, so this stores the pointers
+         * back into them. It gives them values of their own, coalesced into r6/r8 and live
+         * through the function like src, nsmpl, dstL and dstR; retail's registers need
+         * those two neighbours (wave 59). */
+        histL = hL;
+        histR = hR;
         src += 0x12;
     }
     histL[0] = s1L;
@@ -154,19 +179,22 @@ s32 fn_803C4ADC(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
 
 s32 fn_803C4D3C(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR, s16 k0, s16 k1,
                 s16 *key, s16 mul, s16 add) {
+    s32 s2L;
+    s32 s1R;
     s32 s1L;
     s32 i;
-    s32 j;
+    s32 v1R;
     s32 dL;
     s32 dR;
-    s16 scaleL;
+    const s32 *tbl = lbl_80515A00;
+    s32 s2R;
     s16 scaleR;
-    s32 s1R;
+    s16 scaleL;
     s32 nblk;
     s32 mix;
-    s32 s2L;
-    s32 v1R;
-    s32 s2R;
+    s32 j;
+    s16 *hL = histL;
+    s16 *hR = histR;
 
     nblk = nsmpl / 2;
     s1L = histL[0];
@@ -201,8 +229,8 @@ s32 fn_803C4D3C(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
             CLIP16(mix);
             dstR[0] = mix;
             dstL[0] = mix;
-            dL = lbl_80515A00[dL & 0xF];
-            dR = lbl_80515A00[dR & 0xF];
+            dL = tbl[dL & 0xF];
+            dR = tbl[dR & 0xF];
             s1L = dL * scaleL + ((k0 * s2L + k1 * s1L) >> 12);
             CLIP16(s1L);
             s1R = dR * scaleR + ((k0 * v1R + k1 * s1R) >> 12);
@@ -215,6 +243,12 @@ s32 fn_803C4D3C(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
             dstL += 2;
             dstR += 2;
         }
+        /* Not the original's code: histL/histR never change, so this stores the pointers
+         * back into them. It gives them values of their own, coalesced into r6/r8 and live
+         * through the function like src, nsmpl, dstL and dstR; retail's registers need
+         * those two neighbours (wave 59). */
+        histL = hL;
+        histR = hR;
         src += 0x12;
     }
     histL[0] = s1L;
