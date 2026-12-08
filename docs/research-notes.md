@@ -10977,4 +10977,49 @@ rows and @N numbers.
   instructions here: GC/2.7 did not coalesce the walker's per-copy `MR` (two declared locals, or an
   inline step function's parameter and result), and the two steps are not merged into the join.
   RpUVAnim fn_80453E24 keeps its retail steps unexplained by any source form (6 rows, every GC
-  version from 1.3 to 2.7; probes/RenderWare_RpUVAnim_W58R1.py).
+  version from 1.3 to 2.7; probes/RenderWare_RpUVAnim_W58R1.py). Wave 59 matched it with a dead
+  use that add propagation cannot fold (the next section).
+
+
+## A dead use keeps unrolled pointer steps; the peephole that sinks steps (wave 59, RenderWare/RpUVAnim, agent R1)
+
+`RenderWare/RpUVAnim` links (fn_80453E24 6 rows -> 0, main.dol OK). probes/RenderWare_RpUVAnim_W59R1.py
+undoes each part of the committed form and gives its rows and @N labels.
+
+- **Add propagation's rule** (0x56C480 calls the propagation framework 0x56B9B0 with the callbacks
+  at 0x5D191C: candidate 0x56CC00, use test 0x56C7D0, rewrite 0x56C4C0). A candidate is an ADD or
+  ADDI whose destination is a virtual register (skipped when its pcode flags hold 0x100, side effect,
+  or 0x20000000, record form). It is rewritten only when EVERY use passes: a d-form load or store
+  with the register as base and an immediate offset (not an update form, opcode flag 0x2000000;
+  not a store of the register itself), or an ADDI of it; the summed offset fits 16 bits; and the
+  source is not redefined in between (same block: a scan; another block: an availability bit). So
+  one use that is a copy, an indexed access or any arithmetic or compare keeps the step.
+- **A dead use that costs nothing.** `last = p;` does not work: copy propagation deletes a dead
+  copy first, also under opt_dead_assignments off. A dead AND, shift, difference or compare of the
+  walked address (`unused = (u32)(slots + i) & 1;`) under `#pragma opt_dead_assignments off`
+  survives every optimizer pass (with the pragma on it is gone before add propagation), keeps every
+  unrolled step, and the register allocator deletes it. It is coloured like any value (here r0) and
+  its block is scheduled again after allocation, so check registers and order.
+- **Where it goes decides the order of the steps.** The peephole run between scheduling pass 0
+  and allocation (0x500DA0 -> 0x501850, ADDI case at 0x502500) sinks every `ADDI rX,rX,imm`: past
+  loads off rX (adding imm to their offset) and instructions that do not touch rX, to just before
+  the first one that does, the branch or the block end, and only once it has passed something
+  other than an ADDI; after each move it rescans from the moved add's old predecessor. A step block
+  scheduled (step p, step i, load, cmp, branch) comes out (load, cmp, step i, step p), which pass 1
+  turns into retail's `lwz 12(p); addi i; addi p`; scheduled (dead use, step p, load, step i, ...),
+  the dead use being urgent, it comes out (load, cmp, step p, step i): 6 rows. In the if-body the
+  dead use is still a use of the previous copy's step and leaves the step block alone.
+- **@N:** the statement costs no number in the indexed loop (@140 @228 @229 as retail); the same
+  use on a walked pointer (`entry++`) is one short, the difference form one over.
+- **Not a compiler version:** the file's other functions compile identically with GC 1.3.2 to 2.7
+  (1.0-1.2.5n and 3.0a miss most of them), and every version folds the plain loop's steps.
+- fn_80454294 and fn_804549DC (eight copies at `optimization_level 1`) as plain loops with the
+  same dead use come to 2 rows each, but fn_80454294's loop costs nine @N numbers fewer than the
+  copies (fn_8045462C's .rodata @332 -> @323, retail @334), so the copies stay
+  (probes/RenderWare_RpUVAnim_W59R1b.py). The unit's two missing numbers (@332 @339 @340 against
+  retail's @334 @341 @342) lie between fn_80453FB0 and fn_8045462C.
+- **Reading the IR at every pass:** break at the return addresses of the optimizer driver's calls
+  (0x5004C0: e.g. 0x500640 after the post-loop add propagation) and of code generation's
+  (0x433E0C scheduling pass 0, 0x433E78 the peephole, 0x433EAB colouring, 0x434063 pass 1);
+  restore the byte, single-step, re-arm; the IR is in pcbasicblocks (0x5EA748) as alloctrace
+  reads it (immediates: s32 at operand +2). The driver's argument names the function.

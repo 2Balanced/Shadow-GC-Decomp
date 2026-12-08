@@ -2380,7 +2380,7 @@ config.libs = [
             Object(Matching, "RenderWare/RpUserData.c", cflags=cflags_rw_c),
             Object(Matching, "RenderWare/RpUVAnimKeyFrame.c", cflags=cflags_rw_c),
             Object(Matching, "RenderWare/RpUVAnimParam.c", cflags=cflags_rw_c),
-            Object(NonMatching, "RenderWare/RpUVAnim.c", cflags=[*cflags_rw_c, "-str noreadonly"]),
+            Object(Matching, "RenderWare/RpUVAnim.c", cflags=[*cflags_rw_c, "-str noreadonly"]),
             Object(Matching, "RenderWare/RpWorldStream.c", cflags=cflags_rw_c),
             Object(Matching, "RenderWare/RpClump.c", cflags=cflags_rw_c),
             Object(Matching, "RenderWare/RwGameCubeIm2D.c", cflags=[*cflags_rw_driver, "-lang=c"]),

@@ -28,32 +28,17 @@
  * and has to be written, and the size's first sum is written folded, since level 1 does not fold
  * it (probes/RenderWare_RpUVAnim_W44*.py). The size function's draft tested nine slots; retail
  * tests eight.
- * Floor: fn_80453E24 (the stream write) has the same loop unrolled by four under a count of two
- * (mtctr 2), each copy stepping the counter and the pointer. GC/2.7 unrolls the plain loop the
- * same way but folds the pointer's steps (6 rows); at level 1 it does not unroll and the rest of
- * the function changes, and a hand-written count of two folds everything at level 4 (W44c.py).
- * A compiler-version difference; the unit stays NonMatching for this one function.
- * Wave 47 (probes/RenderWare_RpUVAnim_W47.py): the four copies written by hand under a count of
- * two, and the plain loop with the pointer as a second induction variable, at levels 2-4 with every
- * optimizer pragma alone and in pairs: level 2 already folds the steps; nothing below 16 rows.
- * Wave 52 (probes/RenderWare_RpUVAnim_W52R1.py): walked pointers (`tc = p++`, `p[2]; p++`, a
- * const pointer) and the loop in an inline with its own counter: still folded (19 rows).
- * Wave 57 (probes/RenderWare_RpUVAnim_W57R1.py): wave 56's lever, the function alone under
- * `#pragma optimization_level 1` (which keeps fn_80454294's steps), with the four copies by hand
- * under a count of two (counting up or down), the plain loop and the committed one, each alone and
- * with every loop and optimizer pragma turned back on: level 1 keeps the `lwz 12(p); addi p,p,4`
- * steps but never makes the mtctr/bdnz count, does not hoist the `li r3,1` of the mask bit and
- * indexes the second loop instead of walking it (best 46 rows, 109 instructions for retail's 99;
- * the committed form is 6 rows). The blocker stands.
- * Wave 58 (probes/RenderWare_RpUVAnim_W58R1.py; GC/2.7's IR read at its optimizer passes): the
- * four copies come from the ppc counter-loop unroller in the global optimizer's loop
- * transformations (ppc_unroll_instructions_limit changes the factor, the opt_unroll_* pragmas
- * nothing), and whenever a loop was transformed the optimizer runs copy and add propagation again;
- * that add propagation folds the steps. A step survives only when one of its uses cannot be
- * folded, and every such use found costs instructions: a copy of the walker per iteration under
- * opt_propagation off, or the step through an inline function (each copy keeps an `mr`, 25 rows),
- * or the step on both paths of the if (the step twice and a branch, 27 rows). GC 1.3 to 2.7 all give
- * the same 6 rows; retail looks like a compiler that does not propagate again after unrolling.
+ * fn_80453E24 (the stream write) has the same loop unrolled by four under a count of two (mtctr 2),
+ * each copy stepping the counter and the pointer. GC/2.7 unrolls the plain loop the same way but
+ * folds the pointer's steps (6 rows, waves 44-58: hand-written copies, walked pointers, levels 1-4
+ * with every optimizer pragma, GC 1.3.2-2.7 alike; probes/RenderWare_RpUVAnim_W44c/W47/W52R1/
+ * W57R1/W58R1.py). Wave 58 found where: the global optimizer runs add propagation again after the
+ * loop transformations, and it folds a step unless one of the step's uses cannot be folded.
+ * Wave 59 (probes/RenderWare_RpUVAnim_W59R1.py) matches it, and the unit links, with such a use that
+ * costs nothing: a dead AND of the walked address inside the if-body under
+ * `#pragma opt_dead_assignments off`, which the register allocator deletes (see the function).
+ * (Every other function compiles the same with GC 1.3.2 to 2.7; GC 1.0-1.2.5n and 3.0a miss most of
+ * them, wave 59.)
  * fn_80453C04 and fn_8045462C match (wave 42).
  */
 #include <dolphin/types.h>
@@ -317,16 +302,28 @@ u32 *fn_80453D08(u32 *object)
 }
 
 /* Chunk 0x135 stream write: a presence mask for the eight node slots, then every
-   node's 0x20 byte chunk. The length handed to the header call is not used. */
+   node's 0x20 byte chunk. The length handed to the header call is not used.
+   `unused` is NOT the original's code (wave 59, probes/RenderWare_RpUVAnim_W59R1.py): it is
+   assigned and never read, so the program is the same, and under opt_dead_assignments off it
+   lives until the register allocator deletes it. It steers GC/2.7's add propagation: the mask
+   loop is unrolled by four (count two), and add propagation folds each copy's pointer step into
+   the next copy's load offset unless the step has a use it cannot fold (this AND); retail keeps
+   every step (lwz 12(p); addi p,p,4). In the if-body it stays out of the step's block, so that
+   block is scheduled (step p, step i, next load) and the peephole after scheduling sinks the
+   steps to retail's order (i before p). */
+#pragma push
+#pragma opt_dead_assignments off
 void *fn_80453E24(void *stream, u32 length, u8 *object)
 {
     u32 *slots = (u32 *)(object + uvAnimMaterialOffset);
     u32 mask = 0;
     u32 size = 4;
     u32 i;
+    u32 unused;
 
     for (i = 0; i < 8; i++) {
         if (slots[2 + i] != 0) {
+            unused = (u32)(slots + i) & 1;
             mask |= 1 << i;
             size += 0x20;
         }
@@ -345,6 +342,7 @@ void *fn_80453E24(void *stream, u32 length, u8 *object)
     }
     return stream;
 }
+#pragma pop
 
 
 
