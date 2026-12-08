@@ -17,43 +17,22 @@
  * table loops index with a `long` (with `int` GC/2.7 folds their entry tests away); the mode
  * check's switch needs the case labels 0, 0xB-0xD and 0x64 for retail's compare tree.
  *
- * NonMatching (13 of 14 functions match, data matches). fn_803CF97C matched (wave 47) with the
- * plane pointer moved as an integer, `(unsigned char *)((int)p->ptr + y * pitch + x)`.
- * fn_803CFF44 (4260 bytes) has retail's instructions and stack layout but the handle and the
- * destination trade saved registers (r29/r31) throughout: ~40 shapes (casts, wrapper inlines,
- * parameter orders of every expanded inline, pragmas, declaration orders) left it so. Wave 47's
- * allocator trace: all three parameters are set aside; the destination (214 neighbours) is pushed
- * last and coloured first, where retail colours the handle first. Untyped parameters cast into
- * locals (every subset and order) and untyped handle/destination parameters of the expanded
- * inlines did not change that.
- * Wave 54 (C6): hn and frm have the same neighbour set (12 physical registers, the same 11
- * coalesced call-result and callback copies) and dst those plus the five callbacks after which hn
- * is dead, so passes by degree can never push dst before hn nor hn after frm with the parameters'
- * own indices; retail's order (dst, frm, hn pushed) fits all three stuck at the end and taken by the
- * spill rule, which needs about five more neighbours on each. Identity inlines round the seven call
- * results add none (the results are already kept copies); writing the inline's hn parameter
- * splits it into its own nodes (151 -> 184 rows) (probes/CRI_sfxcnv_W54c6a..c.py).
- * Wave 57 (C4): colouring simulations (tools/colsim.py) on the traced graph give retail's three
- * parameters once hn and frm (or all three) share five more never-pushed (coalesced) neighbours;
- * three temporaries are then still one register off (v36, v78, v80), v80 fixed by numbering it
- * above v36. No source adds them: copies of dst or of the call results are propagated or forward
- * substituted (no new nodes, 151 rows), locals for the sizes, the source and the parameter block
- * add plain neighbours (151-204 rows, still swapped), and opt_propagation off (157 rows),
- * opt_dead_assignments off (151), opt_lifetimes off (265) and opt_common_subs off (458) keep the
- * swap (probes/CRI_sfxcnv_W57c4a..e.py).
- * Wave 58 (C4): 151 -> 122 rows, the r29/r31 swap alone. The up-down decision written in
- * ExecCnvByCbFunc itself and the 0x41/0x51/0x61 table mode as an inline's result
- * (sfxcnv_GetTblMode) give the other saved registers (up-down results r28, mode r27, table checks
- * r27/r26): an expanded inline's locals are numbered by inlining depth (docs/research-notes.md).
- * For the swap, a copy that survives (a result defined on two paths, one of them an inline's
- * result) is coalesced into its source and becomes a never-pushed neighbour: the up-down cases
- * written as an inline of the mode (else branch: ret = inline(hn, frm, fn_803CFA34(hn))) put hn
- * in r31 but swap frm and dst and move the up-down results to r27 (the surviving node is the
- * inline's, a depth further down); once the parameters are stuck the spill rule uses real costs
- * (hn 155, frm 71, dst 87). No change: locals for the table makers' arguments, call results in
- * locals or casts (substituted or propagated), copies of the inline's dst, the report moved after
- * the switch (171 rows), the frame height through an inline or ?: (merges its two stores)
- * (probes/CRI_sfxcnv_W58c4a..k.py). */
+ * Matching (wave 59). fn_803CF97C matched (wave 47) with the plane pointer moved as an integer,
+ * `(unsigned char *)((int)p->ptr + y * pitch + x)`. fn_803CFF44 (4260 bytes) was register-only
+ * for waves 47-58 (the handle and the destination in each other's saved registers): retail pushes
+ * the three parameters last, all stuck, and the spill rule takes dst, then frm, then hn. That needs
+ * frm to have at least 27 never-pushed neighbours (physical registers and coalesced copies; it had
+ * 23) and hn at least two more than frm. Copies that survive give them: a local with two
+ * definitions reaching a use, one of them a copy of another local, is coalesced into that local
+ * and counts as a neighbour of everything live where it is defined. Here these are `ret = ud;`
+ * (the up-down result, after frm's last use in five of the six expansions: hn and dst only),
+ * `ret = keep;` in the table check and the frame's table mode returned beside the handle's two
+ * constants in sfxcnv_GetTblMode (hn, frm and dst live), the copies' sources staying at the
+ * inlining depth that gives the other saved registers (wave 58). The flip test reusing `ret`, the
+ * nested stream-header tests, `for` loops and `prm.tbl` as a conditional expression keep the code
+ * and give retail's @N gap before "COMPO" (466 after the previous name; an older gap of the unit
+ * is 5 longer than retail's, so the later names are retail's + 5).
+ * Wave 47-58 trials: probes/CRI_sfxcnv_W54c6*.py, W57c4*.py, W58c4*.py; wave 59: W59c4a..v.py. */
 #include "CRI/c3.h"
 
 extern const char sfx_tag_sfxz[];    /* sfxtag.c */
@@ -282,14 +261,11 @@ void sfxcnv_MakeCftSrcBuf(SfxHn *hn, SfxFrm *frm, CftBuf *src) {
 static inline void sfxcnv_ExecCnvByCbFunc(SfxHn *hn, SfxFrm *frm, CftBuf *dst, int use_tbl) {
     CftBuf src;
     CftPrm prm;
+    int ud;
     int ret;
     memset(&src, 0, sizeof(src));
     sfxcnv_MakeCftSrcBuf(hn, frm, &src);
-    if (use_tbl) {
-        prm.tbl = hn->tbl0;
-    } else {
-        prm.tbl = 0;
-    }
+    prm.tbl = use_tbl ? hn->tbl0 : 0;
     prm.work = hn->work;
     if (hn->out_height == 0) {
         prm.height = frm->height;
@@ -301,28 +277,34 @@ static inline void sfxcnv_ExecCnvByCbFunc(SfxHn *hn, SfxFrm *frm, CftBuf *dst, i
     } else {
         switch (fn_803CFA34(hn)) {
         case -1:
-            ret = 0;
-            if (frm->sud != 0 && fn_803CF8DC(frm->sud, frm->sud_size) == 1 && fn_803CFA2C(hn) == 0) {
-                ret = 1;
+            ud = 0;
+            if (frm->sud != 0) {
+                if (fn_803CF8DC(frm->sud, frm->sud_size) == 1) {
+                    if (fn_803CFA2C(hn) == 0) {
+                        ud = 1;
+                    }
+                }
             }
             break;
         case 0:
-            ret = 0;
+            ud = 0;
             break;
         case 1:
-            ret = 1;
+            ud = 1;
             break;
         default:
-            ret = 0;
+            ud = 0;
             break;
         }
+        ret = ud;
     }
     if (ret == 1) {
         prm.updown = 1;
     } else {
         prm.updown = 0;
     }
-    if (fn_803CFA24(hn) == 1) {
+    ret = fn_803CFA24(hn);
+    if (ret == 1) {
         dst->plane[0].ptr += dst->plane[0].pitch * (dst->plane[0].height - 1);
         dst->plane[0].pitch = -dst->plane[0].pitch;
     }
@@ -334,9 +316,11 @@ static inline void sfxcnv_ExecCnvByCbFunc(SfxHn *hn, SfxFrm *frm, CftBuf *dst, i
 /* Whether the table for `mode` has to be made again. */
 static inline int sfxcnv_IsNeedMakeTable(SfxHn *hn, int mode) {
     int ret = 1;
+    int keep;
     if (hn->tbl_mode == 0x64) {
         ret = 0;
     } else if (hn->tbl_mode == mode) {
+        keep = 1;
         switch (mode) {
         case 0:
         case 0xB:
@@ -346,16 +330,17 @@ static inline int sfxcnv_IsNeedMakeTable(SfxHn *hn, int mode) {
             break;
         case 2:
             if (fn_803D1460(hn->ahn) != 1) {
-                ret = 0;
+                keep = 0;
             }
             break;
         case 1:
         case 4:
         case 5:
         case 0x15:
-            ret = 0;
+            keep = 0;
             break;
         }
+        ret = keep;
     }
     return ret;
 }
@@ -424,9 +409,9 @@ static inline void sfxcnv_ExecCnvAlpha(SfxHn *hn, SfxFrm *frm, CftBuf *dst) {
 static inline int sfxcnv_GetTblMode(SfxHn *hn, SfxFrm *frm) {
     int mode;
     if (hn->compo == 0x51) {
-        mode = 4;
+        return 4;
     } else if (hn->compo == 0x61) {
-        mode = 5;
+        return 5;
     } else if (frm->compo == 0x51) {
         mode = 4;
     } else if (frm->compo == 0x61) {

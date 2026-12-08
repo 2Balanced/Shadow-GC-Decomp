@@ -1176,7 +1176,7 @@ config.libs = [
             Object(Matching, "CRI/sfh_info.c", cflags=cflags_cri_sfd, mw_version="GC/2.7"),
             Object(Matching, "CRI/sfx.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             Object(Matching, "CRI/sfxa.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
-            Object(NonMatching, "CRI/sfxcnv.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
+            Object(Matching, "CRI/sfxcnv.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
             Object(Matching, "CRI/sfxtag.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             Object(Matching, "CRI/sfxsud.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             Object(Matching, "CRI/sfxz.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
