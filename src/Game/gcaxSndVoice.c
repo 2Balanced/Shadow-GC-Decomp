@@ -768,6 +768,12 @@ int fn_8043C9D0(int bank, u32 program, int key) {
 }
 #pragma opt_propagation reset
 
+/* The list step: the node after `node` in the list (fn_8043C10C's body). A source-only helper;
+ * as an inline its result is kept as a copy of the call's result (wave 58, see fn_8043C89C). */
+static inline GcaxListNode *NextNode(GcaxListNode **list, GcaxListNode *node) {
+    return fn_8043B3DC(list, node);
+}
+
 /* Starts one voice of the list for every region of the program that covers the key.
  * Wave 55 (agent G3; build/t-style colsim searches, not kept): the 17 values in saved registers
  * all interfere with each other, so after the short temporaries go every one has degree 30 (11
@@ -804,24 +810,33 @@ int fn_8043C9D0(int bank, u32 program, int key) {
  * values live before the copy gain), a parameter kept live beside its copy takes an 18th
  * register, and the table as a u8 * local, inline wrappers for the voice start, the layer or
  * region array written out at one use, item spellings, unsigned or s32 counts, counts as loop
- * conditions and six optimizer pragmas off add nothing or lose the hoisted copy. */
+ * conditions and six optimizer pragmas off add nothing or lose the hoisted copy.
+ * Wave 58 (agent G3, probes/Game_gcaxSndVoice_W58G3.py, graphs read with colsim): the list step
+ * through a static inline (NextNode above, fn_8043C10C's body) keeps the inline's result as one
+ * more coalesced copy of the call's result, live in the region loop's body. With wave 57's
+ * no-layer shape and declaration order that leaves 5 rows (77 instructions in retail's order;
+ * node and regions take each other's registers). colsim: node needs one more neighbour (60
+ * declaration orders then give retail's colours); no spelling of the inline found gives it (a
+ * local or a written parameter in the inline: 42 or 43 rows; a null guard adds a branch), nor
+ * fn_8043C10C itself declared inline (the same graph, and it is then not emitted).
+ * The loops are while loops: a for loop costs one @N number more, and with while the unit's
+ * first constant is retail's @689 (two for loops: @691; before this wave @688). */
 #pragma opt_propagation off
 void fn_8043C89C(GcaxListNode **list, int bank, u32 program, int key, int data) {
+    GcaxRegion *region;
+    GcaxProgramBank *table;
     GcaxListNode *node;
-    int layerCount;
-    u8 *first;
-    int i;
     GcaxLayer *layers;
+    GcaxRegion *regions;
+    u8 *first;
+    int layerCount;
+    int i;
     int regionCount;
     int j;
     GcaxTableRef *programs;
     GcaxListNode *next;
-    GcaxRegion *regions;
-    GcaxProgramBank *table;
     GcaxTableRef regionRef;
     GcaxTableRef layerRef;
-    GcaxRegion *region;
-    GcaxLayer *layer;
     node = NULL;
     table = (GcaxProgramBank *)lbl_805F1404->m_programBanks[bank].m_data;
     if (table != NULL && GCAX_REF_COUNT(table->m_programs) > program) {
@@ -830,22 +845,25 @@ void fn_8043C89C(GcaxListNode **list, int bank, u32 program, int key, int data) 
         first = (u8 *)table + GCAX_REF_OFFSET(table->m_first);
         layers = (GcaxLayer *)((u8 *)table + GCAX_REF_OFFSET(layerRef));
         layerCount = GCAX_REF_COUNT(layerRef);
-        for (i = 0; i < layerCount; i++) {
-            layer = &layers[i];
-            regionRef = layer->m_regions;
+        i = 0;
+        while (i < layerCount) {
+            regionRef = layers[i].m_regions;
             regions = (GcaxRegion *)((u8 *)table + GCAX_REF_OFFSET(regionRef));
             regionCount = GCAX_REF_COUNT(regionRef);
-            for (j = 0; j < regionCount; j++) {
+            j = 0;
+            while (j < regionCount) {
                 region = &regions[j];
                 if (region->m_keyLow <= key && key <= region->m_keyHigh) {
-                    next = fn_8043B3DC(list, node);
+                    next = NextNode(list, node);
                     node = next;
                     if (next != NULL && next->m_item != NULL) {
-                        fn_8043CA7C(bank, (GcaxVoice *)next->m_item, layer, table, region, key,
+                        fn_8043CA7C(bank, (GcaxVoice *)next->m_item, &layers[i], table, region, key,
                                     first, data);
                     }
                 }
+                j++;
             }
+            i++;
         }
     }
 }
