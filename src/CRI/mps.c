@@ -49,7 +49,13 @@
  * Wave 57 (probes/CRI_mps_w57c1a..d.py): a labelled `return;` between the loop and the calls (also
  * inside if (0) / while (0) / switch (0)) and a flag cleared only on the never-returning path are
  * removed before layout (4 rows); the byte-order probe kept in a local and tested again stays a
- * test (36-45 rows), as do always-true tests that only code generation folds (64-bit shifts, 26-34). */
+ * test (36-45 rows), as do always-true tests that only code generation folds (64-bit shifts, 26-34).
+ * Wave 58 (probes/CRI_mps_w58c1a..c.py): `if (n ? 1 : 1) { mps_InitHn(...); } else { return; }`
+ * (equal arms survive the optimizer) gives retail's whole tail, but code generation evaluates the
+ * arm into a register and tests it (`li r0,1; cmpwi r0,0; beq`: 29-30 rows; GC/2.7's back end
+ * never folds a compare of a constant).  `if (1)`/`if (0)` forms under opt_dead_code and
+ * opt_dead_assignments off, and `n || 1`, `(n, 1)`, `n && 0` conditions are folded before the
+ * blocks exist (4 rows). */
 #include "CRI/c3.h"
 
 typedef long long Sint64;

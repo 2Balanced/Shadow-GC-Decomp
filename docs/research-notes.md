@@ -9845,3 +9845,35 @@ reused variables and inlines between the two constants; the difference says whic
 original had (cft: four `while` loops and one early return made up exactly the 5). A stand-in for an
 unlinked function (a constant retail keeps for a dropped function) can sit anywhere after the
 constant before it, which moves 4 numbers per function it passes.
+
+## A dead clear of the base keeps `p = base + k`; dead assignments reach the allocator (wave 58, CRI MPV, agent C1)
+
+CRI/mpv_vlc fn_803DE34C (9-16 rows since wave 45) matches; probes/CRI_mpv_vlc_w58c1a..j.py.
+
+- **Kill the base, not p.** Wave 57 C5's rule (add propagation folds `p = base + k` into its uses
+  only while neither p nor its base is redefined in between) works from the base's side too: with
+  `p = work + 0x300; work = NULL;` under `#pragma opt_dead_assignments off` the dead clear is a
+  definition of work between p and every use, so p stays a register of its own (retail's
+  `addi r18,r29,768` and `p - 0x100 ...`). The clear survives the optimizer as `li vWork,0`, reaches
+  the allocator (alloctrace --ir shows it on work's node) and is deleted there as a dead definition,
+  so no code is left. opt_dead_assignments alone is enough (opt_lifetimes, opt_dead_code not
+  needed). `work = p` and `work += 0x300; p = work;` are folded through (9 rows), as are copies,
+  dead expression statements, local arrays, `if (1)`, offsets held in variables, equal-arm
+  conditional expressions (the branch stays) and the back-end pragmas. Read retail's
+  `addi rP,rBase,k` followed by `rP - k'` addressing in later blocks as such a p; when the base is
+  a parameter or local that is not used again, a dead clear (or any real later assignment of it)
+  is the likely original.
+- **A dead assignment is an instruction until allocation.** Kept by opt_dead_assignments off, it
+  takes a slot in the first scheduling pass and gives its variable interference where it lands;
+  since the allocator deletes it, the block is scheduled again after allocation. On
+  CRI/mpv_idct fn_803DF3A0 (register rows only) `V = 0;` after V's last use, before the first call
+  or at the top moved nothing closer (39 -> 39..56 rows; probes/CRI_mpv_idct_w58c1a.py).
+- **The block before a function's first call is not always the entry block.** fn_803DF3A0's code up
+  to the first `bctrl` is block 1 and IS scheduled before allocation (schedtrace: pass 0, flags 0x4),
+  so the wave 56 rule "the entry block is allocated in source order" does not apply there; check
+  schedtrace's block list before reading an interference graph as source order.
+- **Late branch removal keeps the compare.** CRI/mps fn_803D4F90: `if (n ? 1 : 1) {...} else
+  { return; }` gives retail's `b; b` tail (equal arms survive the optimizer), but code generation
+  evaluates the arm into a register and tests it (`li r0,1; cmpwi r0,0; beq`), which GC/2.7's back
+  end never folds; `n || 1`, `(n, 1)`, `n && 0` and `if (1)` (also under opt_dead_code off) are
+  folded before the blocks exist (probes/CRI_mps_w58c1a..c.py).

@@ -4,9 +4,10 @@
  * table pointers at them and, given a work area, copies the most used tables there.  .rodata:
  * six coefficient tables; .bss: the tables and the pointers (lbl_805C92C8..lbl_805CA920), which
  * this file addresses from one pooled base.
- * Built with cflags_cri_mpv.  Status: NonMatching.  The .bss is laid out in address order by a
- * stand-in the linker drops (MpvVlcBssOrder), and the data match.  fn_803DE578 is an asm function
- * (see there) and matches.  fn_803DE34C is about 16 rows off: after the 0x280 copy retail forms
+ * Built with cflags_cri_mpv.  Status: Matching (2/2, wave 58).  The .bss is laid out in address
+ * order by a stand-in the linker drops (MpvVlcBssOrder), and the data match.  fn_803DE578 is an asm
+ * function (see there) and matches.  fn_803DE34C matches since wave 58 (see the end of this
+ * comment).  History, when it was about 16 rows off: after the 0x280 copy retail forms
  * work + 0x300 once in a saved register and addresses the last five copies from it (-0x100 ..
  * -0x300); GC/2.7 forms each from work (a pointer variable, folded offsets and the pragmas do
  * not reproduce it).  Wave 47 (probes/CRI_mpv_vlc_c5.py): a running pointer, p - k from a local
@@ -40,7 +41,14 @@
  * has no global common subexpressions, so the five table addresses retail reuses inside the if
  * (lbl_805C92C8 in r4, four in r24-r27, `mr r4,r26` ...) are recomputed (15 rows); written as
  * locals assigned where they are stored they give retail's code but for four saved registers
- * (20 rows, no renumbering fixes it); levels 2 and 3 fold p as level 4 does. */
+ * (20 rows, no renumbering fixes it); levels 2 and 3 fold p as level 4 does.
+ * Wave 58 (probes/CRI_mpv_vlc_w58c1a..j.py): the fold is the back end's add propagation (run after
+ * value numbering and copy propagation): p = base + k is folded into a use only while base still
+ * holds the value it had at p's definition.  A dead `work = NULL;` right after p = work + 0x300,
+ * kept by opt_dead_assignments off, redefines work, so p stays a register of its own (retail's
+ * addi r18,r29,768 and p - 0x100 ...) and the dead clear is deleted after the fold (0 rows).
+ * `work = p` and `work += 0x300` are folded through (9 rows); copies, dead expression statements,
+ * local arrays, if (1), offsets held in variables and the back-end pragmas do not stop the fold. */
 #include "CRI/c4.h"
 
 void fn_803DDD90(void);
@@ -165,8 +173,16 @@ void MpvVlcBssOrder(void) {
     lbl_805CA91C = 0;
 }
 
-/* Builds the VLC tables and points the table pointers at them (and at copies in work). */
+/* Builds the VLC tables and points the table pointers at them (and at copies in work).
+ * The copies below work + 0x300 are addressed from p = work + 0x300, after which work is cleared.
+ * The clear is a dead assignment, kept by opt_dead_assignments off, and it is what keeps p:
+ * GC/2.7's back end folds p = base + k into each use ("add propagation") only while the base is
+ * unchanged from p's definition to the use, so with work redefined p stays a register of its own
+ * (retail's addi r18,r29,768 and p - 0x100 ...); the clear itself is deleted later (wave 58). */
+#pragma opt_dead_assignments off
 void fn_803DE34C(u8 *work) {
+    u8 *p; /* the end of the lower tables in work */
+
     fn_803DDD90();
     fn_803DD9CC();
     fn_803DD610();
@@ -218,19 +234,22 @@ void fn_803DE34C(u8 *work) {
         lbl_805CA8E0 = work + 0x300;
         fn_80402208(lbl_805CA8E0, lbl_80518480, 0x8);
         lbl_805CA8F0 = work + 0x280;
+        p = work + 0x300;
+        work = NULL;
         fn_80402208(lbl_805CA8F0, lbl_805C9D48, 0x20);
-        lbl_805CA8EC = work + 0x200;
+        lbl_805CA8EC = p - 0x100;
         fn_80402208(lbl_805CA8EC, lbl_805C9CC8, 0x20);
-        lbl_805CA8FC = work + 0x100;
+        lbl_805CA8FC = p - 0x200;
         fn_80402208(lbl_805CA8FC, lbl_805CA208, 0x40);
-        lbl_805CA8F8 = work + 0xC0;
+        lbl_805CA8F8 = p - 0x240;
         fn_80402208(lbl_805CA8F8, lbl_805CA1C8, 0x10);
-        lbl_805CA904 = work + 0x80;
+        lbl_805CA904 = p - 0x280;
         fn_80402208(lbl_805CA904, lbl_805CA388, 0x10);
-        lbl_805CA900 = work + 0x0;
+        lbl_805CA900 = p - 0x300;
         fn_80402208(lbl_805CA900, lbl_805CA308, 0x20);
     }
 }
+#pragma opt_dead_assignments reset
 
 /* The decoder's own check at MPV_Init: always 0.  Hand-written assembly: an unconditional branch
  * over a dead blr, which GC/2.7 never leaves at any optimisation level, ahead of a 0 >> 31 that

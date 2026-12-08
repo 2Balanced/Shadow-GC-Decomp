@@ -76,7 +76,13 @@
  * forms with the compiler in the loop (build-local, alloctrace colours as the score) gets to 15
  * of 58 values wrong, but the second scheduling pass follows the registers and those shapes
  * give 46-70 rows; the n1 shape (tables indexed by hy/hc before the & set, offY added after
- * offC) is 40. */
+ * offC) is 40.
+ * Wave 58 (probes/CRI_mpv_idct_w58c1a.py): the entry block (up to the first call) is block 1 here
+ * and IS scheduled before allocation (schedtrace: pass 0, flags 0x4), so the graph follows that
+ * schedule.  Dead assignments `V = 0;` under opt_dead_assignments off (they reach the allocator,
+ * which deletes them, and give V interference where they are scheduled): after V's last use or
+ * before the first call y, cx, cy 39 rows (no change), col 40, row 43, x and t 45, set 51-56; at
+ * the top hy, hc, offC, offY 39, cy 40, cx, t, x, y 53. */
 #include "CRI/c4.h"
 
 const float lbl_80518530[2] = {1.0f, 0.0f};
