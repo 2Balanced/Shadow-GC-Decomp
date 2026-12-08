@@ -130,6 +130,19 @@
  * fn_803F5134: eight more loop shapes give the same unrolled loop (the counter stepped in every
  * copy). fn_803F770C: colsim needs code with three more neighbours for hn/code/len/sj's saved
  * registers. Probes: probes/CRI_sfd_mpv_w57c2*.py.
+ * Wave 58 (50 of 55): fn_803F5134 matched: the frame count loop is for (n = 1; n <= 16; n++) {
+ * if (off > total) { n--; break; } off += fsize; } (the unroller keeps n + 1 and steps it back on
+ * each exit), the buffer base and the wk chain in locals, the frame setup in an inline
+ * (SfdMpvInitFrmsN, i++ before fr++), and cpitch assigned inside the csize product, so mbh / 2 is
+ * divided before mbw / 2 (the srawi/addze carry chain keeps source order). fn_803F6A70 (88 -> 64):
+ * the d < 0 test sits in the else branch (the valid time code path jumps straight to the d > 0
+ * test, which is why retail compares twice), and SfdMpvTcNext reads h, m and s into its locals
+ * and adds the carries in place (s += n / fps; f = n % fps; m += s / 60; ...) in the declaration
+ * order a climb over both callers found; fn_803F5858 (108 -> 27) is then register-only and both
+ * have retail's callee-saved set. Left there: retail colours n right after odd (its second web is
+ * numbered below the locals here; n in one statement gives the colouring but the wrong
+ * association), and fn_803F6A70's x28 load ahead of the x1F0 update. fn_803F770C: code = 0 moved
+ * up raises its degree by one only (colsim needs three). Probes: probes/CRI_sfd_mpv_w58c2*.py.
  */
 #include <CRI/c6.h>
 
@@ -844,26 +857,29 @@ found:
 found:
 
 static inline void SfdMpvTcNext(SfdMpvTc *tc, SfdMpvTcv *v) {
-    s32 fld = tc->v.x1c + tc->v.x1e;
-    s32 fps = lbl_80518708[tc->v.rate];
-    s32 n;
-    s32 odd;
-    s32 sec;
-    s32 s;
     s32 m;
+    s32 fld;
+    s32 n;
+    s32 s;
     s32 h;
+    s32 odd;
+    s32 fps;
     s32 f;
+    fps = lbl_80518708[tc->v.rate];
+    fld = tc->v.x1c + tc->v.x1e;
     n = tc->v.tref + 1;
     n = tc->v.f + n;
     n += fld / 2;
     odd = fld % 2;
-    sec = n / fps;
-    s = tc->v.s + sec;
-    m = tc->v.m + s / 60;
-    s = s % 60;
-    h = tc->v.h + m / 60;
-    m = m % 60;
-    f = n - sec * fps;
+    s = tc->v.s;
+    m = tc->v.m;
+    h = tc->v.h;
+    s += n / fps;
+    f = n % fps;
+    m += s / 60;
+    s %= 60;
+    h += m / 60;
+    m %= 60;
     if (tc->v.drop != 0 && s == 0 && m % 10 != 0 && (f == 0 || f == 1)) {
         f = 2;
     }
@@ -1814,20 +1830,21 @@ s32 fn_803F6A70(SfdMpvHn *hn, SfdSj *sj) {
         if (d < 0) {
             d = 0;
         }
-    }
-check:
-    if (d < 0) {
-        r = -1;
-    } else {
-        if (d > 0) {
-            fn_803F0734(hn);
-            w->x088++;
+    check:
+        if (d < 0) {
+            r = -1;
+            goto done;
         }
-        fn_803FD904(&hn->tm.tc3c, 0x7FFFFFFF);
-        fn_803FD904(&hn->tm.tc68, -1);
-        w->x078 = 0xC0;
-        r = 0;
     }
+    if (d > 0) {
+        fn_803F0734(hn);
+        w->x088++;
+    }
+    fn_803FD904(&hn->tm.tc3c, 0x7FFFFFFF);
+    fn_803FD904(&hn->tm.tc68, -1);
+    w->x078 = 0xC0;
+    r = 0;
+done:
     if (r == -1) {
         return -1;
     }
@@ -2267,46 +2284,58 @@ void fn_803F567C(s64 t, s32 rate, s32 drop, s32 bias, SfdMpvTcv *tc) {
     tc->f = f;
 }
 
+static inline void SfdMpvInitFrmsN(SfdMpvFrm *fr, u8 **buf, s32 n) {
+    s32 i;
+    for (i = 0; i < n; i++, fr++) {
+        SfdMpvFrmInit(fr, &buf[i]);
+    }
+}
+
 s32 fn_803F5134(SfdMpvHn *hn, SfdMpvSeq *pic) {
     SfdMpvWork *w = hn->work;
-    SfdMpvFrm *fr = w->frm;
+    SfdMpvFrm *fr;
+    s32 ph;
+    u8 *base;
+    s32 fsize;
     s32 ypitch;
     s32 cpitch;
     s32 ysize;
     s32 csize;
-    s32 fsize;
-    s32 psize;
-    s32 n;
     s32 nbuf;
-    s32 off;
-    s32 total;
     s32 i;
+    s32 n;
+    s32 psize;
+    s32 total;
+    s32 off;
     s32 m;
     s32 mbw;
     s32 mbh;
     s32 pw;
-    s32 ph;
+    nbuf = w->prm.nbuf;
+    fr = w->frm;
     mbw = (pic->x00 + 15) / 16 * 16;
     mbh = (pic->x04 + 15) / 16 * 16;
+    ypitch = (mbw + 31) / 32 * 32;
+    ysize = mbh * ypitch;
+    /* cpitch is assigned inside the csize product: retail divides mbh / 2
+       before mbw / 2 (the srawi/addze carry chain keeps source order). */
+    csize = mbh / 2 * (cpitch = (mbw / 2 + 31) / 32 * 32);
     pw = (w->prm.x08 + 15) / 16 * 16;
     ph = (w->prm.x0c + 15) / 16 * 16;
-    nbuf = w->prm.nbuf;
-    ypitch = (mbw + 31) / 32 * 32;
-    cpitch = (mbw / 2 + 31) / 32 * 32;
-    ysize = mbh * ypitch;
-    csize = mbh / 2 * cpitch;
-    fsize = ysize + (csize * 2 + 0x20);
-    psize = ph * ((pw + 31) / 32 * 32) + (ph / 2 * ((pw / 2 + 31) / 32 * 32) * 2 + 0x20);
+    psize = ph * ((pw + 31) / 32 * 32) + ph / 2 * ((pw / 2 + 31) / 32 * 32) * 2 + 0x20;
+    fsize = ysize + csize * 2 + 0x20;
     if (fsize * 2 > psize * 2) {
         return fn_803F1478(hn, 0xFF000F17);
     }
-    if (w->prm.x20 == NULL) {
+    base = w->prm.x20;
+    if (base == NULL) {
         n = nbuf;
     } else {
         total = nbuf * psize;
         off = fsize;
-        for (n = 0; n < 16; n++) {
+        for (n = 1; n <= 16; n++) {
             if (off > total) {
+                n--;
                 break;
             }
             off += fsize;
@@ -2314,10 +2343,9 @@ s32 fn_803F5134(SfdMpvHn *hn, SfdMpvSeq *pic) {
         if (n < nbuf) {
             return fn_803F1478(hn, 0xFF000F17);
         }
-        w->wk[0] = w->prm.x10;
-        w->wk[1] = (u8 *)w->wk[0] + fsize;
+        w->wk[1] = (w->wk[0] = w->prm.x10) + fsize;
         for (i = 0; i < n; i++) {
-            w->buf[i] = (u8 *)w->prm.x20 + i * fsize;
+            w->buf[i] = base + i * fsize;
         }
     }
     w->rec[0].x0e = ypitch;
@@ -2333,20 +2361,14 @@ s32 fn_803F5134(SfdMpvHn *hn, SfdMpvSeq *pic) {
     if (hn->x038 == 3) {
         m = (n < 14) ? n : 14;
         w->x178 = m + 2;
-        for (i = 0; i < 2; i++) {
-            SfdMpvFrmInit(&fr[i], &w->wk[i]);
-        }
-        for (i = 0; i < m; i++) {
-            SfdMpvFrmInit(&fr[i + 2], &w->buf[i]);
-        }
+        SfdMpvInitFrmsN(fr, w->wk, 2);
+        SfdMpvInitFrmsN(&fr[2], w->buf, m);
         w->x160 = fn_803F8E1C(hn);
         w->x164 = fn_803F8E1C(hn);
     } else {
         m = (n < 16) ? n : 16;
         w->x178 = m;
-        for (i = 0; i < m; i++) {
-            SfdMpvFrmInit(&fr[i], &w->buf[i]);
-        }
+        SfdMpvInitFrmsN(fr, w->buf, m);
     }
     return 0;
 }
