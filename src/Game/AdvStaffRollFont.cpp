@@ -252,6 +252,17 @@ static inline u8 ParseHex(const char *text) {
  * address taken outside the loop (a pointer or reference read after it, *digits, (void)&digits);
  * a struct holding the pointer 100, a const s8 * 116, a const u8 * read cast to s8 87.
  * optimization_level 3 with any one opt_* pragma off: 98 (opt_common_subs off 173). */
+/* Wave 58 (agent G2, probes/Game_AdvStaffRollFont_W58G2.py; schedtrace): with
+ * `#pragma scheduling off` around this function (117 rows) the first 0x28 bytes match retail, so
+ * the entry block is a scheduling difference on top of the hoist. GC/2.7's scheduler gives
+ * retail's `stwu; addi r5,r4,1; lbz r0,0(r4)` only when the switch's load has a memory edge from
+ * the stwu (a load through text treated as one that may alias the stack) and p is kept off r4: a
+ * leaf function's code starts in block 2, which pass 0 schedules, so the load is urgent and moves
+ * first. Together with the load ParseHex's loop keeps, this points to loads through text being
+ * worst-case aliased in the original build; no source form found. switch (p[-1]) 97; the switch
+ * at the top with p advanced afterwards 140; do-while(0), a label, a goto or for(;;) around it,
+ * a volatile read of *text, the pointer through integer casts, ParseHex as a cursor advancing p
+ * (by reference or pointer), scheduling twice: 98; scheduling once 120. */
 // fn_803424B0: parse escape
 const char *UnkFont_803424B0::fn_803424B0(const char *text) {
     const char *p = text + 1;

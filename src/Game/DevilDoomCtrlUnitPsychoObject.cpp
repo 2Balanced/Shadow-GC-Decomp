@@ -108,6 +108,16 @@
  * and 6 rows (with a named pointer 221, 230, 6); a reference to the table, &lbl_8050D710[0],
  * stepping the pointer with *types++, a non-const pointer, first as long, s32 or u32: 6; the
  * three groups as a loop over the group index (not unrolled, also with opt_unroll_loops on): 160. */
+/* Wave 58 (agent G2, probes/Game_DevilDoomCtrlUnitPsychoObject_W58G2.py; alloctrace graph
+ * replayed with the push passes forced): autowant finds only first (v47) and the group-1 address
+ * (v91) wrong. Retail's registers come from one push structure only: v91 pushed in pass 1 and the
+ * group-2 hoisted address (v114) in pass 2. v91 gets to pass 1 with one neighbour fewer (v92) or
+ * an index above v92, but v114 then needs five more never-pushed neighbours or an index in the
+ * front end's band (47..68). A coalesced copy cloned at any existing temporary's point (up to 8)
+ * never gives it; a third pass ahead of this and the total gives it with first alone in pass 3
+ * (11 more neighbours, 3 on the total), first2 with v114, or first3 with v129. Reordering each
+ * group's set-up statements (count before first, the table read after the count, in groups 1, 2,
+ * 3 and together): 10, 10, 12, 12, 16, 16 and 33 rows. Still blocked by GC/2.7's numbering. */
 #include <boost/function.hpp>
 
 #include "Effect/System/EffectElement.h"
