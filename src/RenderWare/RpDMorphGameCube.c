@@ -6,7 +6,7 @@
  * 0x805FAFB0..0x805FAFE8 (the instance callback's format tables and constants).
  * The stream helpers fn_804459C0, fn_80445AE8 and fn_80445C00 were hand-written paired-single
  * assembly (no compiler prologue, psq_lux/psq_stux loops through GQR6) and are kept as asm
- * functions (wave 46), with the evidence; fn_80444E7C is the one function left (see below).
+ * functions (wave 46), with the evidence; fn_80444E7C, the last, matches since wave 58 (see below).
  * Built as C without lmw/stmw at -O4,p, inlining only what is declared inline, in definition order
  * (cflags_rw_c; cflags_rw_r3, _r5 and _r6 give the same code; the render callback
  * fn_80445934 matches as C, where the old C++ unit under the game's flags did not). Names are
@@ -62,13 +62,31 @@
  *   before the type gives the normals' table addresses retail's volatile registers.
  * - One function-scope `first` for the positions, normals and colours (the colours' flag, v47 in
  *   wave 56, wanted a later-web number) and one `source` for the positions and normals.
- * Left: (a) the target-flags loop's counter (r8 for r3, and its nine loop temporaries one
- * register off): colsim fixes all ten by one more neighbour of the counter, or by numbering it
- * above the unrolled loop's back-end temporaries (134.5; nothing at 31..133 does); tried: the
- * object parameter used after the loop (685 instructions), every declaration position;
- * (b) the positions' source and component size (r20/r22 for r22/r17, the loop values one off;
- * colsim: the source must be pushed first and the size last); (c) the normals' source, counter and the streams[index] offset (r20/r21/r18
- * for r18/r20/r21: the offset is the allocator's spill choice where retail pushes it last). */
+ * Wave 58 (R1, probes/RenderWare_RpDMorphGameCube_W58R1.py): fn_80444E7C matches, and the unit's
+ * .sdata2 numbers are retail's (@154 @155 @159 @160 @161 @394 @396; were @159 @160 @167 @168
+ * @169 @413 @415), so the count of GC/2.7's numbered front-end labels up to them is retail's too.
+ * What closed it (56 -> 0 rows; alloctrace and colsim for the registers, the @N count for the form):
+ * - Every loop is `i = 0; while (i < n) { ...; i++; }`: a `for` costs one more front-end number.
+ * - The format helpers take a descriptor that is not NULL and declare their tables first (an
+ *   initialised array in an inline function is numbered when the definition is read); the caller
+ *   handles the missing descriptor: the positions' size as a conditional expression around the
+ *   helper call, which numbers the size above the loop's temporaries so it is pushed last (r17,
+ *   what colsim asked for in wave 57; an if/else there is 21 rows), and the normals' size and
+ *   scale in an if/else, the helper returning the scale and writing the size through a pointer
+ *   (the other way round costs an mr).
+ * - SetGQR6 is a macro (as an inline function it costs 3 numbers for its definition and 2 for each
+ *   expansion).
+ * - The function returns its object parameter: the parameter then lives through the target-flags
+ *   loop and is the one more neighbour its counter needed (wave 57: the counter and its loop
+ *   temporaries one register off; `return atomic;` at the end is 28 rows). The early exit returns
+ *   it too (either is 0 rows there).
+ * - `scale` is local to the normals' block (26 rows at function scope), `first` is declared before
+ *   `source`, and the positions' block sets `first` before `source` (7 rows each the other way:
+ *   the normals' source, counter and stream offset).
+ * Measured on the way: a `desc` local for VERTEX_DESC(geometry) also matches the code but is 3
+ * numbers short of retail's count (retail read the descriptor twice); a variable that the inline
+ * asm reads is not split into webs (a call in place of the asm splits gqr: one more number).
+ */
 #include <dolphin/types.h>
 #include "Game/rw/r1.h"
 
@@ -345,56 +363,38 @@ s32 fn_80444A2C(R1Atomic *atomic, R1GxInstance *instance, R1ResEntry **repEntry,
     return 1;
 }
 
-/* GQR6 is a special register C cannot reach: set it as RpInterpolatorGameCube.c's SetGQR6 does. */
-static inline void SetGQR6(register u32 value) {
-    asm { mtspr GQR6, value }
-}
+/* GQR6 is a special register C cannot reach: set it with a short asm statement, as
+ * RpInterpolatorGameCube.c's SetGQR6 does. Here it is a macro: as an inline function its
+ * definition and expansions would use up front-end numbers that retail's count does not have. */
+#define SetGQR6(v) { register u32 gq_ = (v); asm { mtspr GQR6, gq_ } }
 
 /* A quantised stream's format from the vertex descriptor (lbl_805F1520 in RpGeometry): the GQR
  * value (the GX type and fraction bits for both the load and the store half) through gqr, and
- * the bytes per component as the result; floats (4) without a descriptor. The tables are the
- * helpers' local arrays (retail's .sdata2 pool and ascending stack order). Written this way the
- * component size is a local of the expanded inline function, which GC/2.7 numbers above the
- * caller's locals and optimizer temporaries: retail colours it after the stream loop's induction
- * values (r17 for the positions, r25 for the normals). */
+ * the bytes per component as the result. The tables are the helpers' local arrays, declared first
+ * (retail's .sdata2 numbers and ascending stack order); the caller handles a geometry without a
+ * descriptor (floats, 4 bytes per component). */
 static inline u32 DMorphPositionsFormat(const R1VertexDesc *desc, u32 *gqr) {
-    u32 size;
+    u8 types[5] = {4, 6, 5, 7, 0};
+    u8 sizes[5] = {1, 1, 2, 2, 4};
+    u32 value = (desc->frac[0] << 8) | types[desc->type[0]];
 
-    if (desc != NULL) {
-        u8 types[5] = {4, 6, 5, 7, 0};
-        u8 sizes[5] = {1, 1, 2, 2, 4};
-        u32 value = (desc->frac[0] << 8) | types[desc->type[0]];
-
-        *gqr = value | (value << 16);
-        size = sizes[desc->type[0]];
-    } else {
-        size = 4;
-    }
-    return size;
+    *gqr = value | (value << 16);
+    return sizes[desc->type[0]];
 }
 
-/* The normals' format also gives the helpers' scale: six times the component size when the
- * normals are fixed point (the descriptor's fraction bits), else 0. The GQR value's fraction bits
- * are looked up before its type: that order gives the table addresses retail's volatile registers. */
-static inline u32 DMorphNormalsFormat(const R1VertexDesc *desc, u32 *gqr, u32 *scale) {
-    u32 extra;
-    u32 size;
+/* The normals' format: the GQR value through gqr, the bytes per component through size, and as
+ * the result the helpers' scale: six times the component size when the normals are fixed point
+ * (the descriptor's fraction bits), else 0. The GQR value's fraction bits are looked up before its
+ * type: that order gives the table addresses retail's volatile registers. */
+static inline u32 DMorphNormalsFormat(const R1VertexDesc *desc, u32 *gqr, u32 *size) {
+    u8 types[5] = {4, 6, 5, 7, 0};
+    u8 sizes[5] = {1, 1, 2, 2, 4};
+    u8 fracs[5] = {0, 6, 0, 14, 0};
+    u32 value = (fracs[desc->type[1]] << 8) | types[desc->type[1]];
 
-    if (desc != NULL) {
-        u8 types[5] = {4, 6, 5, 7, 0};
-        u8 sizes[5] = {1, 1, 2, 2, 4};
-        u8 fracs[5] = {0, 6, 0, 14, 0};
-        u32 value = (fracs[desc->type[1]] << 8) | types[desc->type[1]];
-
-        *gqr = value | (value << 16);
-        size = sizes[desc->type[1]];
-        extra = desc->frac[1] != 0 ? size * 6 : 0;
-    } else {
-        size = 4;
-        extra = 0;
-    }
-    *scale = extra;
-    return size;
+    *gqr = value | (value << 16);
+    *size = sizes[desc->type[1]];
+    return desc->frac[1] != 0 ? *size * 6 : 0;
 }
 
 /* The pipeline's instance callback: reserves the streams (fn_80444A2C), then writes each stream a
@@ -407,7 +407,9 @@ static inline u32 DMorphNormalsFormat(const R1VertexDesc *desc, u32 *gqr, u32 *s
  * function and adds it to the atomic at each use). The positions, normals and colours share the
  * function's `source` and `first` (the texture coordinates' block declares its own `first`):
  * as later live ranges of one variable they are numbered among GC/2.7's later webs, which gives
- * retail's registers for the normals' and colours' flags (see the file comment, wave 57). */
+ * retail's registers for the normals' and colours' flags (see the file comment, wave 57).
+ * The loops are while loops, the positions' component size is a conditional expression, and the
+ * function returns its object parameter on both exits (see the file comment, wave 58). */
 R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
     s32 offset = lbl_805F1430;
     R1Atomic *atomic = object;
@@ -416,26 +418,27 @@ R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
     u32 numVertices;
     u32 geometryFlags;
     u32 gqr;
-    u32 scale;
-    R1Geometry *geometry;
     float weight;
     u32 index;
     u32 i;
     u32 run;
-    u8 *source;
     s32 first;
+    u8 *source;
+    R1Geometry *geometry;
     u32 targetFlags;
 
     geometry = atomic->m_geometry;
     data = DMORPH_OF(geometry);
     if (data == NULL) {
-        return atomic;
+        return object;
     }
     targetFlags = 2;
     instance = &((R1GxResEntry *)*repEntry)->instance;
     geometryFlags = geometry->m_flags;
-    for (i = 0; i < data->m_numTargets; i++) {
+    i = 0;
+    while (i < data->m_numTargets) {
         targetFlags |= data->m_targets[i].m_flags;
+        i++;
     }
     if (!fn_80444A2C(atomic, instance, repEntry, data->m_sources, geometryFlags, targetFlags)) {
         return NULL;
@@ -447,11 +450,12 @@ R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
         u32 componentSize;
 
         gqr = 0;
-        componentSize = DMorphPositionsFormat(VERTEX_DESC(geometry), &gqr);
+        componentSize = VERTEX_DESC(geometry) != NULL ? DMorphPositionsFormat(VERTEX_DESC(geometry), &gqr) : 4;
         SetGQR6(gqr);
-        source = data->m_sources[index];
         first = 1;
-        for (i = 0; i < data->m_numTargets; i++) {
+        source = data->m_sources[index];
+        i = 0;
+        while (i < data->m_numTargets) {
             R1DMorphTarget *target = &data->m_targets[i];
             if ((target->m_flags & 2) && ((R1DMorphAtomicData *)((u8 *)atomic + offset))->m_values[i] != 0.0f) {
                 u32 *runs;
@@ -469,6 +473,7 @@ R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
                     fn_80445AE8(dst, dst, deltas, &weight, runs, componentSize, 0);
                 }
             }
+            i++;
         }
         if (first) {
             fn_80445C00(instance->streams[index].data, source, componentSize, 0, numVertices);
@@ -478,13 +483,20 @@ R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
 
     if (targetFlags & 0x10) {
         u32 componentSize;
+        u32 scale;
 
         gqr = 0;
-        componentSize = DMorphNormalsFormat(VERTEX_DESC(geometry), &gqr, &scale);
+        if (VERTEX_DESC(geometry) != NULL) {
+            scale = DMorphNormalsFormat(VERTEX_DESC(geometry), &gqr, &componentSize);
+        } else {
+            componentSize = 4;
+            scale = 0;
+        }
         SetGQR6(gqr);
         source = data->m_sources[index];
         first = 1;
-        for (i = 0; i < data->m_numTargets; i++) {
+        i = 0;
+        while (i < data->m_numTargets) {
             R1DMorphTarget *target = &data->m_targets[i];
             if ((target->m_flags & 0x10) && ((R1DMorphAtomicData *)((u8 *)atomic + offset))->m_values[i] != 0.0f) {
                 u32 *runs;
@@ -502,6 +514,7 @@ R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
                     fn_80445AE8(dst, dst, deltas, &weight, runs, componentSize, scale);
                 }
             }
+            i++;
         }
         if (first) {
             fn_80445C00(instance->streams[index].data, source, componentSize, scale, numVertices);
@@ -515,7 +528,8 @@ R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
         R1RGBA *source = data->m_sources[index];
 
         first = 1;
-        for (i = 0; i < data->m_numTargets; i++) {
+        i = 0;
+        while (i < data->m_numTargets) {
             R1DMorphTarget *target = &data->m_targets[i];
             if ((target->m_flags & 0x8) && ((R1DMorphAtomicData *)((u8 *)atomic + offset))->m_values[i] != 0.0f) {
                 R1RGBA *delta;
@@ -526,9 +540,11 @@ R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
                 delta = (R1RGBA *)target->m_preLitLum;
                 dst = instance->streams[index].data;
                 if (first) {
-                    for (run = 0; run < target->m_runsSize; run++) {
+                    run = 0;
+                    while (run < target->m_runsSize) {
                         if (target->m_runs[run] & 0x80) {
-                            for (j = 0; j < (target->m_runs[run] & 0x7F); j++) {
+                            j = 0;
+                            while (j < (target->m_runs[run] & 0x7F)) {
                                 dst->red = source->red + (s32)(weight * delta->red);
                                 dst->green = source->green + (s32)(weight * delta->green);
                                 dst->blue = source->blue + (s32)(weight * delta->blue);
@@ -536,42 +552,53 @@ R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
                                 delta++;
                                 source++;
                                 dst++;
+                                j++;
                             }
                         } else {
-                            for (j = 0; j < (target->m_runs[run] & 0x7F); j++) {
+                            j = 0;
+                            while (j < (target->m_runs[run] & 0x7F)) {
                                 dst->red = source->red;
                                 dst->green = source->green;
                                 dst->blue = source->blue;
                                 dst->alpha = source->alpha;
                                 source++;
                                 dst++;
+                                j++;
                             }
                         }
+                        run++;
                     }
                     first = 0;
                 } else {
-                    for (run = 0; run < target->m_runsSize; run++) {
+                    run = 0;
+                    while (run < target->m_runsSize) {
                         u8 code = target->m_runs[run];
                         if (code & 0x80) {
-                            for (j = 0; j < (target->m_runs[run] & 0x7F); j++) {
+                            j = 0;
+                            while (j < (target->m_runs[run] & 0x7F)) {
                                 dst->red = dst->red + (s32)(weight * delta->red);
                                 dst->green = dst->green + (s32)(weight * delta->green);
                                 dst->blue = dst->blue + (s32)(weight * delta->blue);
                                 dst->alpha = dst->alpha + (s32)(weight * delta->alpha);
                                 delta++;
                                 dst++;
+                                j++;
                             }
                         } else {
                             dst += code & 0x7F;
                         }
+                        run++;
                     }
                 }
             }
+            i++;
         }
         if (first) {
             R1RGBA *dst = instance->streams[index].data;
-            for (i = 0; i < numVertices; i++) {
+            i = 0;
+            while (i < numVertices) {
                 *dst++ = *source++;
+                i++;
             }
         }
     }
@@ -581,11 +608,12 @@ R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
 
     if (targetFlags & 0x4) {
         /* A flag of its own: as one more live range of the function's `first` it moves most of
-         * the function's loop registers (146 rows differ instead of 56). */
+         * the function's loop registers (wave 57: 146 rows differ instead of 56). */
         s32 first = 1;
         R1TexCoords *source = data->m_sources[index];
 
-        for (i = 0; i < data->m_numTargets; i++) {
+        i = 0;
+        while (i < data->m_numTargets) {
             R1DMorphTarget *target = &data->m_targets[i];
             if ((target->m_flags & 0x4) && ((R1DMorphAtomicData *)((u8 *)atomic + offset))->m_values[i] != 0.0f) {
                 R1TexCoords *delta;
@@ -596,46 +624,59 @@ R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
                 delta = (R1TexCoords *)target->m_texCoords;
                 dst = instance->streams[index].data;
                 if (first) {
-                    for (run = 0; run < target->m_runsSize; run++) {
+                    run = 0;
+                    while (run < target->m_runsSize) {
                         if (target->m_runs[run] & 0x80) {
-                            for (j = 0; j < (target->m_runs[run] & 0x7F); j++) {
+                            j = 0;
+                            while (j < (target->m_runs[run] & 0x7F)) {
                                 dst->u = weight * delta->u + source->u;
                                 dst->v = weight * delta->v + source->v;
                                 delta++;
                                 source++;
                                 dst++;
+                                j++;
                             }
                         } else {
-                            for (j = 0; j < (target->m_runs[run] & 0x7F); j++) {
+                            j = 0;
+                            while (j < (target->m_runs[run] & 0x7F)) {
                                 dst->u = source->u;
                                 dst->v = source->v;
                                 source++;
                                 dst++;
+                                j++;
                             }
                         }
+                        run++;
                     }
                     first = 0;
                 } else {
-                    for (run = 0; run < target->m_runsSize; run++) {
+                    run = 0;
+                    while (run < target->m_runsSize) {
                         u8 code = target->m_runs[run];
                         if (code & 0x80) {
-                            for (j = 0; j < (target->m_runs[run] & 0x7F); j++) {
+                            j = 0;
+                            while (j < (target->m_runs[run] & 0x7F)) {
                                 dst->u = weight * delta->u + dst->u;
                                 dst->v = weight * delta->v + dst->v;
                                 delta++;
                                 dst++;
+                                j++;
                             }
                         } else {
                             dst += code & 0x7F;
                         }
+                        run++;
                     }
                 }
             }
+            i++;
         }
         if (first) {
             R1TexCoords *dst = instance->streams[index].data;
-            for (i = 0; i < numVertices; i++) {
+            i = 0;
+            while (i < numVertices) {
                 *dst++ = *source++;
+                i++;
             }
         }
     }
@@ -643,7 +684,7 @@ R1Atomic *fn_80444E7C(void *object, R1ResEntry **repEntry) {
     DCStoreRange(&RES_OF(instance->streams[0].data)->instance,
                  RES_OF(instance->streams[0].data)->entry.size - 6);
     fn_80394F2C();
-    return atomic;
+    return object;
 }
 
 /* The pipeline's render callback. */

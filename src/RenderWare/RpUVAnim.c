@@ -45,6 +45,15 @@
  * steps but never makes the mtctr/bdnz count, does not hoist the `li r3,1` of the mask bit and
  * indexes the second loop instead of walking it (best 46 rows, 109 instructions for retail's 99;
  * the committed form is 6 rows). The blocker stands.
+ * Wave 58 (probes/RenderWare_RpUVAnim_W58R1.py; GC/2.7's IR read at its optimizer passes): the
+ * four copies come from the ppc counter-loop unroller in the global optimizer's loop
+ * transformations (ppc_unroll_instructions_limit changes the factor, the opt_unroll_* pragmas
+ * nothing), and whenever a loop was transformed the optimizer runs copy and add propagation again;
+ * that add propagation folds the steps. A step survives only when one of its uses cannot be
+ * folded, and every such use found costs instructions: a copy of the walker per iteration under
+ * opt_propagation off, or the step through an inline function (each copy keeps an `mr`, 25 rows),
+ * or the step on both paths of the if (the step twice and a branch, 27 rows). GC 1.3 to 2.7 all give
+ * the same 6 rows; retail looks like a compiler that does not propagate again after unrolling.
  * fn_80453C04 and fn_8045462C match (wave 42).
  */
 #include <dolphin/types.h>
