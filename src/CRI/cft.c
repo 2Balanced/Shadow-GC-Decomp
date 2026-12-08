@@ -14,7 +14,7 @@
  * Written from the retail code; no string names these functions, so they keep their fn_ names.
  * C, built with cflags_cri_sf.
  *
- * NonMatching (6 of 8 functions match). Wave 53 (C6) matched three:
+ * NonMatching (7 of 8 functions match). Wave 53 (C6) matched three:
  * - fn_8040A044: CftDst is 40 bytes (f18[4]); with 44 GC/2.7 rounds the locals to 8 before the
  *   saved r31 and the frame grew to 0x60. The parameters are const (`const CftFrm *, const CftSrc *,
  *   Uint8 *const *`): loads through const pointers are issued before the prologue's register saves,
@@ -34,7 +34,8 @@
  *   the new lifetime; none with opt_lifetimes off); an expanded inline its definition and each
  *   expansion; a function 4 before its first constant. fn_8040A0E0's and fn_8040A30C's four loops
  *   as while loops and fn_8040A044's early return give retail's @108/@171 exactly, with the same
- *   code. fn_80409E1C's loop stays a `for` (as `while` its constants become @25..@28).
+ *   code. fn_80409E1C's loop stayed a `for` then (as `while` its constants became @25..@28; the
+ *   wave 58 form below is a while at @26).
  * - fn_8040A630 (matched, wave 57): retail's copies (li r9,0x80; mr r10,r9 and li r10,0x80;
  *   mr r11,r10) come from reused variables, the wave 56 lever "reusing an already-used variable
  *   brings back copied zeros": the lower ramp on the r0 ramp's i/v keeps `v = i` (only with both
@@ -45,21 +46,14 @@
  *   does not link, so its place is free) now sits before fn_8040AB94, which gives four back, and
  *   the r0 ramp's second loop is a while loop (W57c6n..p; the inline forms of waves 54-57 match
  *   too but cost 24 numbers).
+ * - fn_80409E1C (matched, wave 58): the three tables are Float32 * (not rows of four) and indexed
+ *   [(i << 2) + k], with the loop as a while: the row offset is then derived from the index in the
+ *   loop and the preheader's constant bases take retail's r11/r10/r9; the numbers stay @26 @27
+ *   @29 (probes/CRI_cft_W58c6c..d.py; reused indexes, inner-block and register indexes and a
+ *   dead first web, W58c6a..b, do not). Until wave 57 the preheader took r10/r9/r4 (8 rows):
+ *   in scheduler pass 0 the offset's `li 0` (opcode class 4) lost to every equal addi and load
+ *   (tools/schedtrace.py), and the loop as an expanded inline numbered the constants 6 too high.
  * Open:
- * - fn_80409E1C (8 rows): the three constant bases of the loop preheader take r11/r10/r9 in
- *   retail, r10/r9/r4 here (colsim: the 2^52 base's addi numbered after 128.0's fixes two of four);
- *   locals holding 255/128, loop forms and index types leave it. Wave 56 (C6), tools/schedtrace.py:
- *   in pass 0 the row offset's `li 0` (opcode class 4) loses to every equal addi and load, and the
- *   dead index init `i = 0` (deleted later) takes cycle 6's second slot, so the offset is defined
- *   after the 255.0 load and shares that base's register. Moving `i = 0` out of the preheader puts
- *   the offset after the 128.0 load only (12 rows). opt_propagation off round the function gives
- *   retail's r11/r10/r9 (11 rows): the offset then starts as `li r0,0; slwi r4,r0,4` from the
- *   index, which the li's successor pulls ahead of the loads; a byte offset of its own copied from
- *   the index renumbers the loop (34 rows) (probes/CRI_cft_W56c6b..c.py). Its numbers fix the
- *   loop's cost before the constants: a `for` (or a while plus one number). Wave 57: the loop as
- *   an expanded inline gives retail's preheader (rows 0) but numbers the constants @32/@33
- *   (while) for @26: 6 too many, and the .bss-order stand-in ahead of it (4) cannot go (without
- *   it the table offsets move: 22 rows), so the loop is not an inline (probes/CRI_cft_W57c6j/u.py).
  * - fn_8040A0E0: rows are written out (a compiler-unrolled row loop never unrolls with the named
  *   temporaries; with ppc_unroll_instructions_limit 128 a k-loop unrolls but far from retail); the
  *   named a/b words give retail's mr copies, src += 4 then src += step (step = pitch - 4 at the top
@@ -73,6 +67,18 @@
  *   forward-substitutes the init (the step is hoisted, the copies go: F3, H, +4 numbers); pointer
  *   rows fold (p + 4) + (pitch - 4) into p + pitch (F1); every opt_ pragma on F2 is worse. Any
  *   form must keep the file's numbers (F2 does).
+ *   Wave 58 (C6), 187 -> 112 rows, numbers unchanged: the source is F2 with row 1 read through
+ *   *src++ (its four post-increments keep retail's addi 4 before the add, where `src += 4` folded
+ *   into row 2's displacements) and s1..s4 declared first (as last, or after src, 142-175 rows).
+ *   The frame (48, stmw r25), the three step copies and the recomputed fourth step now match.
+ *   Left: retail copies row 1's a as well as b (mr r25,r28: one instruction short here), pitch
+ *   is r11 and the row-end term pitch * 3 + (pitch - width) r30 in retail (here r30 and r3),
+ *   src and s1 swap registers (r6/r31) and the rows' temporaries are numbered differently.
+ *   Measured (probes/CRI_cft_W58c6e..j.py, written against the wave 57 body): per-row and k-loop
+ *   forms come no closer (W58c6e..f); opt_propagation off round F2 keeps the chain literal but
+ *   swaps the add's operands (retail: previous row first) and costs 2 numbers (128 rows best,
+ *   W58c6h); `s = prev + s` forward-substitutes the init even with propagation off; in this
+ *   body the declaration order changes only registers (W58c6j).
  * .bss and .rodata end 4 and 5 bytes short of retail's 8-aligned split ends (padding). */
 #include "CRI/c8.h"
 
@@ -127,9 +133,9 @@ void fn_8040A30C(const CftDst *dst, const CftArg *arg);
 typedef struct CftKey {
     char pad00[0x24];
     Float32 inv[9];         /* 0x24: the inverse of the coefficient matrix */
-    Float32 (*tbl2)[4];     /* 0x48 */
-    Float32 (*tbl1)[4];     /* 0x4C */
-    Float32 (*tbl0)[4];     /* 0x50 */
+    Float32 *tbl2;          /* 0x48 */
+    Float32 *tbl1;          /* 0x4C */
+    Float32 *tbl0;          /* 0x50 */
     Uint8 ramp2[256];       /* 0x54 */
     Uint8 ramp1[256];       /* 0x154 */
     Uint8 ramp0[256];       /* 0x254 */
@@ -148,9 +154,10 @@ static Float32 lbl_80569E38[10] = {
 static Float32 lbl_805E03C0[9];  /* used by no linked function */
 // lbl_805E03E4: cft inv
 static Float32 lbl_805E03E4[9];
-static Float32 (*lbl_805E0408)[4];
-static Float32 (*lbl_805E040C)[4];
-static Float32 (*lbl_805E0410)[4];
+/* The three {alpha, r, g, b} tables (four floats per entry, indexed (i << 2) + k). */
+static Float32 *lbl_805E0408;
+static Float32 *lbl_805E040C;
+static Float32 *lbl_805E0410;
 // lbl_805E0414: cft ramp 2
 static Uint8 lbl_805E0414[256];
 // lbl_805E0514: cft ramp 1
@@ -178,24 +185,26 @@ void cft_bss_order(void) {
 
 /* SFX's table builder for the luminance-key modes: byte ramps through the inverse coefficient
  * matrix into the three {alpha, r, g, b} tables. */
-void fn_80409E1C(Float32 (*tbl)[4]) {
+void fn_80409E1C(Float32 *tbl) {
     Sint32 i;
     lbl_805E0410 = tbl;
-    lbl_805E040C = tbl + 0x100;
-    lbl_805E0408 = tbl + 0x200;
+    lbl_805E040C = tbl + 0x400;
+    lbl_805E0408 = tbl + 0x800;
     fn_8040A630(lbl_805E0614, lbl_805E0514, lbl_805E0414);
     fn_8040A4A8(lbl_80569E38, lbl_805E03E4);
-    for (i = 0; i < 256; i++) {
-        lbl_805E0410[i][1] = lbl_805E03E4[0] * (Float32)lbl_805E0614[i];
-        lbl_805E0410[i][2] = lbl_805E03E4[3] * (Float32)lbl_805E0614[i];
-        lbl_805E0410[i][3] = lbl_805E03E4[6] * (Float32)lbl_805E0614[i];
-        lbl_805E0410[i][0] = 255.0f;
-        lbl_805E040C[i][1] = lbl_805E03E4[1] * ((Float32)lbl_805E0514[i] - 128.0f);
-        lbl_805E040C[i][2] = lbl_805E03E4[4] * ((Float32)lbl_805E0514[i] - 128.0f);
-        lbl_805E040C[i][3] = lbl_805E03E4[7] * ((Float32)lbl_805E0514[i] - 128.0f);
-        lbl_805E0408[i][1] = lbl_805E03E4[2] * ((Float32)lbl_805E0414[i] - 128.0f);
-        lbl_805E0408[i][2] = lbl_805E03E4[5] * ((Float32)lbl_805E0414[i] - 128.0f);
-        lbl_805E0408[i][3] = lbl_805E03E4[8] * ((Float32)lbl_805E0414[i] - 128.0f);
+    i = 0;
+    while (i < 256) {
+        lbl_805E0410[(i << 2) + 1] = lbl_805E03E4[0] * (Float32)lbl_805E0614[i];
+        lbl_805E0410[(i << 2) + 2] = lbl_805E03E4[3] * (Float32)lbl_805E0614[i];
+        lbl_805E0410[(i << 2) + 3] = lbl_805E03E4[6] * (Float32)lbl_805E0614[i];
+        lbl_805E0410[i << 2] = 255.0f;
+        lbl_805E040C[(i << 2) + 1] = lbl_805E03E4[1] * ((Float32)lbl_805E0514[i] - 128.0f);
+        lbl_805E040C[(i << 2) + 2] = lbl_805E03E4[4] * ((Float32)lbl_805E0514[i] - 128.0f);
+        lbl_805E040C[(i << 2) + 3] = lbl_805E03E4[7] * ((Float32)lbl_805E0514[i] - 128.0f);
+        lbl_805E0408[(i << 2) + 1] = lbl_805E03E4[2] * ((Float32)lbl_805E0414[i] - 128.0f);
+        lbl_805E0408[(i << 2) + 2] = lbl_805E03E4[5] * ((Float32)lbl_805E0414[i] - 128.0f);
+        lbl_805E0408[(i << 2) + 3] = lbl_805E03E4[8] * ((Float32)lbl_805E0414[i] - 128.0f);
+        i++;
     }
 }
 
@@ -239,6 +248,7 @@ void fn_8040A044(const CftFrm *frm, const CftSrc *src, Uint8 *const *mode) {
 /* Keys alpha from a luminance plane through the byte table: each 4x4 block of the RGBA8 texture's
  * AR half gets tbl[Y] as alpha. */
 void fn_8040A0E0(CftDst *dst, CftArg *arg, Uint8 *tbl) {
+    Sint32 s1, s2, s3, s4;
     Sint32 y;
     Sint32 bw;
     Sint32 bh;
@@ -246,7 +256,7 @@ void fn_8040A0E0(CftDst *dst, CftArg *arg, Uint8 *tbl) {
     Uint8 *src;
     Sint32 pitch;
     Sint32 width;
-    Sint32 x, skip, step;
+    Sint32 x, skip;
     Uint32 a, b;
     width = (Sint32)arg->f04;
     bw = width / 4;
@@ -259,32 +269,36 @@ void fn_8040A0E0(CftDst *dst, CftArg *arg, Uint8 *tbl) {
     while (y < bh) {
         x = 0;
         while (x < bw) {
-            step = pitch - 4;
-            a = (tbl[src[0]] << 24) | (tbl[src[1]] << 8);
-            b = (tbl[src[2]] << 24) | (tbl[src[3]] << 8);
+            s1 = pitch - 4;
+            s2 = pitch - 4;
+            s3 = pitch - 4;
+            a = tbl[*src++] << 24;
+            a |= tbl[*src++] << 8;
+            b = tbl[*src++] << 24;
+            b |= tbl[*src++] << 8;
             out[0] = out[0] & (a | 0xFF00FF);
             out[1] = out[1] & (b | 0xFF00FF);
-            src += 4;
-            src += step;
-            a = (tbl[src[0]] << 24) | (tbl[src[1]] << 8);
-            b = (tbl[src[2]] << 24) | (tbl[src[3]] << 8);
+            s1 += (Sint32)src;
+            a = (tbl[((Uint8 *)s1)[0]] << 24) | (tbl[((Uint8 *)s1)[1]] << 8);
+            b = (tbl[((Uint8 *)s1)[2]] << 24) | (tbl[((Uint8 *)s1)[3]] << 8);
             out[2] = out[2] & (a | 0xFF00FF);
             out[3] = out[3] & (b | 0xFF00FF);
-            src += 4;
-            src += step;
-            a = (tbl[src[0]] << 24) | (tbl[src[1]] << 8);
-            b = (tbl[src[2]] << 24) | (tbl[src[3]] << 8);
+            s1 += 4;
+            s2 += s1;
+            a = (tbl[((Uint8 *)s2)[0]] << 24) | (tbl[((Uint8 *)s2)[1]] << 8);
+            b = (tbl[((Uint8 *)s2)[2]] << 24) | (tbl[((Uint8 *)s2)[3]] << 8);
             out[4] = out[4] & (a | 0xFF00FF);
             out[5] = out[5] & (b | 0xFF00FF);
-            src += 4;
-            src += step;
-            a = (tbl[src[0]] << 24) | (tbl[src[1]] << 8);
-            b = (tbl[src[2]] << 24) | (tbl[src[3]] << 8);
+            s2 += 4;
+            s3 += s2;
+            a = (tbl[((Uint8 *)s3)[0]] << 24) | (tbl[((Uint8 *)s3)[1]] << 8);
+            b = (tbl[((Uint8 *)s3)[2]] << 24) | (tbl[((Uint8 *)s3)[3]] << 8);
             out[6] = out[6] & (a | 0xFF00FF);
             out[7] = out[7] & (b | 0xFF00FF);
-            src += 4;
-            src += step;
-            src = src - pitch * 4 + 4;
+            s3 += 4;
+            s4 = pitch - 4;
+            s4 += s3;
+            src = (Uint8 *)(s4 - pitch * 4 + 4);
             out += 16;
             x++;
         }
