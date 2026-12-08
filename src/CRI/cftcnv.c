@@ -69,19 +69,29 @@
  * Left: the GPR entry (retail colours the coefficient table's lis after the pool's lis and addi,
  * colsim: its node would have to be numbered among the declared locals; the pool's address is
  * numbered first in every form tried, the table as a local, as globals indexed in the loop, with
- * opt_pointer_analysis) and the y store's position (storing y third moves the y product off f8). */
+ * opt_pointer_analysis) and the y store's position (storing y third moves the y product off f8).
+ * Wave 59 (C5): 6/8 match. fn_80408BB8's colour entries are 0.0f (a0 is only the alpha). The three
+ * converters take the table as void * (SFX's callback type) and copy it into a typed local: that
+ * copy is scheduled late in the pass before allocation, so the Cb/Cr addi become ready after the
+ * hoisted lfs, as in retail. (The wave 50 note above is wrong: the first code block is scheduled
+ * in pass 0, with the opcode-class rule, and merged into the entry block for pass 1.) fn_80409D20:
+ * the GQR word and the five tables are separate statics; GC/2.7 pools them into one .bss block in
+ * the order of first use, and its alias analysis lets the scheduler sink the y store behind the
+ * Cb stores (with one struct they stay in source order, 11 rows; probes/CRI_cftcnv_W59C5k.py, r).
+ * fn_804091B4/fn_8040977C: GC/2.7 takes every register an asm statement names out of the
+ * allocator for the whole function (tools/alloctrace.py: K = 16 with the GQR blocks' r0, r3, r5
+ * and r6 named, which put ystr and ystr2 in stack slots). The GQR save and restore as C around
+ * mfspr/mtspr on register variables give retail's sequence (fn_8040977C's c spilled to 0x10 and
+ * reloaded) and frame: 68 to 72% and 68 to 78% (W59C5q, z, aa). An asm statement's instructions
+ * are IR, scheduled with the C code and coloured like it: an asm `li zero, 0` is rematerialised
+ * as C's is, and an asm `lis` on a register variable is rematerialised and lost (invalid code).
+ * With the inner asm's registers as variables too, retail's registers read as one colouring
+ * (volatile r0, r3 and up, then r31 down, in declaration order), and one order of the 27
+ * variables gives r15..r28 (W59C5s). Not applied, it scores lower: zero (one li, spill cost 15)
+ * is spilled first where retail spills the cpw * 4 and skip * 64 steps, and retail takes the table
+ * pointers from the reloaded c (one object), which fn_80409D20 rules out (W59C5t..ac). The opt_
+ * pragmas change nothing in these two functions (W59C5n). */
 #include "CRI/c8.h"
-
-/* The YCbCr coefficient tables (fn_80409D20) and the GQR4 value the converters save. */
-typedef struct CftCoef {
-    Uint32 gqr;             /* 0x0000 */
-    Float32 cr_r[256];      /* 0x0004: 1.596 (Cr - 128) */
-    Float32 cr_g[256];      /* 0x0404: -0.813 (Cr - 128) */
-    Float32 cb_b[256];      /* 0x0804: 2.017 (Cb - 128) */
-    Float32 cb_g[256];      /* 0x0C04: -0.392 (Cb - 128) */
-    Uint32 save[7];         /* 0x1004 */
-    Float32 y[256];         /* 0x1020: 1.164 (Y - 16) */
-} CftCoef;
 
 /* An entry of the alpha tables: {alpha, r, g, b}. */
 typedef Float32 CftEnt[4];
@@ -139,15 +149,26 @@ void fn_804035A8(MwPly *ply, void *frm, Sint32 a, void *func); /* mwsfsfx.c */
 
 void fn_8040A044(const CftFrm *frm, const CftSrc *src, Uint8 *const *mode); /* cft.c */
 void fn_80409E1C(CftEnt *tbl);                               /* cft.c */
-void fn_80408F2C(Sint32 mode, Sint32 lo, Sint32 hi, CftEnt *tbl);
-void fn_80408740(CftEnt *tbl, Uint8 a0, Uint8 a1, Uint8 a2);
-void fn_80408BB8(CftEnt *tbl, Uint8 a0, Uint8 a1, Uint8 a2);
+void fn_80408F2C(Sint32 mode, Sint32 lo, Sint32 hi, void *p);
+void fn_80408740(void *p, Uint8 a0, Uint8 a1, Uint8 a2);
+void fn_80408BB8(void *p, Uint8 a0, Uint8 a1, Uint8 a2);
 void fn_80409C84(const CftFrm *frm, const CftSrc *src, const Uint32 *mode);
 void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl);
 void fn_8040977C(CftDst *dst, CftArg *arg);
 
-// lbl_805DEFA0: cft coef
-static CftCoef lbl_805DEFA0;
+/* The GQR4 value the converters save, and the YCbCr coefficient tables (fn_80409D20, read by
+ * fn_8040977C).  Separate statics, not one struct (wave 59): GC/2.7 pools them into one .bss
+ * block in the order of their first use (fn_804091B4's GQR save, then fn_8040977C's table
+ * pointers), and its alias analysis keeps stores to different statics apart, which lets
+ * fn_80409D20's scheduler sink the y store behind the two Cb stores as retail does (with one
+ * struct the five stores stay in source order).  The Y table is cache-line aligned: the 28 bytes
+ * at 0x805DFFA4 are the pool's padding before it. */
+static Uint32 lbl_805DEFA0;                                     /* GQR4 */
+static Float32 lbl_805DEFA4[256];                               /* 1.596 (Cr - 128) */
+static Float32 lbl_805DF3A4[256];                               /* -0.813 (Cr - 128) */
+static Float32 lbl_805DF7A4[256];                               /* 2.017 (Cb - 128) */
+static Float32 lbl_805DFBA4[256];                               /* -0.392 (Cb - 128) */
+static Float32 lbl_805DFFC0[256] __attribute__((aligned(32)));  /* 1.164 (Y - 16) */
 
 /* Clamps x into [lo, hi]. */
 static inline Float32 cft_clip(Float32 x, Float32 lo, Float32 hi) {
@@ -167,8 +188,11 @@ void fn_80408680(MwPly *ply, void *frm, Sint32 a) {
 }
 
 /* The alpha table of the first luminance-key mode: Cb/Cr terms at +0x1000/+0x2000, then the
- * alpha ramp over Y (a0 below 48, a ramp from 68 up to 123, a ramp down from 247). */
-void fn_80408740(CftEnt *tbl, Uint8 a0, Uint8 a1, Uint8 a2) {
+ * alpha ramp over Y (a0 below 48, a ramp from 68 up to 123, a ramp down from 247).  SFX hands
+ * the table over as an untyped pointer (fn_803D0FFC's callback); its typed copy tbl is what puts
+ * the Cb/Cr pointers after the hoisted constants in the entry block (see the header, wave 59). */
+void fn_80408740(void *p, Uint8 a0, Uint8 a1, Uint8 a2) {
+    CftEnt *tbl = p;
     CftEnt *cb = tbl + 0x100;
     CftEnt *cr = tbl + 0x200;
     Sint32 i, j, k, m;
@@ -213,9 +237,10 @@ void fn_80408740(CftEnt *tbl, Uint8 a0, Uint8 a1, Uint8 a2) {
     }
 }
 
-/* The alpha table of the second luminance-key mode (a0 below 9, a ramp from 16 up to 126, a ramp
- * down from 251). */
-void fn_80408BB8(CftEnt *tbl, Uint8 a0, Uint8 a1, Uint8 a2) {
+/* The alpha table of the second luminance-key mode (a0 and zero colour below 9, a ramp from 16 up
+ * to 126, a ramp down from 251); the table comes in untyped as for fn_80408740. */
+void fn_80408BB8(void *p, Uint8 a0, Uint8 a1, Uint8 a2) {
+    CftEnt *tbl = p;
     CftEnt *cb = tbl + 0x100;
     CftEnt *cr = tbl + 0x200;
     Sint32 i;
@@ -231,9 +256,9 @@ void fn_80408BB8(CftEnt *tbl, Uint8 a0, Uint8 a1, Uint8 a2) {
         cr[i][0] = 0.0f;
     }
     for (i = 0; i < 9; i++) {
-        tbl[i][3] = -18.130136f;
-        tbl[i][2] = -18.130136f;
-        tbl[i][1] = -18.130136f;
+        tbl[i][3] = 0.0f;
+        tbl[i][2] = 0.0f;
+        tbl[i][1] = 0.0f;
         tbl[i][0] = a0;
     }
     for (i = 9; i < 134; i++) {
@@ -253,8 +278,10 @@ void fn_80408BB8(CftEnt *tbl, Uint8 a0, Uint8 a1, Uint8 a2) {
 }
 
 /* The alpha table of the linear key: the YCbCr terms of all three tables, then the alpha ramp
- * between lo and hi (rising for mode 1, falling otherwise). */
-void fn_80408F2C(Sint32 mode, Sint32 lo, Sint32 hi, CftEnt *tbl) {
+ * between lo and hi (rising for mode 1, falling otherwise); the table comes in untyped as for
+ * fn_80408740. */
+void fn_80408F2C(Sint32 mode, Sint32 lo, Sint32 hi, void *p) {
+    CftEnt *tbl = p;
     CftEnt *y = tbl;
     CftEnt *cb = tbl + 0x100;
     CftEnt *cr = tbl + 0x200;
@@ -306,9 +333,9 @@ void fn_80408F2C(Sint32 mode, Sint32 lo, Sint32 hi, CftEnt *tbl) {
  * pixel pairs at a time in paired singles: each 4x4 block is two cache lines (AR, then GB),
  * cleared with dcbz and filled with psq_st through GQR4 (u8, no scale), which is saved first and
  * restored at the end.  The block body is hand-scheduled paired-single code in an asm statement
- * on the function's register variables; the loops, the strides (kept in stack slots, as GC/2.7
- * keeps the non-register locals of a function with asm statements) and the GQR save are the
- * compiler's. */
+ * on the function's register variables; the loops, the strides (spilled to stack slots) and the
+ * GQR save and restore (C around mfspr/mtspr on register variables, see the header, wave 59) are
+ * the compiler's. */
 void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl) {
     register Uint32 *out0;
     register Uint32 *out1;
@@ -324,17 +351,19 @@ void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl) {
     register Sint32 ystr;
     register Sint32 ystr2;
     register Sint32 zero;
+    register Uint32 g, q, g2;
     Sint32 bw, bh, y, x, skip;
     Uint32 ypw, cpw;
     ut = tbl + 0x100;
     vt = tbl + 0x200;
     asm {
-        mfspr r0, GQR4
-        li r7, 4
-        lis r6, lbl_805DEFA0@ha
-        oris r7, r7, 4
-        stw r0, lbl_805DEFA0@l(r6)
-        mtspr GQR4, r7
+        mfspr g, GQR4
+    }
+    lbl_805DEFA0 = g;
+    asm {
+        li q, 4
+        oris q, q, 4
+        mtspr GQR4, q
     }
     zero = 0;
     bw = (Sint32)dst->f0C / 4;
@@ -601,17 +630,17 @@ void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl) {
         out0 += skip * 16;
         out1 += skip * 16;
     }
+    g2 = lbl_805DEFA0;
     asm {
-        lis r3, lbl_805DEFA0@ha
-        lwz r0, lbl_805DEFA0@l(r3)
-        mtspr GQR4, r0
+        mtspr GQR4, g2
     }
 }
 
 /* The packed-input twin of fn_804091B4: the same 4x4 block conversion through this file's own
- * coefficient tables (cft_coef), with the alpha fixed at 255.  Hand-scheduled paired-single block
- * in an asm statement on the function's register variables; loops, strides and the GQR4 save are
- * the compiler's. */
+ * coefficient tables (the statics above), with the alpha fixed at 255.  Hand-scheduled
+ * paired-single block in an asm statement on the function's register variables; loops, strides and
+ * the GQR4 save and restore are the compiler's (here through c, which GC/2.7 spills to 0x10 and
+ * reloads for the save, as retail does). */
 void fn_8040977C(CftDst *dst, CftArg *arg) {
     register Uint32 *out0;
     register Uint32 *out1;
@@ -631,19 +660,21 @@ void fn_8040977C(CftDst *dst, CftArg *arg) {
     register Sint32 ystr2;
     register Sint32 zero;
     register Sint32 y;
+    register Uint32 g, q, g2;
     register Float32 alpha;
-    CftCoef *c;
+    Uint32 *c;
     Sint32 bw, bh, x, skip;
     Uint32 ypw, cpw;
     c = &lbl_805DEFA0;
     alpha = 255.0f;
     asm {
-        mfspr r0, GQR4
-        li r6, 4
-        lwz r5, c
-        oris r6, r6, 4
-        stw r0, 0(r5)
-        mtspr GQR4, r6
+        mfspr g, GQR4
+    }
+    *c = g;
+    asm {
+        li q, 4
+        oris q, q, 4
+        mtspr GQR4, q
     }
     zero = 0;
     y = 0;
@@ -657,11 +688,11 @@ void fn_8040977C(CftDst *dst, CftArg *arg) {
     ys = dst->f00;
     cpw = (Uint32)dst->f10 / 2;
     out1 = out0 + 8;
-    ytab = c->y;
-    crr = c->cr_r;
-    cbb = c->cb_b;
-    crg = c->cr_g;
-    cbg = c->cb_g;
+    crr = lbl_805DEFA4;
+    crg = lbl_805DF3A4;
+    cbb = lbl_805DF7A4;
+    cbg = lbl_805DFBA4;
+    ytab = lbl_805DFFC0;
     ystr = ypw * 4;
     ystr2 = ypw * 8;
     for (; y < bh; y++) {
@@ -877,10 +908,9 @@ void fn_8040977C(CftDst *dst, CftArg *arg) {
         out0 += skip * 16;
         out1 += skip * 16;
     }
+    g2 = *c;
     asm {
-        lwz r3, c
-        lwz r0, 0(r3)
-        mtspr GQR4, r0
+        mtspr GQR4, g2
     }
 }
 
@@ -928,11 +958,11 @@ void fn_80409C84(const CftFrm *frm, const CftSrc *src, const Uint32 *mode) {
 void fn_80409D20(void) {
     Sint32 i;
     Float32 yv;
-    Float32 *y = lbl_805DEFA0.y;
-    Float32 *cbg = lbl_805DEFA0.cb_g;
-    Float32 *cbb = lbl_805DEFA0.cb_b;
-    Float32 *crr = lbl_805DEFA0.cr_r;
-    Float32 *crg = lbl_805DEFA0.cr_g;
+    Float32 *y = lbl_805DFFC0;
+    Float32 *cbg = lbl_805DFBA4;
+    Float32 *cbb = lbl_805DF7A4;
+    Float32 *crr = lbl_805DEFA4;
+    Float32 *crg = lbl_805DF3A4;
     for (i = 0; i < 256; i++) {
         yv = 1.164f * (Float32)(i - 16);
         *y++ = yv;
