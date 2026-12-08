@@ -89,6 +89,21 @@
  * optimizer shares the middle cofactor's two products with the result r10 (fsubs, fneg) where
  * retail fuses them; with the rotation locals read first and the determinant read through m,
  * 150 instructions (n_*, n4_*). */
+/* Wave 58 (agent G1, probes/Game_SonicteamMatrix_W58G1.py): the gap between the exception-record
+ * names of fn_8040BAC4 and this function counts the @N numbers this function takes: retail 68
+ * (@322 -> @390), this source 45 (@326 -> @371); the next gap (fn_8040BEF8, 58) is equal. A named
+ * result costs about two numbers fewer than the same expression passed as an argument, so retail's
+ * 68 is what the twelve results as SetValues' arguments give (fn_8040BEF8 passes them to its
+ * constructor the same way). Evaluated right to left, though, the translation entries then define
+ * the products they share with the third column's entries (141 instructions, f21 saved, 136 rows).
+ * A setter with its parameters in reverse order (row, column or rotation-then-translation order,
+ * reversed) gives retail's instructions in retail's order at 68 numbers and 87-89 rows (float
+ * registers), but no game setter takes its values that way; the results as fields of a local
+ * Mtx34f or float[12] keep the order at 78 numbers (89 rows); the cofactors in locals with inv in
+ * the arguments take 45 (62 with only the translation cofactors in locals), 89 rows. m03/m13/m23
+ * read into locals after inv reach 36 rows (hill climb over both orders) but take 42 numbers,
+ * further from retail, so that shape is not kept. The game's only other 3x4 inverses in the asm
+ * are fn_8040BEF8 and RenderWare's fn_8047F0B0. */
 #define lbl_805E0720 lbl_805E0720_declared
 #include "Game/MathTypes.h"
 #undef lbl_805E0720
