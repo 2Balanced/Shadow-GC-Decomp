@@ -118,6 +118,25 @@
  * (11 more neighbours, 3 on the total), first2 with v114, or first3 with v129. Reordering each
  * group's set-up statements (count before first, the table read after the count, in groups 1, 2,
  * 3 and together): 10, 10, 12, 12, 16, 16 and 33 rows. Still blocked by GC/2.7's numbering. */
+/* Wave 59 (agent G2, probes/Game_DevilDoomCtrlUnitPsychoObject_W59G2.py; alloctrace graphs,
+ * colsim): v91 is pushed in pass 1 because its pass-0 scan degree is 29 (one of v92, v107, v109
+ * too many); v114 needs five more neighbours from v123, v125..v128 and first's v45 (never v129).
+ * colsim gives retail's whole map for any such set, but this (v32, scan 28) takes no new coalesced
+ * neighbour without dropping to pass 3 (this and the total then swap). Dead assignments kept by
+ * opt_dead_assignments off are deleted before the interference graph is built: their nodes have
+ * no neighbours and their uses extend nothing; they only reorder the first scheduling pass and
+ * force a second one. Under that pragma or opt_propagation off, element.get() keeps its result as
+ * one more neighbour of this (43 rows; &*element and operator->() the same); element.px gives 6
+ * back but @1514 becomes @1513 (later @N -1), and a for loop for the while gives @N +1 from @837.
+ * Dead first, first2, first3, each group's count, the total, row: 7, 8, 6, 7, 8, 6, 6, 6. A dead
+ * `left = lbl_8055C970[0][1]` after group 1's count gives group 1 retail's r28/r29 and keeps
+ * block 17's order, but the count's addi moves to r4 and left's split web moves others (17).
+ * Dead loads or addresses of group 2's table after first3 (to stretch v114 through block 39): 6 to
+ * 126, none adds interference. A named `const s32 *types` for group 2 is propagated away unless
+ * redefined; set before group 2's count 13/14 (@N -2), after it 6 (redefined after the loop 8,
+ * before the count 7), with a save/restore copy in the loop 12 (an extra mr). Count before first
+ * in group 1: 24. opt_common_subs off 30 (15 with types), opt_lifetimes off 126. No front-end
+ * temporary (nodes 48..79) holds a table address. Still blocked by GC/2.7's numbering. */
 #include <boost/function.hpp>
 
 #include "Effect/System/EffectElement.h"
