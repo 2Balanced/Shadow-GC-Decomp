@@ -121,7 +121,15 @@
  * neighbours when target and n are pushed, and those when the n loop's offsets are. fn_804165D8
  * needs free and reused coloured before type (retail r31, r12, r30; ours r31, r11, r12, whose li
  * 3 then schedules before the stmw: its 6 register-blind rows) and the first n2 web in a volatile
- * register (r10, ours r27); no order of its declared locals gives that (best 86 of 150 values). */
+ * register (r10, ours r27); no order of its declared locals gives that (best 86 of 150 values).
+ * Wave 59 (agent X1, probes/Game_MotionPlayWork_W59X1.py) matched fn_8041DBD4 and fn_8041ED8C with
+ * kept copies: x, y and z through the inline RadToAngle (its results are coalesced copies; through
+ * a pointer one @N number each), fn_8041DBD4's parent matrix kept in base as fn_8041D89C has it,
+ * and fn_8041ED8C's two stack-top copies through StackTop() with entries declared first and m
+ * before again. Their extra @N numbers are given back by stack tops written out where the code is
+ * the same (fn_8041DBD4's identity blocks under opt_propagation off; fn_8041ED8C's first layer,
+ * fn_8041F290, fn_8041F6F0), so every named @N keeps retail's number. Open: fn_804165D8 (285
+ * rows, 102 of 178 values in other registers; no renumbering of one or two values in colsim). */
 #include <dolphin/types.h>
 #include <cmath>
 #include <string.h>
@@ -506,6 +514,14 @@ inline Mtx34f *TopMatrix() {
  * (each use is one more neighbour of the values live across it; fn_8041A83C). */
 inline Mtx34f *StackTop() {
     return fn_80411700(lbl_805F13A8);
+}
+
+/* An angle in radians as a binary angle (65536 to a turn). Used by fn_8041DBD4 and fn_8041ED8C:
+ * each returned value is one more coalesced copy there (the neighbours that give their angles,
+ * matrix pointers and list values retail's registers). Taken through a pointer it costs one @N
+ * number per use where a float parameter costs three (wave 59). */
+inline int RadToAngle(const float *r) {
+    return 65536.0f * *r / 6.2831855f;
 }
 
 /* The layer in a slot, or null. */
@@ -1088,7 +1104,8 @@ extern "C" void fn_8041F7D0(void *data) {
     ROTATE_ZYX(x, y, z);
 }
 
-/* Scale channel of a root frame: also scales the layer matrices. */
+/* Scale channel of a root frame: also scales the layer matrices. The stack top is written out
+ * here (the same code as TopMatrix(), one @N number less each; see fn_8041ED8C). */
 extern "C" void fn_8041F6F0(void *data) {
     Vec3f *scale = *(Vec3f **)data;
     int i;
@@ -1097,11 +1114,11 @@ extern "C" void fn_8041F6F0(void *data) {
         fn_8040C204(lbl_805F13A8);
         for (i = 0; i < 5; i++) {
             fn_8040C148(fn_80411700(lbl_805F13A8), &lbl_805E12E0[i]);
-            fn_8040B790(TopMatrix(), scale);
+            fn_8040B790(&lbl_805F13A8->m_matrices[lbl_805F13A8->m_top], scale);
             fn_8040C148(&lbl_805E12E0[i], fn_80411700(lbl_805F13A8));
         }
         fn_8040C244(lbl_805F13A8);
-        fn_8040B790(TopMatrix(), scale);
+        fn_8040B790(&lbl_805F13A8->m_matrices[lbl_805F13A8->m_top], scale);
     }
 }
 
@@ -1113,7 +1130,7 @@ inline void Lerp(Vec3f *dst, const Vec3f *a, const Vec3f *b, float w) {
 }
 
 /* Blended translation channel of a root frame: moves the layer matrices, then blends their
- * positions. */
+ * positions. The stack top is written out here (see fn_8041ED8C). */
 extern "C" void fn_8041F290(void *data) {
     MotionChannelArgs *args = (MotionChannelArgs *)data;
     void **entries = (void **)args->m_entries;
@@ -1159,11 +1176,11 @@ extern "C" void fn_8041F290(void *data) {
             offset.y = target->m_matrix.values[1][3];
             offset.z = target->m_matrix.values[2][3];
             fn_8040C148(fn_80411700(lbl_805F13A8), &lbl_805E12E0[4]);
-            fn_8040B59C(TopMatrix(), &offset);
+            fn_8040B59C(&lbl_805F13A8->m_matrices[lbl_805F13A8->m_top], &offset);
             fn_8040C148(&lbl_805E12E0[4], fn_80411700(lbl_805F13A8));
         }
         fn_8040C148(fn_80411700(lbl_805F13A8), &lbl_805E12E0[n]);
-        fn_8040B59C(TopMatrix(), src);
+        fn_8040B59C(&lbl_805F13A8->m_matrices[lbl_805F13A8->m_top], src);
         fn_8040C148(&lbl_805E12E0[n], fn_80411700(lbl_805F13A8));
     }
     do {
@@ -1243,17 +1260,22 @@ extern "C" void fn_8041F290(void *data) {
     fn_8040C148(fn_80411700(lbl_805F13A8), &matrix);
 }
 
-/* Blended rotation channel of a root frame: rotates the layer matrices, then blends them. */
+/* Blended rotation channel of a root frame: rotates the layer matrices, then blends them.
+ * RadToAngle's results and the two StackTop() copies back into lbl_805E12E0 are the copies that
+ * give retail's registers (with entries declared first and m before again, as in fn_8041D89C).
+ * They cost five @N numbers more than the plain forms; the stack top written out in the first
+ * layer's block here and in fn_8041F290 and fn_8041F6F0 (code identical) gives back the five, so
+ * @6724 (first used by fn_8041FF0C) keeps retail's number (wave 59). */
 extern "C" void fn_8041ED8C(void *data) {
     MotionChannelArgs *args = (MotionChannelArgs *)data;
+    void **entries = (void **)args->m_entries;
+    int m;
     int n;
     int again;
     MotionNodeWorld *target;
-    int m;
     Vec3f *angles;
     int i;
     MotionLayerList *list = args->m_list;
-    void **entries = (void **)args->m_entries;
     Mtx34f matrix;
     Mtx34f result;
     int j;
@@ -1290,15 +1312,15 @@ extern "C" void fn_8041ED8C(void *data) {
             fn_8040C148(&matrix, &target->m_matrix);
             matrix.values[0][3] = matrix.values[1][3] = matrix.values[2][3] = 0.0f;
             fn_8040C148(fn_80411700(lbl_805F13A8), &lbl_805E12E0[4]);
-            fn_8040BAC4(TopMatrix(), &matrix);
-            fn_8040C148(&lbl_805E12E0[4], fn_80411700(lbl_805F13A8));
+            fn_8040BAC4(&lbl_805F13A8->m_matrices[lbl_805F13A8->m_top], &matrix);
+            fn_8040C148(&lbl_805E12E0[4], StackTop());
         }
         fn_8040C148(fn_80411700(lbl_805F13A8), &lbl_805E12E0[n]);
-        x = 65536.0f * angles->x / 6.2831855f;
-        y = 65536.0f * angles->y / 6.2831855f;
-        z = 65536.0f * angles->z / 6.2831855f;
+        x = RadToAngle(&angles->x);
+        y = RadToAngle(&angles->y);
+        z = RadToAngle(&angles->z);
         ROTATE_ZYX(x, y, z);
-        fn_8040C148(&lbl_805E12E0[n], fn_80411700(lbl_805F13A8));
+        fn_8040C148(&lbl_805E12E0[n], StackTop());
     }
     do {
         for (i = 0, again = 0; i < list->m_count; i++) {
@@ -1707,7 +1729,11 @@ extern "C" void fn_8041E124(void *data) {
     fn_8040B59C(TopMatrix(), &result);
 }
 
-/* Blended rotation channel: blends the Euler rotations of the layers as matrices. */
+/* Blended rotation channel: blends the Euler rotations of the layers as matrices. Compiled with
+ * opt_propagation off, which keeps RadToAngle's results as copies; the two identity blocks write
+ * the stack top out instead of calling TopMatrix(): same code, one @N number less each, which
+ * keeps the unit's count at retail's with RadToAngle's three (wave 59). */
+#pragma opt_propagation off
 extern "C" void fn_8041DBD4(void *data) {
     MotionChannelArgs *args = (MotionChannelArgs *)data;
     int m;
@@ -1731,6 +1757,7 @@ extern "C" void fn_8041DBD4(void *data) {
     int other;
     int parent;
     Vec3f *angles;
+    Mtx34f *base;
 
     for (c = 0; c < list->m_count; c++) {
         ii = list->m_order[c];
@@ -1774,13 +1801,13 @@ extern "C" void fn_8041DBD4(void *data) {
             }
             k = index * 2;
             angles = (Vec3f *)entries[k];
-            x = 65536.0f * angles->x / 6.2831855f;
-            y = 65536.0f * angles->y / 6.2831855f;
-            z = 65536.0f * angles->z / 6.2831855f;
+            x = RadToAngle(&angles->x);
+            y = RadToAngle(&angles->y);
+            z = RadToAngle(&angles->z);
             if (s_isParent[index] != 0) {
                 if (s_rootSet[index] == 0) {
                     {
-                        Mtx34f *unit = TopMatrix();
+                        Mtx34f *unit = &lbl_805F13A8->m_matrices[lbl_805F13A8->m_top];
                         fn_8040B6F8(unit);
                     }
                     ROTATE_ZYX(x, y, z);
@@ -1792,16 +1819,18 @@ extern "C" void fn_8041DBD4(void *data) {
             s_done[index] = 1;
             parent = list->m_parents[index];
             if (parent == -1) {
-                dst = &result;
+                base = &result;
+                dst = base;
             } else {
-                dst = &s_matrices[parent];
+                base = &s_matrices[parent];
                 s_rootSet[parent] = 1;
+                dst = base;
             }
             if (s_rootSet[index] != 0) {
                 src = &s_matrices[index];
             } else {
                 {
-                    Mtx34f *unit = TopMatrix();
+                    Mtx34f *unit = &lbl_805F13A8->m_matrices[lbl_805F13A8->m_top];
                     fn_8040B6F8(unit);
                 }
                 ROTATE_ZYX(x, y, z);
@@ -1812,7 +1841,7 @@ extern "C" void fn_8041DBD4(void *data) {
                 if (m == 0) {
                     fn_8041116C(dst, &target->m_matrix);
                 }
-                fn_8042062C(dst, src, dst, lbl_805E14F0[index]);
+                fn_8042062C(dst, src, base, lbl_805E14F0[index]);
             } else {
                 fn_8040C148(dst, src);
             }
@@ -1821,6 +1850,7 @@ extern "C" void fn_8041DBD4(void *data) {
     fn_8040C244(lbl_805F13A8);
     fn_8040BAC4(TopMatrix(), &result);
 }
+#pragma opt_propagation reset
 
 /* Blended scale channel: blends the scales of the layers and applies them. */
 extern "C" void fn_8041D89C(void *data) {
