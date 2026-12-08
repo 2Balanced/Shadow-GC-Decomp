@@ -5,11 +5,9 @@
  * message (0x8051BC08, padded to 8 bytes) and its .data the volume, pan and envelope tables. The
  * pool after it (0x805FAF28) repeats 0.0f, 1.0f and 5.0f: Game/gcaxSndPlayer.c starts there.
  * C with the game's flags: definitions in reverse address order.
- * Function and member names are inferred from behavior. NonMatching: fn_8043C89C (register
- * residue, see there); fn_8043CA7C matches since wave 56, fn_8043C9D0 since wave 42 and
- * fn_8043C2A4 since wave 51 (see each). Flipped to Matching (wave 56, agent G3), main.dol differs
- * from retail only inside fn_8043C89C (17 word ranges, registers): the 4 bytes .rodata lacks
- * (0x8051BC3C) are the link's padding, so the unit links once fn_8043C89C matches.
+ * Function and member names are inferred from behavior. Matching: fn_8043C89C since wave 59
+ * (see there), fn_8043CA7C since wave 56, fn_8043C9D0 since wave 42 and fn_8043C2A4 since wave 51
+ * (see each). The 4 bytes .rodata lacks (0x8051BC3C) are the link's padding.
  * Wave 42: fn_8043C89C with
  * copy propagation off and its locals declared at the top in orders after retail's saved
  * registers stays at 54 rows or more (probes/Game_gcaxSndVoice_W42b.py); fn_8043C2A4's volume
@@ -768,10 +766,11 @@ int fn_8043C9D0(int bank, u32 program, int key) {
 }
 #pragma opt_propagation reset
 
-/* The list step: the node after `node` in the list (fn_8043C10C's body). A source-only helper;
- * as an inline its result is kept as a copy of the call's result (wave 58, see fn_8043C89C). */
-static inline GcaxListNode *NextNode(GcaxListNode **list, GcaxListNode *node) {
-    return fn_8043B3DC(list, node);
+/* A source-only helper, not the original's code: the identity on a list node. Under
+ * opt_propagation off an inline's result stays a copy of its own, so `node = SameNode(next);`
+ * gives node a definition of its own beside next (wave 59, see fn_8043C89C). */
+static inline GcaxListNode *SameNode(GcaxListNode *n) {
+    return n;
 }
 
 /* Starts one voice of the list for every region of the program that covers the key.
@@ -812,13 +811,24 @@ static inline GcaxListNode *NextNode(GcaxListNode **list, GcaxListNode *node) {
  * region array written out at one use, item spellings, unsigned or s32 counts, counts as loop
  * conditions and six optimizer pragmas off add nothing or lose the hoisted copy.
  * Wave 58 (agent G3, probes/Game_gcaxSndVoice_W58G3.py, graphs read with colsim): the list step
- * through a static inline (NextNode above, fn_8043C10C's body) keeps the inline's result as one
+ * through a static inline (NextNode, fn_8043C10C's body; gone in wave 59) keeps its result as one
  * more coalesced copy of the call's result, live in the region loop's body. With wave 57's
  * no-layer shape and declaration order that leaves 5 rows (77 instructions in retail's order;
  * node and regions take each other's registers). colsim: node needs one more neighbour (60
  * declaration orders then give retail's colours); no spelling of the inline found gives it (a
  * local or a written parameter in the inline: 42 or 43 rows; a null guard adds a branch), nor
  * fn_8043C10C itself declared inline (the same graph, and it is then not emitted).
+ * Wave 59 (agent G3, probes/Game_gcaxSndVoice_W59G3*.py, graphs read with tools/alloctrace.py):
+ * matches with the list call written directly and node set through SameNode (above). A dead
+ * assignment adds no neighbour (dead definitions go before the graph is built), and a stuck-phase
+ * model of the 17 saved values (all neighbours of each other) needs node at exactly one
+ * neighbour more (30) on this shape. SameNode's result is a copy kept beside
+ * next: node is defined from that copy while next stays live for the item test, so next becomes
+ * node's neighbour (node 30) and nothing else gains. Wave 58's list-step inline (NextNode, a kept
+ * copy of the call's result) with SameNode gives node 30 but every other value 33 (34 rows); the
+ * same fork as `node = (next = ..., next)` stores next on the stack (78 instructions) and as
+ * `next != NULL ? next : NULL` adds a branch (81-82). SameNode is a steering form, not the
+ * original's code: it stands for whatever gave retail node's separate definition.
  * The loops are while loops: a for loop costs one @N number more, and with while the unit's
  * first constant is retail's @689 (two for loops: @691; before this wave @688). */
 #pragma opt_propagation off
@@ -854,8 +864,8 @@ void fn_8043C89C(GcaxListNode **list, int bank, u32 program, int key, int data) 
             while (j < regionCount) {
                 region = &regions[j];
                 if (region->m_keyLow <= key && key <= region->m_keyHigh) {
-                    next = NextNode(list, node);
-                    node = next;
+                    next = fn_8043B3DC(list, node);
+                    node = SameNode(next);
                     if (next != NULL && next->m_item != NULL) {
                         fn_8043CA7C(bank, (GcaxVoice *)next->m_item, &layers[i], table, region, key,
                                     first, data);

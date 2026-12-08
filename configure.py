@@ -1754,7 +1754,7 @@ config.libs = [
             Object(Matching, "Game/gcaxSndPlayer.c"),
             Object(Matching, "Game/gcaxSndSequence.c"),
             Object(Matching, "Game/gcaxSndUtil.c"),
-            Object(NonMatching, "Game/gcaxSndVoice.c"),
+            Object(Matching, "Game/gcaxSndVoice.c"),
             Object(Matching, "Game/gcn.cpp"),
             Object(Matching, "Game/GiMissionTarget.cpp"),
             Object(Matching, "Game/GiGameOver.cpp"),
