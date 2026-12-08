@@ -8,30 +8,15 @@
  * 0x805FB2E0-0x805FB308).
  * The depth range helper is a static function defined first: the setters inline it, and its own
  * copy (dead-stripped in retail) puts its constants at the head of the pool, as in retail.
- * NonMatching: fn_804842C8 (the perspective frustum), float registers of its head only (35 rows).
- * Wave 51 (R4, probes/RenderWare_RwCamera_W51R4.py): retail keeps right.x and right.y in saved
- * registers (f28/f27) and right.z volatile (f2); the two as declared locals at the top give them
- * saved registers (f30/f29, 39 rows) but the up products then stay volatile where retail has
- * upY/upZ in f31/f30. autowant reports 8 conflicting nodes (not a pure renumbering).
- * Wave 57 (R5, probes/RenderWare_RwCamera_W57R5*.py): `upX = 2.0f * upX` (wave 49's c2first)
- * makes each double a split web of its own with 2.0f first, as retail has it, and autowant then
- * reports no conflicts: a pure renumbering. It takes 108 rows only because right2X and right2Y
- * reach 32 neighbours with the three webs, are pushed late and so coloured first (5 saved
- * registers where retail has 7). On that graph colsim's simulation reaches retail's registers
- * with an unconstrained node order, but no declaration order of the twelve float locals does
- * (17 nodes wrong); with the right axis, view window x and view offset read into named locals
- * declared in a searched order (W57R5b o5b_ax) it compiles to 15 rows, 5 float nodes off (upX,
- * upY, right2X and the right axis' x and y). A search that may also number values as inline
- * locals reaches 2 nodes, but only with the loads among them. Retail's @N names run 15 ahead of
- * ours from this function on (2.0f is @110 here, @95 ours; W57R5c: the planes cost 14 names each);
- * the head through an inline helper is not that (W57R5e: 480-482 instructions, 30-36 names more; with
- * the corner loop inside, GC/2.7 keeps the helper out of line), nor the scaled axes as common
- * subexpressions (W57R5d: fused, 482 instructions) or an RwV3d copy of the axis (W57R5f: 515).
- * Wave 44 (probes/RenderWare_RwCamera_W44b.py .. W44f.py): with the right, up and offset vectors
- * as scalars GC/2.7 keeps retail's seven float values in saved registers (eight with RwV3d
- * locals, 77 rows) and the corner loop matches; sampled and hill-climbed declaration orders, the
- * doubled components in place or in variables of their own, locals for the frame's axes and the
- * view window, and the same with copy propagation off (55 rows at best) stop there.
+ * fn_804842C8 (the perspective frustum) matches since wave 58 (R5,
+ * probes/RenderWare_RwCamera_W58R5.py): the view offset computed first, the offset and the scaled
+ * axes in RwV3d locals, the axes doubled in place and the negated view offset x in a local (see
+ * the function). Its 2.0f is @112 (retail @110; 15 behind before). Earlier waves kept the values
+ * in scalars: wave 44 (probes/RenderWare_RwCamera_W44b.py .. W44f.py, 55 rows at best with copy
+ * propagation off), wave 51
+ * (W51R4, the right axis in declared locals) and wave 57 (W57R5*: `upX = 2.0f * upX` makes the
+ * doubles webs of their own, a pure renumbering; searched declaration orders and named loads
+ * reached 15 rows).
  * fn_80484C10 (the parallel frustum) matches since wave 44: copy propagation off (wave 43), the
  * two depth factors in locals of their own and the float locals in the declaration order a hill
  * climb over the orders found (probes/RenderWare_RwCamera_W44.py, build/t/climb.py's method:
@@ -115,79 +100,78 @@ static void CameraUpdateZShiftAndScale(RwCamera *camera) {
     } while (0)
 
 /* The frustum of a perspective camera: the four corner rays through the view window, the near
- * and far corners along them from the eye (shifted by the view offset), then the planes. */
+ * and far corners along them from the eye (shifted by the view offset), then the planes.
+ * The float registers of the head follow GC/2.7's numbering of its values (wave 58): the offset
+ * comes first, so the right axis' loads are common subexpressions numbered below the view offset's
+ * y; the offset and the scaled axes are RwV3d locals, whose fields are numbered above those
+ * subexpressions; the axes are doubled in place (a web of their own each, 2.0f first, wave 49);
+ * the negated view offset x is a local, numbered below the right axis' z, so the two are coloured
+ * right after the offset as in retail. */
 void fn_804842C8(RwCamera *camera) {
     RwV3d *corners = camera->frustumCorners;
     const RwMatrix *ltm = &CameraFrame(camera)->ltm;
+    f32 negOffsetX;
     RwV3d temp;
-    f32 offsetX;
-    f32 upX;
-    f32 upY;
-    f32 rightZ;
-    f32 upZ;
-    f32 right2Z;
-    f32 offsetY;
-    f32 right2X;
-    f32 rightX;
-    f32 offsetZ;
-    f32 rightY;
-    f32 right2Y;
+    RwV3d offset;
+    RwV3d right;
+    RwV3d up;
     RwV3d edge;
     s32 i;
     RwV3d *corner;
 
-    rightX = ltm->right.x * camera->viewWindow.x;
-    rightY = ltm->right.y * camera->viewWindow.x;
-    rightZ = ltm->right.z * camera->viewWindow.x;
-    temp.x = ltm->at.x + rightX;
-    temp.y = ltm->at.y + rightY;
-    temp.z = ltm->at.z + rightZ;
-    upX = ltm->up.x * camera->viewWindow.y;
-    upY = ltm->up.y * camera->viewWindow.y;
-    upZ = ltm->up.z * camera->viewWindow.y;
-    temp.x = temp.x + upX;
-    temp.y = temp.y + upY;
-    temp.z = temp.z + upZ;
-    offsetX = ltm->right.x * -camera->viewOffset.x;
-    offsetY = ltm->right.y * -camera->viewOffset.x;
-    offsetZ = ltm->right.z * -camera->viewOffset.x;
-    offsetX += ltm->up.x * camera->viewOffset.y;
-    offsetY += ltm->up.y * camera->viewOffset.y;
-    offsetZ += ltm->up.z * camera->viewOffset.y;
+    negOffsetX = -camera->viewOffset.x;
+    offset.x = ltm->right.x * negOffsetX;
+    offset.y = ltm->right.y * negOffsetX;
+    offset.z = ltm->right.z * negOffsetX;
+    offset.x += ltm->up.x * camera->viewOffset.y;
+    offset.y += ltm->up.y * camera->viewOffset.y;
+    offset.z += ltm->up.z * camera->viewOffset.y;
+    right.x = ltm->right.x * camera->viewWindow.x;
+    right.y = ltm->right.y * camera->viewWindow.x;
+    right.z = ltm->right.z * camera->viewWindow.x;
+    temp.x = ltm->at.x + right.x;
+    temp.y = ltm->at.y + right.y;
+    temp.z = ltm->at.z + right.z;
+    up.x = ltm->up.x * camera->viewWindow.y;
+    up.y = ltm->up.y * camera->viewWindow.y;
+    up.z = ltm->up.z * camera->viewWindow.y;
+    temp.x = temp.x + up.x;
+    temp.y = temp.y + up.y;
+    temp.z = temp.z + up.z;
     corners[0] = temp;
-    right2X = 2.0f * rightX;
-    right2Y = 2.0f * rightY;
-    right2Z = 2.0f * rightZ;
-    temp.x = temp.x - right2X;
-    temp.y = temp.y - right2Y;
-    temp.z = temp.z - right2Z;
+    right.x = 2.0f * right.x;
+    right.y = 2.0f * right.y;
+    right.z = 2.0f * right.z;
+    temp.x = temp.x - right.x;
+    temp.y = temp.y - right.y;
+    temp.z = temp.z - right.z;
     corners[1] = temp;
-    upX *= 2.0f;
-    upY *= 2.0f;
-    upZ *= 2.0f;
-    temp.x = temp.x - upX;
-    temp.y = temp.y - upY;
-    temp.z = temp.z - upZ;
+    up.x = 2.0f * up.x;
+    up.y = 2.0f * up.y;
+    up.z = 2.0f * up.z;
+    temp.x = temp.x - up.x;
+    temp.y = temp.y - up.y;
+    temp.z = temp.z - up.z;
     corners[2] = temp;
-    temp.x = temp.x + right2X;
-    temp.y = temp.y + right2Y;
-    temp.z = temp.z + right2Z;
+    temp.x = temp.x + right.x;
+    temp.y = temp.y + right.y;
+    temp.z = temp.z + right.z;
     corners[3] = temp;
 
     for (i = 0; i < 4; i++) {
-        temp.x = corners[i].x - offsetX;
-        temp.y = corners[i].y - offsetY;
-        temp.z = corners[i].z - offsetZ;
-        corners[i].x = offsetX + ltm->pos.x;
-        corners[i].y = offsetY + ltm->pos.y;
-        corners[i].z = offsetZ + ltm->pos.z;
+        temp.x = corners[i].x - offset.x;
+        temp.y = corners[i].y - offset.y;
+        temp.z = corners[i].z - offset.z;
+        corners[i].x = offset.x + ltm->pos.x;
+        corners[i].y = offset.y + ltm->pos.y;
+        corners[i].z = offset.z + ltm->pos.z;
         corners[i].x += temp.x * camera->nearPlane;
         corners[i].y += temp.y * camera->nearPlane;
         corners[i].z += temp.z * camera->nearPlane;
         corner = &corners[i + 4];
-        corner->x = offsetX + ltm->pos.x;
-        corner->y = offsetY + ltm->pos.y;
-        corner->z = offsetZ + ltm->pos.z;
+        corner->x = offset.x + ltm->pos.x;
+        corner->y = offset.y + ltm->pos.y;
+        corner->z = offset.z + ltm->pos.z;
         corner->x += temp.x * camera->farPlane;
         corner->y += temp.y * camera->farPlane;
         corner->z += temp.z * camera->farPlane;

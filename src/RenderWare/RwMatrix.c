@@ -12,43 +12,30 @@
  * (psq_l/ps_madds blocks behind a bare frame) and is kept as an asm function (wave 46). fn_8047E298 (the orthonormalise worker) and fn_8047E990 (RwMatrixOptimize) were written in
  * wave 42.
  * fn_8047E750 and fn_8047E7A8 (the error measures) match since wave 43 through inline vector
- * helpers (R5Dot, R5LengthSq): written out in place their products and sums take other float
- * registers (probes/RenderWare_RwMatrix_W43.py, _W43b.py).
+ * helpers (R5Dot, also for the squared lengths): written out in place their products and sums
+ * take other float registers (probes/RenderWare_RwMatrix_W43.py, _W43b.py).
  * fn_8047E298 (the orthonormalise worker) matches since wave 47: each absolute dot product is
  * written `if (x >= 0.0f) { x = x; } else { x = -x; }` under `#pragma opt_lifetimes off` (the
  * self-copy keeps the empty arm's `b`, retail's `bne`/`b` pair; with lifetimes split the copies
  * take other float registers).
  * fn_8047ECD4 (RwMatrixRotateOneMinusCosineSine) and fn_8047F0B0 (RwMatrixInvert) match since wave
  * 54 (probes/RenderWare_RwMatrix_W54R3.py, _W54R3c.py); see their comments.
- * NonMatching: fn_8047E990 (RwMatrixOptimize), 25 rows, every instruction retail's but the
- * float registers of the normal-error head and of the identity block (wave 55, R3; 95 rows
- * before). The measures, out of line above, are inlined automatically. Wave 55 found (probes/
- * RenderWare_RwMatrix_W55R3*.py, alloctrace --ir): GC/2.7 shares an axis load across the
- * `check` test only between expansions of inline functions that take the matrix (the measures
- * and an identity-error inline), never with the caller's own reads or with reads through a
- * `const RwV3d *` (per-axis vector inlines share nothing: W55R3d); retail's mix (up/at shared,
- * the right axis reloaded) is the identity inline reading the right axis through
- * `&matrix->right` (W55R3e). Its squares are not shared because up/at are read into locals
- * (x, y, z) first; the fused (axis - 1)^2 terms with separate squares are named squares
- * (W55R3f/h). Retail's `li r5,0 ... mr r0,r5` (the && value starting as a copy of the flag's
- * zero) is the copied zero of an inline: the flag and the && value as locals of R5IsIdentity
- * (W55R3m s4; the caller's copy, ?: and pragma forms keep `li r0,0`, W55R3i/l). The flags
- * declared identity first give retail's r5/r6/r7 (W55R3k). The up/at/right block order (UAR or
- * RAU, W55R3q/s) puts the tolerance in f0. Left (colsim): the head wants the up axis's squared
- * length numbered above the right axis's partial sum (no declaration or statement order of the
- * measure, or a private copy of it, does that, W55R3r/t), and the identity block's temporaries
- * want an order no block, square or load order gives (W55R3s/u: 25 rows at best).
- * Wave 57 (R5, probes/RenderWare_RwMatrix_W57R5*.py): the @N names are a counter over the whole
- * file, so retail's names bound the shapes (pool 0.0f @77, 1.0f @129, the .rodata tolerances
- * @144, the message @251). R5Dot defined after fn_8047E298 and the squared lengths written
- * R5Dot(v, v) (no R5LengthSq) give retail's @77/@129/@144 with fn_8047E750/E7A8 still matching
- * (W57R5d "H"), but fn_8047E990 then takes 38 rows. On H the identity block in right, up, at
- * order with the position's squares last (W57R5d "H_RUAp2") gives retail's float instructions in
- * retail's order (53 rows: two saved float registers where retail has three); autowant wants the
- * tolerance load numbered last, which needs the error kept out of the compare, and the forms that
- * do that (sums accumulated at the end, W57R5i B11/B12) break other nodes. The identity inline
- * costs about 22 names more than retail's window allows under every flag framework measured
- * (W57R5k/l/n).
+ * fn_8047E990 (RwMatrixOptimize) matches since wave 58 and the file links (main.dol OK; its
+ * .bss -4, .data -7, .rodata -4 and .sdata2 -4 are alignment padding). The measures, out of line
+ * above, are inlined automatically. Wave 55 (R3, probes/RenderWare_RwMatrix_W55R3*.py): GC/2.7
+ * shares an axis load across the `check` test only between expansions of inline functions that
+ * take the matrix (the measures and the identity-error inline), never with the caller's own reads
+ * or reads through a `const RwV3d *`; retail's mix (up/at shared, the right axis reloaded) is the
+ * identity inline reading the right axis through `&matrix->right`. Retail's `li r5,0 ... mr r0,r5`
+ * (the && value starting as a copy of the flag's zero) is the copied zero of an inline's locals:
+ * the flag and the && value are locals of R5IsIdentity. Wave 57 (R5, probes/
+ * RenderWare_RwMatrix_W57R5*.py): R5Dot defined after fn_8047E298 and the squared lengths written
+ * R5Dot(v, v) give retail's @N names for the pool (0.0f @77, 1.0f @129) and the tolerances (@144).
+ * Wave 58 (R5, probes/RenderWare_RwMatrix_W58R5.py): autowant/colsim on the trace gave the order
+ * constraints retail's float registers need; R5IdentityError's comment lists the four source
+ * changes that meet them (25 rows -> 0). The message is @274 here against
+ * retail's @251 (306 before): the identity inline still costs about 23 names more than retail's
+ * source did (R5IsIdentity alone costs 11 over a caller-side test, which loses the copied zero).
  *
  * Written from the retail code; the fn_ symbols are kept because game code calls them by address.
  * C.
@@ -81,22 +68,6 @@ R5FreeList lbl_805E2A58;
 R5ModuleInfo lbl_805F1560;
 
 #define R5MATRIXGLOBAL ((R5MatrixGlobals *)((u8 *)lbl_805F15B4 + lbl_805F1560.globalsOffset))
-
-/* RwV3dDotProduct. The vector helpers are inline functions: written in place, the products and
- * sums get other float registers (wave 43, probes/RenderWare_RwMatrix_W43*.py). */
-static inline f32 R5Dot(const RwV3d *a, const RwV3d *b) {
-    return a->x * b->x + a->y * b->y + a->z * b->z;
-}
-
-/* The squared length of a vector, its squares summed without multiply-adds. */
-static inline f32 R5LengthSq(const RwV3d *v) {
-    RwV3d sq;
-
-    sq.x = v->x * v->x;
-    sq.y = v->y * v->y;
-    sq.z = v->z * v->z;
-    return sq.x + sq.y + sq.z;
-}
 
 /* The matrix module's own multiply (C), which the module open installs: dst = a x b, flags
  * untouched. */
@@ -258,6 +229,14 @@ RwMatrix *fn_8047E298(RwMatrix *dst, const RwMatrix *src) {
 #pragma opt_lifetimes reset
 #pragma auto_inline reset
 
+/* RwV3dDotProduct. The vector helpers are inline functions: written in place, the products and
+ * sums get other float registers (wave 43, probes/RenderWare_RwMatrix_W43*.py). Defined here,
+ * after the orthonormalise worker, and used for the squared lengths too (no separate length
+ * helper): that gives retail's @N names for the pool and the tolerances (wave 57, R5). */
+static inline f32 R5Dot(const RwV3d *a, const RwV3d *b) {
+    return a->x * b->x + a->y * b->y + a->z * b->z;
+}
+
 /* The determinant of the rotation part. */
 f32 fn_8047E704(const RwMatrix *matrix) {
     RwV3d cross;
@@ -278,15 +257,17 @@ f32 fn_8047E750(const RwMatrix *matrix) {
 }
 
 
-/* How far the axes are from unit length. */
+/* How far the axes are from unit length. The errors are declared last axis first: expanded in
+ * fn_8047E990 the right axis' error is then numbered above the up axis' and takes retail's f30
+ * (wave 58; the out-of-line copy is the same either way). */
 f32 fn_8047E7A8(const RwMatrix *matrix) {
-    f32 rightError;
-    f32 upError;
     f32 atError;
+    f32 upError;
+    f32 rightError;
 
-    rightError = R5LengthSq(&matrix->right) - 1.0f;
-    upError = R5LengthSq(&matrix->up) - 1.0f;
-    atError = R5LengthSq(&matrix->at) - 1.0f;
+    rightError = R5Dot(&matrix->right, &matrix->right) - 1.0f;
+    upError = R5Dot(&matrix->up, &matrix->up) - 1.0f;
+    atError = R5Dot(&matrix->at, &matrix->at) - 1.0f;
     return rightError * rightError + upError * upError + atError * atError;
 }
 
@@ -327,25 +308,46 @@ RwBool fn_8047E960(const RwV3d *tolerance) {
 
 /* How far the matrix is from the identity: the squared distances of the axes from the unit axes
  * plus the position's squared length. The right axis is read through a pointer (retail reloads
- * it after the measures, but keeps their up and at loads). */
+ * it after the measures, but keeps their up and at loads). Wave 58 (R5, probes/
+ * RenderWare_RwMatrix_W58R5*.py), each part measured with alloctrace/colsim against retail:
+ * - the diagonal's distances from 1 of the right and up axes are taken first (retail creates
+ *   up.y - 1 before the right axis' y square); the at axis' stays in its own sum (taken first
+ *   it is scheduled early);
+ * - x, y and z are reused for the axes: their later webs are numbered by the order in which the
+ *   variables are first assigned (y on the right axis, then x and z on the up axis), which puts
+ *   the position's y above its x and its z lowest, as retail colours them; so the right axis'
+ *   z is read through the pointer;
+ * - the locals are declared z, y, x and the errors last axis first: an expansion's locals are
+ *   numbered in declaration order, and retail colours the later ones first;
+ * - the right axis' error starts the sum (error = error + ...): written as one expression the
+ *   sum is put into the caller's comparison and the tolerance is loaded before it (retail loads
+ *   it after the sum); `+=` would add the other errors up first. */
 static inline f32 R5IdentityError(const RwMatrix *matrix) {
     const RwV3d *right = &matrix->right;
-    f32 x;
-    f32 y;
     f32 z;
-    f32 rightError;
-    f32 upError;
-    f32 atError;
+    f32 y;
+    f32 x;
+    f32 dx = right->x - 1.0f;
+    f32 dy = matrix->up.y - 1.0f;
     f32 posError;
+    f32 atError;
+    f32 upError;
+    f32 error;
 
+    y = right->y;
+    {
+        f32 sqy = y * y;
+        f32 sqz = right->z * right->z;
+
+        error = dx * dx + sqy + sqz;
+    }
     x = matrix->up.x;
-    y = matrix->up.y;
     z = matrix->up.z;
     {
         f32 sqx = x * x;
         f32 sqz = z * z;
 
-        upError = sqx + (y - 1.0f) * (y - 1.0f) + sqz;
+        upError = sqx + dy * dy + sqz;
     }
     x = matrix->at.x;
     y = matrix->at.y;
@@ -356,23 +358,18 @@ static inline f32 R5IdentityError(const RwMatrix *matrix) {
 
         atError = sqx + sqy + (z - 1.0f) * (z - 1.0f);
     }
-    x = right->x;
-    y = right->y;
-    z = right->z;
+    x = matrix->pos.x;
+    y = matrix->pos.y;
+    z = matrix->pos.z;
     {
+        f32 sqx = x * x;
         f32 sqy = y * y;
         f32 sqz = z * z;
 
-        rightError = (x - 1.0f) * (x - 1.0f) + sqy + sqz;
-    }
-    {
-        f32 sqx = matrix->pos.x * matrix->pos.x;
-        f32 sqy = matrix->pos.y * matrix->pos.y;
-        f32 sqz = matrix->pos.z * matrix->pos.z;
-
         posError = sqx + sqy + sqz;
     }
-    return rightError + upError + atError + posError;
+    error = error + upError + atError + posError;
+    return error;
 }
 
 /* The identity flag: tested only when the axes are normal and orthogonal. */
