@@ -10,7 +10,7 @@
  * register are compiled with it on.
  *
  * NonMatching: 20 of 21 functions match (Draw open).
- * - EffectShimmerRW3::Draw (914 instructions, 170 rows): GC/2.7 gives the element's 14 floats and
+ * - EffectShimmerRW3::Draw (914 instructions, 152 rows): GC/2.7 gives the element's 14 floats and
  *   the loop counters other registers than retail's (`this` is r28 in retail, r31 here) and
  *   schedules the uv set-up differently. Wave 41: copy propagation, lifetimes, dead assignments,
  *   strength reduction, loop invariants, common subexpressions or scheduling off for the function
@@ -106,6 +106,26 @@
  *   ones one instruction long) do not improve on this. Still open in the numbering: retail makes
  *   its unsigned conversion double one name after the second conversion slot (here after the
  *   fourth; the frames are the same) and 3 more names after it.
+ *   Wave 59 (agent G4, probes/Game_EffectShimmerRW3_W59G4.py): 170 -> 152 rows (10 blind). The
+ *   raster is read through ManagerRaster, a one-line static inline defined ahead of the unit's
+ *   functions, and alpha is an int: every saved GPR is now retail's (camera r31, index r30, alpha
+ *   r29, this r28, raster r27). Defined there, the helper's 3 @N names fall before the file's first
+ *   constant, where this source is 28 names short of retail; on the object (ours minus retail, from
+ *   that retail number on): @195 -28 -> -25, @879 -26 -> -23, @939 -31 -> -28, Draw's own gaps
+ *   unchanged. Defined just above Draw it gives the same rows but moves only the numbers from @540
+ *   on; with alpha u8 233 rows, int alpha without the helper 247. Left: the floats. Traced in
+ *   GC/2.7's back end: copy propagation (0x56B690, one round per call; the driver calls it again
+ *   after each pass that changed something) never propagates a copy into a named GPR local, but
+ *   float locals have no such guard, so `distance = call` (FMR t=f1; FMR distance=t) loses distance
+ *   to t unless one of its uses is itself a move (an argument passed as is, a returned value), is
+ *   reached by a second definition, or by a path without the copy. Retail reads f22 only in
+ *   fmadds, fmuls, fcmpo and fdivs; none of the forms found keeps its node without code (dead
+ *   operations on distance under opt_dead_assignments off: 915 instructions; an inline returning
+ *   the call, with or without a local, under opt_propagation off: still merged, measured in a test
+ *   function). opt_dead_assignments off alone gives 141 rows but puts 3 names into Draw's own parse
+ *   gap (retail's count, 117), so it is not applied. uRange and vRange are also numbered
+ *   differently (retail f31 and f29, here f29 and f26): in place, or vRange declared first, 161-171
+ *   rows.
  *
  * What matched the other three in wave 39:
  * - The constructor: the loop that gives the strip its depth and colour is an inline function
@@ -154,6 +174,13 @@ using ::Effect::RW3::EffectManagerRW3;
 using ::Effect::System::EffectLaunchInfo;
 using ::Effect::System::EffectManager;
 using ::Effect::System::UnkEffectDesc_801D0AFC;
+
+/* The manager's raster for Draw through a one-line accessor. Defined here, ahead of the unit's
+ * functions, its definition takes the three @N names retail has before the first constant of
+ * the file (W59G4); through it the raster keeps a node of its own (r27, as retail). */
+static inline RwRaster *ManagerRaster(EffectManagerRW3 *manager) {
+    return reinterpret_cast<UnkManagerRW3Fields_804329C4 *>(manager)->m_raster;
+}
 
 extern "C" {
 /* RenderWare: RwRasterCreate, RwRasterDestroy, RwRasterSubRaster, RwRasterGetOffset,
@@ -851,7 +878,7 @@ void EffectShimmerRW3::vf_0x10() {
         return;
     }
     RwRaster *frameBuffer = camera->frameBuffer;
-    RwRaster *raster = ManagerFields(dynamic_cast<EffectManagerRW3 *>(m_manager))->m_raster;
+    RwRaster *raster = ManagerRaster(dynamic_cast<EffectManagerRW3 *>(m_manager));
     if (raster == 0) {
         return;
     }
@@ -934,7 +961,7 @@ void EffectShimmerRW3::vf_0x10() {
         m_quad[q].v = vRange * (qy / rect.h) + v[0];
         q++;
     }
-    u8 alpha = reinterpret_cast<const u8 *>(m_desc)[0x30];
+    int alpha = reinterpret_cast<const u8 *>(m_desc)[0x30];
     twoPi = 2.0f * lbl_805FAD38;
     switch (*static_cast<const s32 *>(m_params)) {
     case 0: {
