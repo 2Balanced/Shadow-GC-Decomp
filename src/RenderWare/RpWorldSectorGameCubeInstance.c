@@ -6,8 +6,9 @@
  * sector's offset (+0x6C). Names are inferred from behaviour.
  *
  * Source file: its own scratch descriptor; the small list-size functions are called out of
- * line as in the geometry file. The display-list file after it starts with the strip counter
- * fn_8046D8C8, which both instancing files and the skin plugin call. Old units Game/RwCpp32
+ * line as in the geometry file. The strip counter fn_8046D8C8 that follows it, which both
+ * instancing files and the skin plugin call, is a unit of its own since wave 58
+ * (RpWorldGameCubeStripCount.c; it may be this file's end). Old units Game/RwCpp32
  * (end) and RwCpp33 (first part).
  *
  * Built as C with CodeWarrior GC 1.3.2, -O4,p, no stmw/lmw (cflags_rw_132).
