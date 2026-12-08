@@ -14,7 +14,7 @@
  * NonMatching (2/4): fn_803C502C (mono) matches with the scale an s16, the sample byte read before
  * the pointer steps, the low nibble's table value written back into the sample variable, and s2
  * declared before s1 (the trace showed s1 coloured first and taking r11). fn_803C4ADC (stereo,
- * 113 rows since wave 57) has the same table write-back but its parameters and histories still
+ * 94 rows since wave 58) has the same table write-back but its parameters and histories still
  * take other registers (k0/k1 saved where retail keeps them in r9/r10, one saved register more);
  * fn_803C4D3C (the mixing stereo decoder) clips each mixed sample to 16 bits as well (wave 51:
  * that was the 20 instructions it lacked; 223 rows to 200, one instruction off): what is left is
@@ -39,7 +39,23 @@
  * locals first drop r9/r10 from nblk's neighbours only (30, still too many), and a local that
  * lives inside one block (hL = dL >> 4) becomes a back-end temp; a block-crossing one (the right
  * table value) keeps its index but costs an instruction. Probe tables:
- * probes/CRI_adx_adpcm_w57C3*.py. */
+ * probes/CRI_adx_adpcm_w57C3*.py.
+ * Wave 58 (C3): the scales are s16 in both stereo decoders, as in the mono one (113 -> 109 and
+ * 139 -> 136 rows), and each decoder's local declaration order comes from a hill climb over real
+ * compiles (all swaps and single moves): fn_803C4ADC 94 rows, fn_803C4D3C 106 (still 187
+ * of 188 instructions); shapesearch --depth 2 finds nothing better from there. What the trace says
+ * is missing: retail's graph behaves as if two more coalesced nodes with nsmpl's neighbours were
+ * live through the whole function, as if histL and histR had variables of their own coalesced into
+ * r6/r8 the way src, nsmpl, dstL and dstR have here (a coalesced node still counts as a neighbour).
+ * Adding two such nodes to fn_803C4ADC's graph in colsim takes the wrong registers from 52 to 24,
+ * and to 7 with the locals renumbered; three live everywhere plus a free renumbering leave only
+ * add (r0) and one r0 temp, and the higher degrees would also keep fn_803C4D3C's v1R from being
+ * coalesced with s2R. Here histL/histR (and k0/k1) are read straight from their argument
+ * registers, and no form tried gives them variables: local copies or walking pointers (folded
+ * away), register/const/array parameter declarations, old-style definitions, optimizer pragmas
+ * alone and in pairs, optimization_level 1-3. nsmpl keeps its variable only because it is returned
+ * (returning nblk * 2 drops it). GC/1.3.2 to 2.7 build this unit identically. Probe tables:
+ * probes/CRI_adx_adpcm_w58C3*.py. */
 #include "CRI/c2.h"
 
 static const s32 lbl_80515A00[16] = {0, 1, 2, 3, 4, 5, 6, 7, -8, -7, -6, -5, -4, -3, -2, -1};
@@ -71,18 +87,18 @@ s32 fn_803C4A78(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
 
 s32 fn_803C4ADC(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR, s16 k0, s16 k1,
                 s16 *key, s16 mul, s16 add) {
-    s32 nblk;
+    s32 s1L;
     s32 i;
     s32 j;
-    s32 s1L;
+    s32 nblk;
     s32 s2L;
     s32 s1R;
     s32 s2R;
-    s32 scaleL;
-    s32 scaleR;
-    s32 dL;
+    s16 scaleL;
+    s16 scaleR;
     s32 dR;
     s32 v1R;
+    s32 dL;
 
     nblk = nsmpl / 2;
     s1L = histL[0];
@@ -138,19 +154,19 @@ s32 fn_803C4ADC(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
 
 s32 fn_803C4D3C(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR, s16 k0, s16 k1,
                 s16 *key, s16 mul, s16 add) {
-    s32 nblk;
+    s32 s1L;
     s32 i;
     s32 j;
-    s32 s1L;
-    s32 s2L;
-    s32 s1R;
-    s32 s2R;
-    s32 scaleL;
-    s32 scaleR;
     s32 dL;
     s32 dR;
-    s32 v1R;
+    s16 scaleL;
+    s16 scaleR;
+    s32 s1R;
+    s32 nblk;
     s32 mix;
+    s32 s2L;
+    s32 v1R;
+    s32 s2R;
 
     nblk = nsmpl / 2;
     s1L = histL[0];
