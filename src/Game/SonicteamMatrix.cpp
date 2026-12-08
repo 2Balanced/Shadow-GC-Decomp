@@ -8,7 +8,7 @@
  *
  * NonMatching: 27 of 28 functions match. fn_8040BCD4 (the in-place inverse) has retail's 137
  * instructions in retail's order since wave 44 and differs only in float register numbers (87
- * rows until wave 55, 62 since wave 56: see the wave 56 note). Its structure, which the earlier spellings missed (they either shared the middle
+ * rows until wave 55, 62 in waves 56-58, 35 since wave 59: see those notes). Its structure, which the earlier spellings missed (they either shared the middle
  * cofactor's products with the determinant, as fn_8040BEF8 does, or reloaded every value after
  * the test):
  * - the determinant is read through the inline's pointer to const and the twelve results through
@@ -19,7 +19,8 @@
  *   m20's), but not the middle one's, whose products the determinant had fused the other way
  *   round. Read through m itself the values are reloaded after the test; with one alias for
  *   both, the products are shared.
- * - the twelve results are named locals formed left to right (as SetValues' arguments they are
+ * - the twelve results are formed in address order: named locals until wave 58; since wave 59
+ *   the arguments of a setter whose parameters come last first (as SetValues' arguments they are
  *   evaluated right to left: 141 instructions, f21 saved too).
  * Left: retail has the row-0 loads in f9-f11 above the six cofactor loads (f3-f8) and the third
  * cofactor in f2; GC/2.7 has m01, m00, the cofactor and m02 in f2-f5 below them, whatever the
@@ -104,6 +105,33 @@
  * read into locals after inv reach 36 rows (hill climb over both orders) but take 42 numbers,
  * further from retail, so that shape is not kept. The game's only other 3x4 inverses in the asm
  * are fn_8040BEF8 and RenderWare's fn_8047F0B0. */
+/* Wave 59 (agent G1, probes/Game_SonicteamMatrix_W59G1.py): the results are now the arguments of
+ * SetValuesReversed (a source-only helper taking them last first), with m03/m13/m23 in locals
+ * after inv and the alias d read once in each of r21, r11 and r20: 35 rows (fuzzy 96.31% ->
+ * 98.58%), 65 @N numbers (retail 68, the wave 58 source 45). Without the translation locals the
+ * same shape takes retail's 68 and 63 rows. How it was found: every shape with retail's
+ * instruction order has the same float interference graph (1185 edges, labelled by value), and
+ * colouring it in retail's order needs a specific creation order of the values, which a model of
+ * the allocator (tools/colsim.py) scores per order:
+ * - an argument whose expression reads only values computed earlier is forwarded to its store
+ *   and created there, after every argument; one that first computes a shared value or reads
+ *   memory directly stays in the inline's parameter (numbered with the inline's locals). A read
+ *   through d is such a direct read, and the code generator's value numbering still merges it with
+ *   the same load through c, so the instructions do not change. r00 is forwarded whatever it
+ *   reads: its store is the first, so no store lies between.
+ * - the cofactor chains must be created in address order (one created early puts 14-64 values in
+ *   other registers).
+ * Left (13 values): retail needs the row-0 entries numbered m02 < m01 < m00 above every shared
+ * product, but the optimizer numbers a common subexpression by the statement that first reuses it
+ * (later statements lower), and m00 is first reused in r11, after r03 reuses r02's products; r00
+ * forwarded (retail keeps it in a parameter: C01 and r00 swap f0/f24); r03 must be a declared local
+ * (or a value made right after its chain), not a parameter (r03 and the product m01*m10 swap
+ * f23/f27). With those three the model gives retail's registers. Tried without gain: r03 in a
+ * local before the call (45 rows; r01/r02 then forwarded, and a read through d in r02 breaks the
+ * order), const float & parameters (31 rows but 54 @N numbers; r00 then stays in its parameter),
+ * the determinant through c only (shares C00/C20 in the optimizer, 47 rows at best), reads through
+ * d in r03, r12 or r22 and an early rotation argument (instruction order lost), reads through m
+ * instead of d (reloads, 143-157 instructions). */
 #define lbl_805E0720 lbl_805E0720_declared
 #include "Game/MathTypes.h"
 #undef lbl_805E0720
@@ -259,22 +287,32 @@ inline float DeterminantRow0(const Mtx34f *r, const Mtx34f *m) {
     return M(r, 0, 0) * (M(m, 1, 1) * M(m, 2, 2) - M(m, 1, 2) * M(m, 2, 1)) + M(r, 0, 1) * (M(m, 1, 2) * M(m, 2, 0) - M(m, 1, 0) * M(m, 2, 2)) + M(r, 0, 2) * (M(m, 1, 0) * M(m, 2, 1) - M(m, 1, 1) * M(m, 2, 0));
 }
 
-/* NonMatching (62 rows, float registers after the test). The declaration order, the statement
- * order and the second alias d (read once, for m01 in r21) number the optimizer's common
- * subexpressions; see the wave 56 note at the top of the file. */
+/* Sets all twelve values, last first (source-only helper, wave 59; plain name). GC/2.7 evaluates an
+ * inline's arguments right to left, so with the parameters in reverse order the results are formed
+ * in address order, which gives retail's instructions in retail's order; passed as arguments the
+ * results take retail's @N count (68, 65 with fn_8040BCD4's translation locals). No game setter is
+ * known to take its values this way (wave 58 note at the top of the file). */
+inline void SetValuesReversed(Mtx34f *m, float r23, float r22, float r21, float r20, float r13, float r12,
+                              float r11, float r10, float r03, float r02, float r01, float r00) {
+    M(m, 0, 0) = r00;
+    M(m, 0, 1) = r01;
+    M(m, 0, 2) = r02;
+    M(m, 0, 3) = r03;
+    M(m, 1, 0) = r10;
+    M(m, 1, 1) = r11;
+    M(m, 1, 2) = r12;
+    M(m, 1, 3) = r13;
+    M(m, 2, 0) = r20;
+    M(m, 2, 1) = r21;
+    M(m, 2, 2) = r22;
+    M(m, 2, 3) = r23;
+}
+
+/* NonMatching (35 rows, float registers after the test; wave 59 note at the top of the file). The
+ * second alias d is read once in each of r21, r11 and r20 (any one entry of each works): that load
+ * keeps the argument out of the optimizer's forwarding, so its value stays in the inline's
+ * parameter, as retail's register numbers need. */
 void fn_8040BCD4(Mtx34f *m) {
-    float r13;
-    float r10;
-    float r22;
-    float r11;
-    float r03;
-    float r12;
-    float r01;
-    float r00;
-    float r20;
-    float r21;
-    float r02;
-    float r23;
     const Mtx34f *c = m;
     const Mtx34f *d = m;
     float det = DeterminantRow0(c, m);
@@ -282,19 +320,22 @@ void fn_8040BCD4(Mtx34f *m) {
         return;
     }
     float inv = 1.0f / det;
-    r21 = inv * -(M(c, 0, 0) * M(c, 2, 1) - M(d, 0, 1) * M(c, 2, 0));
-    r22 = inv * (M(c, 0, 0) * M(c, 1, 1) - M(c, 0, 1) * M(c, 1, 0));
-    r10 = inv * -(M(c, 1, 0) * M(c, 2, 2) - M(c, 1, 2) * M(c, 2, 0));
-    r03 = inv * -(M(c, 0, 1) * M(c, 1, 2) * M(c, 2, 3) + M(c, 0, 2) * M(c, 1, 3) * M(c, 2, 1) + M(c, 0, 3) * M(c, 1, 1) * M(c, 2, 2) - M(c, 0, 3) * M(c, 1, 2) * M(c, 2, 1) - M(c, 0, 2) * M(c, 1, 1) * M(c, 2, 3) - M(c, 0, 1) * M(c, 1, 3) * M(c, 2, 2));
-    r00 = inv * (M(c, 1, 1) * M(c, 2, 2) - M(c, 1, 2) * M(c, 2, 1));
-    r02 = inv * (M(c, 0, 1) * M(c, 1, 2) - M(c, 0, 2) * M(c, 1, 1));
-    r13 = inv * (M(c, 0, 0) * M(c, 1, 2) * M(c, 2, 3) + M(c, 0, 2) * M(c, 1, 3) * M(c, 2, 0) + M(c, 0, 3) * M(c, 1, 0) * M(c, 2, 2) - M(c, 0, 3) * M(c, 1, 2) * M(c, 2, 0) - M(c, 0, 2) * M(c, 1, 0) * M(c, 2, 3) - M(c, 0, 0) * M(c, 1, 3) * M(c, 2, 2));
-    r12 = inv * -(M(c, 0, 0) * M(c, 1, 2) - M(c, 0, 2) * M(c, 1, 0));
-    r01 = inv * -(M(c, 0, 1) * M(c, 2, 2) - M(c, 0, 2) * M(c, 2, 1));
-    r23 = inv * -(M(c, 0, 0) * M(c, 1, 1) * M(c, 2, 3) + M(c, 0, 1) * M(c, 1, 3) * M(c, 2, 0) + M(c, 0, 3) * M(c, 1, 0) * M(c, 2, 1) - M(c, 0, 3) * M(c, 1, 1) * M(c, 2, 0) - M(c, 0, 1) * M(c, 1, 0) * M(c, 2, 3) - M(c, 0, 0) * M(c, 1, 3) * M(c, 2, 1));
-    r20 = inv * (M(c, 1, 0) * M(c, 2, 1) - M(c, 1, 1) * M(c, 2, 0));
-    r11 = inv * (M(c, 0, 0) * M(c, 2, 2) - M(c, 0, 2) * M(c, 2, 0));
-    SetValues(m, r00, r01, r02, r03, r10, r11, r12, r13, r20, r21, r22, r23);
+    float a03 = M(c, 0, 3);
+    float a13 = M(c, 1, 3);
+    float a23 = M(c, 2, 3);
+    SetValuesReversed(m,
+        inv * -(M(c, 0, 0) * M(c, 1, 1) * a23 + M(c, 0, 1) * a13 * M(c, 2, 0) + a03 * M(c, 1, 0) * M(c, 2, 1) - a03 * M(c, 1, 1) * M(c, 2, 0) - M(c, 0, 1) * M(c, 1, 0) * a23 - M(c, 0, 0) * a13 * M(c, 2, 1)),
+        inv * (M(c, 0, 0) * M(c, 1, 1) - M(c, 0, 1) * M(c, 1, 0)),
+        inv * -(M(c, 0, 0) * M(c, 2, 1) - M(d, 0, 1) * M(c, 2, 0)),
+        inv * (M(d, 1, 0) * M(c, 2, 1) - M(c, 1, 1) * M(c, 2, 0)),
+        inv * (M(c, 0, 0) * M(c, 1, 2) * a23 + M(c, 0, 2) * a13 * M(c, 2, 0) + a03 * M(c, 1, 0) * M(c, 2, 2) - a03 * M(c, 1, 2) * M(c, 2, 0) - M(c, 0, 2) * M(c, 1, 0) * a23 - M(c, 0, 0) * a13 * M(c, 2, 2)),
+        inv * -(M(c, 0, 0) * M(c, 1, 2) - M(c, 0, 2) * M(c, 1, 0)),
+        inv * (M(c, 0, 0) * M(c, 2, 2) - M(d, 0, 2) * M(c, 2, 0)),
+        inv * -(M(c, 1, 0) * M(c, 2, 2) - M(c, 1, 2) * M(c, 2, 0)),
+        inv * -(M(c, 0, 1) * M(c, 1, 2) * a23 + M(c, 0, 2) * a13 * M(c, 2, 1) + a03 * M(c, 1, 1) * M(c, 2, 2) - a03 * M(c, 1, 2) * M(c, 2, 1) - M(c, 0, 2) * M(c, 1, 1) * a23 - M(c, 0, 1) * a13 * M(c, 2, 2)),
+        inv * (M(c, 0, 1) * M(c, 1, 2) - M(c, 0, 2) * M(c, 1, 1)),
+        inv * -(M(c, 0, 1) * M(c, 2, 2) - M(c, 0, 2) * M(c, 2, 1)),
+        inv * (M(c, 1, 1) * M(c, 2, 2) - M(c, 1, 2) * M(c, 2, 1)));
 }
 #undef m00
 #undef m01
