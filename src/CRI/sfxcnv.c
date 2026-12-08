@@ -40,7 +40,20 @@
  * substituted (no new nodes, 151 rows), locals for the sizes, the source and the parameter block
  * add plain neighbours (151-204 rows, still swapped), and opt_propagation off (157 rows),
  * opt_dead_assignments off (151), opt_lifetimes off (265) and opt_common_subs off (458) keep the
- * swap (probes/CRI_sfxcnv_W57c4a..e.py). */
+ * swap (probes/CRI_sfxcnv_W57c4a..e.py).
+ * Wave 58 (C4): 151 -> 122 rows, the r29/r31 swap alone. The up-down decision written in
+ * ExecCnvByCbFunc itself and the 0x41/0x51/0x61 table mode as an inline's result
+ * (sfxcnv_GetTblMode) give the other saved registers (up-down results r28, mode r27, table checks
+ * r27/r26): an expanded inline's locals are numbered by inlining depth (docs/research-notes.md).
+ * For the swap, a copy that survives (a result defined on two paths, one of them an inline's
+ * result) is coalesced into its source and becomes a never-pushed neighbour: the up-down cases
+ * written as an inline of the mode (else branch: ret = inline(hn, frm, fn_803CFA34(hn))) put hn
+ * in r31 but swap frm and dst and move the up-down results to r27 (the surviving node is the
+ * inline's, a depth further down); once the parameters are stuck the spill rule uses real costs
+ * (hn 155, frm 71, dst 87). No change: locals for the table makers' arguments, call results in
+ * locals or casts (substituted or propagated), copies of the inline's dst, the report moved after
+ * the switch (171 rows), the frame height through an inline or ?: (merges its two stores)
+ * (probes/CRI_sfxcnv_W58c4a..k.py). */
 #include "CRI/c3.h"
 
 extern const char sfx_tag_sfxz[];    /* sfxtag.c */
@@ -263,9 +276,26 @@ void sfxcnv_MakeCftSrcBuf(SfxHn *hn, SfxFrm *frm, CftBuf *src) {
     }
 }
 
-/* Whether the picture is converted upside down. */
-static inline int sfxcnv_IsUpDown(SfxHn *hn, SfxFrm *frm) {
+/* The up-down decision is written here, not in an inline of its own: its result is then this
+ * expansion's local, numbered with the first depth of expanded locals, above mode and the table
+ * checks' results (wave 58). */
+static inline void sfxcnv_ExecCnvByCbFunc(SfxHn *hn, SfxFrm *frm, CftBuf *dst, int use_tbl) {
+    CftBuf src;
+    CftPrm prm;
     int ret;
+    memset(&src, 0, sizeof(src));
+    sfxcnv_MakeCftSrcBuf(hn, frm, &src);
+    if (use_tbl) {
+        prm.tbl = hn->tbl0;
+    } else {
+        prm.tbl = 0;
+    }
+    prm.work = hn->work;
+    if (hn->out_height == 0) {
+        prm.height = frm->height;
+    } else {
+        prm.height = hn->out_height;
+    }
     if (fn_803D102C() == 1) {
         ret = 0;
     } else {
@@ -287,26 +317,7 @@ static inline int sfxcnv_IsUpDown(SfxHn *hn, SfxFrm *frm) {
             break;
         }
     }
-    return ret;
-}
-
-static inline void sfxcnv_ExecCnvByCbFunc(SfxHn *hn, SfxFrm *frm, CftBuf *dst, int use_tbl) {
-    CftBuf src;
-    CftPrm prm;
-    memset(&src, 0, sizeof(src));
-    sfxcnv_MakeCftSrcBuf(hn, frm, &src);
-    if (use_tbl) {
-        prm.tbl = hn->tbl0;
-    } else {
-        prm.tbl = 0;
-    }
-    prm.work = hn->work;
-    if (hn->out_height == 0) {
-        prm.height = frm->height;
-    } else {
-        prm.height = hn->out_height;
-    }
-    if (sfxcnv_IsUpDown(hn, frm) == 1) {
+    if (ret == 1) {
         prm.updown = 1;
     } else {
         prm.updown = 0;
@@ -407,6 +418,25 @@ static inline void sfxcnv_ExecCnvAlpha(SfxHn *hn, SfxFrm *frm, CftBuf *dst) {
     sfxcnv_ExecCopyAlphaByCbFunc(hn, frm, dst);
 }
 
+/* The table mode of the alpha compositions 0x41, 0x51 and 0x61: the handle's own, else the
+ * frame's, else 5. An inline: its local is numbered among the first depth of expanded locals, after
+ * the 0x31 case's up-down result and before the table checks', which gives retail's colours. */
+static inline int sfxcnv_GetTblMode(SfxHn *hn, SfxFrm *frm) {
+    int mode;
+    if (hn->compo == 0x51) {
+        mode = 4;
+    } else if (hn->compo == 0x61) {
+        mode = 5;
+    } else if (frm->compo == 0x51) {
+        mode = 4;
+    } else if (frm->compo == 0x61) {
+        mode = 5;
+    } else {
+        mode = 5;
+    }
+    return mode;
+}
+
 void fn_803CFF44(SfxHn *hn, SfxFrm *frm, CftBuf *dst) {
     int mode;
     int compo = hn->compo;
@@ -434,17 +464,7 @@ void fn_803CFF44(SfxHn *hn, SfxFrm *frm, CftBuf *dst) {
     case 0x41:
     case 0x51:
     case 0x61:
-        if (hn->compo == 0x51) {
-            mode = 4;
-        } else if (hn->compo == 0x61) {
-            mode = 5;
-        } else if (frm->compo == 0x51) {
-            mode = 4;
-        } else if (frm->compo == 0x61) {
-            mode = 5;
-        } else {
-            mode = 5;
-        }
+        mode = sfxcnv_GetTblMode(hn, frm);
         sfxcnv_UpdateTable(hn, frm, mode);
         sfxcnv_ExecCnvByCbFunc(hn, frm, dst, 1);
         break;

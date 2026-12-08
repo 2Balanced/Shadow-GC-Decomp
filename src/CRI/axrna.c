@@ -23,23 +23,21 @@
  * retail's registers and frame. .bss: the zero-initialised counters come first, then a stand-in
  * that the linker drops puts the three arrays in retail's order.
  *
- * NonMatching (22/23 functions match; wave 51: fn_803CDEC0's two DMA wait loops read their flag
- * through a volatile lvalue, so the loop branches back to the load as retail's does):
- * - fn_803CEA60 (create, 29 rows): the three expanded pan setters (fn_803CDBA0 with -15/15/0).
- *   Retail folds MIN(pan, 15) but keeps the MAX(pan, -15) test and the pan in a saved register
- *   (for the 0 pan even a branch-free select of two constants); GC/2.7 folds the whole setter.
- *   About 30 spellings of the clamp and of the calls (helper inlines, nesting, locals, pragmas)
- *   fold too; wave 56 (C6): mixed MIN/MAX forms, pragmas round the function and GC/1.3.2-2.7
- *   alike (3.0a is further off) leave it (probes/CRI_axrna_W56c6h..i.py). fn_803CDB70's mode is
- *   an int: the expanded copy here has no extsh (the out-of-line one matches either way).
- *   Wave 57 (C4): retail's code is what GC/2.7 emits for COND(t > -15, K, -15) with t a value
- *   in a register and K the constant MIN already folded (`x > -15 ? 0 : -15` alone gives the
- *   subfc/subfe/andc select), so the optimizer saw the pan as a non-constant after inlining
- *   and still folded the MIN. Every micro form tried (clamp in place, in a local, nested, if
- *   forms, s8/s16/unsigned pans, helper and wrapper inlines, setter defined after the caller,
- *   each opt_ pragma and pairs of them, optimization_level 0-3, -inline auto/deferred/smart,
- *   inline_bottom_up) folds both or keeps both; removing the rest of the function does not
- *   change the folding (probes/CRI_axrna_W57c4e.py).
+ * Matching (23/23; links in wave 58). Wave 51: fn_803CDEC0's two DMA wait loops read their flag
+ * through a volatile lvalue, so the loop branches back to the load as retail's does. The error
+ * strings keep CRI's spelling "Illigal".
+ * Matched in wave 58 (C4): fn_803CEA60 (create), whose three expanded pan setters (fn_803CDBA0
+ *   with -15/15/0) fold MIN(pan, 15) but keep the MAX test on the clamped value in a register,
+ *   with literal arms (for the 0 pan the branch-free select of two constants). GC/2.7's optimizer
+ *   does not fold a comparison of long values (CRI's Sint32 is signed long; `long a = 0x80;
+ *   if (a != 0x80)` keeps its compare, which is what sfd_mpv's fn_803F82D4 shows), but it does
+ *   propagate a long constant into a conditional's arms. With the pan parameter left unmodified
+ *   the inliner puts the literal in its place and the frontend folds the MIN of two literals;
+ *   the MAX then compares the long local. Every int form folds both halves (waves 51-57 tried
+ *   about 60: in place, locals, nesting, if forms, s8/s16/unsigned, helper and wrapper inlines,
+ *   pragmas, optimization levels, inline modes, GC/1.3.2-3.0a; probes/CRI_axrna_W56c6h..i.py,
+ *   W57c4e.py); the long forms are in probes/CRI_axrna_W58c4d.py. fn_803CDB70's mode is an int:
+ *   the expanded copy here has no extsh (the out-of-line one matches either way).
  * Matched in wave 57 (C4): fn_803CE78C (transfer switch). The last row (li r8,0; li r9,0 in
  *   the first retry where GC/2.7 gave li r8,0; mr r9,r8) is GC/2.7's pcode CSE, which turns a
  *   repeated `li 0` into a copy only when the earlier register is a compiler temporary (an
@@ -234,23 +232,28 @@ void fn_803CDB90(AxrnaHn *hn, int x) {
     hn->field_80 = x;
 }
 
-/* Pan of one channel, -15 (left) to 15 (right). */
-void fn_803CDBA0(AxrnaHn *hn, int ch, int pan) {
+/* Pan of one channel, -15 (left) to 15 (right). The parameters and the clamped pan are long (CRI's
+ * Sint32), and the clamp goes to a local, leaving the parameter unmodified: where fn_803CEA60
+ * expands this with a literal pan, the inliner puts the literal in place of the parameter and the
+ * frontend folds the MIN, but GC/2.7's optimizer does not fold a comparison of long values, so the
+ * MAX keeps its test on the clamped value in a register while its arms become literals (wave 58). */
+void fn_803CDBA0(AxrnaHn *hn, long ch, long pan) {
+    long p;
     if (hn == 0) {
         return;
     }
     if (ch >= hn->nch) {
         return;
     }
-    pan = MIN(pan, 15);
-    pan = MAX(pan, -15);
-    if (pan == hn->pan[ch]) {
+    p = MIN(pan, 15);
+    p = MAX(p, -15);
+    if (p == hn->pan[ch]) {
         return;
     }
-    hn->pan[ch] = pan;
+    hn->pan[ch] = p;
     fn_803CDB50();
     if (hn->vc[ch] != 0) {
-        fn_8038A380(hn->vc[ch], lbl_80568F7C[pan + 15]);
+        fn_8038A380(hn->vc[ch], lbl_80568F7C[p + 15]);
     }
     fn_803CDB30();
 }
@@ -587,7 +590,7 @@ void fn_803CE600(AxrnaHn *hn, int sw) {
         }
         hn->stat &= 1;
     } else {
-        fn_803CDAC4("E1070309:Illegal parameter(sw).\n");
+        fn_803CDAC4("E1070309:Illigal parameter(sw).\n");
     }
     fn_803CDB30();
 }
@@ -676,7 +679,7 @@ void fn_803CE78C(AxrnaHn *hn, int sw) {
     } else if (sw == 0) {
         axrna_tr_off(hn, &j, &k);
     } else {
-        fn_803CDAC4("E1070308:Illegal parameter(sw).\n");
+        fn_803CDAC4("E1070308:Illigal parameter(sw).\n");
     }
 }
 #pragma opt_propagation reset
@@ -712,16 +715,16 @@ AxrnaHn *fn_803CEA60(AxrnaSj *sj, int maxnch) {
     unsigned long j;
     AxrnaHn *hn;
     if (maxnch <= 0) {
-        fn_803CDAC4("E1070301:Illegal parameter(maxnch<=0).\n");
+        fn_803CDAC4("E1070301:Illigal parameter(maxnch<=0).\n");
         return 0;
     }
     if (sj == 0) {
-        fn_803CDAC4("E1070302:Illegal parameter(sj=null).\n");
+        fn_803CDAC4("E1070302:Illigal parameter(sj=null).\n");
         return 0;
     }
     for (i = 0; i < maxnch; i++) {
         if (sj[i] == 0) {
-            fn_803CDAC4("E1070303:Illegal parameter(sj[]=null).\n");
+            fn_803CDAC4("E1070303:Illigal parameter(sj[]=null).\n");
             return 0;
         }
     }

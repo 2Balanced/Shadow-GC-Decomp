@@ -1156,7 +1156,7 @@ config.libs = [
         "cflags": cflags_base,
         "progress_category": "sdk",
         "objects": [
-            Object(NonMatching, "CRI/axrna.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
+            Object(Matching, "CRI/axrna.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             Object(Matching, "CRI/axrna_err.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             Object(Matching, "CRI/cri_val.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             Object(Matching, "CRI/dct.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
