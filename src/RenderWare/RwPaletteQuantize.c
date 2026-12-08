@@ -19,7 +19,7 @@
  * (`leaf->r * (1.0f / leaf->weight)`: the channel's load is then numbered ahead of the constant and
  * the weight, as retail colours them) and whose channel integers are declared r, a, b, g, one per
  * line; fn_8048DAC8 itself keeps its own spelling.
- * NonMatching (7 of 21): fn_8048E300 and fn_8048E47C (the box walks). Since wave 43 they compute
+ * Before wave 58, NonMatching (7 of 21): fn_8048E300 and fn_8048E47C (the box walks). Since wave 43 they compute
  * each box test's four differences into locals and return early when a test fails, which gives
  * retail's branch shape, and take the position as a pointer to non-const, so that it is reloaded
  * behind the recursive call as retail does (probes/RenderWare_RwPaletteQuantize_W43*.py):
@@ -63,13 +63,32 @@
  * them as locals tried do not give it
  * (probes/RenderWare_RwPaletteQuantize_W57R4e.py).
  * The unit's last @N (.sbss2) is @685 after both changes, @683 before (locals -5 each, the pragma
- * +12; retail @581); symbols.txt keeps retail's names, so nothing is renumbered. */
+ * +12; retail @581); symbols.txt keeps retail's names, so nothing is renumbered.
+ * Wave 58 (R4): all 21 functions match. fn_8048E47C loads the box corners after the positions,
+ * computes the third test's differences 1, 2, 3, 0 and declares a0 apart, between the positions
+ * and the box corners (contrived, for the registers). fn_8048E748 takes its upper half from a
+ * static inline PalQuantLeafSub (the inverse of fn_8048D9C8; an expansion's locals are numbered
+ * above the scalarised struct fields). fn_8048FAB0 shares width, x, height and dst, declared in
+ * that order at function level, between its four loops (a variable's later webs are numbered as
+ * one group, the groups in reverse first-reference order), each case in a block of its own.
+ * fn_8048EB24: palQuantDepth is u32 (so `level - 1 + (8 - palQuantDepth)` is not reassociated),
+ * the test is `0 < level`, the colour non-const and strength reduction left on; fn_8048D8A8 scales
+ * by leaf->weight without a local. fn_8048F5D0 counts in a local copy of maxColors, sums and
+ * indexes the boxes through static inlines PalQuantBoxSum and PalQuantBoxIndex, and fn_8048E300
+ * takes an s32 index (probes/RenderWare_RwPaletteQuantize_W58R4*.py).
+ * Still NonMatching for the link: fn_8048F1E4's depth-limited call goes to the out-of-line
+ * PalQuantLeafColour (.text +0xDC) where retail calls fn_8048DAC8. A wrapper
+ * `fn_8048DAC8 { PalQuantLeafColour(color, leaf); }` matches on its own but adds a nesting level in
+ * fn_8048F1E4, and no inline_depth, inline_max_size or always_inline setting separates the two.
+ * With one body, the standalone and an expansion number the declared channel integers in mirror
+ * order, so no declaration order, grouping, nested block, `register` or struct form serves both
+ * (fn_8048DAC8 6 rows at best, g and a trading r4/r6; W58R4j/k). @N stays @685. */
 #include "Game/rw/r6.h"
 
 RwFreeList *fn_8047FBD8(s32 entrySize, s32 entriesPerBlock, s32 alignment, u32 hint);
 RwBool fn_8047FCDC(RwFreeList *list);
 
-static s32 palQuantDepth = 6;
+static u32 palQuantDepth = 6;
 static u32 palQuantSpread[256];
 
 #define PALQUANTADDRESS(c, shift)                                                                  \
@@ -96,7 +115,6 @@ void fn_8048D880(rwPalQuantLeaf *leaf) {
 /* Adds a colour, weighted by the leaf's weight, to a leaf's sums. */
 void fn_8048D8A8(rwPalQuantLeaf *leaf, const RwRGBA *color) {
     RwRGBAReal c;
-    f32 weight;
 
     leaf->var -= (leaf->r * leaf->r + leaf->g * leaf->g + leaf->b * leaf->b + leaf->a * leaf->a) /
                  leaf->weight;
@@ -109,11 +127,10 @@ void fn_8048D8A8(rwPalQuantLeaf *leaf, const RwRGBA *color) {
     c.alpha = (1.0f / 255.0f) * color->alpha;
     c.red *= 0.5093697f;
     c.blue *= 0.19420783f;
-    weight = leaf->weight;
-    c.red *= weight;
-    c.green *= weight;
-    c.blue *= weight;
-    c.alpha *= weight;
+    c.red *= leaf->weight;
+    c.green *= leaf->weight;
+    c.blue *= leaf->weight;
+    c.alpha *= leaf->weight;
     leaf->r += c.red;
     leaf->g += c.green;
     leaf->b += c.blue;
@@ -339,7 +356,7 @@ void fn_8048DEB0(rwPalQuant *pq, RwImage *image, f32 weight) {
 
 /* Gives every leaf of a box the palette index of the box. */
 void fn_8048E300(rwPalQuantNode *node, s32 *pos, s32 level, const rwPalQuantBox *box,
-                 u8 index) {
+                 s32 index) {
     s32 a0, a1, a2, a3;
     /* Declared in this order: the compiler numbers locals last-declared first, and retail
      * colours the four position words and the size as p3 < p2 < p1 < size < p0 (wave 57). */
@@ -387,40 +404,59 @@ void fn_8048E300(rwPalQuantNode *node, s32 *pos, s32 level, const rwPalQuantBox 
 /* Sums the leaves of a box. */
 void fn_8048E47C(rwPalQuantNode *node, s32 *pos, s32 level, const rwPalQuantBox *box,
                  rwPalQuantLeaf *sum) {
-    s32 a0, a1, a2, a3;
-    s32 p0, size, p1, p2, p3; /* as in fn_8048E300 */
+    s32 e0, e1, e2, e3;
+    s32 p0, p1, p2, p3;
+    /* a0 apart (contrived, for the registers): GC/2.7 then numbers it between the positions
+     * and the box's corners, where retail colours the second test's first difference. */
+    s32 a0;
+    s32 c00, c01, c02, c03;
+    s32 c10, c11, c12, c13;
+    s32 a1, a2, a3;
+    s32 b0, b1, b2, b3;
+    s32 d0, d1, d2, d3;
 
     if (!node) {
         return;
     }
     p0 = pos[0];
-    size = 1 << level;
     p1 = pos[1];
     p2 = pos[2];
     p3 = pos[3];
-    a0 = p0 + size - box->col0[0];
-    a1 = p1 + size - box->col0[1];
-    a2 = p2 + size - box->col0[2];
-    a3 = p3 + size - box->col0[3];
-    if (a0 <= 0 || a1 <= 0 || a2 <= 0 || a3 <= 0) {
+    c00 = box->col0[0];
+    c01 = box->col0[1];
+    c02 = box->col0[2];
+    c03 = box->col0[3];
+    e0 = p0 + (1 << level);
+    e1 = p1 + (1 << level);
+    e2 = p2 + (1 << level);
+    e3 = p3 + (1 << level);
+    b0 = e0 - c00;
+    b1 = e1 - c01;
+    b2 = e2 - c02;
+    b3 = e3 - c03;
+    if (b0 <= 0 || b1 <= 0 || b2 <= 0 || b3 <= 0) {
         return;
     }
-    a1 = p1 - box->col1[1];
-    a2 = p2 - box->col1[2];
-    a3 = p3 - box->col1[3];
-    a0 = p0 - box->col1[0];
+    c10 = box->col1[0];
+    c11 = box->col1[1];
+    c12 = box->col1[2];
+    c13 = box->col1[3];
+    a0 = p0 - c10;
+    a1 = p1 - c11;
+    a2 = p2 - c12;
+    a3 = p3 - c13;
     if (a0 >= 0 || a1 >= 0 || a2 >= 0 || a3 >= 0) {
         return;
     }
-    a1 = p1 - box->col0[1];
-    a2 = p2 - box->col0[2];
-    a3 = p3 - box->col0[3];
-    a0 = p0 - box->col0[0];
-    if (a0 >= 0 && a1 >= 0 && a2 >= 0 && a3 >= 0) {
-        a1 = box->col1[1] - (p1 + size);
-        a2 = box->col1[2] - (p2 + size);
-        a3 = box->col1[3] - (p3 + size);
-        a0 = box->col1[0] - (p0 + size);
+    d1 = p1 - c01;
+    d2 = p2 - c02;
+    d3 = p3 - c03;
+    d0 = p0 - c00;
+    if (d0 >= 0 && d1 >= 0 && d2 >= 0 && d3 >= 0) {
+        a1 = c11 - e1;
+        a2 = c12 - e2;
+        a3 = c13 - e3;
+        a0 = c10 - e0;
         if (a0 >= 0 && a1 >= 0 && a2 >= 0 && a3 >= 0) {
             fn_8048D9C8(sum, sum, &node->leaf);
             return;
@@ -438,6 +474,37 @@ void fn_8048E47C(rwPalQuantNode *node, s32 *pos, s32 level, const rwPalQuantBox 
             sub[3] = pos[3] + ((i & 1) << (level - 1));
             fn_8048E47C(node->child[i], sub, level - 1, box, sum);
         }
+    }
+}
+
+/* The other half of a leaf: dst = a - b, its variance less the distance between the means (the
+ * inverse of fn_8048D9C8). */
+static inline void PalQuantLeafSub(rwPalQuantLeaf *dst, rwPalQuantLeaf *a, rwPalQuantLeaf *b) {
+    dst->weight = a->weight - b->weight;
+    dst->r = a->r - b->r;
+    dst->g = a->g - b->g;
+    dst->b = a->b - b->b;
+    dst->a = a->a - b->a;
+    dst->var = a->var - b->var;
+    if (dst->weight > 0.0f && b->weight > 0.0f) {
+        f32 ib = 1.0f / b->weight;
+        f32 id = 1.0f / dst->weight;
+        RwRGBAReal cb, cd;
+
+        cb.red = b->r * ib;
+        cb.green = b->g * ib;
+        cb.blue = b->b * ib;
+        cb.alpha = b->a * ib;
+        cd.red = dst->r * id;
+        cd.green = dst->g * id;
+        cd.blue = dst->b * id;
+        cd.alpha = dst->a * id;
+        cb.red -= cd.red;
+        cb.green -= cd.green;
+        cb.blue -= cd.blue;
+        cb.alpha -= cd.alpha;
+        dst->var -= (cb.red * cb.red + cb.green * cb.green + cb.blue * cb.blue +
+                     cb.alpha * cb.alpha) / (ib + id);
     }
 }
 
@@ -468,32 +535,7 @@ f32 fn_8048E748(rwPalQuantNode *root, rwPalQuantBox *box, s32 axis, s32 *cut,
         pos[3] = 0;
         fn_8048D880(&lower);
         fn_8048E47C(root, pos, palQuantDepth, &half, &lower);
-        upper.weight = whole->weight - lower.weight;
-        upper.r = whole->r - lower.r;
-        upper.g = whole->g - lower.g;
-        upper.b = whole->b - lower.b;
-        upper.a = whole->a - lower.a;
-        upper.var = whole->var - lower.var;
-        if (upper.weight > 0.0f && lower.weight > 0.0f) {
-            f32 il = 1.0f / lower.weight;
-            f32 iu = 1.0f / upper.weight;
-            RwRGBAReal cl, cu;
-
-            cl.red = lower.r * il;
-            cl.green = lower.g * il;
-            cl.blue = lower.b * il;
-            cl.alpha = lower.a * il;
-            cu.red = upper.r * iu;
-            cu.green = upper.g * iu;
-            cu.blue = upper.b * iu;
-            cu.alpha = upper.a * iu;
-            cl.red -= cu.red;
-            cl.green -= cu.green;
-            cl.blue -= cu.blue;
-            cl.alpha -= cu.alpha;
-            upper.var -= (cl.red * cl.red + cl.green * cl.green + cl.blue * cl.blue +
-                          cl.alpha * cl.alpha) / (il + iu);
-        }
+        PalQuantLeafSub(&upper, whole, &lower);
         if (0.0f == lower.weight) {
             first = middle;
         } else if (0.0f == upper.weight) {
@@ -543,13 +585,12 @@ RwBool fn_8048E988(rwPalQuantNode *root, rwPalQuantLeaf *whole, rwPalQuantBox *b
 
 #pragma pop
 /* The sums of every node from its children, the leaves from their colour address. */
-#pragma opt_strength_reduction off
-rwPalQuantNode *fn_8048EB24(rwPalQuantNode *node, const RwRGBA *color, s32 level) {
+rwPalQuantNode *fn_8048EB24(rwPalQuantNode *node, RwRGBA *color, s32 level) {
     rwPalQuantNode *result = NULL;
 
     if (node) {
         result = node;
-        if (level > 0) {
+        if (0 < level) {
             s32 i;
 
             fn_8048D880(&node->leaf);
@@ -573,7 +614,6 @@ rwPalQuantNode *fn_8048EB24(rwPalQuantNode *node, const RwRGBA *color, s32 level
     }
     return result;
 }
-#pragma opt_strength_reduction reset
 
 /* The number of leaves under a node. */
 #pragma push
@@ -628,44 +668,59 @@ u8 fn_8048F4B4(rwPalQuantNode *node, u32 address, s32 level) {
 }
 #pragma inline_depth(5)
 
+/* Sums a box's leaves into a cleared leaf. */
+static inline void PalQuantBoxSum(rwPalQuantNode *root, rwPalQuantBox *box, rwPalQuantLeaf *leaf) {
+    s32 pos[4];
+
+    pos[0] = 0;
+    pos[1] = 0;
+    pos[2] = 0;
+    pos[3] = 0;
+    fn_8048D880(leaf);
+    fn_8048E47C(root, pos, palQuantDepth, box, leaf);
+}
+
+/* Gives a box's leaves its palette index. */
+static inline void PalQuantBoxIndex(rwPalQuantNode *root, rwPalQuantBox *box, s32 index) {
+    s32 pos[4];
+
+    pos[0] = 0;
+    pos[1] = 0;
+    pos[2] = 0;
+    pos[3] = 0;
+    fn_8048E300(root, pos, palQuantDepth, box, index);
+}
+
 /* _rwPalQuantResolvePalette: up to maxColors colours, every leaf when there are few enough. */
 s32 fn_8048F5D0(RwRGBA *palette, s32 maxColors, rwPalQuant *pq) {
     RwRGBA black = {0, 0, 0, 0};
-    s32 numColors;
+    s32 count = maxColors;
+    s32 leaves;
     s32 i;
 
     fn_8048EB24(pq->root, &black, palQuantDepth);
-    for (i = 0; i < maxColors; i++) {
+    for (i = 0; i < count; i++) {
         palette[i].red = 0;
         palette[i].green = 0;
         palette[i].blue = 0;
         palette[i].alpha = 0;
     }
-    numColors = fn_8048EEFC(pq->root, palQuantDepth);
-    if (numColors <= maxColors) {
-        maxColors = numColors;
+    leaves = fn_8048EEFC(pq->root, palQuantDepth);
+    if (leaves <= count) {
+        count = leaves;
         fn_8048F1E4(pq->root, palette, 0, palQuantDepth);
     } else {
-        {
-            s32 pos[4];
-
-            pq->Mbox[0].col0[0] = 0;
-            pq->Mbox[0].col0[1] = 0;
-            pq->Mbox[0].col0[2] = 0;
-            pq->Mbox[0].col0[3] = 0;
-            pq->Mbox[0].col1[0] = 1 << palQuantDepth;
-            pq->Mbox[0].col1[1] = 1 << palQuantDepth;
-            pq->Mbox[0].col1[2] = 1 << palQuantDepth;
-            pq->Mbox[0].col1[3] = 1 << palQuantDepth;
-            pos[0] = 0;
-            pos[1] = 0;
-            pos[2] = 0;
-            pos[3] = 0;
-            fn_8048D880(&pq->Mvol[0]);
-            fn_8048E47C(pq->root, pos, palQuantDepth, &pq->Mbox[0], &pq->Mvol[0]);
-            pq->Mvv[0] = pq->Mvol[0].var;
-        }
-        for (i = 1; i < maxColors; i++) {
+        pq->Mbox[0].col0[0] = 0;
+        pq->Mbox[0].col0[1] = 0;
+        pq->Mbox[0].col0[2] = 0;
+        pq->Mbox[0].col0[3] = 0;
+        pq->Mbox[0].col1[0] = 1 << palQuantDepth;
+        pq->Mbox[0].col1[1] = 1 << palQuantDepth;
+        pq->Mbox[0].col1[2] = 1 << palQuantDepth;
+        pq->Mbox[0].col1[3] = 1 << palQuantDepth;
+        PalQuantBoxSum(pq->root, &pq->Mbox[0], &pq->Mvol[0]);
+        pq->Mvv[0] = pq->Mvol[0].var;
+        for (i = 1; i < count; i++) {
             f32 maxVar = 0.0f;
             s32 next = -1;
             s32 k;
@@ -680,21 +735,8 @@ s32 fn_8048F5D0(RwRGBA *palette, s32 maxColors, rwPalQuant *pq) {
                 break;
             }
             if (fn_8048E988(pq->root, &pq->Mvol[next], &pq->Mbox[next], &pq->Mbox[i])) {
-                s32 pos1[4];
-                s32 pos2[4];
-
-                pos1[0] = 0;
-                pos1[1] = 0;
-                pos1[2] = 0;
-                pos1[3] = 0;
-                fn_8048D880(&pq->Mvol[next]);
-                fn_8048E47C(pq->root, pos1, palQuantDepth, &pq->Mbox[next], &pq->Mvol[next]);
-                pos2[0] = 0;
-                pos2[1] = 0;
-                pos2[2] = 0;
-                pos2[3] = 0;
-                fn_8048D880(&pq->Mvol[i]);
-                fn_8048E47C(pq->root, pos2, palQuantDepth, &pq->Mbox[i], &pq->Mvol[i]);
+                PalQuantBoxSum(pq->root, &pq->Mbox[next], &pq->Mvol[next]);
+                PalQuantBoxSum(pq->root, &pq->Mbox[i], &pq->Mvol[i]);
                 pq->Mvv[next] = pq->Mvol[next].var;
                 pq->Mvv[i] = pq->Mvol[i].var;
             } else {
@@ -702,27 +744,24 @@ s32 fn_8048F5D0(RwRGBA *palette, s32 maxColors, rwPalQuant *pq) {
                 i--;
             }
         }
-        for (i = 0; i < maxColors; i++) {
-            s32 pos[4];
-
-            pos[0] = 0;
-            pos[1] = 0;
-            pos[2] = 0;
-            pos[3] = 0;
-            fn_8048E300(pq->root, pos, palQuantDepth, &pq->Mbox[i], i);
-            fn_8048DAC8(&palette[i], &pq->Mvol[i]);
+        for (i = 0; i < count; i++) {
+            PalQuantBoxIndex(pq->root, &pq->Mbox[i], i);
+            PalQuantLeafColour(&palette[i], &pq->Mvol[i]);
         }
     }
-    return maxColors;
+    return count;
 }
 
 /* _rwPalQuantMatchImage: each pixel's palette index, two to a byte when packing 4-bit pixels. */
 void fn_8048FAB0(u8 *dstPixels, s32 dstStride, s32 dstDepth, RwBool dstPacked, rwPalQuant *pq,
-                 const RwImage *img) {
+                 RwImage *img) {
     s32 srcStride = img->stride;
     u8 *srcPixels = img->cpPixels;
-    s32 height;
-    s32 width;
+    /* shared by the four loops, declared in this order (their registers in each loop) */
+    u32 width;
+    u32 x;
+    u32 height;
+    u8 *dst;
 
     if (dstDepth == 4 && dstPacked == TRUE) {
         switch (img->depth) {
@@ -733,18 +772,17 @@ void fn_8048FAB0(u8 *dstPixels, s32 dstStride, s32 dstDepth, RwBool dstPacked, r
             height = img->height;
             while (height--) {
                 u8 *src = srcPixels;
-                u8 *dst = dstPixels;
-                u32 x;
 
+                dst = dstPixels;
                 width = img->width;
-                for (x = 0; x < (u32)width; x++) {
-                    RwRGBA *color = &palette[*src++];
+                for (x = 0; x < width; x++) {
                     s32 shift = 8 - palQuantDepth;
+                    RwRGBA *color = &palette[*src++];
                     u8 index = fn_8048F4B4(pq->root, PALQUANTADDRESS(color, shift), palQuantDepth);
 
                     if (x & 1) {
                         *dst = *dst & 0xF;
-                        *dst |= index << 4;
+                        *dst |= (index & 0xF) << 4;
                         dst++;
                     } else {
                         *dst = *dst & 0xF0;
@@ -756,22 +794,23 @@ void fn_8048FAB0(u8 *dstPixels, s32 dstStride, s32 dstDepth, RwBool dstPacked, r
             }
             break;
         }
-        case 32:
+        case 32: {
             height = img->height;
             while (height--) {
                 RwRGBA *color = (RwRGBA *)srcPixels;
-                u8 *dst = dstPixels;
-                u32 x;
 
+                dst = dstPixels;
                 width = img->width;
-                for (x = 0; x < (u32)width; x++) {
+                for (x = 0; x < width; x++) {
                     s32 shift = 8 - palQuantDepth;
-                    u8 index = fn_8048F4B4(pq->root, PALQUANTADDRESS(color, shift), palQuantDepth);
+                    u32 address = PALQUANTADDRESS(color, shift);
+                    u8 index;
 
                     color++;
+                    index = fn_8048F4B4(pq->root, address, palQuantDepth);
                     if (x & 1) {
                         *dst = *dst & 0xF;
-                        *dst |= index << 4;
+                        *dst |= (index & 0xF) << 4;
                         dst++;
                     } else {
                         *dst = *dst & 0xF0;
@@ -782,6 +821,7 @@ void fn_8048FAB0(u8 *dstPixels, s32 dstStride, s32 dstDepth, RwBool dstPacked, r
                 dstPixels += dstStride;
             }
             break;
+        }
         }
     } else {
         switch (img->depth) {
@@ -792,12 +832,12 @@ void fn_8048FAB0(u8 *dstPixels, s32 dstStride, s32 dstDepth, RwBool dstPacked, r
             height = img->height;
             while (height--) {
                 u8 *src = srcPixels;
-                u8 *dst = dstPixels;
 
+                dst = dstPixels;
                 width = img->width;
                 while (width--) {
-                    RwRGBA *color = &palette[*src++];
                     s32 shift = 8 - palQuantDepth;
+                    RwRGBA *color = &palette[*src++];
 
                     *dst++ = fn_8048F4B4(pq->root, PALQUANTADDRESS(color, shift), palQuantDepth);
                 }
@@ -806,23 +846,25 @@ void fn_8048FAB0(u8 *dstPixels, s32 dstStride, s32 dstDepth, RwBool dstPacked, r
             }
             break;
         }
-        case 32:
+        case 32: {
             height = img->height;
             while (height--) {
                 RwRGBA *color = (RwRGBA *)srcPixels;
-                u8 *dst = dstPixels;
 
+                dst = dstPixels;
                 width = img->width;
                 while (width--) {
                     s32 shift = 8 - palQuantDepth;
+                    u32 address = PALQUANTADDRESS(color, shift);
 
-                    *dst++ = fn_8048F4B4(pq->root, PALQUANTADDRESS(color, shift), palQuantDepth);
                     color++;
+                    *dst++ = fn_8048F4B4(pq->root, address, palQuantDepth);
                 }
                 srcPixels += srcStride;
                 dstPixels += dstStride;
             }
             break;
+        }
         }
     }
 }
