@@ -6,64 +6,24 @@
  * and the two jump tables of the status function (0x8056DD80..0x8056DEE0, reached through one base
  * register), and its .sdata the last DVD error and the empty root path (0x805EDE90..0x805EDE98).
  *
- * NonMatching: fn_8047AC10 (the read), 1 row (98.4% after wave 44, 94.9% before): retail's instructions, with
- * the volatile registers of the loop's position test and of the refill's bounds numbered
- * differently (29 rows). Retail keeps the position's high word in r0 from the test to the refill
- * (so the test's zero, the buffer test and the refill's constants take r3) and the length's words
- * in r10/r8; GC/2.7 gives the zero r0, the position's high word r9 and the length r5/r10.
- * Wave 44 (probes/RenderWare_RtFSystDVD_W44*.py): the refill forms the rounded length before the
- * block's offset (retail's dead `adde` of the length and no `subfe` of the offset), the aligned
- * read's size is a variable set before the call (its `clrrwi` ahead of the argument moves), and
- * the loop tests the file's fields directly (locals for them load the length before the first
- * test). Tried on top of that: seven spellings of the test, locals for the position and length at
- * loop and function scope in both orders (with copy propagation off too), 32-bit spellings of
- * the bounds (other instructions), the optimizer pragmas alone and in pairs, and
- * tools/shapesearch.py (pragma, flags, hoist, decl, split, depth 2 and climbing: nothing below
- * the start).
- * Wave 47 (probes/RenderWare_RtFSystDVD_W47*.py, tools/alloctrace.py): 29 rows to 1. The position's
- * high word (degree 30, pushed at 27) has to be coloured ahead of the test's zero to take r0; the
- * refill's count read through an inline getter into the function-scope `bytes` gives it the
- * neighbours (a getter into a local of its own adds a `mr`, an offset helper merges the offset with
- * its argument register). Left: the dead `adde` of the rounded end takes r3 for retail's r4 (no
- * spelling of the end, the bound test, the refill's order or the optimizer and scheduling pragmas
- * moves it; retail's r3 must be held by a neighbour live across it, e.g. the -32 mask).
- * Wave 49: the trace shows the dead `adde` (node 133) interfering only with r5-r7 and the saved
- * values, not with the 31 or the -32 (the 64-bit AND of the high word is gone before the graph is
- * built); colsim finds no single renumbering or added neighbour that gives r4. Tried: `& -32`,
- * `& ~31LL`/`~31UL`/`~(s64)31`/`(s32)~31`, a mask local, an s64 sum local, operand orders (all
- * unchanged), and the (s32) cast before the mask (drops the adde, 24 rows).
- * Wave 50 (S1, tools/schedtrace.py): the 1 row is a register (the dead adde's r3 for retail's r4),
- * not an order: the refill blocks reach the scheduler in retail's order and the instruction
- * order in the object is retail's; an allocator question (tools/alloctrace.py, colsim).
- * Wave 52 (R3, schedtrace): retail's r4 needs a neighbour in r3 when the dead adde is coloured,
- * i.e. the -32 mask ahead of the adde in the first scheduling pass; the adde is urgent in cycle 2
- * (its carry chain runs through the offset's subfc to the compare) and the li is not, so no
- * pass-0 order of this block gives it. ReportError is `static inline` (a plain static left a
- * 60-byte out-of-line copy in .text that retail does not have).
- * Wave 53 (R3, alloctrace --ir/--node, schedtrace): at the graph build the refill block still holds
- * the 64-bit mask's high AND (`and v136, v133, v135`, deleted after allocation), which reads the
- * dead adde's v133 after the -32 (v134) is defined; yet v133 and v134 both take r3, so the graph
- * builder does not count uses by instructions whose results are dead. Retail's r4 is exactly what
- * counting that use gives (v133 then interferes with the -32 coloured r3 first), so the residue
- * looks like a liveness difference of retail's compiler build, not a source shape.
- * Wave 56 (R3, probes/RenderWare_RtFSystDVD_W56R3*.py): colsim's single changes are the 31's high
- * word (li 0, v131) numbered above the bound's sum (v142), or the sum's low word (v132) above the
- * -32 (v134); no type of the mask or the sum (high mask 0 or -1, unsigned, s64 constants) moves
- * them.
- * Wave 57 (R3, probes/RenderWare_RtFSystDVD_W57R3.py): why the high AND's use is not counted. The
- * graph builder skips the instructions that were flagged dead before allocation (the high AND and
- * the high mask's li have no neighbours at all), but not carry writers: the offset's dead subfe
- * keeps the shared zero (v131) live past the sum and the -32. A carry-writing consumer of the
- * end's high word (an s64 `end` subtracted in 64 bits, `bytes = end64 - offset`) does keep the
- * AND alive, but then the deletion after allocation (one pass, top down) keeps the AND (its result
- * was still used when it was visited) and the low half is a subfc where retail has subf: 140
- * rows. So retail's dead adde needs the AND flagged dead AND its use counted, which this compiler
- * does not do in one function: the wave 53 reading (a liveness difference of retail's build)
- * stands.
- * Wave 43 (probes/RenderWare_RtFSystDVD_W43*.py) gave it retail's saved registers: the size's
- * misalignment is local to the asynchronous block and one function-scope count serves the
- * buffered copy; the asynchronous test is bare (`else if (file->field_0x18)`), which lets the
- * refill pass the flag it already loaded.
+ * Matching (wave 58; its .sdata gap of 3 bytes is padding). The read, fn_8047AC10, was the last
+ * function (probes/RenderWare_RtFSystDVD_W4*.py to W58R3*.py):
+ * - Wave 43: retail's saved registers: the size's misalignment is local to the asynchronous block,
+ *   one function-scope count serves the buffered copy, and the asynchronous test is bare
+ *   (`else if (file->field_0x18)`), which lets the refill pass the flag it already loaded.
+ * - Waves 44-47: the refill forms the rounded end before the block's offset (retail's dead `adde`
+ *   of the end's high word, and the offset's `subfc` after it), and the loop tests the file's
+ *   fields directly. The position's high word (tools/alloctrace.py node v51) must be pushed late
+ *   (degree 31 or more) to take retail's r0 in the loop test.
+ * - Wave 58 (tools/schedtrace.py): the last row, the dead `adde`'s r4, needs the -32 ahead of the
+ *   adde in the first scheduling pass, so that the -32 is live there and takes r3 first. That
+ *   happens when the buffer size is loaded straight into `bytes` (an inline getter's return copy
+ *   was the load's freed successor, which put the load into cycle 0 and the zero and the -32 behind
+ *   it). The unsigned mask `~31u` (high word 0) makes the dead high AND use the zero already there
+ *   instead of an `li -1`, so in that pass the end's AND fills cycle 3, the high AND cycle 4 and the
+ *   offset's dead `subfe` goes last; the position's high word then stays live across the bound's
+ *   sum and the offset's copy, which gives it the neighbours it needs (degree 32). `end` is 32-bit,
+ *   so the mask's high word changes nothing in the result.
  *
  * Written from the retail code; the fn_ symbols are kept because game code calls them by address.
  * C.
@@ -267,8 +227,6 @@ typedef struct R5Int64 {
 
 /* Reads from a file on the DVD: whole aligned blocks straight into `buffer`, the rest through
  * the file's 32-byte aligned buffer. Returns the number of bytes read. */
-static inline s32 DVDFileBufferSize(RtFile *file) { return file->bufferSize; }
-
 u32 fn_8047AC10(RtFile *file, void *buffer, u32 size) {
     s32 remaining;
     s32 bytes;
@@ -373,10 +331,10 @@ u32 fn_8047AC10(RtFile *file, void *buffer, u32 size) {
             remaining -= bytes;
             buffer = (u8 *)buffer + bytes;
         } else {
-            s32 end = (file->length + 31) & ~31;
+            s32 end = (file->length + 31) & ~31u;
             s32 offset = file->position - fileMisalign;
 
-            bytes = DVDFileBufferSize(file);
+            bytes = file->bufferSize;
             if (end < bytes + offset) {
                 bytes = end - offset;
             }

@@ -389,7 +389,18 @@ Rt2dPath *fn_8047548C(void) {
  * allocator). Inline wrappers round the recursive call (plain, or writing their parameters)
  * leave no copy for the allocator to delete (43 rows); forcing a second pass with an extra
  * byte store (an experiment, not a shape) reorders the block on this source's registers
- * instead (57-65 rows). It needs both the trigger and retail's float allocation. */
+ * instead (57-65 rows). It needs both the trigger and retail's float allocation.
+ * Wave 58 (R3, probes/RenderWare_Rt2dPath_W58R3*.py): the block's 55 instructions already come in
+ * retail's opcode order; what differs is the float registers (x0, x1 and bx are f8, f11 and f6 in
+ * retail, f11, f6 and f8 here) and which of each pair comes first among the r1 sums, the l2
+ * products and the l2 stores. The only deletions in this function are compares folded into
+ * record forms, and no form tried adds one to the block. Tried: the sums through a variable (a new
+ * local, or reusing dot, blen, ax/ay, bx/by or x0/y0; best 46 rows, 19 of 29 float registers
+ * wrong against 22 here); the halving reading p[0] and p[1] again (their loads are not shared: 3
+ * more instructions); the halving before the flat line (the blocks follow the source: 131 rows);
+ * a midpoint inline; a left pointer. The 0.5f label is @144 in retail and @159 here. The counter
+ * counts variable webs (each extra definition of a reused variable costs one), so retail has 15
+ * fewer webs somewhere between fn_80474EA0's 1.0f (@40 in both) and this constant. */
 void fn_804754F4(Rt2dPath *sub, const RwV2d *p, s32 depth) {
     RwBool stop = --depth < 0;
 
