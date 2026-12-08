@@ -56,12 +56,35 @@
  * (fn_8040102C 5 rows: the word in r5, retail r6) the chain as separate temporaries, nested, on a
  * copied input, through a pointer, into a block temporary or from a volatile read keeps the word
  * in r5 (r0 through the pointer): data dies at the load, so nothing in r5 is a neighbour of the
- * word.  probes/CRI_sfh_info_W57C5.py. */
+ * word.  probes/CRI_sfh_info_W57C5.py.
+ * Wave 58 (agent C5): all 28 match, with the file deferred and the peephole on.  The stwbrx rule is
+ * a pre-allocation peephole on a store whose value is the merged rlwinm/rlwimi chain of ONE
+ * register that still holds the same value at the store: a chain over two registers, a store in
+ * another block, or that register redefined between the swap and the store keeps the chain and a
+ * plain stw.  A dead redefinition reaches the peephole only when it writes the carry (a signed
+ * shift: a dead srwi, add, load or copy is deleted first), the variable is one web (opt_lifetimes
+ * off) and dead assignments are kept (opt_dead_assignments off); the post-allocation peephole then
+ * deletes it, so it leaves no code but still counts in the interference graph.  Each reader writes
+ * `w = word; r = SfhSwap32(w); d = (s32)w >> 2; w = (s32)w >> 1; *out = r;`: the shift of w hides
+ * the swap from the stwbrx rule, and the dead d (declared first, so coloured before w, beside the
+ * chain's r0) takes the lowest free register (r5, or r4 in fn_80400AD4), which leaves the word
+ * r6 as retail.  These two statements are NOT the original's code: retail's compiler (a later
+ * CodeWarrior without the stwbrx rule, as the GC/3.0a builds show) needed neither; they are the
+ * GC/2.7 workaround for a compiler-version difference.  `w = (s32)data >> 1` alone also matches
+ * the six header readers (data kept live past the load holds r5); the dead statements inside an
+ * inline function are deleted early (stwbrx again).  The swap high byte first gives retail's
+ * rlwimi order.  probes/CRI_sfh_info_W58C5.py to W58C5d.py. */
+/* For the readers' dead shifts (see the header): one web per variable, dead assignments kept until
+ * allocation.  Every other function of the file compiles the same with or without them. */
+#pragma opt_lifetimes off
+#pragma opt_dead_assignments off
 #define CRI_SFH_INLINES
 #include "CRI/c7.h"
 
+/* The 32-bit swap, high byte first: GC/2.7's peephole merges it into retail's rlwinm and three
+ * rlwimi in this order (the low byte first gives the same four in another order). */
 static inline u32 SfhSwap32(u32 v) {
-    return (v >> 24) | ((v >> 8) & 0xFF00) | ((v << 8) & 0xFF0000) | (v << 24);
+    return (v << 24) | ((v << 8) & 0xFF0000) | ((v >> 8) & 0xFF00) | (v >> 24);
 }
 
 static inline s16 SfhSwap16(s32 v) {
@@ -75,13 +98,20 @@ static inline s16 SfhSwap16b(s32 v) {
 
 s32 fn_804016A8(SfhInfo *sh, s32 *out) {
     SfhData *data;
+    s32 d;
+    u32 w;
+    u32 r;
 
     *out = 0;
     data = SfhGetData(sh);
     if (!SfhReady(sh)) {
         return 0;
     }
-    *out = SfhSwap32(data->f_80);
+    w = data->f_80;
+    r = SfhSwap32(w);
+    d = (s32)w >> 2; /* dead: the stwbrx workaround (header) */
+    w = (s32)w >> 1; /* dead */
+    *out = r;
     return 1;
 }
 
@@ -111,13 +141,20 @@ s32 fn_8040157C(SfhInfo *sh, s32 *out) {
 
 s32 fn_804014E0(SfhInfo *sh, s32 *out) {
     SfhData *data;
+    s32 d;
+    u32 w;
+    u32 r;
 
     *out = 0;
     data = SfhGetData(sh);
     if (!SfhReady(sh)) {
         return 0;
     }
-    *out = SfhSwap32(data->f_8C);
+    w = data->f_8C;
+    r = SfhSwap32(w);
+    d = (s32)w >> 2; /* dead: the stwbrx workaround (header) */
+    w = (s32)w >> 1; /* dead */
+    *out = r;
     return 1;
 }
 
@@ -171,6 +208,9 @@ s32 fn_804012B0(SfhInfo *sh, s32 *out) {
 
 s32 fn_80401200(SfhInfo *sh, s32 *out) {
     SfhData *data;
+    s32 d;
+    u32 w;
+    u32 r;
 
     *out = 0;
     data = SfhGetData(sh);
@@ -180,43 +220,68 @@ s32 fn_80401200(SfhInfo *sh, s32 *out) {
     if (sh->ver < 110) {
         return 0;
     }
-    *out = SfhSwap32(data->f_B4);
+    w = data->f_B4;
+    r = SfhSwap32(w);
+    d = (s32)w >> 2; /* dead: the stwbrx workaround (header) */
+    w = (s32)w >> 1; /* dead */
+    *out = r;
     return 1;
 }
 
 s32 fn_80401164(SfhInfo *sh, s32 *out) {
     SfhData *data;
+    s32 d;
+    u32 w;
+    u32 r;
 
     *out = 0;
     data = SfhGetData(sh);
     if (!SfhReady(sh)) {
         return 0;
     }
-    *out = SfhSwap32(data->f_B8);
+    w = data->f_B8;
+    r = SfhSwap32(w);
+    d = (s32)w >> 2; /* dead: the stwbrx workaround (header) */
+    w = (s32)w >> 1; /* dead */
+    *out = r;
     return 1;
 }
 
 s32 fn_804010C8(SfhInfo *sh, s32 *out) {
     SfhData *data;
+    s32 d;
+    u32 w;
+    u32 r;
 
     *out = 0;
     data = SfhGetData(sh);
     if (!SfhReady(sh)) {
         return 0;
     }
-    *out = SfhSwap32(data->f_BC);
+    w = data->f_BC;
+    r = SfhSwap32(w);
+    d = (s32)w >> 2; /* dead: the stwbrx workaround (header) */
+    w = (s32)w >> 1; /* dead */
+    *out = r;
     return 1;
 }
 
 s32 fn_8040102C(SfhInfo *sh, s32 *out) {
     SfhData *data;
+    s32 d;
+    u32 w;
+    u32 r;
 
     *out = 0;
     data = SfhGetData(sh);
     if (!SfhReady(sh)) {
         return 0;
     }
-    *out = SfhSwap32(data->f_C0);
+    w = data->f_C0;
+    r = SfhSwap32(w);
+    d = (s32)w >> 2; /* dead: the stwbrx workaround (header) */
+    w = (s32)w >> 1; /* dead */
+    *out = r;
     return 1;
 }
 
@@ -270,6 +335,9 @@ s32 fn_80400C30(SfhInfo *sh, u8 id, s32 *out) {
 
 s32 fn_80400AD4(SfhInfo *sh, u8 id, s32 *out) {
     SfhEnt *e;
+    s32 d;
+    u32 w;
+    u32 r;
 
     *out = 0;
     e = SfhFind(sh, id);
@@ -279,7 +347,11 @@ s32 fn_80400AD4(SfhInfo *sh, u8 id, s32 *out) {
     if (SfhKind(id) != 0xC0) {
         return 0;
     }
-    *out = SfhSwap32(e->u.a.f_1C);
+    w = e->u.a.f_1C;
+    r = SfhSwap32(w);
+    d = (s32)w >> 2; /* dead: the stwbrx workaround (header) */
+    w = (s32)w >> 1; /* dead */
+    *out = r;
     return 1;
 }
 

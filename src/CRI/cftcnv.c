@@ -57,7 +57,19 @@
  * the same code (@59, probes/CRI_cftcnv_W57c6b.py); cft_clip costs 3 for its definition and 1-2
  * per expansion, but the clamp written out loses retail's constant order (39 rows). The Cb/Cr
  * loop as an expanded inline (W57c6a) does not fix the entry block. Not applied: the numbers
- * must come out at retail's before the source changes. */
+ * must come out at retail's before the source changes.
+ * Wave 58 (C5): applied. The other 4 are reused variables: under opt_lifetimes each later loop's
+ * reuse of i, and the second ramp's reuse of v, is a new lifetime that costs a number. With the
+ * while loops, a counter per loop and a value per ramp, the pool is @55 and the 255.0f @62 as in
+ * retail, and the whole unit's code is byte-identical to the for/i/v form (one value shared by
+ * the ramps gives @56; the ramp value as a chained assignment gives @55 but other code)
+ * (probes/CRI_cftcnv_W58C5e.py).
+ * fn_80409D20, wave 58 (probes/CRI_cftcnv_W58C5.py): the y product as a declared local stored at
+ * once, with opt_propagation off for the function, gives retail's float registers (11 rows).
+ * Left: the GPR entry (retail colours the coefficient table's lis after the pool's lis and addi,
+ * colsim: its node would have to be numbered among the declared locals; the pool's address is
+ * numbered first in every form tried, the table as a local, as globals indexed in the loop, with
+ * opt_pointer_analysis) and the y store's position (storing y third moves the y product off f8). */
 #include "CRI/c8.h"
 
 /* The YCbCr coefficient tables (fn_80409D20) and the GQR4 value the converters save. */
@@ -159,9 +171,10 @@ void fn_80408680(MwPly *ply, void *frm, Sint32 a) {
 void fn_80408740(CftEnt *tbl, Uint8 a0, Uint8 a1, Uint8 a2) {
     CftEnt *cb = tbl + 0x100;
     CftEnt *cr = tbl + 0x200;
-    Sint32 i;
-    Float32 v;
-    for (i = 0; i < 256; i++) {
+    Sint32 i, j, k, m;
+    Float32 v, w;
+    i = 0;
+    while (i < 256) {
         cb[i][3] = 2.017f * (Float32)(i - 128) + 0.5f;
         cb[i][2] = -0.392f * (Float32)(i - 128) + 0.5f;
         cb[i][1] = 0.0f;
@@ -170,26 +183,33 @@ void fn_80408740(CftEnt *tbl, Uint8 a0, Uint8 a1, Uint8 a2) {
         cr[i][2] = -0.813f * (Float32)(i - 128) + 0.5f;
         cr[i][1] = 1.596f * (Float32)(i - 128) + 0.5f;
         cr[i][0] = 0.0f;
+        i++;
     }
-    for (i = 0; i < 48; i++) {
-        tbl[i][3] = -18.130136f;
-        tbl[i][2] = -18.130136f;
-        tbl[i][1] = -18.130136f;
-        tbl[i][0] = a0;
+    j = 0;
+    while (j < 48) {
+        tbl[j][3] = -18.130136f;
+        tbl[j][2] = -18.130136f;
+        tbl[j][1] = -18.130136f;
+        tbl[j][0] = a0;
+        j++;
     }
-    for (i = 48; i < 130; i++) {
-        v = 4.6363635f * cft_clip((Float32)i - 68.0f, 0.0f, 255.0f) + 0.5f;
-        tbl[i][3] = v;
-        tbl[i][2] = v;
-        tbl[i][1] = v;
-        tbl[i][0] = a1;
+    k = 48;
+    while (k < 130) {
+        v = 4.6363635f * cft_clip((Float32)k - 68.0f, 0.0f, 255.0f) + 0.5f;
+        tbl[k][3] = v;
+        tbl[k][2] = v;
+        tbl[k][1] = v;
+        tbl[k][0] = a1;
+        k++;
     }
-    for (i = 130; i < 256; i++) {
-        v = 2.2972972f * cft_clip(247.0f - (Float32)i, 0.0f, 255.0f) + 0.5f;
-        tbl[i][3] = v;
-        tbl[i][2] = v;
-        tbl[i][1] = v;
-        tbl[i][0] = a2;
+    m = 130;
+    while (m < 256) {
+        w = 2.2972972f * cft_clip(247.0f - (Float32)m, 0.0f, 255.0f) + 0.5f;
+        tbl[m][3] = w;
+        tbl[m][2] = w;
+        tbl[m][1] = w;
+        tbl[m][0] = a2;
+        m++;
     }
 }
 
@@ -900,21 +920,27 @@ void fn_80409C84(const CftFrm *frm, const CftSrc *src, const Uint32 *mode) {
 }
 #pragma opt_propagation reset
 
-/* Builds the YCbCr coefficient tables (not unrolled in retail). */
+/* Builds the YCbCr coefficient tables (not unrolled in retail).  The y product is a named local
+ * and opt_propagation is off (as for fn_80409C84): that gives retail's float registers (18 rows to
+ * 11, see the header). */
 #pragma opt_unroll_loops off
+#pragma opt_propagation off
 void fn_80409D20(void) {
     Sint32 i;
+    Float32 yv;
     Float32 *y = lbl_805DEFA0.y;
     Float32 *cbg = lbl_805DEFA0.cb_g;
     Float32 *cbb = lbl_805DEFA0.cb_b;
     Float32 *crr = lbl_805DEFA0.cr_r;
     Float32 *crg = lbl_805DEFA0.cr_g;
     for (i = 0; i < 256; i++) {
-        *y++ = 1.164f * (Float32)(i - 16);
+        yv = 1.164f * (Float32)(i - 16);
+        *y++ = yv;
         *cbg++ = -0.392f * (Float32)(i - 128);
         *cbb++ = 2.017f * (Float32)(i - 128);
         *crr++ = 1.596f * (Float32)(i - 128);
         *crg++ = -0.813f * (Float32)(i - 128);
     }
 }
+#pragma opt_propagation reset
 #pragma opt_unroll_loops reset
