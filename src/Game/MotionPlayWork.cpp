@@ -108,7 +108,20 @@
  * fn_8041DBD4 (35 rows) is a stuck graph: copies at the ROT points fix all but list, again and m;
  * fn_8041ED8C (61 rows) needs target, n and the two bss addresses pushed after the n loop's
  * offsets; fn_804165D8 (285 rows, register-blind identical) needs `type` and doIt numbered after
- * its loop webs, which no declaration order or inline loop gives. */
+ * its loop webs, which no declaration order or inline loop gives.
+ * Wave 58 (agent X1, probes/Game_MotionPlayWork_W58X1a-e.py): with the unit set to Matching the
+ * DOL differs only in these three functions (fn_804165D8 202 words, fn_8041ED8C 60, fn_8041DBD4
+ * 35); the section sizes differ only by the alignment of the weak copies, so the unit links as
+ * soon as they match. No change kept: tools/shapesearch.py (pragmas in pairs, declaration moves,
+ * splits and hoists to depth 2) leaves the three as they are or worse; ROTATE_ZYX as an inline
+ * function adds two constants and breaks its four matched users; the angles in an array cost
+ * three temporaries; fn_8041ED8C's layer matrix kept in a local (as fn_8041F7D0) is one
+ * temporary short of retail's count. In colsim, fn_8041ED8C's retail order takes at least seven
+ * simplify passes (ours three): list, entries and the two bss bases must still have 29
+ * neighbours when target and n are pushed, and those when the n loop's offsets are. fn_804165D8
+ * needs free and reused coloured before type (retail r31, r12, r30; ours r31, r11, r12, whose li
+ * 3 then schedules before the stmw: its 6 register-blind rows) and the first n2 web in a volatile
+ * register (r10, ours r27); no order of its declared locals gives that (best 86 of 150 values). */
 #include <dolphin/types.h>
 #include <cmath>
 #include <string.h>
