@@ -23,9 +23,9 @@
  * - fn_8040A4A8: det declared first (colsim: numbered above a..i) and the three cofactors retail
  *   computes with fnmsubs written negated, -(b * i - c * h).
  * The table state is separate statics (retail walks ramp0..2 with their own pointers and reloads
- *   tbl0..2 from memory), put in retail's .bss order by an uncalled stand-in; another stand-in
- *   places the 0.0f retail keeps after the inversion's 1.0f, and the banner is defined last so that
- *   it follows the constants.
+ *   tbl0..2 from memory), put in retail's .bss order by an uncalled stand-in; fn_8040AB94 makes
+ *   the 0.0f retail keeps after the inversion's 1.0f (wave 59, see there), and the banner is
+ *   defined last so that it follows the constants.
  * Wave 57 (C6): the @N numbers. Retail's constants are @26 @27 @29 (fn_80409E1C), @108 (the 1.0f
  *   of fn_8040A4A8) and @171 (the 0.0f); the wave 56 source gave @113 and @176. Measured (probes/
  *   CRI_cft_W57c6l..s.py, build/t/atn*.py): a `for` loop costs one number more than the same loop
@@ -43,7 +43,8 @@
  *   result all on dead variables (j, t, v): with only index and value reused their new lifetimes
  *   are numbered above the result's own variable and take r9/r10 before it (colsim: hv/ht swap).
  *   The five reuses cost five numbers: the 0.0f stand-in (the constant of a function the game
- *   does not link, so its place is free) now sits before fn_8040AB94, which gives four back, and
+ *   does not link, so its place is free) sat before fn_8040AB94, which gave four back (wave 59:
+ *   fn_8040AB94 makes the constant itself, same numbers), and
  *   the r0 ramp's second loop is a while loop (W57c6n..p; the inline forms of waves 54-57 match
  *   too but cost 24 numbers).
  * - fn_80409E1C (matched, wave 58): the three tables are Float32 * (not rows of four) and indexed
@@ -79,7 +80,30 @@
  *   swaps the add's operands (retail: previous row first) and costs 2 numbers (128 rows best,
  *   W58c6h); `s = prev + s` forward-substitutes the init even with propagation off; in this
  *   body the declaration order changes only registers (W58c6j).
- * .bss and .rodata end 4 and 5 bytes short of retail's 8-aligned split ends (padding). */
+ *   Wave 59 (C6), 112 -> 87 rows, numbers unchanged: the row-end term pitch * 3 + (pitch - width)
+ *   as the named local `next`, and the locals declared s3 src s2 y bw bh pitch out s1 next s4
+ *   (probes/CRI_cft_W59c6b..c.py: the loop's band of declared locals is coloured in descending
+ *   index in one push pass, which asks for this order), give retail's preamble and loop registers
+ *   (pitch r11, next r30, src r6, s1 r31, s2 r7, s3 r4, y r8, bw r9, bh r10, out r12). The named
+ *   term takes one number fewer (@107/@170); the outer loop as a `for` (same code) gives it back.
+ *   Left: s1's step is add-propagated (its +4 folded into the next row's displacements and
+ *   `add s2,s1,s2` moved ahead of the row; retail keeps addi 4; add), s1 += src comes out
+ *   `add s1,s1,src` (retail: src first), row 1 lacks a's copy (mr r25,r28) and the row
+ *   temporaries' registers differ (autowant/colsim: 22 of 74 nodes wrong, greedy stalls at 10).
+ *   Measured (W59c6d..e): post-increment rows keep every step but emit every add self-first; any
+ *   `s = prev + s` splits the web under opt_lifetimes and drops the step copies (164 rows or
+ *   more, under every pragma and pair); with opt_lifetimes off (one web per variable) the
+ *   steps, copies and add order are retail's exactly, but each named row word then keeps an mr
+ *   copy (123-146 rows)
+ *   and rows written into the stores cannot load the next word ahead of the store (112 rows, 5
+ *   numbers fewer); a dead `d = s & 1` after the step does not stop the propagation here (106);
+ *   numbering the OR before the out[] load (`(a | 0xFF00FF) & out[k]`, or a named c) gives
+ *   retail's row-1 copy and first registers but swaps the AND's operands (135 rows) or colours c
+ *   with a (125); `&=`, `*out++ &=` and constant spellings change nothing (87-96).
+ * .bss and .rodata end 4 and 5 bytes short of retail's 8-aligned split ends: padding (wave 59,
+ *   flipped in the worktree: the linked .rodata and .data equal retail's word for word and the
+ *   next unit's .bss starts at 0x805E0720). .text is the .bss-order stand-in's 52 bytes over
+ *   (dropped by the link), less fn_8040A0E0's missing instruction. */
 #include "CRI/c8.h"
 
 /* The converters' argument blocks (see CRI/cftcnv.c's fn_80409C84). */
@@ -248,13 +272,17 @@ void fn_8040A044(const CftFrm *frm, const CftSrc *src, Uint8 *const *mode) {
 /* Keys alpha from a luminance plane through the byte table: each 4x4 block of the RGBA8 texture's
  * AR half gets tbl[Y] as alpha. */
 void fn_8040A0E0(CftDst *dst, CftArg *arg, Uint8 *tbl) {
-    Sint32 s1, s2, s3, s4;
+    Sint32 s3;
+    Uint8 *src;
+    Sint32 s2;
     Sint32 y;
     Sint32 bw;
     Sint32 bh;
-    Uint32 *out;
-    Uint8 *src;
     Sint32 pitch;
+    Uint32 *out;
+    Sint32 s1;
+    Sint32 next;
+    Sint32 s4;
     Sint32 width;
     Sint32 x, skip;
     Uint32 a, b;
@@ -263,10 +291,10 @@ void fn_8040A0E0(CftDst *dst, CftArg *arg, Uint8 *tbl) {
     bh = (Sint32)arg->f08 / 4;
     pitch = (Sint32)dst->f0C;
     skip = ((Sint32)arg->f0C - width) / 4;
+    next = pitch * 3 + (pitch - width);
     out = arg->f00;
     src = dst->f00;
-    y = 0;
-    while (y < bh) {
+    for (y = 0; y < bh; y++) {
         x = 0;
         while (x < bw) {
             s1 = pitch - 4;
@@ -302,9 +330,8 @@ void fn_8040A0E0(CftDst *dst, CftArg *arg, Uint8 *tbl) {
             out += 16;
             x++;
         }
-        src += pitch * 3 + (pitch - width);
+        src += next;
         out += skip * 16;
-        y++;
     }
 }
 
@@ -455,16 +482,21 @@ void fn_8040A630(Uint8 *r0, Uint8 *r1, Uint8 *r2) {
     }
 }
 
-/* Stand-in (dropped by the link): retail's .rodata has a 0.0f after the matrix inversion's 1.0f,
- * the constant of a function the game does not link. Here, ahead of fn_8040AB94, it is numbered
- * @171 as in retail (see the header). */
-void cft_ClearInv(void) {
-    lbl_805E03C0[0] = 0.0f;
-}
-
-/* Finish. */
+/* Finish. Retail's body is a bare blr, and its .rodata keeps an unreferenced 0.0f (@171) after the
+ * matrix inversion's 1.0f. Not the original's code: the dead `z = 0.0f` reaches the register
+ * allocator under opt_dead_assignments off, which deletes it (the code stays blr, so the program
+ * is the same), but the constant is emitted for it, numbered @171 as in retail, and force_active
+ * marks the constant so that the link keeps it although nothing reads it. It steers .rodata only:
+ * the wave 57-58 stand-in that stored the constant to lbl_805E03C0 was dropped by the link with
+ * its constant, which left the linked .rodata 4 bytes short (wave 59, C6). */
+#pragma opt_dead_assignments off
+#pragma force_active on
 void fn_8040AB94(void) {
+    Float32 z;
+    z = 0.0f;
 }
+#pragma force_active reset
+#pragma opt_dead_assignments reset
 
 // lbl_8051A258: cft build
 static const char lbl_8051A258[] =
