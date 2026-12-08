@@ -140,7 +140,7 @@ class UnkFont_803424B0 {
     void fn_80342B94(const Line *line);
     void fn_80342960(s32 *x, s32 y, u8 c);
     void fn_80342794(s32 x, s32 y, const char *text);
-    const char *fn_803424B0(const char *text);
+    char *fn_803424B0(char *text);
 
     /* The glyph of character c, or 0. */
     const Glyph *GetGlyph(char c) {

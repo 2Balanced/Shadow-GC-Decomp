@@ -75,7 +75,7 @@ void UnkFont_803424B0::fn_80342B94(const Line *line) {
     m_scale = m_baseScale;
     s32 x = line->m_x + m_offsetX;
     if (line->m_type != 2) {
-        const char *text = line->m_text;
+        char *text = line->m_text;
         s32 spacing = m_spacing;
         float scale = m_scale;
         const Glyph *space = GetGlyph(' ');
@@ -173,7 +173,7 @@ void UnkFont_803424B0::fn_80342794(s32 x, s32 y, const char *text) {
 
 /* A two-digit hexadecimal value (name inferred). Retail reads the second character for both
  * digits and shifts the first by 8, so only that character counts. */
-static inline u8 ParseHex(const char *text) {
+static inline u8 ParseHex(char *text) {
     s32 digits[2] = {0, 0};
     for (int i = 0; i < 2; i++) {
         if (text[1] >= '0' && text[1] <= '9') {
@@ -187,88 +187,28 @@ static inline u8 ParseHex(const char *text) {
     return digits[0] << 8 | digits[1];
 }
 
-/* NonMatching (85%): retail reloads text[1] in every pass of ParseHex's loop; GC/2.7 hoists the
- * load out of the loop for every shape tried (a local char, a pointer or reference parameter, the
- * digits as a struct member, through a pointer or volatile), and keeps p in r4 instead of r5.
- * Wave 42 (probes/Game_AdvStaffRollFont_W42*.py, 23 more): the hoist is not the loop-invariant
- * pass: `#pragma opt_loop_invariants off` (and -opt noloop/noloopinvariants, opt_pointer_analysis,
- * opt_partial, opt_strength_reduction, opt_lifetimes, opt_dead_assignments, opt_unroll_loops off)
- * leaves the code byte for byte; only -O2 keeps the load in the loop, without the counted loop.
- * A volatile read of the character (54 rows of 98) reloads it but promotes it once where retail
- * promotes it again in each test; a char local in or out of the loop, a non-const or non-static
- * helper, an int return and the digits through a pointer are worse. Wave 43: the
- * common-subexpression, loop-invariant, lifetime, pointer-analysis and propagation pragmas around
- * ParseEscape, alone, in pairs and in threes, keep the hoist (98 rows or more;
- * probes/Game_AdvStaffRollFont_W43.py). Linked as Matching, the DOL differs only inside it.
- * Wave 47 (probes/Game_AdvStaffRollFont_W47.py): the volatile read (one load per pass, 54 rows)
- * as a char, const char or s8 local, under opt_propagation, opt_lifetimes or opt_dead_assignments
- * off stays at 54; with opt_common_subs off it is 149. */
-/* Wave 49 (agent g3, probes/Game_AdvStaffRollFont_W49g3.py): not a register residue. The index
- * written (i & 0) + 1, i * 0 + 1, i - i + 1 and (text + i)[1 - i] is folded and hoisted the same
- * (98 rows). The load leaves the loop before scheduling, so tools/schedtrace.py does not bear on it:
- * the scheduler only orders instructions inside one block. */
-/* Wave 51 (agent M8, probes/Game_AdvStaffRollFont_W51M8.py): the digit stored through a pointer
- * that might alias the text (&digits[i], digits + i, a moving pointer, a char-pointer cast) does
- * not keep the load in the loop (153 to 258 rows); optimization_level 3, opt_unroll_loops,
- * opt_vectorize_loops, optimize_for_size, opt_dead_code and opt_strength_reduction around
- * ParseEscape or ParseHex leave the 98 rows; optimization_level 2 keeps the load in the loop but
- * gives up the counted loop (118 rows). */
-/* Wave 52 (agent G4, probes/Game_AdvStaffRollFont_W52G4.py): ParseHex writing to its parameter
- * (`text = text`, `text += 0`, a cast, at the top, in the loop or in its step) or reading through a
- * copy made in the loop leaves the hoist and the 98 rows. */
-/* Wave 53 (agent G3, probes/Game_AdvStaffRollFont_W53G3.py): the hoisted value is the first
- * test's lbz + extsb (the block that runs every pass; the later tests re-extend in the loop). A
- * while loop and a u32 counter keep it (98 rows); do-while and goto loops lose the counted loop
- * (226), the range tests through an inline InRange(c, lo, hi) change the code (160). */
-/* Wave 55 (agent G2, probes/Game_AdvStaffRollFont_W55G2.py): flipped to Matching in a worktree,
- * main.dol differs only inside this function (the section size gaps -1/-3 are absorbed). The hoist
- * is GC/2.7's loop-invariant motion and it ignores almost every store: a store in the loop to a
- * global, through an unknown global pointer (s32 or char), through an int- or char-cast address of
- * digits, or a volatile digits array leave the load hoisted; only a store through text itself
- * (`text[3] = 0`) keeps it in the loop. An unknown trip count (global bound, the bound as a
- * parameter or local, i started from digits[0]) still hoists; s8/s16/u8 counters lose the counted
- * loop and still hoist; ParseHex defined after the caller, a reference or const-reference text
- * parameter, a char-reference parameter, non-const text, digits as an out parameter and
- * opt_pointer_analysis on/off do not change it. `switch (p[-1])` gives 97 rows (retail's
- * prologue order needs p formed before the switch load). */
-/* Wave 56 (agent G2, probes/Game_AdvStaffRollFont_W56G2.py): the hoist treats a load through a
- * parameter pointer as killed only by a store through that pointer. A call in the loop leaves
- * text[1] hoisted (236-237 rows), but the same byte read from a global array stays in the loop
- * after a call (236) and is hoisted without one (121); read through a global pointer, the pointer
- * and the byte are both hoisted (154). The store through text kept at the loop's top,
- * `((char *)text)[1] = text[1];`, gives retail's loop body but 140 rows: it also stops the
- * optimizer sharing the {0, 0} initialiser of digits (the copy at 8(r1)) between the three
- * expansions, and the prologue order stays wrong. Pragmas not tried before (mwcceppc's option
- * names): opt_pointer_analysis_mode addr/ansi/type (with opt_pointer_analysis on too),
- * opt_strength_reduction_strict, ppc_unroll_speculative, opt_unroll_count 1: 98 rows; peephole
- * off 112, scheduling off 117; opt_common_subs off or global_optimizer off for the whole file 173.
- * A compiler build whose loop-invariant motion counts the indexed store digits[i] (or any store)
- * as a possible write to *text would keep the load in the loop as retail does; treated as a
- * compiler-version blocker. */
-/* Wave 57 (agent G2, probes/Game_AdvStaffRollFont_W57G2.py): the whole unit under every GC
- * compiler: only 2.5, 2.6 and 2.7 match the other eight functions (1.3: this one 67 rows, four
- * others wrong; 1.3.2: 84; 2.0: 86 with fn_80342D7C 16 rows), so GC/2.7 stands. Kept hoisted (98
- * rows): ParseHex on a char * (cast at the calls, p non-const too), a pointer array, digits'
- * address taken outside the loop (a pointer or reference read after it, *digits, (void)&digits);
- * a struct holding the pointer 100, a const s8 * 116, a const u8 * read cast to s8 87.
- * optimization_level 3 with any one opt_* pragma off: 98 (opt_common_subs off 173). */
-/* Wave 58 (agent G2, probes/Game_AdvStaffRollFont_W58G2.py; schedtrace): with
- * `#pragma scheduling off` around this function (117 rows) the first 0x28 bytes match retail, so
- * the entry block is a scheduling difference on top of the hoist. GC/2.7's scheduler gives
- * retail's `stwu; addi r5,r4,1; lbz r0,0(r4)` only when the switch's load has a memory edge from
- * the stwu (a load through text treated as one that may alias the stack) and p is kept off r4: a
- * leaf function's code starts in block 2, which pass 0 schedules, so the load is urgent and moves
- * first. Together with the load ParseHex's loop keeps, this points to loads through text being
- * worst-case aliased in the original build; no source form found. switch (p[-1]) 97; the switch
- * at the top with p advanced afterwards 140; do-while(0), a label, a goto or for(;;) around it,
- * a volatile read of *text, the pointer through integer casts, ParseHex as a cursor advancing p
- * (by reference or pointer), scheduling twice: 98; scheduling once 120. */
+/* The first vertex's alpha (source-only helper, name made up). Read through an inline, alpha's
+ * value is a temporary created before red's, so it is coloured first (r0, red r4, p r5) as in
+ * retail; read directly it is not (84 rows). */
+inline u8 GetAlpha(const RwIm2DVertex *v) {
+    return v->emissiveColor.alpha;
+}
+
+/* Waves 42-58 kept this function NonMatching: GC/2.7 hoisted text[1] out of ParseHex's loop and
+ * scheduled the switch's load before the stwu. Both came from the parameter being `const char *`:
+ * GC/2.7 gives a pointer parameter whose pointee is const an object of its own for alias analysis,
+ * and loads traced to it are not killed by any store to a local. Through a plain `char *` the loads
+ * are worst-case aliased, which keeps text[1] in the loop and gives retail's entry order (wave 59,
+ * agent G5, probes/Game_AdvStaffRollFont_W59G5.py). @N numbers: the const parameter's object took
+ * one number after the floats and GetAlpha's temporary takes one before them, so this function's
+ * three floats are one above retail's (@168-@170 for @167-@169); every later number, the conversion
+ * double @172 included, is retail's. */
 // fn_803424B0: parse escape
-const char *UnkFont_803424B0::fn_803424B0(const char *text) {
-    const char *p = text + 1;
+char *UnkFont_803424B0::fn_803424B0(char *text) {
+    char *p = text + 1;
     switch (*text) {
     case 'C': {
-        u8 alpha = m_vertices[0].emissiveColor.alpha;
+        u8 alpha = GetAlpha(m_vertices);
         u8 red = ParseHex(p);
         u8 green = ParseHex(p + 2);
         u8 blue = ParseHex(p + 4);
