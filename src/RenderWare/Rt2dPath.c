@@ -18,7 +18,8 @@
  * goes from 22 to 16 rows with opt_dead_assignments or opt_propagation off (its float
  * registers then differ only by declaration-independent swaps, _W43.py), fn_804754F4 from 60
  * to 55 with opt_common_subs off; fn_80476510 does not change.
- * NonMatching: fn_804754F4 alone since wave 57 (fn_80476510 matches: its count is a later web).
+ * Matching since wave 59: fn_804754F4, the last function left (fn_80476510 matched in wave 57:
+ * its count is a later web), with opt_dead_assignments off for that function alone.
  */
 #include "Game/rw/r5.h"
 
@@ -124,46 +125,6 @@ static inline void SubPathLineto(Rt2dPath *sub, const RwV2d *pos) {
     f32 squared;
     f32 dx;
     f32 dy;
-    f32 inverse;
-
-    node->type = 1;
-    node->pos.x = pos->x;
-    node->pos.y = pos->y;
-    dy = pos->y - node[-1].pos.y;
-    dx = node[-1].pos.x - pos->x;
-    squared = dy * dy + dx * dx;
-    length = fn_80482340(squared);
-    inverse = fn_80482394(squared);
-    node->normal.x = dy * inverse;
-    node->normal.y = dx * inverse;
-    node->dist = node[-1].dist + length;
-    if (count > 1) {
-        f32 scale;
-        f32 sumY;
-        f32 sumX;
-        f32 px = node[-1].normal.x;
-        f32 py = node[-1].normal.y;
-
-        sumY = py + node->normal.y;
-        sumX = px + node->normal.x;
-        scale = 1.0f / (px * sumX + py * sumY);
-        node[-1].normal.x = sumX * scale;
-        node[-1].normal.y = sumY * scale;
-    } else {
-        node[-1].normal = node->normal;
-    }
-}
-
-/* The same line for the flattener's flat case: its locals in another order, which gives retail's
- * dx f30, dy f29 and squared length f28 in that second expansion (wave 51; the first expansion,
- * the depth-limit case, needs the order above). */
-static inline void SubPathLinetoFlat(Rt2dPath *sub, const RwV2d *pos) {
-    s32 count = fn_8047E03C(sub->segments);
-    Rt2dPathNode *node = (Rt2dPathNode *)fn_8047DDBC(sub->segments, 0x30190);
-    f32 dx;
-    f32 dy;
-    f32 length;
-    f32 squared;
     f32 inverse;
 
     node->type = 1;
@@ -373,52 +334,82 @@ Rt2dPath *fn_8047548C(void) {
 
 /* Flattens the cubic curve p[0..3] into lines in `sub`: halves it until it lies within the
  * flatness tolerance of its chord, or `depth` halvings have been made.
- * NonMatching (43 rows, 59 before wave 51): retail numbers the chord test's values x0 f8, y0 f9,
- * x1 f11, y1 f0 and the halving sums from f6 down. Wave 51: the flat case's line through its own
- * helper (SubPathLinetoFlat) fixed its f28..f30; x1 read after x0 gives retail's load order; the
- * halving statement order below is the best of every order of the six first-level statements
- * (probes/RenderWare_Rt2dPath_W51q.py) times every dependency-respecting order of the six
- * second-level ones for the eight best (W51r). Left: in retail the r1y sum comes before the r1x sum
- * while their products come r1x first, and l3x before l3y, which no statement order gives (pass 0
- * of the scheduler; a copy the allocator deletes would reschedule the block after allocation, but
- * none of the forms tried, W51s, made one), and colsim finds no renumbering for x0/x1/ax/cy.
- * Wave 57 (R3, probes/RenderWare_Rt2dPath_W57R3b..d.py): retail's halving order is a pass-1 order
- * on retail's registers: the r1y product waits for the l1y store (both f2) and the l2y product
- * for the r1y sum's read of f4, which is why products and sums come in different orders. So
- * the block was scheduled again after allocation in retail (something in it deleted by the
- * allocator). Inline wrappers round the recursive call (plain, or writing their parameters)
- * leave no copy for the allocator to delete (43 rows); forcing a second pass with an extra
- * byte store (an experiment, not a shape) reorders the block on this source's registers
- * instead (57-65 rows). It needs both the trigger and retail's float allocation.
- * Wave 58 (R3, probes/RenderWare_Rt2dPath_W58R3*.py): the block's 55 instructions already come in
- * retail's opcode order; what differs is the float registers (x0, x1 and bx are f8, f11 and f6 in
- * retail, f11, f6 and f8 here) and which of each pair comes first among the r1 sums, the l2
- * products and the l2 stores. The only deletions in this function are compares folded into
- * record forms, and no form tried adds one to the block. Tried: the sums through a variable (a new
- * local, or reusing dot, blen, ax/ay, bx/by or x0/y0; best 46 rows, 19 of 29 float registers
- * wrong against 22 here); the halving reading p[0] and p[1] again (their loads are not shared: 3
- * more instructions); the halving before the flat line (the blocks follow the source: 131 rows);
- * a midpoint inline; a left pointer. The 0.5f label is @144 in retail and @159 here. The counter
- * counts variable webs (each extra definition of a reused variable costs one), so retail has 15
- * fewer webs somewhere between fn_80474EA0's 1.0f (@40 in both) and this constant. */
+ * Matches since wave 59 (R3, probes/RenderWare_Rt2dPath_W59R3*.py; waves 51-58 in W51q..W58R3*):
+ * - The two lines (depth limit, flat curve) are written out here rather than expanded from an
+ *   inline helper, each with its own declaration order (W59R3g..i: 20 of the 120 orders of the
+ *   five locals give each line its registers, the flat line's length, dx, dy and squared length
+ *   in f31..f28, and the corner block needs py and px declared before the sums).
+ * - The chord test's locals in this declaration order give retail's x0 f8, y0 f9, x1 f11, y1 f0
+ *   (W59R3d); they are assigned in retail's load order.
+ * - The halving sums go through ax and ay again, one variable web per definition, which numbers
+ *   them where retail's registers need them (W59R3e). The r1y sum is taken before the r1x
+ *   statement: retail's order of the r1 sums and products is the scheduler's first pass on that
+ *   source order (W59R3f), not a second pass as wave 57 read it.
+ * - opt_dead_assignments off keeps the last sum of ax and of ay (left[2].x's and left[3].y's) a
+ *   variable instead of a back-end temporary; without it 10 halving registers differ (23 rows).
+ *   opt_propagation off does the same (W59R3j). Not known to be retail's setting: it is kept
+ *   because it gives retail's allocation.
+ * The 0.5f label is @141 here, @159 before wave 59 and @144 in retail. Measured costs: an inline
+ * expansion of the line takes 15 numbers and the line written out 3, an unused inline definition
+ * 3 (the line helper 6), this pragma 4 (opt_propagation off 2), each extra definition of a reused
+ * variable 1 (W59R3j..r). */
+#pragma opt_dead_assignments off
 void fn_804754F4(Rt2dPath *sub, const RwV2d *p, s32 depth) {
     RwBool stop = --depth < 0;
 
     if (stop) {
-        SubPathLineto(sub, &p[3]);
+        s32 count = fn_8047E03C(sub->segments);
+        Rt2dPathNode *node = (Rt2dPathNode *)fn_8047DDBC(sub->segments, 0x30190);
+        f32 dy;
+        f32 dx;
+        f32 length;
+        f32 squared;
+        f32 inverse;
+
+        node->type = 1;
+        node->pos.x = p[3].x;
+        node->pos.y = p[3].y;
+        dy = p[3].y - node[-1].pos.y;
+        dx = node[-1].pos.x - p[3].x;
+        squared = dy * dy + dx * dx;
+        length = fn_80482340(squared);
+        inverse = fn_80482394(squared);
+        node->normal.x = dy * inverse;
+        node->normal.y = dx * inverse;
+        node->dist = node[-1].dist + length;
+        if (count > 1) {
+            f32 scale;
+            f32 py = node[-1].normal.y;
+            f32 px = node[-1].normal.x;
+            f32 sumX;
+            f32 sumY;
+
+            sumY = py + node->normal.y;
+            sumX = px + node->normal.x;
+            scale = 1.0f / (px * sumX + py * sumY);
+            node[-1].normal.x = sumX * scale;
+            node[-1].normal.y = sumY * scale;
+        } else {
+            node[-1].normal = node->normal;
+        }
     } else {
-        f32 x1;
         f32 bx;
         f32 by;
-        f32 blen;
         f32 ax;
+        f32 blen;
+        f32 x0;
+        f32 y0;
+        f32 tolerance;
+        f32 x1;
         f32 ay;
         f32 dot;
-        f32 y0 = p[0].y;
         RwBool flat;
-        f32 tolerance = lbl_805E1950.flatDepth;
-        f32 y1 = p[1].y;
-        f32 x0 = p[0].x;
+        f32 y1;
+
+        y0 = p[0].y;
+        tolerance = lbl_805E1950.flatDepth;
+        y1 = p[1].y;
+        x0 = p[0].x;
         x1 = p[1].x;
         bx = p[3].x - x0;
         by = p[3].y - y0;
@@ -436,24 +427,67 @@ void fn_804754F4(Rt2dPath *sub, const RwV2d *p, s32 depth) {
             flat = blen * ((cx * cx + cy * cy) - tolerance) < dot * dot;
         }
         if (flat) {
-            SubPathLinetoFlat(sub, &p[3]);
+            s32 count = fn_8047E03C(sub->segments);
+            Rt2dPathNode *node = (Rt2dPathNode *)fn_8047DDBC(sub->segments, 0x30190);
+            f32 length;
+            f32 squared;
+            f32 dy;
+            f32 dx;
+            f32 inverse;
+
+            node->type = 1;
+            node->pos.x = p[3].x;
+            node->pos.y = p[3].y;
+            dy = p[3].y - node[-1].pos.y;
+            dx = node[-1].pos.x - p[3].x;
+            squared = dy * dy + dx * dx;
+            length = fn_80482340(squared);
+            inverse = fn_80482394(squared);
+            node->normal.x = dy * inverse;
+            node->normal.y = dx * inverse;
+            node->dist = node[-1].dist + length;
+            if (count > 1) {
+                f32 scale;
+                f32 py = node[-1].normal.y;
+                f32 px = node[-1].normal.x;
+                f32 sumX;
+                f32 sumY;
+
+                sumY = py + node->normal.y;
+                sumX = px + node->normal.x;
+                scale = 1.0f / (px * sumX + py * sumY);
+                node[-1].normal.x = sumX * scale;
+                node[-1].normal.y = sumY * scale;
+            } else {
+                node[-1].normal = node->normal;
+            }
         } else {
             RwV2d left[4];
             RwV2d right[4];
             RwV2d mid;
 
-            left[1].x = 0.5f * (x0 + x1);
-            mid.x = 0.5f * (x1 + p[2].x);
-            left[1].y = 0.5f * (y0 + y1);
-            mid.y = 0.5f * (y1 + p[2].y);
-            right[2].x = 0.5f * (p[3].x + p[2].x);
-            right[2].y = 0.5f * (p[3].y + p[2].y);
-            left[2].y = 0.5f * (left[1].y + mid.y);
-            left[2].x = 0.5f * (left[1].x + mid.x);
+            ax = x0 + x1;
+            left[1].x = 0.5f * ax;
+            ax = x1 + p[2].x;
+            mid.x = 0.5f * ax;
+            ay = y0 + y1;
+            left[1].y = 0.5f * ay;
+            ay = y1 + p[2].y;
+            mid.y = 0.5f * ay;
+            ax = p[3].x + p[2].x;
+            right[2].x = 0.5f * ax;
+            ay = p[3].y + p[2].y;
+            right[2].y = 0.5f * ay;
+            ax = left[1].x + mid.x;
+            left[2].x = 0.5f * ax;
+            ay = left[1].y + mid.y;
+            left[2].y = 0.5f * ay;
+            ay = right[2].y + mid.y;
             right[1].x = 0.5f * (right[2].x + mid.x);
-            right[1].y = 0.5f * (right[2].y + mid.y);
+            right[1].y = 0.5f * ay;
             left[3].x = 0.5f * (left[2].x + right[1].x);
-            left[3].y = 0.5f * (left[2].y + right[1].y);
+            ay = left[2].y + right[1].y;
+            left[3].y = 0.5f * ay;
             left[0] = p[0];
             right[0] = left[3];
             right[3] = p[3];
@@ -462,6 +496,7 @@ void fn_804754F4(Rt2dPath *sub, const RwV2d *p, s32 depth) {
         }
     }
 }
+#pragma opt_dead_assignments reset
 
 /* Flattens `src` into `dst`: lines and moves are copied, curves become lines. */
 Rt2dPath *fn_804758C8(Rt2dPath *dst, const Rt2dPath *src) {
