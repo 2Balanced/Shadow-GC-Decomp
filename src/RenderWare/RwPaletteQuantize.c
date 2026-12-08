@@ -18,7 +18,7 @@
  * of fn_8048DAC8 (PalQuantLeafColour) whose channel products each divide by the weight in place
  * (`leaf->r * (1.0f / leaf->weight)`: the channel's load is then numbered ahead of the constant and
  * the weight, as retail colours them) and whose channel integers are declared r, a, b, g, one per
- * line; fn_8048DAC8 itself keeps its own spelling.
+ * line; fn_8048DAC8 itself kept its own spelling (until wave 59: one body, see below).
  * Before wave 58, NonMatching (7 of 21): fn_8048E300 and fn_8048E47C (the box walks). Since wave 43 they compute
  * each box test's four differences into locals and return early when a test fails, which gives
  * retail's branch shape, and take the position as a pointer to non-const, so that it is reloaded
@@ -76,13 +76,26 @@
  * by leaf->weight without a local. fn_8048F5D0 counts in a local copy of maxColors, sums and
  * indexes the boxes through static inlines PalQuantBoxSum and PalQuantBoxIndex, and fn_8048E300
  * takes an s32 index (probes/RenderWare_RwPaletteQuantize_W58R4*.py).
- * Still NonMatching for the link: fn_8048F1E4's depth-limited call goes to the out-of-line
- * PalQuantLeafColour (.text +0xDC) where retail calls fn_8048DAC8. A wrapper
- * `fn_8048DAC8 { PalQuantLeafColour(color, leaf); }` matches on its own but adds a nesting level in
- * fn_8048F1E4, and no inline_depth, inline_max_size or always_inline setting separates the two.
- * With one body, the standalone and an expansion number the declared channel integers in mirror
- * order, so no declaration order, grouping, nested block, `register` or struct form serves both
- * (fn_8048DAC8 6 rows at best, g and a trading r4/r6; W58R4j/k). @N stays @685. */
+ * Wave 58 left the link open: fn_8048F1E4's depth-limited call went to the out-of-line
+ * PalQuantLeafColour (.text +0xDC) where retail calls fn_8048DAC8; a wrapper
+ * `fn_8048DAC8 { PalQuantLeafColour(color, leaf); }` adds a nesting level in fn_8048F1E4 that no
+ * inline_depth, inline_max_size or always_inline setting separates, and with one body the
+ * standalone and an expansion number declared channel integers in mirror order (W58R4j/k).
+ * Wave 59 (R4): Matching, the file links. One body serves fn_8048DAC8 and its copies in
+ * fn_8048F1E4 and fn_8048F5D0 (the static inline PalQuantLeafColour is gone): PalQuantLeafColour's
+ * float spelling, and the channel integers in a local `int` array. GC/2.7 splits a local aggregate
+ * of int members (an array or a struct; not of long: s32 aggregates stay in memory) into scalars
+ * numbered by first assignment, the same way in a function and in an expansion, where declared
+ * locals are numbered last-declared first in a function and first-declared first in an expansion.
+ * A helper inlined into the body (always_inline included) or a one-expression conversion inline
+ * numbers right too, but sits one level deeper than fn_8048D85C, so fn_8048F1E4's second copy calls
+ * it; dead clears of g, b, a under opt_dead_assignments off scoped to the standalone (the
+ * conversions then become later webs) fix its integers but keep c's green and alpha copies and
+ * reschedule its floats (26 rows) (probes/RenderWare_RwPaletteQuantize_W59R4.py). The .sdata -4
+ * is the padding before RwGameCubeDevice's .sdata (main.dol OK). @N: the 255.99f constant
+ * (fn_8048DAC8's first) moves from @69 to @74 (retail @53: the array costs one number per element,
+ * the in-place reciprocal one; plain int locals would give @70, r plus a three-element array @73),
+ * the last (.sbss2) from @685 to @666 (retail @581: PalQuantLeafColour's definition and uses gone). */
 #include "Game/rw/r6.h"
 
 RwFreeList *fn_8047FBD8(s32 entrySize, s32 entriesPerBlock, s32 alignment, u32 hint);
@@ -167,77 +180,42 @@ void fn_8048D9C8(rwPalQuantLeaf *dst, rwPalQuantLeaf *a, rwPalQuantLeaf *b) {
     dst->weight = a->weight + b->weight;
 }
 
-/* The colour a leaf stands for. */
+/* The colour a leaf stands for. fn_8048F1E4 and fn_8048F5D0 expand it (fn_8048F1E4's deepest copy
+ * calls it), so one body serves the function and its copies: the reciprocal is written in each
+ * channel's product (each channel's load then comes before the division's, as in the copies), and
+ * the channel integers are an int array, which GC/2.7 splits into scalars numbered by first
+ * assignment in the function and in an expansion alike (declared int or long locals are numbered
+ * last-declared first in a function but first-declared first in an expansion, and an array of long
+ * stays in memory; wave 59). */
 void fn_8048DAC8(RwRGBA *color, rwPalQuantLeaf *leaf) {
     RwRGBAReal c;
-    f32 recip = 1.0f / leaf->weight;
-    s32 r, g, b, a;
-
-    c.red = leaf->r * recip;
-    c.green = leaf->g * recip;
-    c.blue = leaf->b * recip;
-    c.alpha = leaf->a * recip;
-    fn_8048D85C(&c);
-    r = (s32)(255.99f * c.red);
-    g = (s32)(255.99f * c.green);
-    b = (s32)(255.99f * c.blue);
-    a = (s32)(255.99f * c.alpha);
-
-    color->red = 255;
-    if (r < 255) {
-        color->red = r;
-    }
-    color->green = 255;
-    if (g < 255) {
-        color->green = g;
-    }
-    color->blue = 255;
-    if (b < 255) {
-        color->blue = b;
-    }
-    color->alpha = 255;
-    if (a < 255) {
-        color->alpha = a;
-    }
-}
-
-/* The same colour as expanded into fn_8048F1E4 (retail's copies there): the reciprocal written in
- * each channel's product (so each channel's load comes before the division's) and the channel
- * integers declared one per line in this order. As one body with fn_8048DAC8's the two disagree on
- * the channel registers (an expansion colours its locals in the reverse of the order a function
- * colours its own). */
-static inline void PalQuantLeafColour(RwRGBA *color, rwPalQuantLeaf *leaf) {
-    RwRGBAReal c;
-    s32 r;
-    s32 a;
-    s32 b;
-    s32 g;
+    int channel[4];
 
     c.red = leaf->r * (1.0f / leaf->weight);
     c.green = leaf->g * (1.0f / leaf->weight);
     c.blue = leaf->b * (1.0f / leaf->weight);
     c.alpha = leaf->a * (1.0f / leaf->weight);
     fn_8048D85C(&c);
-    r = (s32)(255.99f * c.red);
-    g = (s32)(255.99f * c.green);
-    b = (s32)(255.99f * c.blue);
-    a = (s32)(255.99f * c.alpha);
+    channel[0] = (int)(255.99f * c.red);
+    channel[1] = (int)(255.99f * c.green);
+    channel[2] = (int)(255.99f * c.blue);
+    channel[3] = (int)(255.99f * c.alpha);
 
     color->red = 255;
-    if (r < 255) {
-        color->red = r;
+    if (channel[0] < 255) {
+        color->red = channel[0];
     }
     color->green = 255;
-    if (g < 255) {
-        color->green = g;
+    if (channel[1] < 255) {
+        color->green = channel[1];
     }
     color->blue = 255;
-    if (b < 255) {
-        color->blue = b;
+    if (channel[2] < 255) {
+        color->blue = channel[2];
     }
     color->alpha = 255;
-    if (a < 255) {
-        color->alpha = a;
+    if (channel[3] < 255) {
+        color->alpha = channel[3];
     }
 }
 
@@ -648,7 +626,7 @@ int fn_8048F1E4(rwPalQuantNode *node, RwRGBA *palette, int index, int level) {
                 index = fn_8048F1E4(node->child[i], palette, index, level - 1);
             }
         } else {
-            PalQuantLeafColour(&palette[index], &node->leaf);
+            fn_8048DAC8(&palette[index], &node->leaf);
             node->leaf.index = index;
             index++;
         }
@@ -746,7 +724,7 @@ s32 fn_8048F5D0(RwRGBA *palette, s32 maxColors, rwPalQuant *pq) {
         }
         for (i = 0; i < count; i++) {
             PalQuantBoxIndex(pq->root, &pq->Mbox[i], i);
-            PalQuantLeafColour(&palette[i], &pq->Mvol[i]);
+            fn_8048DAC8(&palette[i], &pq->Mvol[i]);
         }
     }
     return count;

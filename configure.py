@@ -2368,7 +2368,7 @@ config.libs = [
             Object(Matching, "RenderWare/RwFrameSync.c", cflags=cflags_rw_core),
             Object(Matching, "RenderWare/RwTexture.c", cflags=cflags_rw_core),
             Object(Matching, "RenderWare/RwObjectHasFrame.c", cflags=cflags_rw_core),
-            Object(NonMatching, "RenderWare/RwPaletteQuantize.c", cflags=cflags_rw_core),
+            Object(Matching, "RenderWare/RwPaletteQuantize.c", cflags=cflags_rw_core),
             # 0x804485BC-0x80458CF8 (wave 41, agent q2): C with cflags_rw_c, the flags the code of
             # these files was matched with in wave 40 (RwCpp10-RwCpp13 as C; RwCpp14-RwCpp19 were C++
             # drafts and are now C as well). RpUVAnim.c keeps its one string ("UVAnim") in .sdata, as
