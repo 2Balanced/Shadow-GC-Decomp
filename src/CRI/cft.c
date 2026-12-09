@@ -100,6 +100,22 @@
  *   numbering the OR before the out[] load (`(a | 0xFF00FF) & out[k]`, or a named c) gives
  *   retail's row-1 copy and first registers but swaps the AND's operands (135 rows) or colours c
  *   with a (125); `&=`, `*out++ &=` and constant spellings change nothing (87-96).
+ *   Wave 60 (C6), 87 -> 77 rows, numbers unchanged (probes/CRI_cft_W60c6a.py, 80 shapes): with
+ *   opt_lifetimes off and rows 2-4's words out of named variables (an inline's result or locals)
+ *   only row 1's words keep mr copies, and row 3's add written before its stores gives retail's
+ *   block split (the front end starts a block before a statement once the block passes ~100
+ *   instructions). Counted first: lifetimes off loses the 4 numbers the reused variables'
+ *   lifetimes cost, an inline numbers its definition and every expansion (+5 to +23), a macro
+ *   nothing, and a local int array one per element (split into scalars), so the words in a
+ *   four-element array give retail's @108/@171 exactly (77 rows; NOT APPLIED: a contrived form that
+ *   does not reach a match and drops a second instruction; kept in the probe table as a lead).
+ *   Left in that form: rows 2-4 fold s1's and s2's steps into displacements (retail's
+ *   addi 4; add come back with post-increment rows, 101 rows at retail's count, rows 2-3 sharing
+ *   a pair and row 4 its own as retail's r26/r26/r27), row 1's two mr copies (here its words take
+ *   the copied registers) and the pass-0 schedule: row 1 loads byte 3 after the ORIS (retail
+ *   between the RLWIMI and the ORIS: interference 76/81), rows 2-3 the same, and the colouring
+ *   (colsim stalls at 9 wrong). Opt_propagation off with displacement rows keeps s1's addi 4; add
+ *   literally (130 rows, +5 numbers, the preamble reordered).
  * .bss and .rodata end 4 and 5 bytes short of retail's 8-aligned split ends: padding (wave 59,
  *   flipped in the worktree: the linked .rodata and .data equal retail's word for word and the
  *   next unit's .bss starts at 0x805E0720). .text is the .bss-order stand-in's 52 bytes over
