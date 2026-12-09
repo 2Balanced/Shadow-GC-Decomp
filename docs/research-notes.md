@@ -12573,3 +12573,99 @@ CRI/cftcnv stays at 6/8 (fn_804091B4 211 to 133 rows, fn_8040977C 212 to 166; .t
   which no spelling tried gives (v + cpw, cpw + v, &v[cpw], integer and byte-pointer forms all
   compile alike). The form scores 194 to 216 rows against the named-register source's 133:
   recorded in W60C5g, not applied.
+
+## Later lifetimes are numbered by variable, initialised variables on top, and a dead initialiser counts (wave 60, Game/MotionPlayWork, agent X2)
+
+Game/MotionPlayWork fn_804165D8 matched (202 rows to 0, register-blind identical before; the unit
+links, main.dol OK) by numbering its locals as retail did: declaration order plus six dead
+initialisers (probes/Game_MotionPlayWork_W60X2a.py). That form was the first match and is the proof
+of the rule below. The integration branch keeps agent X1's form instead (871e0cd7): the same
+instructions and all 177 @ names, no dead initialisers; it gets the same numbering from the blend
+and count reads in place, doIt as the do pass's flag, kind/next in the second pass, swapped
+first-search counters, and count reloaded for n2 alone while the loop reads work->m_layerCount
+(that reload is count's second lifetime and gives back the number kind removed). Both apply the
+same rule. tools/lifenum.py models it for any GC/2.7 function.
+
+- **How GC/2.7 numbers a function's named locals.** Above the parameters come two bands, then the
+  ones known before (common subexpressions, expanded inline locals, back-end temporaries), which
+  none of this moves:
+  1. *First lifetimes.* The first web of every declared local that is used, in reverse declaration
+     order (the last declared gets the lowest index). An unused local gets no node. A first web
+     that is dead or has no instruction left still takes its index (count's first web, v46, has no
+     instruction and no neighbour). The first web is the first LIVE assignment: a dead initialiser
+     does not create one.
+  2. *Later lifetimes, grouped by variable.* All later webs of one variable are numbered together,
+     in source order inside the group. The groups of variables declared WITHOUT an initialiser come
+     first, ordered by the variable's first assignment in source order: the variable assigned last
+     is lowest. Traced (the E_O1 variant), lowest first: next, prev, found, pos, layer, index, j,
+     i, n2, count, whose first definitions are in blocks 149, 148, 46, 38, 21, 20, 8 and 7 (i, n2
+     and count all in block 7, in reverse source order). Above every one of them come the groups
+     of variables declared WITH an initialiser, in reverse declaration order (the last declared
+     lowest), wherever their assignments are.
+  3. *A dead initialiser counts.* `int found = 0;` with found assigned again before any read gives
+     the same instructions (the store is deleted before allocation) and the same @N count, but it
+     moves found's group from third lowest to the very top. Its first web stays the first live
+     assignment, in the declared band. So a dead initialiser is a free switch that moves one
+     variable's later lifetimes above all the uninitialised ones, and declaration order then
+     orders the initialised groups. In the match, flags, count, found, blend, n2 and j get one;
+     with type's live `= 3` the top groups, lowest first, are type, j, n2, blend, found, count,
+     flags (reverse declaration order), below them next, prev, pos, layer, index, i.
+- **What the model had to capture to reproduce the traced graphs exactly.**
+  - The bands are slots, not the nodes the IR shows. The 17 used locals hold v36..v52 even where a
+    first web has no instruction, and the later band v53..v85 includes webs with no neighbours
+    (four of j's loop webs, v70, v74, v75, v78). A new declaration or a new initialiser permutes
+    the numbers within each band; band sizes and everything above them stay fixed.
+  - The order of the groups without an initialiser is read from the trace (it comes from the
+    first assignments, which no declaration changes); only the initialised groups are re-sorted.
+  - Scoring: colsim.simulate on the one traced graph with the permutation applied, against
+    retail's register for each node (the allocator's IR aligned with our object on mnemonic plus
+    coloured registers, retail read at the same rows: 201 nodes here).
+- **How it was verified.** The model's predictions equalled fresh compiles each time: 44 values in
+  other registers for the E_O1 declaration, 35 with `found = 0`, and 6 for the configuration the
+  search proposed (C3: declarations reused, pos, flags, blend, prev, layer, count, found, n2, next,
+  i, doIt, j, free, index, type; initialisers count, found, j, n2), each measured as predicted.
+  tools/lifenum.py repeats the check on every trace it compiles: 37 of 37 on the matched source,
+  38 of 38 on a copy with the declarations scrambled and the six initialisers removed.
+- **How the order was found.** Simulated annealing over the declaration order and the set of dead
+  initialisers (a small penalty per initialiser), scored by the model: 44 -> 6 values. The last six
+  were out of reach of any renumbering of the existing variables, which per-node range sweeps
+  (every node moved alone to every fractional index, reading where it gets retail's register) and
+  two-node sweeps showed: found's do-pass web and its second-pass web need positions on opposite
+  sides of other groups, so the second pass's flag became a local of its own (seen, a first
+  lifetime in the declared band); flags needed an index of at least 59.5 and the second pass's
+  blend 80.5..81.5, which dead initialisers on flags and blend give; the first pass's blend and
+  flags stay variables. Then 0 values off. lifenum's search, started from the scrambled copy, finds
+  the same six initialisers (0 values off, --verify 0 rows) in about two minutes.
+- **Copied zeros, refined.** The wave 57 note above (agent C4) puts the condition on the earlier
+  li's register. Here `for (j = 0, other = 0; ...)` with other a first web kept two li although j's
+  zero is a later web (a compiler temporary); with found's later web in other's place
+  (`for (j = 0, found = 0; ...)`) found's zero became `mr` of j's li. So the repeated li's own
+  register must be a compiler temporary as well (a later web or an inline local); a declared
+  local's first web always keeps its own li.
+- **Pass 0's tie between two li.** When neither is more urgent, the li whose value an mr copies
+  goes first (it frees the mr). This is why the match clears reused by a statement after the
+  declarations (doIt's li first) and zeroes found in the loops' init (`for (j = 0, found = 0;`),
+  and why the second pass needs seen: with found there, found's zero became the copy's source and
+  was scheduled first.
+- **Where @N moves, by phase.** An if/else costs one name at parse time and shifts every number
+  from @3130 on, before this function's own; a later web, a common subexpression or a hoisted
+  invariant costs one at optimisation time and shifts from @3559 on, after it; a first web, a dead
+  definition, a dead initialiser and the declaration order cost none. seen (a first web in place of
+  found's later web) dropped one name; reading the first reusable search's bound as
+  work->m_layerCount instead of count added it back with the same code.
+- **tools/lifenum.py.** `python tools/lifenum.py -u Game/Unit -s NAME [--sym SYMBOL] [--anchor
+  TEXT] [--at TEXT] [--src FILE] [--order a,b,..] [--init x,y,..] [--search ITERS] [--verify]`.
+  It traces the function, finds each declared local's lifetimes by compiling it declared first
+  (with a dead `= 0` when that leaves the code as it is) and declared last, checks that the model
+  reproduces every one of those traces, then predicts a given declaration (--order, --init) or
+  anneals declaration orders and dead initialisers for retail's registers, and prints the
+  declaration block; --verify compiles it. --at picks an inner block's declarations.
+- **DevilDoomCtrlUnit_PsychoObjectControl::Tick (report only).** lifenum on Tick's block (`-s Tick
+  --sym Tick__37DevilDoomCtrlUnit_PsychoObjectControlFf --anchor
+  "int DevilDoomCtrlUnit_PsychoObjectControl::Tick(" --at "int first;"`): 15 of 15 traces
+  predicted; first, first2, first3, count, left, row and total each have one lifetime (no later
+  band; list's address is taken), and the only two values off retail are first (v47: r28, retail
+  r29) and the group-1 table address (v91, a back-end temporary: r29, retail r28). Every
+  declaration order and dead initialiser leaves those two (search best: 2). By the rule a declared
+  local's lifetimes always sit below the back-end temporaries, so this lever cannot put first
+  above v91; the fix has to come from the address side, as wave 56-59's notes say.
