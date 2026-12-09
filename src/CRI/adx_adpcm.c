@@ -18,9 +18,10 @@
  * what is left is the table's address coloured first (r31; retail r22, after scaleR), which moves
  * s2L, scaleL and a key temporary one saved register each, plus two products of the fourth
  * prediction in the other order. fn_803C4D3C (the mixing stereo decoder) clips each mixed sample to
- * 16 bits as well (wave 51: that was the 20 instructions it lacked); since wave 59 it has retail's
- * 188 instructions (60 rows) and the same question: the table's address is coloured first and takes
- * r12 where retail has s2L, which moves s2R, scaleL and the table one register each.
+ * 16 bits as well (wave 51: that was the 20 instructions it lacked); it has retail's 188
+ * instructions (39 rows since wave 60) and the same question: the table's address is coloured
+ * first and takes r12 where retail has s2L, which moves s2L, scaleL and the table one register
+ * each, plus two temporaries of the third prediction.
  * Wave 56 (C3): alloctrace of fn_803C4ADC shows retail's r9/r10 parameters (k0, k1, key, mul,
  * add) need to be coloured in the third simplify pass; here s1R reaches degree 29 and is deferred
  * with them, and with s32 c0/c1 locals declared last k0/k1 move to pass 3 but v1L and dL follow.
@@ -71,7 +72,23 @@
  * live-everywhere phantom makes colsim worse, and dead assignments to histL/histR leave 107+
  * rows. In fn_803C4D3C the copy of v1R into s2R written where retail has it (after the first
  * mix, s1R's prediction reading s2R) gives both one register for every declaration order (187).
- * Probe tables: probes/CRI_adx_adpcm_w59C3*.py. */
+ * Probe tables: probes/CRI_adx_adpcm_w59C3*.py.
+ * Wave 60 (C3): fn_803C4D3C copies v1R into s2R before the first mix and writes the mixed sample
+ * back into v1R (s1R's prediction reads s2R, as retail's mr r31,r21 after the mix's add shows):
+ * the mix's lifetime starts while s2R is live, so the copy stays, and with s2L and s2R's
+ * declarations swapped (real-compile climb) 60 -> 39 rows, all 188 instructions; the second mix
+ * in v1R or in a variable of its own builds the same. The table read straight from lbl_80515A00
+ * (as in the mono decoder) gives fn_803C4D3C's table and /10 constant retail's r23/r22 but
+ * costs elsewhere (85+ rows; fn_803C4ADC 31). colsim over every order of the declared locals and
+ * of the reused variables' later lifetimes (wave 60 X2's numbering lever, dead initialisers)
+ * leaves 7 wrong registers in fn_803C4ADC and 9 in fn_803C4D3C, no better than declaration order
+ * alone, and real compiles agree (a dead initialiser on each local: same rows or worse). So the
+ * rest is not numbering: the table's address, a back-end temporary, is still coloured before s2L
+ * (even numbered as a declared local colsim leaves 5 wrong in fn_803C4D3C), fn_803C4ADC's fourth
+ * prediction creates its two products in the other order, and fn_803C4D3C's third has a
+ * product with one neighbour more than retail's. The restore of the history pointers placed at
+ * the top of the block, inside the inner loop, before the loop or for one pointer only, costs
+ * rows. Probe tables: probes/CRI_adx_adpcm_W60C3*.py. */
 #include "CRI/c2.h"
 
 static const s32 lbl_80515A00[16] = {0, 1, 2, 3, 4, 5, 6, 7, -8, -7, -6, -5, -4, -3, -2, -1};
@@ -179,7 +196,7 @@ s32 fn_803C4ADC(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
 
 s32 fn_803C4D3C(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR, s16 k0, s16 k1,
                 s16 *key, s16 mul, s16 add) {
-    s32 s2L;
+    s32 s2R;
     s32 s1R;
     s32 s1L;
     s32 i;
@@ -187,11 +204,10 @@ s32 fn_803C4D3C(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
     s32 dL;
     s32 dR;
     const s32 *tbl = lbl_80515A00;
-    s32 s2R;
+    s32 s2L;
     s16 scaleR;
     s16 scaleL;
     s32 nblk;
-    s32 mix;
     s32 j;
     s16 *hL = histL;
     s16 *hR = histR;
@@ -225,21 +241,21 @@ s32 fn_803C4D3C(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
             CLIP16(s2L);
             v1R = (dR >> 4) * scaleR + ((k0 * s1R + k1 * s2R) >> 12);
             CLIP16(v1R);
-            mix = (s2L + v1R) * 7 / 10;
-            CLIP16(mix);
-            dstR[0] = mix;
-            dstL[0] = mix;
+            s2R = v1R;
+            v1R = (s2L + v1R) * 7 / 10;
+            CLIP16(v1R);
+            dstR[0] = v1R;
+            dstL[0] = v1R;
             dL = tbl[dL & 0xF];
             dR = tbl[dR & 0xF];
             s1L = dL * scaleL + ((k0 * s2L + k1 * s1L) >> 12);
             CLIP16(s1L);
-            s1R = dR * scaleR + ((k0 * v1R + k1 * s1R) >> 12);
+            s1R = dR * scaleR + ((k0 * s2R + k1 * s1R) >> 12);
             CLIP16(s1R);
-            mix = (s1L + s1R) * 7 / 10;
-            CLIP16(mix);
-            dstR[1] = mix;
-            dstL[1] = mix;
-            s2R = v1R;
+            v1R = (s1L + s1R) * 7 / 10;
+            CLIP16(v1R);
+            dstR[1] = v1R;
+            dstL[1] = v1R;
             dstL += 2;
             dstR += 2;
         }
