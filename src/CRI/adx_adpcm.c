@@ -14,7 +14,7 @@
  * NonMatching (2/4): fn_803C502C (mono) matches with the scale an s16, the sample byte read before
  * the pointer steps, the low nibble's table value written back into the sample variable, and s2
  * declared before s1 (the trace showed s1 coloured first and taking r11). fn_803C4ADC (stereo,
- * 28 rows since wave 59) has the same table write-back; k0/k1 now stay in r9/r10 as in retail, and
+ * 25 rows since wave 61) has the same table write-back; k0/k1 now stay in r9/r10 as in retail, and
  * what is left is the table's address coloured first (r31; retail r22, after scaleR), which moves
  * s2L, scaleL and a key temporary one saved register each, plus two products of the fourth
  * prediction in the other order. fn_803C4D3C (the mixing stereo decoder) clips each mixed sample to
@@ -88,7 +88,24 @@
  * prediction creates its two products in the other order, and fn_803C4D3C's third has a
  * product with one neighbour more than retail's. The restore of the history pointers placed at
  * the top of the block, inside the inner loop, before the loop or for one pointer only, costs
- * rows. Probe tables: probes/CRI_adx_adpcm_W60C3*.py. */
+ * rows. Probe tables: probes/CRI_adx_adpcm_W60C3*.py.
+ * Wave 61 (C3): fn_803C4ADC assigns the table pointer after nblk (28 -> 25 rows). schedsim: retail's
+ * entry rows (srawi, lha add, addi of the table, li) come out of pass 1 only when pass 0 already
+ * has nblk's srawi before the table's addi, i.e. when the address is generated after
+ * `nblk = nsmpl / 2`; generated at the declaration it was live across the srawi (one neighbour
+ * more, nsmpl's sign sum). Every block now schedules in retail's order; only registers differ.
+ * colsim on that graph and on the direct-index form: the address is a back-end temporary, numbered
+ * above every local and pushed last in their pass, so it is coloured first unless it is pushed one
+ * pass earlier. In the direct-index form (address hoisted after k0/k1's extsh, no r9/r10 edge) it
+ * misses that earlier pass by one neighbour; with one neighbour fewer (any of r0, r3-r8, the
+ * coalesced parameters, add, hL/hR), s2L declared first, scaleL declared before scaleR and the
+ * fourth prediction's products the other way round, colsim gives all of retail's registers. No form
+ * tried takes one neighbour from the address alone: restoring the history pointers the other way
+ * builds the same graph, and the final stores through hL with the restore left dead (also under
+ * opt_dead_assignments off) lose both history nodes (113+ rows). In the declared form a free
+ * renumbering needs three of the address's neighbours gone. fn_803C4D3C's entry rows (the /10
+ * constant's lis and addi before the table's) imply the direct-index form there too. Probe tables:
+ * probes/CRI_adx_adpcm_W61C3*.py. */
 #include "CRI/c2.h"
 
 static const s32 lbl_80515A00[16] = {0, 1, 2, 3, 4, 5, 6, 7, -8, -7, -6, -5, -4, -3, -2, -1};
@@ -120,7 +137,7 @@ s32 fn_803C4A78(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
 
 s32 fn_803C4ADC(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR, s16 k0, s16 k1,
                 s16 *key, s16 mul, s16 add) {
-    const s32 *tbl = lbl_80515A00;
+    const s32 *tbl;
     s32 s2R;
     s32 s1R;
     s32 j;
@@ -137,6 +154,7 @@ s32 fn_803C4ADC(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
     s16 *hR = histR;
 
     nblk = nsmpl / 2;
+    tbl = lbl_80515A00;
     s1L = histL[0];
     s2L = histL[1];
     s1R = histR[0];
