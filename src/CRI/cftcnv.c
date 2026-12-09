@@ -384,7 +384,21 @@ void fn_80408F2C(Sint32 mode, Sint32 lo, Sint32 hi, void *p) {
  * on the function's register variables; the loops, the strides (spilled to stack slots) and the
  * GQR save and restore (C around mfspr/mtspr on register variables, see the header, wave 59) are
  * the compiler's.  optimizewithasm off keeps the asm statements as written; the strides are set
- * in the row loop and hoisted out of it by the compiler (header, wave 60). */
+ * in the row loop and hoisted out of it by the compiler (header, wave 60).
+ * Wave 62 (C8, probes/CRI_cftcnv_W62C8a.py): this source compiles to 365 of retail's 370
+ * instructions: retail has y's spill (+4: li/stw, and lwz/addi/stw/lwz in the row loop), the
+ * mr r3, r17 (+1) and skip * 16 then * 4 as two shifts (+1), and one li fewer (ours
+ * rematerialises zero once more).  Taking r14 out of the allocator gives retail's spills: an asm
+ * statement naming r14 does that, but a named callee-saved register is always saved (stmw r14,
+ * r14mr).  A file-scope `extern Sint32 x asm("r14");` (a CW global register variable) does it
+ * without the save.  On the all-variable model it gives retail's seven spills (bh, bw, y and the
+ * four step products), 370 instructions and stmw r15 (g14e, 233 rows; the declaration alone on
+ * this source: 130).  It cannot match: r14 is then live everywhere, so the 27 values in
+ * registers stall simplify at K = 28.  u and v (cost 57) are pushed by cost and coloured last
+ * (r15/r16), where retail has r10/r11.  So retail's last round has K = 29 with r14 free, and its
+ * extra round-0 spill needs a value that is gone in round 1 without a stack slot.  No source form
+ * tried gives one.  Not applied: contrived, no match, and the declaration must precede the
+ * file's first function. */
 #pragma optimizewithasm off
 void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl) {
     register Uint32 *out0;
