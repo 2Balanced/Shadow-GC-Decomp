@@ -713,7 +713,20 @@ void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl) {
  * `for (k = 0; k < 1; k++) {}`: one at the head of the inner body (a new block whose loop
  * weight keeps zero from being the first spill: 209 to 50) and one between the asm statements
  * after ps_merge11 f1, f0, f3 (ends the block, so the forward peephole leaves retail's
- * extrwi/clrlwi + slwi pairs: 166 to 153). */
+ * extrwi/clrlwi + slwi pairs: 166 to 153).
+ * Wave 62 (C5): best lead now probes/CRI_cftcnv_W62C5a.py sh_mid_s, 36 rows (loops48 plus
+ * two changes).  First, pv1/pu1 as `(Uint16 *)((cpw << 1) + (Uint32)v)`: GC/2.7 keeps the
+ * written operand order when one operand of an integer add is a shift, so this gives retail's
+ * add rD, step, v.  Pointer arithmetic, and a multiply next to a leaf, put the pointer or leaf
+ * first.  Second, the five table pointers set in the row loop between ystr and ystr2, in the
+ * order crr, crg, cbb, cbg, ytab (first use fixes the .bss pooling order).  This gives one
+ * reload of the pool base for all five and p in r9.  Neither change alone moves src's form
+ * (W62C5c: 165).
+ * Still open: retail's sixth spill (cpw * 4 at 0x18; GC/2.7 colours it r14).  A round-0
+ * simulation with one register fewer gives exactly retail's six spills.  These do not give
+ * it: naming asm registers (the degrees stay the same), r1 or r0 edges, and the GQR save as
+ * one asm statement through a memory c (W62C5b).  q in r6 and the prologue's li placement
+ * follow the register assignment. */
 #pragma optimizewithasm off
 void fn_8040977C(CftDst *dst, CftArg *arg) {
     register Uint32 *out0;
