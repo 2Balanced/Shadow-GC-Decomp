@@ -157,6 +157,19 @@
  * third and retail's hn/code/len/sj, but moves pcode/more (80 rows, not kept); colsim then wants
  * FIND1's i numbered after the inline locals and its p/lim after the later webs, which no
  * declaration order gives (all 9! orders tried). Probes: probes/CRI_sfd_mpv_w59c2*.py.
+ * Wave 60 (fn_803F770C 93 -> 2, still 54 of 55): the split loop as an index loop
+ * (i < n1 + n2 - 3 on &tmp[i]: retail's addi n2,-3 + add n1, the pointer and the bound become
+ * loop temporaries) and FIND1 written out with its split in SfdMpvSplitFind (the counter an
+ * inline local, so it is numbered above the CSE temporaries as colsim wants; pos and code by
+ * pointer fold back to the caller's). Every register is then retail's (0 of 121 values off) with
+ * code = 0 ahead of the c1.len check, but its li lands in the check's block (the 2 rows). With
+ * code = 0 after the check (retail's place) code and len swap (15 rows): code needs a 27th
+ * permanent neighbour (12 physical + 14 coalesced temporaries now; sj goes by cost, then code by
+ * degree 28). The one retail could have is the check's c1.len load, coalesced into r4 for the
+ * head search, but the head block is always ordered lwz r3, mr r4, li code, li r5. No numbering
+ * gives it (colsim pair swaps; tools/lifenum.py's search over declaration orders and dead
+ * initialisers: 2 values off at best). Wraps on first webs add an mr (FIND1's pos is pos's first
+ * web), wraps on compared or propagated values add no node. Probes: probes/CRI_sfd_mpv_W60C2*.py.
  */
 #include <CRI/c6.h>
 
@@ -801,10 +814,8 @@ static inline s32 SfdMpvSetPrm(SfdMpvHn *hn, s32 id, s32 val) {
     n2 = ((si).c2.len < 3) ? (si).c2.len : 3;                                                    \
     memcpy(tmp, (si).c1.data + (si).c1.len - n1, n1);                                            \
     memcpy(tmp + n1, (si).c2.data, n2);                                                          \
-    lim = n2 + n1 - 3;                                                                           \
-    p = tmp;                                                                                     \
-    for (i = 0; i < lim; p++, i++) {                                                             \
-        if ((t = fn_803D7224(p)) & (mask)) {                                                     \
+    for (i = 0; i < n1 + n2 - 3; i++) {                                                          \
+        if ((t = fn_803D7224(&tmp[i])) & (mask)) {                                               \
             code = t;                                                                            \
             pos = (si).c1.data + (si).c1.len - n1 + i;                                           \
             goto found;                                                                          \
@@ -1476,6 +1487,29 @@ static inline s32 SfdMpvOff(SfdSjInfo *si, u8 *p) {
     return 0;
 }
 
+/* fn_803F770C's first search across the chunk boundary (tmp holds the last n1 bytes of c1 and
+ * the first n2 of c2), then in c2; the position and code go out through pos and code. Written as
+ * a helper so that its counter is a local of an expanded inline: GC/2.7 then numbers it above the
+ * caller's common subexpressions, which retail's colours need (as the macro's i it is a later web
+ * of the caller's i, numbered below them). */
+static inline void SfdMpvSplitFind(SfdSjInfo *si, u8 *tmp, s32 n1, s32 n2, u32 mask, u8 **pos, u32 *code) {
+    s32 i;
+    u32 t;
+    for (i = 0; i < n1 + n2 - 3; i++) {
+        if ((t = fn_803D7224(&tmp[i])) & mask) {
+            *code = t;
+            *pos = si->c1.data + si->c1.len - n1 + i;
+            return;
+        }
+    }
+    *pos = fn_803D7038(si->c2.data, si->c2.len, mask);
+    if (*pos != NULL) {
+        *code = fn_803D7224(*pos);
+    } else {
+        *pos = NULL;
+    }
+}
+
 s32 fn_803F770C(SfdMpvHn *hn, s32 *len, s32 *pcode, s32 *more) {
     s32 sj;
     SfdSjInfo si;
@@ -1503,11 +1537,22 @@ s32 fn_803F770C(SfdMpvHn *hn, s32 *len, s32 *pcode, s32 *more) {
     if ((err = fn_803EF8B8(hn, sj, &si)) != 0) {
         return err;
     }
+    code = 0;
     if (si.c1.len == 0) {
         return 0;
     }
-    code = 0;
-    SFD_MPV_FIND(si, 0xCE, tmp1, pos, code, t, n1, n2, lim, p, i, found1)
+    pos = fn_803D7038(si.c1.data, si.c1.len, 0xCE);
+    if (pos != NULL) {
+        code = fn_803D7224(pos);
+    } else if (si.c2.len == 0) {
+        pos = NULL;
+    } else {
+        n1 = (si.c1.len < 3) ? si.c1.len : 3;
+        n2 = (si.c2.len < 3) ? si.c2.len : 3;
+        memcpy(tmp1, si.c1.data + si.c1.len - n1, n1);
+        memcpy(tmp1 + n1, si.c2.data, n2);
+        SfdMpvSplitFind(&si, tmp1, n1, n2, 0xCE, &pos, &code);
+    }
     if (pos != si.c1.data) {
         if (pos != NULL) {
             *len = SfdMpvOff(&si, pos);
