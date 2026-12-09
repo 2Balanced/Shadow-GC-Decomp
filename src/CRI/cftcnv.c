@@ -726,7 +726,13 @@ void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl) {
  * simulation with one register fewer gives exactly retail's six spills.  These do not give
  * it: naming asm registers (the degrees stay the same), r1 or r0 edges, and the GQR save as
  * one asm statement through a memory c (W62C5b).  q in r6 and the prologue's li placement
- * follow the register assignment. */
+ * follow the register assignment.
+ * Wave 63 (C5, probes/CRI_cftcnv_W63C5a.py): a dead multiply chain that crosses the row loop
+ * (x_ys_end: `kk = (Uint32)ys * 3;` at the inner head, `kd = kk * 3;` after the row loop) makes
+ * round 0 spill exactly retail's six with retail's slots, and neither multiply survives, but the
+ * final round then colours the clique out of retail's order (191 rows).  A replay of the traced
+ * graphs says the missing node is a temporary used in the inner loop and live across both loops
+ * beside every asm register except t9, which then shares r9 with t9.  Not found in source yet. */
 #pragma optimizewithasm off
 void fn_8040977C(CftDst *dst, CftArg *arg) {
     register Uint32 *out0;
