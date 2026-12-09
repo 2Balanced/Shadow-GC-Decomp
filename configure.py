@@ -1545,7 +1545,7 @@ config.libs = [
             Object(Matching, "Game/DevilDoomModeCtrlUnit.cpp"),
             Object(Matching, "Game/DevilDoomCtrlUnit.cpp"),
             Object(Matching, "Game/DevilDoomCtrlUnitBit.cpp"),
-            Object(NonMatching, "Game/DevilDoomCtrlUnitPsychoObject.cpp"),
+            Object(Matching, "Game/DevilDoomCtrlUnitPsychoObject.cpp"),
             Object(Matching, "Game/Diablon.cpp"),
             Object(Matching, "Game/DiablonBehaviorBase.cpp"),
 

@@ -11,9 +11,11 @@
  * and all member names are not original. Definitions are in reverse address order (deferred
  * inlining emits functions last-defined first).
  *
- * The unit is NonMatching: every function, the data and the function order match except
- * DevilDoomCtrlUnit_PsychoObjectControl::Tick (20/21 functions). Its code matches but for the
- * register assignment: retail keeps the object count in r31 and this in r30, GC/2.7 the other way
+ * The unit matches and links since wave 62 (Tick through contrived lines: a scoped pragma, a zero
+ * added to first, element.px beside a discarded get(); each commented there, see the wave 62 note
+ * below). Until then every function, the data and the function order matched
+ * except DevilDoomCtrlUnit_PsychoObjectControl::Tick (20/21 functions), whose code matched but for
+ * the register assignment: retail keeps the object count in r31 and this in r30, GC/2.7 the other way
  * round (and the group bases one register lower). About 25 source shapes were tried; in wave 41
  * a copy of this with copy propagation off, the total declared first, and both (130 to 132 rows,
  * probes/Game_DevilDoomCtrlUnitPsychoObject_W41.py); wave 42: a const copy of this (alone, after
@@ -168,6 +170,21 @@
  * would be numbered v47, retail's slot). Count before first 24 (group 1 right, 10 values off
  * elsewhere). first, a named GPR local, is never a back-end temporary. Still blocked by GC/2.7's
  * numbering. */
+/* Wave 62 (agent G2, probes/Game_DevilDoomCtrlUnitPsychoObject_W62G2.py; alloctrace, colsim,
+ * schedsim, a pass tracer): MATCHED (6 rows -> 0) through the contrived lines in Tick. Findings:
+ * the coalescer merges two virtual registers only when both are compiler temporaries (index 48..195
+ * in Tick: later lifetimes, inline locals, common subexpressions, back-end temporaries), so a
+ * declared local's first lifetime never absorbs the address; a types/p copy cycle as later
+ * lifetimes (dead initialisers, opt_propagation and opt_dead_assignments off) does put the address
+ * below first (39 rows), but its coalesced copy makes the allocator change block 17, which is then
+ * scheduled again with retail's registers into another order (schedsim: lis r5 frees addi r28
+ * alone, addi r3,r4 also waits for lwz r0,432(r3)); so retail's block 17 has no allocator change,
+ * the address is the addi's own temporary, and first must be a back-end temporary made after it.
+ * That is what `first = lbl_8050D710[0] + zero` gives under opt_propagation off (the front end
+ * leaves the zero, the back end folds it and copy propagation drops first's copy); identities the
+ * front end folds itself (>> 0, / 1, & -1, | 0) give 6. element.px (needed under the pragma, wave
+ * 59) with a discarded get() keeps the unit's @N numbering; element.px alone takes one @N (@1514
+ * -> @1513 and the seven later ones -1), so the discarded get() stays. */
 #include <boost/function.hpp>
 
 #include "Effect/System/EffectElement.h"
@@ -577,12 +594,24 @@ DevilDoomCtrlUnit_PsychoObjectControl::~DevilDoomCtrlUnit_PsychoObjectControl() 
     }
 }
 
+/* Not the original's code (wave 62): Tick is compiled with copy propagation off, so that the front
+ * end leaves the zero added to group 1's first type alone (see `zero` below) and only the back end
+ * folds it. The pragma changes nothing else in Tick but element.get()'s result (see there). */
+#pragma opt_propagation off
 int DevilDoomCtrlUnit_PsychoObjectControl::Tick(float dt) {
     if (m_owner->field_0x19C != 1) {
         return true;
     }
     fn_801D53C4(fn_80053164(), 0x8136, 0, this, 2, 0, 3);
     if (!field_0xC[0]) {
+        /* Not the original's code (wave 62): `lbl_8050D710[0] + zero` is the first type plus 0, the
+         * same value, and the back end's constant propagation folds the add away (no instruction
+         * is left). The front end does not substitute the zero under opt_propagation off, so the
+         * type's load reaches the back end as a temporary of its own, numbered right after the
+         * table's addi, and the copy into first is propagated away: first takes that temporary's
+         * number, above the table address, which is then coloured after it (retail's address r28,
+         * first r29; as a declared local first is numbered below every back-end temporary). */
+        int zero = 0;
         int first;
         int first2;
         int first3;
@@ -598,7 +627,7 @@ int DevilDoomCtrlUnit_PsychoObjectControl::Tick(float dt) {
                 fn_803358D0(m_owner, new DevilDoomCtrlUnit_PsychoObject(m_owner, &list, 0));
             }
         }
-        first = lbl_8050D710[0];
+        first = lbl_8050D710[0] + zero;
         count = lbl_8055C970[m_owner->m_healthLevel][1];
         total += count;
         for (; count != 0; count--) {
@@ -647,7 +676,12 @@ int DevilDoomCtrlUnit_PsychoObjectControl::Tick(float dt) {
             Vec3f position;
             fn_800091EC(&position, &m_owner->m_chara->m_position);
             position.y = 0.5f * (m_owner->m_settings.field_0x44 + m_owner->m_settings.field_0x40);
-            fn_80425E4C(element.get(), &position);
+            /* Not the original's code (wave 62): under opt_propagation off element.get()'s result
+             * is kept as a copy, one more neighbour of `this` (this and the total swap registers);
+             * element.px is the same pointer without the copy, and the discarded get() (no code)
+             * keeps the unit's @N numbering, which the inline's temporary takes one of. */
+            (void)element.get();
+            fn_80425E4C(element.px, &position);
             element->SetField14(fn_80087F84());
         }
         field_0xC[0] = 1;
@@ -695,6 +729,7 @@ int DevilDoomCtrlUnit_PsychoObjectControl::Tick(float dt) {
     }
     return false;
 }
+#pragma opt_propagation reset
 
 // fn_80324070: update angles
 void DevilDoomCtrlUnit_PsychoObjectControl::fn_80324070() {
