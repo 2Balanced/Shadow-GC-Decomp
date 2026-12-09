@@ -9,10 +9,10 @@
  * with pool_data off; the functions that address the unit's RTTI records through one base
  * register are compiled with it on.
  *
- * NonMatching: 20 of 21 functions match (Draw open).
- * - EffectShimmerRW3::Draw (914 instructions, 27 rows): GC/2.7 gives the element's 14 floats and
- *   the loop counters other registers than retail's (`this` is r28 in retail, r31 here) and
- *   schedules the uv set-up differently. Wave 41: copy propagation, lifetimes, dead assignments,
+ * Matching: all 21 functions (Draw since wave 61; main.dol OK).
+ * - EffectShimmerRW3::Draw (914 instructions, matched in wave 61): GC/2.7 gave the element's 14
+ *   floats and the loop counters other registers than retail's (`this` is r28 in retail, r31
+ *   here) and scheduled the uv set-up differently. Wave 41: copy propagation, lifetimes, dead assignments,
  *   strength reduction, loop invariants, common subexpressions or scheduling off for the function
  *   do not bring it closer; the declaration-order levers below have not been run over it yet.
  *   Wave 43 (probes/Game_EffectShimmerRW3_W43.py): `this` through a local pointer (merged back,
@@ -168,9 +168,8 @@
  *   retail's section layout and differs in 124 words, all inside Draw (0x804342CC-0x80435114):
  *   .data -4 is the next object's alignment padding and .rodata +4 the weak head the linker
  *   drops, so once Draw matches the unit links as it is.
- *   Wave 61 (agent G4, probes/Game_EffectShimmerRW3_W61G4*.py): 98 -> 27 rows, 914 instructions;
- *   every row left is v[1]'s register (f1 here, f2 in retail) and the f1/f2 that follow from it, the
- *   instruction order is retail's throughout. (a) Case 1's grid offset starts at the column and
+ *   Wave 61 (agent G4, probes/Game_EffectShimmerRW3_W61G4*.py): 98 -> 27 -> 0 rows, matched.
+ *   (a) Case 1's grid offset starts at the column and
  *   adds the row's points in a second statement (W61G4b o_col1, 87): built at its statement, ahead
  *   of the vertex index, with the column's copy propagated into the add (column first, as retail).
  *   (b) uRange's value is written in place in the quad loop as well (W60G4b's common
@@ -184,16 +183,24 @@
  *   declares its i loop's floats C style (fx above waveY, px and the point's x between waveY and
  *   the falloff). Found with colsim on traced graphs, two nodes merged into one where retail
  *   shares a register (W61G4e/f: 81 -> 53 -> 45 -> 27). @N unchanged from the start: Draw's gaps
- *   117/208 (retail's), first constant @846 (retail @871). Left: v[1], a front-end common
- *   subexpression of the array element live from the set-up into both case heads. colsim on this
- *   source gives every float retail's register when its node is numbered below case 0's vEnd (an
- *   inner block's local) or after case 1's head temporaries (a back-end temporary), or when case
- *   0's waveX, uEnd and vEnd are all numbered above u[1]'s common subexpression; no form found:
- *   uEnd/vEnd in place become common subexpressions above v[1] but add 6 optimizer names and
- *   waveX would have to follow (84 rows; in place waveX is read in a conditional arm and is not
- *   hoisted: 287) (W61G4d). Name moves measured for the inline route (W61G4a, parse/optimizer
- *   names): for -> while (-1, -1), if/else <-> ?: (+-3, 0), a default or an else round a break
- *   (+1, +1), a 3-term && as nested ifs (+2, +2), the span inline (0, +4; +3 at the file head).
+ *   117/208 (retail's), first constant @846 (retail @871). That left v[1] (f1 here, f2 in
+ *   retail), a front-end common subexpression of the array element live from the set-up into
+ *   both case heads: colsim gave every float retail's register when case 0's uEnd and waveX
+ *   are numbered above u[1]'s and v[1]'s common subexpressions (waveX above uEnd). (d) Case 0
+ *   writes u[0] + u[1], v[0] + v[1] and waveX * scale where they are used (W61G4g g_all3, 0
+ *   rows): the optimizer hoists the sums to the case head (in retail's order) and the product to
+ *   the column loop, into temporaries numbered above the common subexpressions (waveX's load
+ *   alone is not invariant in the i loop, as the vertex stores may alias m_waveX, but the
+ *   product of two registers is). @N: Draw's optimizer gap +7 (first constant @846 -> @853,
+ *   retail @871): every name from there on is 18 short of retail's number instead of 25; the
+ *   file head and the parse gap are as before. Not it (W61G4d/g): uEnd/vEnd in place with
+ *   waveX a declared local (84 rows), waveX in place unscaled-load-and-all (287), v as two
+ *   scalars (903 instructions), its initialiser as two statements (904), v[1] through a second
+ *   pointer (916: reloaded), helper inlines for uEnd/waveX (30). Name moves measured for the
+ *   inline route (W61G4a, parse/optimizer names): for -> while (-1, -1), if/else <-> ?: (+-3,
+ *   0), a default or an else round a break (+1, +1), a 3-term && as nested ifs (+2, +2), the
+ *   span inline (0, +4; +3 at the file head). Sections: .data -4 is the next object's
+ *   alignment padding and .rodata +4 the weak head the linker drops (main.dol OK).
  *
  * What matched the other three in wave 39:
  * - The constructor: the loop that gives the strip its depth and colour is an inline function
@@ -911,9 +918,9 @@ void EffectShimmerRW3::vf_0x0C(float dt) {
 void EffectShimmerRW3::vf_0x10() {
     /* C style: the strip loops' counters, count and the vertex index serve both cases (case 1's
      * uses are later webs; each case declares its own px), the floats are declared in the order
-     * that numbers them closest to retail's colouring (case 0 keeps uEnd/vEnd of its own:
-     * shared, they add a name; vRange declared first numbers it below every other float, f29 as
-     * in retail). */
+     * that numbers them closest to retail's colouring (case 1's uEnd/vEnd are locals, case 0
+     * writes the ends in place; vRange declared first numbers it below every other float, f29
+     * as in retail). */
     int row;
     int col;
     int i;
@@ -1041,12 +1048,12 @@ void EffectShimmerRW3::vf_0x10() {
     twoPi = 2.0f * lbl_805FAD38;
     switch (*static_cast<const s32 *>(m_params)) {
     case 0: {
-        /* waveX is declared first and scaled in a statement of its own: declared first it is
-         * numbered above uEnd/vEnd (2 rows), and `waveX *= scale` multiplies the load by scale in
-         * retail's operand order (fmuls f0,f0,f26). */
+        /* The ends of the u and v ranges and the column's wave times the scale are written where
+         * they are used: the optimizer hoists u[0] + u[1] and v[0] + v[1] to the case head and
+         * waveX * scale to the column loop, into temporaries numbered above the common
+         * subexpressions u[1] and v[1], so they are coloured ahead of v[1] (f1, f2 and f0, as
+         * retail). As locals they are numbered below v[1], which then takes f1. */
         float waveX;
-        float uEnd = u[0] + u[1];
-        float vEnd = v[0] + v[1];
         for (row = 0; row < m_counts[1]; row++) {
             for (col = 0; col < m_counts[0] + 1; col++) {
                 int column;
@@ -1056,7 +1063,6 @@ void EffectShimmerRW3::vf_0x10() {
                     column = col;
                 }
                 waveX = m_waveX[column];
-                waveX *= scale;
                 for (i = 0; i < 2; i++) {
                     if (row != 0 && col == 0 && i == 0) {
                         continue;
@@ -1089,7 +1095,7 @@ void EffectShimmerRW3::vf_0x10() {
                         m_vertices[vertex].u = u[0];
                         m_vertices[vertex].x = 0.0f;
                     } else if (px > rect.w) {
-                        m_vertices[vertex].u = uEnd;
+                        m_vertices[vertex].u = u[0] + u[1];
                         m_vertices[vertex].x = screenWidth;
                     } else {
                         m_vertices[vertex].u = uRange * (px / rect.w) + u[0];
@@ -1100,11 +1106,11 @@ void EffectShimmerRW3::vf_0x10() {
                         m_vertices[vertex].v = v[0];
                         m_vertices[vertex].y = 0.0f;
                     } else if (py > rect.h) {
-                        m_vertices[vertex].v = vEnd;
+                        m_vertices[vertex].v = v[0] + v[1];
                         m_vertices[vertex].y = screenHeight;
                     } else {
                         m_vertices[vertex].v = vRange * (py / rect.h) + v[0];
-                        m_vertices[vertex].y = falloff * waveX + py;
+                        m_vertices[vertex].y = falloff * (waveX * scale) + py;
                     }
                     m_vertices[vertex].z = z;
                     m_vertices[vertex].r = 0xFF;

@@ -1618,7 +1618,7 @@ config.libs = [
             Object(Matching, "Game/EffectPJS.cpp"),
             Object(Matching, "Game/EffectScreenBlurRW3.cpp", cflags=cflags_effect_lib),
             Object(Matching, "Game/EffectShimmer.cpp", cflags=cflags_effect),
-            Object(NonMatching, "Game/EffectShimmerRW3.cpp", cflags=cflags_effect),
+            Object(Matching, "Game/EffectShimmerRW3.cpp", cflags=cflags_effect),
             Object(Matching, "Game/EffectSystem.cpp", cflags=cflags_effect),
             Object(Matching, "Game/EffectSystemUSA.cpp"),
             Object(Matching, "Game/EffectTask.cpp"),
