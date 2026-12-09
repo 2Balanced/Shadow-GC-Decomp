@@ -109,7 +109,36 @@
  * costs nothing: with the other block registers as variables (K = 28) and arg->f00 loaded into a
  * local that out0 and out1 are taken from (retail's mr r3, r17) the prologue is retail's but for
  * y, which retail keeps in a stack slot and GC/2.7 in a register (W60C5g r0p, 194 rows, not
- * applied; a volatile y gives retail's loads and stores of y, so y's spill is the step left). */
+ * applied; a volatile y gives retail's loads and stores of y, so y's spill is the step left).
+ * Wave 61 (C5): applied, fn_8040977C 166 to 165 rows: arg->f00 through a local p that out0 and
+ * out1 are taken from (retail's mr and addi from one register; probes/CRI_cftcnv_W61C5g.py n_c_p).
+ * LEAD, not applied because it is contrived and does not match yet: a 48-row form, re-applicable
+ * by name as probes/CRI_cftcnv_W61C5h.py loops48 (W61C5c, d). The two pairs left by wave 60 are
+ * kept by a block boundary, not by the peephole: an empty constant loop
+ * `for (k = 0; k < 1; k++) {}` between two asm statements (split after ps_merge11 f1, f0, f3)
+ * compiles to no code but ends the pcode block, and the forward peephole merges only inside one
+ * block (166 to 153; the loop's bound does not matter; a second asm statement alone does not end
+ * the block). The GQR word goes through the static itself (no c): the tables then come from the
+ * pool base that GC/2.7 keeps in a stack slot, as retail's do. Every GPR of the asm body as a
+ * register variable (W59C5s's order; the scratch ones t8..t25 are placeholders named after
+ * retail's registers) spilled zero first: spill cost is defs x weight + uses x 2 x weight (weight
+ * 1 outside loops, 8 in a loop body), and a rematerialisable li costs uses minus defs, 15 for
+ * zero. A second empty loop at the head of the inner body puts the dcbz uses in a block weighted
+ * 512 (zero 1023), so zero stays in r29 and the spills are retail's but one (209 to 50). skip
+ * holding the * 16 (retail's slwi r12, r0, 4 ahead of the loop; 47) and p (48, kept for retail's
+ * data flow). Without the two loops these forms lose: 208 with the register variables, 193 named,
+ * 193/194 with skip * 16 on wave 60's form (W61C5g). Left in the lead: retail also spills cpw * 4
+ * (0x18; GC/2.7 colours it r14 and saves r14): round 0 needs one more unit of pressure, which no
+ * source form tried gives (build/t simulations: a clone of a long-lived node would; a phantom,
+ * single edges, one fewer callee-saved register or y and zero live from the entry do not); then
+ * q in r6, the operand order of pv1/pu1's add (retail adds the cpw step first; v + cpw, cpw + v,
+ * &v[cpw] and integer casts all compile alike) and the prologue's li r29/r22 placement. Worse:
+ * optimizewithasm on (343), the GQR save through c with the C store between asm statements (53),
+ * u and v as plain locals (191). fn_804091B4 stays at 133 (W61C5e, f): its peephole is off, so the
+ * block boundaries change nothing there (137 to 139); the all-variable form (229 to 232) colours
+ * y r14 in round 1 where retail spills it, also with a declaration order that a colouring
+ * simulation with y spilled gives retail's registers for. In both functions retail spills exactly
+ * one value more than GC/2.7 does here and saves from r15, not r14. */
 #include "CRI/c8.h"
 
 /* An entry of the alpha tables: {alpha, r, g, b}. */
@@ -660,10 +689,17 @@ void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl) {
 #pragma optimizewithasm reset
 /* The packed-input twin of fn_804091B4: the same 4x4 block conversion through this file's own
  * coefficient tables (the statics above), with the alpha fixed at 255.  Hand-scheduled
- * paired-single block in an asm statement on the function's register variables; loops, strides and
+ * paired-single blocks in asm statements on the function's register variables; loops, strides and
  * the GQR4 save and restore are the compiler's (here through c, which GC/2.7 spills to 0x10 and
  * reloads for the save, as retail does).  optimizewithasm off and the strides set in the row
- * loop as in fn_804091B4 (header, wave 60). */
+ * loop as in fn_804091B4 (header, wave 60); arg->f00 through p (wave 61, 165 rows).
+ * Lead (header, wave 61; probes/CRI_cftcnv_W61C5h.py loops48, 48 rows): every GPR of the asm
+ * body a register variable (t8..t25 placeholders named after retail's registers), the GQR word
+ * through the static itself, skip holding the * 16, and two contrived empty loops
+ * `for (k = 0; k < 1; k++) {}`: one at the head of the inner body (a new block whose loop
+ * weight keeps zero from being the first spill: 209 to 50) and one between the asm statements
+ * after ps_merge11 f1, f0, f3 (ends the block, so the forward peephole leaves retail's
+ * extrwi/clrlwi + slwi pairs: 166 to 153). */
 #pragma optimizewithasm off
 void fn_8040977C(CftDst *dst, CftArg *arg) {
     register Uint32 *out0;
@@ -689,6 +725,7 @@ void fn_8040977C(CftDst *dst, CftArg *arg) {
     Uint32 *c;
     Sint32 bw, bh, x, skip;
     Uint32 ypw, cpw;
+    Uint32 *p;
     c = &lbl_805DEFA0;
     alpha = 255.0f;
     asm {
@@ -706,12 +743,13 @@ void fn_8040977C(CftDst *dst, CftArg *arg) {
     bh = (Sint32)arg->f08 / 4;
     skip = ((Sint32)arg->f0C - (Sint32)dst->f0C) / 4;
     u = dst->f04;
-    out0 = arg->f00;
+    p = arg->f00;
+    out0 = p;
     v = dst->f08;
     ypw = (Uint32)dst->f0C / 4;
     ys = dst->f00;
     cpw = (Uint32)dst->f10 / 2;
-    out1 = out0 + 8;
+    out1 = p + 8;
     crr = lbl_805DEFA4;
     crg = lbl_805DF3A4;
     cbb = lbl_805DF7A4;
