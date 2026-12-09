@@ -128,8 +128,14 @@
  * and fn_8041ED8C's two stack-top copies through StackTop() with entries declared first and m
  * before again. Their extra @N numbers are given back by stack tops written out where the code is
  * the same (fn_8041DBD4's identity blocks under opt_propagation off; fn_8041ED8C's first layer,
- * fn_8041F290, fn_8041F6F0), so every named @N keeps retail's number. Open: fn_804165D8 (285
- * rows, 102 of 178 values in other registers; no renumbering of one or two values in colsim). */
+ * fn_8041F290, fn_8041F6F0), so every named @N keeps retail's number.
+ * Wave 60 (agent X2, probes/Game_MotionPlayWork_W60X2a.py) matched fn_804165D8 and the unit links
+ * (main.dol OK; the section size gaps unitstatus shows are the weak copies and padding the linker
+ * drops, as wave 58 found). Its values were numbered in another order, not coloured differently:
+ * with the blend reads of three of the four scan sites written out in place, the later lifetimes
+ * of the reused variables come in the order of their first assignment, which dead initialisers
+ * move (see the function's comment); the second pass's target flag is a local of its own (two li,
+ * not a copied zero, in the pass's prologue). The @N count is unchanged (retail's numbers). */
 #include <dolphin/types.h>
 #include <cmath>
 #include <string.h>
@@ -5011,26 +5017,38 @@ extern "C" void fn_80416DC8(MotionPlayWork *work, int slot, float value) {
 }
 
 /* Starts a layer in a free slot: mode 0 alone, 1 or 2 blended from slot from (1 only onto
- * itself), above slot to. */
+ * itself), above slot to. Matched in wave 60 (agent X2, probes/Game_MotionPlayWork_W60X2a.py):
+ * the scan loops read layer->m_blend->m_flags in place except the first pass's flag test (blend
+ * and flags kept there and in the second pass); the second pass marks the target with a flag of
+ * its own (seen: a declared local's first lifetime, so its zero is an li of its own scheduled
+ * after the counter's), while the do pass reuses found (its zero a copy of the counter's); the
+ * first reusable-layer search reads its bound as the second one does. */
 extern "C" int fn_804165D8(MotionPlayWork *work, int mode, int from, int to) {
-    int doIt = 0;
-    int reused = 0;
-    int type = 3;
-    int count;
-    int free;
-    int i;
-    int j;
-    int k;
-    int n2;
-    int index;
+    int seen;
+    int reused;
     int pos;
-    int found;
     int prev;
-    int next;
     MotionLayer *layer;
-    MotionBlend *blend;
-    u32 flags;
+    /* Not the original's code: flags, count, found, blend, n2 and j are initialised although
+     * each is assigned again before it is read (the code is the same; dead stores are dropped
+     * before allocation). GC/2.7 numbers a variable's later lifetimes by the place of its first
+     * assignment, so these initialisers put the later lifetimes of type, j, n2, blend, found,
+     * count and flags above the others in that order: retail's registers for the do pass and the
+     * second pass. reused is cleared by a statement so that doIt's li is scheduled first. */
+    u32 flags = 0;
+    int count = 0;
+    int found = 0;
+    MotionBlend *blend = 0;
+    int n2 = 0;
+    int next;
+    int i;
+    int doIt = 0;
+    int j = 0;
+    int free;
+    int index;
+    int type = 3;
 
+    reused = 0;
     if (!work) {
         return 0;
     }
@@ -5057,7 +5075,7 @@ extern "C" int fn_804165D8(MotionPlayWork *work, int mode, int from, int to) {
         }
     }
     if (free == -1) {
-        for (j = 0; j < count; j++) {
+        for (j = 0; j < work->m_layerCount; j++) {
             index = work->m_order[j];
             if (index == -1) {
                 break;
@@ -5101,8 +5119,7 @@ extern "C" int fn_804165D8(MotionPlayWork *work, int mode, int from, int to) {
             if (pos == -1) {
                 return 0;
             }
-            found = 0;
-            for (j = 0; j < n2; j++) {
+            for (j = 0, found = 0; j < n2; j++) {
                 index = work->m_order[j];
                 if (index == -1) {
                     break;
@@ -5112,11 +5129,10 @@ extern "C" int fn_804165D8(MotionPlayWork *work, int mode, int from, int to) {
                     if (layer->m_flags2 & 0x200) {
                         break;
                     }
-                    blend = layer->m_blend;
-                    if (!(blend->m_flags & 1)) {
+                    if (!(layer->m_blend->m_flags & 1)) {
                         break;
                     }
-                    if ((blend->m_flags & 1) && blend->m_type == 0) {
+                    if ((layer->m_blend->m_flags & 1) && layer->m_blend->m_type == 0) {
                         break;
                     }
                 }
@@ -5148,8 +5164,7 @@ extern "C" int fn_804165D8(MotionPlayWork *work, int mode, int from, int to) {
         break;
     }
     if (doIt) {
-        found = 0;
-        for (j = 0; j < work->m_layerCount; j++) {
+        for (j = 0, found = 0; j < work->m_layerCount; j++) {
             index = work->m_order[j];
             if (index == -1) {
                 break;
@@ -5160,30 +5175,27 @@ extern "C" int fn_804165D8(MotionPlayWork *work, int mode, int from, int to) {
                     break;
                 }
                 if (!(work->m_flags & 0x1000000)) {
-                    blend = layer->m_blend;
-                    if (!(blend->m_flags & 1)) {
+                    if (!(layer->m_blend->m_flags & 1)) {
                         break;
                     }
-                    if ((blend->m_flags & 1) && blend->m_type == 0) {
+                    if ((layer->m_blend->m_flags & 1) && layer->m_blend->m_type == 0) {
                         break;
                     }
                 }
             }
-            blend = layer->m_blend;
-            flags = blend->m_flags;
-            if (!(flags & 2)) {
+            if (!(layer->m_blend->m_flags & 2)) {
                 if (layer->m_flags2 & 0x200) {
                     break;
                 }
                 if (work->m_flags & 0x1000000) {
                     found = 1;
-                } else if (!(flags & 1)) {
+                } else if (!(layer->m_blend->m_flags & 1)) {
                     found = 1;
-                } else if ((flags & 1) && blend->m_type == 0) {
+                } else if ((layer->m_blend->m_flags & 1) && layer->m_blend->m_type == 0) {
                     found = 1;
                 }
                 if (found) {
-                    blend->m_flags |= 2;
+                    layer->m_blend->m_flags |= 2;
                     layer->m_flags &= ~1;
                     layer->m_flags &= ~2;
                     layer->m_flags2 &= ~0x4000;
@@ -5230,8 +5242,7 @@ extern "C" int fn_804165D8(MotionPlayWork *work, int mode, int from, int to) {
         }
         count = work->m_layerCount;
         n2 = count * 2;
-        found = 0;
-        for (j = 0; j < n2; j++) {
+        for (j = 0, seen = 0; j < n2; j++) {
             index = work->m_order[j];
             if (index == -1) {
                 break;
@@ -5254,12 +5265,12 @@ extern "C" int fn_804165D8(MotionPlayWork *work, int mode, int from, int to) {
                     if (mode == 1) {
                         return 0;
                     }
-                    if (found) {
+                    if (seen) {
                         break;
                     }
                 }
                 if (index == to) {
-                    found = 1;
+                    seen = 1;
                 }
             }
         }

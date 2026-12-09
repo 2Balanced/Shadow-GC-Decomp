@@ -1823,7 +1823,7 @@ config.libs = [
             Object(Matching, "Game/MotionHalfKeyTrack.cpp", cflags=[*cflags_game_cpp, "-Cpp_exceptions on"]),
             Object(Matching, "Game/MotionHeap.cpp"),
             Object(Matching, "Game/MotionLib.cpp", cflags=cflags_sonicteam_eh),
-            Object(NonMatching, "Game/MotionPlayWork.cpp", cflags=[*cflags_game_cpp, "-Cpp_exceptions on"]),
+            Object(Matching, "Game/MotionPlayWork.cpp", cflags=[*cflags_game_cpp, "-Cpp_exceptions on"]),
             Object(Matching, "Game/MotionQuat.cpp", cflags=cflags_sonicteam_eh),
             Object(Matching, "Game/MotionTrack.cpp"),
             Object(Matching, "Game/NowLoading.cpp"),
