@@ -11,13 +11,12 @@
  * opens a file of its own or ends ADXGCSDK's cannot be told from the layout). ADXF's banner
  * (0x80515A40) starts the next file.
  * C, built with cflags_cri_adx.
- * NonMatching (2/4): fn_803C502C (mono) matches with the scale an s16, the sample byte read before
+ * NonMatching (3/4): fn_803C502C (mono) matches with the scale an s16, the sample byte read before
  * the pointer steps, the low nibble's table value written back into the sample variable, and s2
- * declared before s1 (the trace showed s1 coloured first and taking r11). fn_803C4ADC (stereo,
- * 25 rows since wave 61) has the same table write-back; k0/k1 now stay in r9/r10 as in retail, and
- * what is left is the table's address coloured first (r31; retail r22, after scaleR), which moves
- * s2L, scaleL and a key temporary one saved register each, plus two products of the fourth
- * prediction in the other order. fn_803C4D3C (the mixing stereo decoder) clips each mixed sample to
+ * declared before s1 (the trace showed s1 coloured first and taking r11). fn_803C4ADC (stereo)
+ * MATCHES since wave 63 (C3; contrived forms, see the comment above it): it has the same table
+ * write-back, and before wave 63 what was left was the table's address coloured first (r31; retail
+ * r22, after scaleR) and two products of the fourth prediction in the other order. fn_803C4D3C (the mixing stereo decoder) clips each mixed sample to
  * 16 bits as well (wave 51: that was the 20 instructions it lacked); it has retail's 188
  * instructions (39 rows since wave 60) and the same question: the table's address is coloured
  * first and takes r12 where retail has s2L, which moves s2L, scaleL and the table one register
