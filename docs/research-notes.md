@@ -13448,3 +13448,77 @@ build/t/x9-x26.py in the X4 worktree; nothing compiled):
 so retail's homes say which values were spilled together; extra round-0 pressure that leaves no
 home must come from a node that is coloured in round 0, not from a rematerialised one; retail_want
 misreads nodes when our object has a different instruction count (read the prologue by hand).
+
+## spillsim follow-up: retail targets by value, values in round 0 only, block weights, combination search (wave 64, agent X5)
+
+Four additions to tools/spillsim.py (usage in its docstring); `--selfcheck` now checks the target
+reader and two compiled what-ifs as well as the model. No src was edited.
+
+**Retail targets by value matching** (retail_alloc, ObjCode, match_code). The wave-63 target
+(retail_want) read retail's registers by instruction POSITION, so a different instruction count
+shifted every node after the first difference (X4 corrected fn_804091B4's u, v, cpw, ypw and skip
+by hand). Now each instruction of both objects gets a data-flow label - mnemonic family,
+immediates, relocation target; registers and r1 displacements ignored; operands resolved to their
+producers through mr/fmr and through r1 slot store -> load (reaching definitions per block) -
+refined Weisfeiler-Lehman style to depth 8. Instructions pair up by unique labels (deepest first),
+then by equal-sized label groups in order. Our final IR is tied to our object by (family,
+registers, spill-slot displacement), then by sequence, then by data flow; every occurrence of a
+round-0 node votes for retail's register (commutative operands swapped when retail's producers
+say so). A value retail only loads from / stores to an r1 slot is a spill with that home - trusted
+only where the same operand in our object reads the same way under our own allocation (this
+filters peephole artefacts: `mr.`, merged reloads); a rematerialised node is a spill when its uses
+read different local copies. Validation: 0 problems on all 88 byte-identical function/class pairs
+of the selfcheck units (CRI/cft, cftcnv, adx_adpcm, mwsfcre, mwsffrm, sfd_hn, RpCollision,
+RwPaletteQuantize, ...: every register, spill and home) and 0 of X4's 17 hand-read values.
+
+**`dead`: a value in round 0 only.** X = (a value live there) * 3 at the head of block a, read
+only by a dead D = X * 3 at the head of a block b reached from a. GC/2.7 computes round 0's
+liveness (0x57BA60) with D, then its dead-code pass (0x57C110) deletes D before the interference
+graph (0x57C900) is built: X is live from a to b in round 0 (through every loop on the way, and
+from the entry if b is reached from there), its def survives round 0 and is coloured or spilled;
+in round 1 X has no live use and is deleted (no instruction, and no home if it was coloured).
+Also `dead use of V at b` (an existing value stretched to b in round 0). Checked against the
+compile: W62C5a's sh_mid_s + this chain numbered as `Sint32 kk, kd;` IS W63C5a's x_ys_end
+(spills, homes, every named colour). In source the dead D survives the front end only where the
+global optimizer is off: under `#pragma optimizewithasm off` (cftcnv) a dead MULTIPLY reaches
+the allocator (dead copies and adds do not, W63C5a); in adx_adpcm (no asm) the front end deletes
+it, and `#pragma opt_dead_assignments off` keeps it but also splits four variables into separate
+front-end temporaries in fn_803C4D3C (the two mixes' v1R and both table values; 152 -> 156 nodes).
+
+**`weight`**: one block's or loop's weight x8 or /8 (spill cost = weight x (defs + 2 x uses),
+0x57DB30). Checked: fn_804091B4 W63C8a v_or_zgq with the block-loop body at 64 instead of 8 IS v_cl (an
+inner loop whose body starts with an asm statement gets 8; C before the asm gives 64).
+
+**`--beam W --greedy N`**: combinations of up to N changes, keeping the W best states per step.
+
+**Results** (scored on spills, homes, lowest saved register and colours; probes
+CRI_cftcnv_W64X5.py and CRI_adx_adpcm_W64X5.py; details in the wave's WHATIF.md):
+
+- **fn_804091B4: the round-0 register is the dead chain - compiled.** From v_cl_yf (v_cl with
+  `Sint32 y, bw, bh, x, skip;`, y numbered above bw/bh), `dead` finds X at the head of the
+  block-loop body with D at any later block; compiled as W63C5a's chain (`kk = (Uint32)ys * 3;`
+  before `t16 = *ys;`, `kd = kk * 3;` after the row loop or at the end of the row body:
+  yf_x_end / yf_x_tail), it gives retail's seven round-0 spills (bh, bw, y, cpw*2, ypw*12,
+  cpw*4, skip*4), all seven homes 8-32 and stmw r15. 31 colours stay wrong (the asm register
+  variables t15..t25 in r19..r29 for r15..r25). Best colour combinations need a node in the
+  FINAL round only (a coalesced copy in the block-loop body: 31 -> 20; + v/out0 declaration
+  order 14; + a second name for p 12).
+- **fn_8040977C.** What x_ys_end's chain adds: one node, kk, coloured (r15) in round 0 where the
+  inner loop's 34 values are live, gone from round 1. X anywhere in the inner loop nest with D at
+  any later block gives the same (129 of 887 positions): one extra coloured value at the peak is
+  what matters. Colours from x_ys_end (37): a cheap value in round 1 only after the inner body's
+  opening loads (16), + a second name for ystr2 (7), + a second cheap round-1 value in the entry
+  (5: cpw, skip, q and two prologue temporaries left). The same values in both rounds spill a
+  seventh value (43). sh_mid_s alone: 28 -> 16 (second names for pv1, cpw, ypw; r14 kept).
+- **fn_803C4D3C from addr_pa: two graph changes give the full allocation** (0 wrong): (1) nblk's
+  sum (v74) must not meet s2L's history load (s2L's load after nblk's srawi in pass 0; the only
+  fix for v74), and (2) the third prediction's shift ((k0 * s2L + k1 * s1L) >> 12) one neighbour
+  more than its product dL * scaleL - 44 single changes do it, among them a dead use of the shift
+  or its sum after s1L's sum (round 0 only). In source neither has a clean form: the dead use
+  needs opt_dead_assignments off (34 wrong, see above), and loading s2L last changes nothing (the
+  pass-0 scheduler orders the entry). From the current src: 12 -> 7 (the
+  same pair, then the table address's edges; X4's scaleL / s2L / table-address rotation stays).
+- **Rules.** (1) A value that exists in round 0 only = one register fewer in round 0 where it is
+  live; its source form is a dead multiply chain (X costly enough to be coloured, D deleted by
+  the allocator), available where the global optimizer is off. (2) A value in the final round
+  only has no source form found. (3) Read retail's registers by value, not by position.

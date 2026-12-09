@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""spillsim: an exact model of GC/2.7's register-allocation ROUNDS, with what-ifs (wave 63, X4).
+"""spillsim: an exact model of GC/2.7's register-allocation ROUNDS, with what-ifs (wave 63, X4;
+retail targets by value matching, dead/weight what-ifs and the beam search: wave 64, X5).
 
 GC/2.7's colorinstructions (0x508530) runs ROUNDS per register class: build the interference
 graph (0x57BFB0, with coalescing), simplify (0x5088D0), assign colours (0x5087B0); if anything
@@ -29,8 +30,23 @@ traced graph; spillsim models the whole loop from round 0's IR alone:
              (trace(): mwcceppc.exe under the debug API, the alloctrace way) round by round:
              node set, edges, push order, colours, spill set, slots and the final r1 homes.
 
-Validation (wave 63, 0 problems): every function and class of CRI/cft, CRI/cftcnv and
-CRI/adx_adpcm, and 15 matched multi-round functions (research-notes, wave 63 X4).
+Validation (0 problems): every function and class of CRI/cft, CRI/cftcnv and CRI/adx_adpcm,
+and 15 matched multi-round functions (research-notes, wave 63 X4); the retail target reader on
+every byte-identical function of those units (88 function/class pairs: registers, spills, homes)
+and on X4's 17 hand-read values of fn_804091B4; two what-ifs against the source change compiled
+(wave 64 X5: a dead chain = x_ys_end, an inner-loop weight = v_cl).
+
+Retail target (retail_alloc, wave 64): our object and retail's are matched by VALUE, not by
+instruction position, so a different instruction count does not shift the reading.  Every
+instruction gets a data-flow label (mnemonic family, immediates, relocation; registers and r1
+displacements ignored; producers resolved through mr/fmr and r1 slot store -> load), refined
+Weisfeiler-Lehman style to depth 8; instructions are paired by unique labels (deepest first),
+then by equal-sized label groups in order.  Our final IR is matched to our object by (family,
+registers, spill-slot displacement), then by sequence, then by data flow; each round-0 node votes
+for retail's register at every occurrence (commutative operands swapped when retail's producers
+say so).  A value retail only loads from / stores to an r1 slot is a spill ("S", with its home),
+trusted only when the same operand in our object reads the same way as our own allocation; a
+rematerialised node is "S" when its uses read different local copies.
 
 Usage
     python tools/spillsim.py -u CRI/cftcnv -s fn_8040977C --validate      # model vs compiler
@@ -38,14 +54,18 @@ Usage
     python tools/spillsim.py -u CRI/adx_adpcm -s fn_803C4ADC --what edge,phantom,cost,swap --focus wrong [--greedy 4]
     python tools/spillsim.py -u CRI/cftcnv -s fn_804091B4 --src CRI_cftcnv_W61C5f:or_zgq \\
         --spills v41,v42,v43,v87,v89,v90,v92 --low 15 --what k1,phantom --rounds 0,1
+    python tools/spillsim.py -u CRI/adx_adpcm -s fn_803C4D3C --src CRI_adx_adpcm_W63C9:addr_pa         --what k1,edge,phantom,cost,copy,swap,dead,weight --beam 4 --greedy 3
+    python tools/spillsim.py -u CRI/cftcnv -s fn_8040977C --src CRI_cftcnv_W62C5a:sh_mid_s --what dead --deadpos 37
     python tools/spillsim.py --selfcheck
 
 --src FILE or TABLE:VARIANT (a REPL variant of probes/TABLE.py).  The retail target is read from
 the retail object (registers per node as autowant does, the lowest saved register from the
 prologue); --want/--spills/--homes/--low add to or correct it (retail_want can misread nodes
 when our code has a different instruction count: check the prologue by hand).
-What-if kinds (each one change to the round(s) in --rounds, --pre k1@ROUND first; scored by
-spill set, homes, lowest saved register and colours, 10 per wrong group + 1 per wrong colour):
+What-if kinds (each one change to the round(s) in --rounds, --pre k1@ROUND[:rN],... first; scored
+by spill set, homes, lowest saved register and colours, 10 per wrong group + 1 per wrong colour;
+--greedy N chains the best single change N times, --beam W --greedy N keeps the W best states
+per step, i.e. searches combinations of up to N changes):
   k1       one register fewer in that round (a value that holds a register in round 0 and is
            gone in round 1)
   edge     one edge added or removed (a range lengthened or shortened)
@@ -54,9 +74,20 @@ spill set, homes, lowest saved register and colours, 10 per wrong group + 1 per 
   cost     one node's spill cost halved or doubled
   copy     IR: a second, uncoalesced name for a value read by a suffix of its uses or one use
   swap     IR: two declared locals' numbers exchanged (declaration order)
-Python API: Study (one traced function), derive, search, greedy, allocate(mods=...), mod_*,
-ir_copy / ir_value / ir_renumber, live_points, validate, final_frame.
+  dead     IR: a value present in ROUND 0 ONLY.  X = (value) * 3 at the head of block a, read only
+           by a dead D = X * 3 at the head of a block b reachable from a: the dead-code pass
+           (0x57C110) deletes D after round 0's liveness, so X is live from a to b (round 0
+           only, through every loop on the way) and is coloured or spilled there; from round 1
+           X is dead and deleted (no home if it was coloured).  X/D numbered on top (back-end
+           temporaries), first (declared last), last (declared first) or --deadpos N.  Also
+           "dead use of V at the head of b": an existing value's range stretched to b in round 0.
+  weight   one block's or one loop's weight x8 or /8 (an inner loop whose body starts with an
+           asm statement weighs 8, not 64: spill cost = weight x (defs + 2 x uses))
+Python API: Study (one traced function), derive, search, greedy, beam, candidates,
+derive_cand, allocate(mods=...), mod_*, ir_copy / ir_value / ir_renumber, retail_alloc, ObjCode,
+match_code, live_points, validate, final_frame.
 """
+import collections
 import ctypes
 import re
 import ctypes.wintypes as wt
@@ -940,6 +971,7 @@ def mod_unavailable(reg):
         st = list(Pr["bstate"])
         st[reg] = 1
         return dict(Pr, bstate=st)
+    fn.spec = ("unavailable", reg)
     return fn
 
 
@@ -970,6 +1002,7 @@ def mod_phantom(neigh, root=None, cost=None, degree_only=False, real=False):
                 return dict(Pr, costfix=cf, finite=set(Pr.get("finite", ())) | {i})
             return dict(Pr, costfix=cf)
         return Pr
+    fn.spec = ("phantom", tuple(neigh), root, cost, degree_only, real)
     return fn
 
 
@@ -981,6 +1014,7 @@ def mod_edges(add=(), remove=()):
             g.adj[a].discard(b)
             g.adj[b].discard(a)
         return Pr
+    fn.spec = ("edges", tuple(add), tuple(remove))
     return fn
 
 
@@ -989,7 +1023,46 @@ def mod_cost(node, delta):
         cf = dict(Pr.get("costfix", {}))
         cf[node] = cf.get(node, 0) + delta
         return dict(Pr, costfix=cf)
+    fn.spec = ("cost", node, delta)
     return fn
+
+
+def mod_costx(node, f, cls):
+    """One node's spill cost times f (as the first stall computes it)."""
+    def fn(g, blocks, Pr):
+        c = spill_costs(blocks, cls, g, Pr)
+        cf = dict(Pr.get("costfix", {}))
+        cf[node] = cf.get(node, 0) + int(c[node] * (f - 1))
+        return dict(Pr, costfix=cf)
+    fn.spec = ("costx", node, f, cls)
+    return fn
+
+
+def remap_mods(mods, mp):
+    """mods with every node number renumbered by mp (old -> new; numbers not in mp stay)."""
+    def r(x):
+        return mp.get(x, x) if x is not None else None
+    out = {}
+    for k, fns in (mods or {}).items():
+        new = []
+        for fn in fns:
+            sp = getattr(fn, "spec", None)
+            if sp is None:
+                raise ValueError("a what-if change without a spec cannot be renumbered")
+            if sp[0] == "unavailable":
+                new.append(fn)
+            elif sp[0] == "phantom":
+                new.append(mod_phantom([r(x) for x in sp[1]], r(sp[2]), sp[3], sp[4], sp[5]))
+            elif sp[0] == "edges":
+                new.append(mod_edges([(r(a), r(b)) for a, b in sp[1]], [(r(a), r(b)) for a, b in sp[2]]))
+            elif sp[0] == "cost":
+                new.append(mod_cost(r(sp[1]), sp[2]))
+            elif sp[0] == "costx":
+                new.append(mod_costx(r(sp[1]), sp[2], sp[3]))
+            else:
+                new.append(fn)
+        out[k] = new
+    return out
 
 
 def ir_renumber(blocks, cls, mapping):
@@ -1309,6 +1382,7 @@ def variant_source(unit, spec):
             raise SystemExit("%s: anchor missing: %r" % (spec, old[:60]))
         text = text.replace(old, new, 1)
     out = os.path.join(ROOT, "build", "t", "%s_%s%s" % (os.path.basename(unit), name, ext))
+    os.makedirs(os.path.dirname(out), exist_ok=True)
     open(out, "w", encoding="utf-8").write(text)
     return out
 
@@ -1432,6 +1506,593 @@ def retail_want(unit, objsym, rnd, cls, ours_obj):
 
 
 # ---------------------------------------------------------------------------------------------
+# Retail's allocation for our nodes by VALUE matching (wave 64, X5).  retail_want above aligns
+# instruction sequences (difflib) and misreads nodes when the schedules or the instruction counts
+# differ (fn_804091B4's prologue: u, v, cpw, ypw, skip).  Here both objects are read as data flow:
+# every instruction's register uses are resolved through copies (mr/fmr) and stack-slot store ->
+# load pairs to the instructions that produced the value; instructions get labels refined from
+# their producers' labels (Weisfeiler-Lehman style: mnemonic, immediates, relocation, then the
+# producers' labels, round after round; stack displacements and registers are ignored), and an
+# instruction of ours is paired with retail's that has the same label, unique labels first, deep
+# labels first.  The final colouring round's IR is paired with our object by (mnemonic family,
+# concrete registers).  A node's occurrences in round 0 (instruction, operand) are followed to the
+# final round (same pcode), our object, retail's instruction and retail's register there; a use
+# whose register retail loaded from r1 (or a definition retail only stores to r1) votes "S" with
+# that home, a use of a rematerialised constant retail recomputed votes "S" without one.
+
+COMMUTATIVE = {"add", "addc", "adde", "and", "or", "xor", "nand", "nor", "eqv", "mullw", "mulhw", "mulhwu",
+               "fadd", "fadds", "fmul", "fmuls", "ps_add", "ps_mul"}
+_FAMILY = {"slwi": "rlwinm", "srwi": "rlwinm", "clrlwi": "rlwinm", "clrrwi": "rlwinm", "rotlwi": "rlwinm",
+           "rotrwi": "rlwinm", "extlwi": "rlwinm", "extrwi": "rlwinm", "clrlslwi": "rlwinm", "rotlw": "rlwnm",
+           "inslwi": "rlwimi", "insrwi": "rlwimi", "mfgqr": "mfspr", "mtgqr": "mtspr", "subi": "addi",
+           "subis": "addis", "cmpwi": "cmpi", "cmpw": "cmp", "cmplwi": "cmpli", "cmplw": "cmpl", "not": "nor",
+           "la": "addi", "subic": "addic"}
+_MEMOP = re.compile(r"(-?(?:0x)?[0-9a-f]+)\((r\d+)\)")
+VOLATILE = [("r", 0)] + [("r", i) for i in range(3, 13)] + [("f", i) for i in range(0, 14)]
+
+
+def family(mn):
+    m = mn.lower().rstrip(".+-")
+    return _FAMILY.get(m, m)
+
+
+class ObjCode:
+    """One function of an object as data flow: rows, blocks, reaching definitions per register
+    (('r', n), ('f', n), stack slots ('s', r1 displacement)), producers and labels."""
+
+    def __init__(self, obj, sym):
+        import fnside
+        self.rows = []
+        self.frame = 0
+        for off, text, bare, rel in fnside.detailed(obj, sym):
+            mn, _, ops = bare.partition(" ")
+            fam = family(mn)
+            regs = [(m.group(1), int(m.group(2))) for m in _REGRE.finditer(ops)]
+            mem = _MEMOP.search(ops)
+            row = {"off": off, "text": text, "mn": mn.rstrip("+-"), "fam": fam, "ops": ops, "regs": regs,
+                   "rel": re.sub(r"@\d+", "@", rel or ""), "defs": set(), "uses": set(), "kind": "op",
+                   "base": int(mem.group(2)[1:]) if mem else None,
+                   "disp": int(mem.group(1), 0) if mem else None, "target": None}
+            m = re.match(r"^(b\w*)\s+(?:cr\d,)?([+-]0x[0-9a-f]+)$", text)
+            if m:
+                row["target"] = off + int(m.group(2), 16)
+            self.roles(row)
+            self.rows.append(row)
+        if self.rows and self.rows[0]["fam"] == "stwu" and self.rows[0]["regs"][:1] == [("r", 1)]:
+            self.frame = -self.rows[0]["disp"]
+        self.blocks()
+        self.reaching()
+        self._res = {}
+
+    @staticmethod
+    def roles(row):
+        fam, mn, regs = row["fam"], row["mn"].lower().rstrip("."), row["regs"]
+        n = len(regs)
+        upd = re.match(r"^(l|st|psq_l|psq_st)\w*ux?$", mn) and not mn.startswith(("lmw", "stmw")) and row["base"] is not None
+        if fam in ("mr", "fmr", "ps_mr") and n == 2:
+            row["defs"], row["uses"], row["kind"] = {0}, {1}, "copy"
+        elif fam == "stmw":
+            row["uses"], row["kind"] = set(range(n)), "save"
+        elif fam == "lmw":
+            row["defs"], row["kind"] = set(range(n)), "save"
+        elif mn.startswith(("st", "psq_st", "dcb", "icb", "cmp", "fcmp", "ps_cmp", "tw", "mt")) or fam.startswith("b"):
+            row["uses"] = set(range(n))
+        elif mn.startswith(("l", "psq_l", "mf")):
+            row["defs"], row["uses"] = {0} if n else set(), set(range(1, n))
+        elif fam == "rlwimi":
+            row["defs"], row["uses"] = {0}, set(range(n))
+        else:
+            row["defs"], row["uses"] = ({0}, set(range(1, n))) if n else (set(), set())
+        if upd:
+            b = [k for k, r in enumerate(regs) if r == ("r", row["base"])]
+            if b:
+                row["defs"].add(b[-1])
+        base1 = row["base"] == 1 and row["kind"] == "op" and fam not in ("stwu", "stmw", "lmw")
+        if base1 and mn.startswith(("st", "psq_st")) and not upd:
+            row["kind"] = "slotst"
+        elif base1 and mn.startswith(("l", "psq_l")) and not upd:
+            row["kind"] = "slotld"
+        if fam == "bl":
+            # the register save/restore helpers clobber nothing the body uses
+            row["kind"] = "save" if row["rel"].startswith(("_save", "_rest")) else "call"
+
+    def blocks(self):
+        rows = self.rows
+        at = {r["off"]: i for i, r in enumerate(rows)}
+        lead = {0}
+        for i, r in enumerate(rows):
+            if r["fam"].startswith("b") and r["kind"] != "call":
+                lead.add(i + 1)
+                if r["target"] in at:
+                    lead.add(at[r["target"]])
+        lead = sorted(x for x in lead if x < len(rows))
+        self.bstart = lead
+        self.bof = [0] * len(rows)
+        for k, s in enumerate(lead):
+            e = lead[k + 1] if k + 1 < len(lead) else len(rows)
+            for i in range(s, e):
+                self.bof[i] = k
+        self.succ = []
+        for k, s in enumerate(lead):
+            e = (lead[k + 1] if k + 1 < len(lead) else len(rows)) - 1
+            r = rows[e]
+            out = []
+            mn = r["mn"].lower()
+            if r["fam"].startswith("b") and r["kind"] != "call":
+                if r["target"] in at:
+                    out.append(self.bof[at[r["target"]]])
+                uncond = mn in ("b", "blr", "bctr", "rfi") or (r["target"] is None and mn.endswith(("lr", "ctr")) and mn in ("blr", "bctr"))
+                if not uncond and e + 1 < len(rows):
+                    out.append(k + 1)
+            elif e + 1 < len(rows):
+                out.append(k + 1)
+            self.succ.append(out)
+
+    def dkeys(self, i):
+        """[(key, position or None)] the row defines (slots: ('s', disp))."""
+        r = self.rows[i]
+        out = [(r["regs"][p], p) for p in sorted(r["defs"])]
+        if r["kind"] == "slotst":
+            out.append((("s", r["disp"]), None))
+        if r["kind"] == "call":
+            out += [(k, None) for k in VOLATILE]
+        return out
+
+    def ukeys(self, i):
+        r = self.rows[i]
+        out = [(r["regs"][p], p) for p in sorted(r["uses"])]
+        if r["kind"] == "slotld":
+            out.append((("s", r["disp"]), None))
+        return out
+
+    def reaching(self):
+        """self.rd[i] = {key: frozenset of def sites} reaching row i's uses; a site is a row
+        index or ('entry', key)."""
+        nb = len(self.bstart)
+        ends = [(self.bstart[k + 1] if k + 1 < nb else len(self.rows)) for k in range(nb)]
+        preds = [[] for _ in range(nb)]
+        for k, ss in enumerate(self.succ):
+            for s in ss:
+                preds[s].append(k)
+        IN = [None] * nb
+        OUT = [None] * nb
+
+        def walk(k, state, record):
+            st = dict(state)
+            for i in range(self.bstart[k], ends[k]):
+                if record is not None:
+                    record[i] = {key: st.get(key, frozenset([("entry", key)])) for key, _p in self.ukeys(i)}
+                for key, _p in self.dkeys(i):
+                    st[key] = frozenset([i])
+            return st
+        keys = set()
+        for i in range(len(self.rows)):
+            keys |= set(k for k, _p in self.ukeys(i)) | set(k for k, _p in self.dkeys(i))
+        entry = {key: frozenset([("entry", key)]) for key in keys}
+        changed = True
+        while changed:
+            changed = False
+            for k in range(nb):
+                st = dict(entry) if k == 0 else {}
+                for p in preds[k]:
+                    if OUT[p] is None:
+                        continue
+                    for key, v in OUT[p].items():
+                        st[key] = st.get(key, frozenset()) | v
+                if IN[k] != st or OUT[k] is None:
+                    IN[k] = st
+                    o = walk(k, st, None)
+                    if o != OUT[k]:
+                        OUT[k] = o
+                        changed = True
+        self.rd = {}
+        for k in range(nb):
+            walk(k, IN[k] or {}, self.rd)
+        # consumers of each def site
+        self.cons = collections.defaultdict(list)
+        for i, m in self.rd.items():
+            for key, sites in m.items():
+                for s in sites:
+                    self.cons[(s, key)].append(i)
+
+    def resolve(self, site, key, seen=None):
+        """Producer tokens of the value a def site gives key: ('ins', row), ('entry', key),
+        ('call', row, key), through copies and slot stores/loads."""
+        memo = self._res.get((site, key))
+        if memo is not None:
+            return memo
+        seen = seen or set()
+        if (site, key) in seen:
+            return frozenset()
+        seen = seen | {(site, key)}
+        if isinstance(site, tuple):
+            out = frozenset([("entry", key if key[0] != "s" else ("s", key[1] - self.frame))])
+        else:
+            r = self.rows[site]
+            if r["kind"] == "call" and key in VOLATILE:
+                out = frozenset([("call", site, key)])
+            elif r["kind"] == "copy":
+                out = self.resolve_use(site, r["regs"][1], seen)
+            elif r["kind"] == "slotld" and key[0] != "s":
+                out = self.resolve_use(site, ("s", r["disp"]), seen)
+            elif r["kind"] == "slotst" and key[0] == "s":
+                out = self.resolve_use(site, r["regs"][0], seen)
+            else:
+                out = frozenset([("ins", site)])
+        if len(seen) == 1:
+            self._res[(site, key)] = out
+        return out
+
+    def resolve_use(self, i, key, seen=None):
+        out = set()
+        for s in self.rd.get(i, {}).get(key, ()):
+            out |= self.resolve(s, key, seen)
+        return frozenset(out)
+
+    def nodes(self):
+        return [i for i, r in enumerate(self.rows) if r["kind"] in ("op", "call", "save")]
+
+    def label0(self, i):
+        r = self.rows[i]
+        sig = _REGRE.sub("R", r["ops"])
+        if r["base"] == 1 or ("r", 1) in r["regs"]:
+            sig = re.sub(r"-?(?:0x)?[0-9a-f]+(?=\(R\))", "S", sig)
+        if r["target"] is not None:
+            sig = ""
+        return hash((r["fam"], sig, r["rel"]))
+
+    def labels(self, depth):
+        """[{row: label}] for depths 0..depth."""
+        nodes = self.nodes()
+        L = [{i: self.label0(i) for i in nodes}]
+        uses = {i: [self.resolve_use(i, key) for key, _p in self.ukeys(i)] for i in nodes}
+
+        def tok(t, lab):
+            if t[0] == "ins":
+                return lab.get(t[1], 0)
+            if t[0] == "call":
+                return hash(("call", self.rows[t[1]]["rel"], t[2]))
+            return hash(t)
+        for _d in range(depth):
+            prev = L[-1]
+            cur = {}
+            for i in nodes:
+                u = [hash(frozenset(tok(t, prev) for t in ts)) for ts in uses[i]]
+                if self.rows[i]["fam"] in COMMUTATIVE:
+                    u = sorted(u)
+                cur[i] = hash((prev[i], tuple(u)))
+            L.append(cur)
+        return L
+
+
+def match_code(a, b, depth=8):
+    """{row of a: row of b}: instructions with equal labels, unique ones first, deepest first,
+    then equal-sized groups in order."""
+    import collections as _c
+    La, Lb = a.labels(depth), b.labels(depth)
+    m, used = {}, set()
+    for uniq in (True, False):
+        for d in range(depth, -1, -1):
+            ga, gb = _c.defaultdict(list), _c.defaultdict(list)
+            for i, l in La[d].items():
+                if i not in m:
+                    ga[l].append(i)
+            for j, l in Lb[d].items():
+                if j not in used:
+                    gb[l].append(j)
+            for l, xs in ga.items():
+                ys = gb.get(l, [])
+                if not ys or len(xs) != len(ys) or (uniq and len(xs) > 1):
+                    continue
+                for x, y in zip(xs, ys):
+                    m[x] = y
+                    used.add(y)
+    return m
+
+
+def ir_rows_to_obj(ir, col, cls, obj, slot_disp=None):
+    """{pcode id: our object's row} for a traced round's IR: keys (mnemonic family, registers with
+    class-cls virtuals coloured, other virtuals as wildcards, the r1 displacement of a local's
+    memory operand: slot_disp(raw argument) -> displacement or None) aligned by difflib, the rest
+    by unique key."""
+    import difflib
+    import collections as _c
+    pre = {4: "r", 3: "f"}
+
+    def key_ir(p):
+        out = []
+        for a in p["args"]:
+            if a[0] == 0 and a[1] in pre:
+                v = a[3]
+                if a[1] == cls:
+                    out.append("%s%d" % (pre[cls], v if v < 32 else col(v)))
+                else:
+                    out.append("%s%s" % (pre[a[1]], v if v < 32 else "?"))
+            elif a[0] == 3 and slot_disp is not None and family(p["name"]).startswith(("l", "st", "psq_")):
+                d = slot_disp(a[4])
+                if d is not None:
+                    out.append("@%d" % d)
+                    dset.add(d)
+        return family(p["name"]), tuple(out)
+    dset = set()
+    irk = []
+    for b in ir:
+        for p in b["pc"]:
+            irk.append((p["addr"], key_ir(p)))
+    ok = []
+    for r in obj.rows:
+        ok.append((r["fam"], tuple("%s%d" % rg for rg in r["regs"]) +
+                   (("@%d" % r["disp"],) if r["base"] == 1 and r["kind"] in ("slotst", "slotld") and r["disp"] in dset else ())))
+
+    def loose(k, kk):
+        return k[0] == kk[0] and len(k[1]) == len(kk[1]) and all(x == y or (x.endswith("?") and x[0] == y[0])
+                                                              for x, y in zip(k[1], kk[1]))
+    out = {}
+    used = set()
+    sm = difflib.SequenceMatcher(None, [repr(k) for _i, k in irk], [repr(k) for k in ok], autojunk=False)
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal":
+            for d in range(i2 - i1):
+                out[irk[i1 + d][0]] = j1 + d
+                used.add(j1 + d)
+    byk = _c.defaultdict(list)
+    for j, k in enumerate(ok):
+        if j not in used:
+            byk[k[0]].append(j)
+    n = len(irk)
+    for pos, (pid, k) in enumerate(irk):
+        if pid in out:
+            continue
+        cands = [j for j in byk.get(k[0], []) if j not in used and loose(k, ok[j])]
+        if not cands:
+            continue
+        j = min(cands, key=lambda j: abs(j / max(1, len(ok)) - pos / max(1, n)))
+        if len(cands) > 1 and len([c for c in cands if ok[c] == ok[j]]) > 1 and any("?" in x for x in k[1]):
+            continue
+        out[pid] = j
+        used.add(j)
+    # data flow: where several rows share a key, each IR instruction goes to the row its own
+    # producers reach and that reaches its consumers (through the rows they are mapped to)
+    defs_of, uses_of, regv = _c.defaultdict(list), _c.defaultdict(list), {}
+    for b in ir:
+        for p in b["pc"]:
+            vs = []
+            for a in p["args"]:
+                if a[0] == 0 and a[1] == cls and a[3] >= 32:
+                    vs.append((a[3], a[2]))
+                    if a[2] & 2:
+                        defs_of[a[3]].append(p["addr"])
+                    if a[2] & 1:
+                        uses_of[a[3]].append(p["addr"])
+            regv[p["addr"]] = vs
+
+    def score(pid, j):
+        sc = 0
+        for v, fl in regv.get(pid, ()):
+            key = (pre[cls], col(v))
+            if fl & 1 and any(out.get(d) in obj.rd.get(j, {}).get(key, ()) for d in defs_of[v]):
+                sc += 1
+            if fl & 2 and any(j in obj.rd.get(out.get(u), {}).get(key, ()) for u in uses_of[v] if out.get(u) is not None):
+                sc += 1
+        return sc
+    groups = _c.defaultdict(list)
+    for pid, k in irk:
+        if not any(x.endswith("?") for x in k[1]):
+            groups[k].append(pid)
+    rows_of = _c.defaultdict(list)
+    for j, k in enumerate(ok):
+        rows_of[k].append(j)
+    for _it in range(3):
+        changed = False
+        for k, pids in groups.items():
+            rows = rows_of.get(k, [])
+            if len(pids) < 2 or len(rows) < 2:
+                continue
+            cand = sorted(((score(pid, j) + (0.5 if out.get(pid) == j else 0), pid, j) for pid in pids for j in rows),
+                          key=lambda x: -x[0])
+            new, taken = {}, set()
+            for sc, pid, j in cand:
+                if pid in new or j in taken:
+                    continue
+                new[pid] = j
+                taken.add(j)
+            for pid in pids:
+                if pid in new and out.get(pid) != new[pid]:
+                    out[pid] = new[pid]
+                    changed = True
+        if not changed:
+            break
+    return out
+
+
+def slot_of(code, k, pos):
+    """The r1 displacements operand pos of row k is moved through (a frozenset): a definition only
+    stored to r1 slots, a use only loaded from r1 slots; None otherwise."""
+    r = code.rows[k]
+    key = r["regs"][pos]
+    if pos in r["defs"]:
+        cs = code.cons.get((k, key), [])
+        st = [c for c in cs if code.rows[c]["kind"] == "slotst" and code.rows[c]["regs"][:1] == [key]]
+        if cs and len(st) == len(cs):
+            return frozenset(code.rows[c]["disp"] for c in st)
+        return None
+    sites = code.rd.get(k, {}).get(key, ())
+    if sites and all(not isinstance(s, tuple) and code.rows[s]["kind"] == "slotld" for s in sites):
+        return frozenset(code.rows[s]["disp"] for s in sites)
+    return None
+
+
+def retail_value(code, k, pos, ours=None, j=None, m=None, ours_homes=None):
+    """Retail's allocation of operand pos of row k: its register, ('S', home) when the value is
+    loaded from or only stored to an r1 slot (unless ours moves it through a slot that is not one
+    of our spill homes, ours_homes: then the slot is a variable in memory in both), ('S', None)
+    when it is a rematerialised constant retail recomputes where ours does not."""
+    r = code.rows[k]
+    key = r["regs"][pos]
+    d = slot_of(code, k, pos)
+    if d is not None:
+        od = slot_of(ours, j, pos) if ours is not None else None
+        if od is None or ours_homes is None or od & ours_homes:
+            return ("S", next(iter(d)) if len(d) == 1 else None)
+        return key[1]
+    if pos in r["defs"]:
+        return key[1]
+    if ours is not None and m is not None:
+        rt = code.resolve_use(k, key)
+        okey = ours.rows[j]["regs"][pos] if pos < len(ours.rows[j]["regs"]) else None
+        ot = ours.resolve_use(j, okey) if okey else frozenset()
+        if len(rt) == 1 and len(ot) == 1:
+            (rk, rv), (ok_, ov) = next(iter(rt))[:2], next(iter(ot))[:2]
+            if rk == "ins" and ok_ == "ins" and m.get(ov) != rv:
+                rr, orr = code.rows[rv], ours.rows[ov]
+                if rr["fam"] == orr["fam"] and rr["fam"] in ("li", "lis", "addi", "addis") and \
+                        (rr["fam"] in ("li", "lis") or rr["regs"][1:2] in ([("r", 2)], [("r", 13)], [("r", 1)])):
+                    return ("S", None)
+    return key[1]
+
+
+def _mapped(t, m):
+    """An ObjCode producer token of ours as the matching token of retail's."""
+    if t[0] == "ins":
+        return ("ins", m[t[1]]) if t[1] in m else ("x", t[1])
+    if t[0] == "call":
+        return ("call", m.get(t[1], -1), t[2])
+    return t
+
+
+def retail_alloc(unit, objsym, R, cls, ours_obj, depth=8, detail=None):
+    """Retail's allocation of round 0's nodes by value matching: ({node: register or 'S'},
+    {node: retail's r1 home}, {node: Counter of the votes} where they disagree).  detail: a dict
+    filled with the match counts and the objects."""
+    import collections as _c
+    rs = R[cls]
+    r0, fin = rs[0], rs[-1]
+    P0 = r0["params"]
+    nreal, n0 = P0["nreal"], P0["nused"]
+    ours = ObjCode(ours_obj, objsym)
+    ret = ObjCode(os.path.join(ROOT, "build", "GUPE8P", "obj", unit + ".o"), objsym)
+    m = match_code(ours, ret, depth)
+    # our colours in the final round (the traced IR is the round's input: copies not yet coalesced)
+    b0 = from_trace(r0["ir"])
+    g0 = build(from_trace(r0["ir"]), cls, P0, exit_live_of(r0, b0, cls))
+    bf = from_trace(fin["ir"])
+    gf = build(from_trace(fin["ir"]), cls, fin["params"], exit_live_of(r0, bf, cls))
+    tcol = {i: nd["col"] for i, nd in fin["graph"]["nodes"].items()}
+
+    def root(al, v):
+        while al[v] != v:
+            v = al[v]
+        return v
+
+    def colour(v):
+        return tcol.get(root(gf.alias, v), -1) if v < len(gf.alias) else -1
+    fc = frame_context(R)
+
+    def slot_disp(raw):
+        if fc is None or not raw or raw[1] != 1:
+            return None
+        obj = struct.unpack_from("<I", raw, 6)[0]
+        if obj not in fc["final"]:
+            return None
+        return 8 + fc["cec"] + fc["final"][obj] + struct.unpack_from("<i", raw, 2)[0]
+    i2o = ir_rows_to_obj(fin["ir"], colour, cls, ours, slot_disp)
+    th = traced_homes(R, cls)
+    ohomes = set(th.values()) if th is not None else None
+    fpc = {p["addr"]: p for b in fin["ir"] for p in b["pc"]}
+    pre = {4: "r", 3: "f"}
+    votes = _c.defaultdict(_c.Counter)
+    remat = _c.defaultdict(list)
+    for b in r0["ir"]:
+        for p in b["pc"]:
+            pid = p["addr"]
+            fp = fpc.get(pid)
+            if fp is None or pid not in i2o or len(fp["args"]) != len(p["args"]):
+                continue
+            j = i2o[pid]
+            if j not in m:
+                continue
+            k = m[j]
+            orow, rrow = ours.rows[j], ret.rows[k]
+            if len(orow["regs"]) != len(rrow["regs"]):
+                continue
+            q = -1
+            for ai, a in enumerate(p["args"]):
+                if a[0] == 0 and a[1] in pre:
+                    q += 1
+                if not (a[0] == 0 and a[1] == cls and a[3] >= nreal):
+                    continue
+                n = root(g0.alias, a[3])
+                if n >= n0 or n < nreal:
+                    continue
+                qq = q
+                if orow["fam"] in COMMUTATIVE and q in orow["uses"] and len(orow["uses"]) == 2:
+                    us = sorted(orow["uses"])
+                    lo = [ours.resolve_use(j, orow["regs"][u]) for u in us]
+                    lr = [ret.resolve_use(k, rrow["regs"][u]) for u in us]
+                    mo = [frozenset(_mapped(t, m) for t in s) for s in lo]
+                    if mo[0] != lr[0] and mo[0] == lr[1] and mo[1] == lr[0]:
+                        qq = us[1] if q == us[0] else us[0]
+                if rrow["regs"][qq][0] != pre[cls]:
+                    continue
+                v = retail_value(ret, k, qq, ours, j, m, ohomes)
+                # calibration on ours: the slot reading must give OUR allocation of this operand
+                # (the final round's register is n itself, or a spill temporary of n); where it does
+                # not (a peephole merged a reload, a value both stored and used), retail's reading
+                # of the same shape is not trusted
+                fa = fp["args"][ai]
+                ospill = not (fa[0] == 0 and fa[1] == cls and fa[3] < n0 and root(gf.alias, fa[3]) == root(gf.alias, n))
+                gs = q < len(orow["regs"]) and slot_of(ours, j, q) is not None
+                if gs != ospill:
+                    if ospill:
+                        if not isinstance(v, tuple):
+                            continue
+                    else:
+                        v = rrow["regs"][qq][1]
+                votes[n][v] += 1
+                if n in g0.x8 and qq in rrow["uses"] and not isinstance(v, tuple):
+                    rt = ret.resolve_use(k, rrow["regs"][qq])
+                    if len(rt) == 1 and next(iter(rt))[0] == "ins":
+                        remat[n].append((k, next(iter(rt))[1], v))
+    # a rematerialisable node (one li/lis/addi-from-base definition): retail spilled it when its
+    # uses read DIFFERENT copies of the definition (spill code recomputes it at each using
+    # instruction), one copy each, in the user's block
+    for n, us in remat.items():
+        prod = {}
+        for k, p, _v in us:
+            prod[k] = p
+        if not prod:
+            continue
+        ps = set(prod.values())
+        local = all(ret.bof[p] == ret.bof[k] and len(set(c for c in ret.cons.get((p, ret.rows[p]["regs"][0]), []))) == 1
+                    for k, p in prod.items())
+        if (len(ps) > 1 or len(prod) == 1) and local and len(ps) == len(prod):
+            if len(prod) == 1:
+                # one using instruction: spilled if ours' own definition (when ours keeps it) is
+                # not the copy retail reads
+                defs = [i2o[q["addr"]] for b in r0["ir"] for q in b["pc"] if q["addr"] in i2o and q["addr"] in fpc
+                        and any(a[0] == 0 and a[1] == cls and a[2] & 2 and root(g0.alias, a[3]) == n for a in q["args"])]
+                if defs and m.get(defs[0]) == next(iter(ps)):
+                    continue
+            votes[n] = _c.Counter({("S", None): len(us)})
+        elif len(ps) == 1 and len(prod) > 1:
+            votes[n] = _c.Counter(v for _k, _p, v in us)
+    want, homes, conf = {}, {}, {}
+    for n, c in votes.items():
+        (v, _cnt), = c.most_common(1)
+        if isinstance(v, tuple):
+            want[n] = "S"
+            if v[1] is not None:
+                homes[n] = v[1]
+        else:
+            want[n] = v
+        if len(c) > 1:
+            conf[n] = c
+    if detail is not None:
+        detail.update(ours=ours, ret=ret, match=m, ir2obj=i2o, votes=votes)
+    return want, homes, conf
+
+
+# ---------------------------------------------------------------------------------------------
 # Studies: one traced function, its model rounds, retail's target and what-if searches
 
 def retail_homes(unit, objsym):
@@ -1483,16 +2144,27 @@ class Study:
         self.desc = describe(from_trace(rs[0]["ir"]), cls, names)
         self.base = self.run()
         try:
-            self.want, self.conflicts = retail_want(unit, self.objsym, rs[-1], cls, obj) if R is None else ({}, {})
-        except Exception:
-            self.want, self.conflicts = {}, {}
+            if R is not None:
+                self.want, self.rhomes, self.conflicts = {}, {}, {}
+            elif Study.old_target:
+                self.want, self.conflicts = retail_want(unit, self.objsym, rs[-1], cls, obj)
+                self.rhomes = {}
+            else:
+                self.want, self.rhomes, self.conflicts = retail_alloc(unit, self.objsym, self.R, cls, obj)
+        except Exception as e:
+            print("spillsim: retail target not read (%r)" % e, file=sys.stderr)
+            self.want, self.rhomes, self.conflicts = {}, {}, {}
         if R is None and os.path.exists(obj):
             os.remove(obj)
         n0 = self.P["nused"]
-        fn = rs[-1].get("graph", {}).get("nodes", {})
+        fn = rs[-1].get("graph", {}).get("nodes", {}) if Study.old_target else {}
         self.target = {"low": retail_low(unit, self.objsym) if R is None else None,
                        "cols": {i: c for i, c in self.want.items()
                                 if self.P["nreal"] <= i < n0 and not fn.get(i, {}).get("flags", 0) & 4}}
+        if self.rhomes:
+            self.target["homes"] = dict(self.rhomes)
+
+    old_target = False   # True: wave 63's sequence-aligned retail_want (no spills, no homes)
 
     def name(self, i):
         return "v%d %s" % (i, self.desc.get(i, "?"))
@@ -1561,14 +2233,201 @@ class Study:
         return b, n
 
 
+def ir_insert(blocks, at, ins):
+    """Insert instruction ins before position at = (block, index) (index 0: the block's head)."""
+    bi, ii = at
+    blocks[bi]["ins"].insert(ii, ins)
+    return blocks
+
+
+def ir_op(name, cls, d, uses, imm=3):
+    """A plain IR instruction `name d, uses..., imm` (not a copy, not rematerialisable unless name
+    is LI/LIS, deletable when its result is dead)."""
+    args = [[0, cls, 2, d, None]] + [[0, cls, 1, u, None] for u in uses] + [[2, 0, imm, imm, None]]
+    return {"id": new_id(), "op": -1, "name": name, "flags": 0, "args": args}
+
+
+def loops_of(blocks):
+    """[(head, tail)]: block ranges closed by a back edge (tail -> head, head <= tail)."""
+    out = []
+    for t, b in enumerate(blocks):
+        for s in b["succs"]:
+            if s <= t:
+                out.append((s, t))
+    return sorted(set(out))
+
+
+def block_text(st, blocks, bi, n=3):
+    """A block in source terms: its weight, the variables it names, its first instructions."""
+    b = blocks[bi]
+    names = []
+    for ins in b["ins"]:
+        for a in ins["args"]:
+            if a[0] == 0 and a[1] == st.cls and a[3] >= st.P["nreal"]:
+                nm = st.desc.get(a[3], "")
+                if nm and not nm.startswith("<") and nm not in names:
+                    names.append(nm)
+    first = "; ".join(fmt_ins(i, st.cls)[:26] for i in b["ins"][:n])
+    return "block %d (weight %d; names %s; starts %s)" % (bi, b["weight"], ",".join(names[:6]) or "-", first)
+
+
+def remap_study(st, p, c, newdesc=None):
+    """A Study whose nodes >= p are renumbered +c (room for c new nodes numbered p..p+c-1):
+    IR, parameters, homes, names, target and fixed changes.  Returns (study, mapping)."""
+    top = st.P["nused"] + 4096
+    mp = {i: i + c for i in range(p, top)}
+    d = object.__new__(Study)
+    d.__dict__.update(st.__dict__)
+    d.b0 = ir_renumber(st.copy.deepcopy(st.b0), st.cls, mp)
+    P = dict(st.P)
+    for key in ("nused", "first_new", "clo", "chi"):
+        if P[key] >= p:
+            P[key] += c
+    d.P = P
+    d.homes = {mp.get(i, i): v for i, v in st.homes.items()}
+    d.desc = {mp.get(i, i): v for i, v in st.desc.items()}
+    d.desc.update(newdesc or {})
+    t = dict(st.target)
+    t["cols"] = {mp.get(i, i): v for i, v in st.target["cols"].items()}
+    if "homes" in t:
+        t["homes"] = {mp.get(i, i): v for i, v in st.target["homes"].items()}
+    if "spill0" in t:
+        t["spill0"] = [mp.get(i, i) for i in t["spill0"]]
+    d.target = t
+    d.ex = {k: _remap_bits(v, mp) for k, v in st.ex.items()}
+    d.pre = remap_mods(st.pre, mp)
+    d.base = None
+    return d, mp
+
+
+def _remap_bits(v, mp):
+    out = 0
+    while v:
+        low = v & -v
+        j = low.bit_length() - 1
+        v ^= low
+        out |= 1 << mp.get(j, j)
+    return out
+
+
+def remap_target(t, mp):
+    t2 = dict(t)
+    t2["cols"] = {mp.get(i, i): v for i, v in t["cols"].items()}
+    if "homes" in t:
+        t2["homes"] = {mp.get(i, i): v for i, v in t["homes"].items()}
+    if "spill0" in t:
+        t2["spill0"] = [mp.get(i, i) for i in t["spill0"]]
+    return t2
+
+
+def first_local(st):
+    """The first number after the parameters' variables (declared locals are numbered after them,
+    in reverse declaration order): one past the last node defined in the entry blocks by a copy of
+    an argument register (r3-r10 / f1-f8)."""
+    last = st.P["nreal"] - 1
+    for blk in st.b0[:3]:
+        for ins in blk["ins"]:
+            a = ins["args"]
+            if ins["flags"] & F_MOVE and len(a) > 1 and a[0][0] == 0 and a[0][1] == st.cls and a[1][0] == 0                     and (3 <= a[1][3] <= 10 if st.cls == 4 else 1 <= a[1][3] <= 8) and a[0][3] < st.P["clo"]:
+                last = max(last, a[0][3])
+    return last + 1
+
+
+DEAD_POS = []    # extra numbering positions for the 'dead' what-if (--deadpos)
+
+
+def dead_candidates(st, pre, numbering=("top", "first", "last")):
+    """IR what-ifs 'dead' (a value present in round 0 only, wave 63 C5's x_ys_end): X = a multiply
+    at the head of block a, read only by a dead multiply D at the head of block b.  The allocator's
+    dead-code pass (0x57C110) deletes D in round 0 AFTER liveness was computed with it, so X is live
+    from a to b in round 0 (its definition survives, it is coloured or spilled there) and its own
+    definition is dead from round 1 on (no instruction, no home - if it was coloured).
+    'deaduse': an existing value V read by a dead multiply at the head of block b: V's range
+    reaches b in round 0 only.  Numbering of X and D (D one below X, as `T X, D;` declares them):
+    'top' (temporaries numbered after every node), 'first' (declared last: the lowest local
+    numbers, right after the parameters), 'last' (declared first: the highest local numbers), or
+    any position in DEAD_POS (--deadpos)."""
+    nreal, n0 = st.P["nreal"], st.P["nused"]
+    blocks = st.b0
+    nb = len(blocks)
+    use, dfn, lin, lout = liveness(blocks, st.cls, st.ex)
+    reach = []
+    for a in range(nb):
+        seen, todo = set(), list(blocks[a]["succs"])
+        while todo:
+            x = todo.pop()
+            if x not in seen:
+                seen.add(x)
+                todo += blocks[x]["succs"]
+        reach.append(seen)
+    # X's operand: the stack pointer, so that no value's range or cost changes (in source, any
+    # value live there: its cost grows by 2 x the block's weight)
+    y = st.P["sp"]
+    for a in range(nb):
+        for b in range(nb):
+            if b == a or b not in reach[a]:
+                continue
+            for num in list(numbering) + ["@%d" % x for x in DEAD_POS]:
+                if num == "top":
+                    X, D, p = n0, n0 + 1, None
+                else:
+                    p = first_local(st) if num == "first" else st.P["clo"] if num == "last" else int(num[1:])
+                    X, D = p + 1, p
+                lab = "dead chain (%s): X = (a value live there) * 3 at the head of %s, read only by a dead D = X * 3 at the head of %s" % (
+                    num, block_text(st, blocks, a, 1), block_text(st, blocks, b, 1))
+
+                def irf(blk, a=a, b=b, X=X, D=D, y=y):
+                    ir_insert(blk, (b, 0), ir_op("MULLI", st.cls, D, [X]))
+                    ir_insert(blk, (a, 0), ir_op("MULLI", st.cls, X, [y]))
+                    return blk
+                if p is None:
+                    P2 = dict(st.P, nused=n0 + 2, first_new=st.P["first_new"] + 2)
+                    yield (lab, pre, irf, P2, None, (X, D))
+                else:
+                    yield (lab, None, irf, None, (p, 2), (X, D))
+    for v in range(nreal, n0):
+        if not st.base[0]["g"].adj[v]:
+            continue
+        defb = set(bi for bi, blk in enumerate(blocks) for ins in blk["ins"] if v in regs(ins, st.cls, 2))
+        for b in range(nb):
+            if lin[b] >> v & 1 or not any(b in reach[x] for x in defb):
+                continue
+            lab = "dead use of %s at the head of %s (round 0 only)" % (st.name(v)[:24], block_text(st, blocks, b, 1))
+
+            def irf(blk, b=b, v=v):
+                return ir_insert(blk, (b, 0), ir_op("MULLI", st.cls, n0, [v]))
+            yield (lab, pre, irf, dict(st.P, nused=n0 + 1, first_new=st.P["first_new"] + 1), None, (n0,))
+
+
+def weight_candidates(st, pre):
+    """IR what-ifs 'weight' (wave 63 C8: an inner loop whose body starts with an asm statement has
+    the outer loop's weight, 8 instead of 64): one block's, or one loop's blocks', weight times 8 or
+    divided by 8 (spill cost = weight x (defs + 2 x uses), 0x57DB30)."""
+    blocks = st.b0
+    ranges = [((bi, bi), "%s" % block_text(st, blocks, bi)) for bi in range(len(blocks))]
+    ranges += [((h, t), "the loop of blocks %d..%d (head %s)" % (h, t, block_text(st, blocks, h))) for h, t in loops_of(blocks) if t > h]
+    for (h, t), what in ranges:
+        for f in (8, 0.125):
+            if f < 1 and all(blocks[x]["weight"] < 8 for x in range(h, t + 1)):
+                continue
+
+            def irf(blk, h=h, t=t, f=f):
+                for x in range(h, t + 1):
+                    blk[x]["weight"] = max(1, int(blk[x]["weight"] * f))
+                return blk
+            yield ("weight x%s: %s" % ("8" if f > 1 else "1/8", what), pre, irf, None, None, None)
+
+
 def candidates(st, kinds, rounds=(0,), pre=None, focus=None):
-    """What-if candidates (label, mods, ir_fn or None, P or None).  pre = mods applied before each
-    candidate's own (a fixed first change, e.g. {0: [mod_unavailable(14)]}).  Kinds: k1 (one
-    register fewer), edge (one edge added or removed), phantom (a node at each distinct live set:
-    degree-only = a coalesced copy, or ordinary with a low / high spill cost), cost (one node's
-    spill cost halved / doubled), copy (IR: a second, uncoalesced name for a value, read by a
-    suffix of its uses or one use), swap (IR: two declared locals' numbers exchanged = declaration
-    order).  focus = nodes the edge, cost and copy what-ifs are limited to (default: all)."""
+    """What-if candidates (label, mods, ir_fn or None, P or None, renumbering (p, c) or None,
+    watched new nodes or None).  pre = mods applied before each candidate's own (a fixed first
+    change, e.g. {0: [mod_unavailable(14)]}).  Kinds: k1 (one register fewer), edge (one edge added
+    or removed), phantom (a node at each distinct live set: degree-only = a coalesced copy, or
+    ordinary with a low / high spill cost), cost (one node's spill cost halved / doubled), copy (IR:
+    a second, uncoalesced name for a value, read by a suffix of its uses or one use), swap (IR: two
+    declared locals' numbers exchanged = declaration order), dead (IR: a value present in round 0
+    only, and a dead use lengthening an existing value in round 0 only), weight (IR: a block's or
+    a loop's weight x8 or /8).  focus = nodes the edge, cost and copy what-ifs are limited to."""
     pre = pre or {}
 
     def merged(k, fn):
@@ -1580,7 +2439,7 @@ def candidates(st, kinds, rounds=(0,), pre=None, focus=None):
         if "k1" in kinds:
             for r in st.P["saved"]:
                 if st.P["bstate"][r] == 0:
-                    yield ("round %d: r%d not available" % (k, r), merged(k, mod_unavailable(r)), None, None)
+                    yield ("round %d: r%d not available" % (k, r), merged(k, mod_unavailable(r)), None, None, None, None)
         if k >= len(st.base) and not pre:
             continue
         if any(x in kinds for x in ("edge", "phantom", "cost")):
@@ -1594,10 +2453,10 @@ def candidates(st, kinds, rounds=(0,), pre=None, focus=None):
                         continue
                     if b in g.adj[a]:
                         yield ("round %d: no edge %s - %s" % (k, st.name(a)[:20], st.name(b)[:20]),
-                               merged(k, mod_edges(remove=[(a, b)])), None, None)
+                               merged(k, mod_edges(remove=[(a, b)])), None, None, None, None)
                     else:
                         yield ("round %d: edge %s - %s" % (k, st.name(a)[:20], st.name(b)[:20]),
-                               merged(k, mod_edges(add=[(a, b)])), None, None)
+                               merged(k, mod_edges(add=[(a, b)])), None, None, None, None)
         if "phantom" in kinds:
             seen = set()
             for bi, ii, iid, live in live_points(bk, st.cls, st.ex, nreal):
@@ -1606,21 +2465,17 @@ def candidates(st, kinds, rounds=(0,), pre=None, focus=None):
                 seen.add(live)
                 where = "after block %d ins %d" % (bi, ii)
                 yield ("round %d: coalesced copy live %s (%d neighbours)" % (k, where, len(live)),
-                       merged(k, mod_phantom(live, degree_only=True)), None, None)
+                       merged(k, mod_phantom(live, degree_only=True)), None, None, None, None)
                 for c in (1, 10 ** 6):
                     yield ("round %d: value live %s, cost %d" % (k, where, c),
-                           merged(k, mod_phantom(live, cost=c)), None, None)
+                           merged(k, mod_phantom(live, cost=c)), None, None, None, None)
         if "cost" in kinds:
             for i in nodes:
                 if focus and i not in focus:
                     continue
                 for f in (0.5, 2):
-                    def fn(g, blocks, Pr, i=i, f=f):
-                        c = spill_costs(blocks, st.cls, g, Pr)
-                        cf = dict(Pr.get("costfix", {}))
-                        cf[i] = cf.get(i, 0) + int(c[i] * (f - 1))
-                        return dict(Pr, costfix=cf)
-                    yield ("round %d: %s cost x%s" % (k, st.name(i)[:24], f), merged(k, fn), None, None)
+                    yield ("round %d: %s cost x%s" % (k, st.name(i)[:24], f), merged(k, mod_costx(i, f, st.cls)),
+                           None, None, None, None)
     n0 = st.P["nused"]
     if "copy" in kinds:
         P2 = dict(st.P, nused=n0 + 1, first_new=st.P["first_new"] + 1)
@@ -1635,13 +2490,15 @@ def candidates(st, kinds, rounds=(0,), pre=None, focus=None):
                 for lab, ren in (("uses %d.. of %d" % (j + 1, len(u)), u[j:]), ("use %d of %d" % (j + 1, len(u)), [u[j]])):
                     def irf(b, src=src, at=d[-1], ren=ren):
                         return ir_copy(b, st.cls, src, at, ren, n0)
-                    yield ("second name for %s read by its %s" % (st.name(src)[:24], lab), pre, irf, P2)
+                    yield ("second name for %s read by its %s" % (st.name(src)[:24], lab), pre, irf, P2, None, None)
     if "swap" in kinds:
         band = range(nreal, st.P["clo"])
         for a in band:
             for b in band:
-                if b <= a or not (st.base[0]["g"].adj[a] or st.base[0]["g"].alias[a] != a)                         or not (st.base[0]["g"].adj[b] or st.base[0]["g"].alias[b] != b):
+                if b <= a or not (st.base[0]["g"].adj[a] or st.base[0]["g"].alias[a] != a) \
+                        or not (st.base[0]["g"].adj[b] or st.base[0]["g"].alias[b] != b):
                     continue
+
                 def irf(blk, a=a, b=b):
                     for bb in blk:
                         for ins in bb["ins"]:
@@ -1649,39 +2506,104 @@ def candidates(st, kinds, rounds=(0,), pre=None, focus=None):
                                 if x[0] == 0 and x[1] == st.cls and x[3] in (a, b):
                                     x[3] = a + b - x[3]
                     return blk
-                yield ("numbers of %s and %s exchanged" % (st.name(a)[:20], st.name(b)[:20]), pre, irf, None)
+                yield ("numbers of %s and %s exchanged" % (st.name(a)[:20], st.name(b)[:20]), pre, irf, None, None, None)
+    if "dead" in kinds:
+        for c in dead_candidates(st, pre):
+            yield c
+    if "weight" in kinds:
+        for c in weight_candidates(st, pre):
+            yield c
+
+
+def watch_text(sim, nodes):
+    """How watched (new) nodes fare round by round: degree, colour or spill, gone."""
+    out = []
+    for x in nodes:
+        parts = []
+        for k, r in enumerate(sim):
+            g = r["g"]
+            if x >= g.n or (not g.adj[x] and g.alias[x] == x):
+                parts.append("r%d gone" % k)
+                break
+            if g.alias[x] != x:
+                parts.append("r%d coalesced" % k)
+                continue
+            parts.append("r%d deg %d %s" % (k, len(g.adj[x]), "spilled" if x in r["spilled"] else "r%d" % r["col"][x]))
+        out.append("v%d: %s" % (x, ", ".join(parts)))
+    return "; ".join(out)
+
+
+def run_candidate(st, cand, target=None):
+    """(problems, outcome text, study the candidate's numbers refer to) of one candidate."""
+    label, mods, irf, P, remap, watch = cand
+    s = st
+    t = target
+    if remap:
+        s, mp = remap_study(st, remap[0], remap[1])
+        if mods is None:
+            mods = s.pre
+        P = P or s.P
+        if target is not None:
+            t = remap_target(target, mp)
+    b = s.copy.deepcopy(s.b0)
+    if irf:
+        b = irf(b)
+    sim = allocate(b, s.cls, P or s.P, s.ex, osize=s.homes, mods=mods)
+    o = s.outcome(sim)
+    bad, txt = s.score(o, t)
+    txt = "spills %s, lowest saved r%s; %s" % (o["spills"], o["low"], txt)
+    if watch:
+        txt += "; new nodes: " + watch_text(sim, watch)
+    return bad, txt, s
 
 
 def search(st, kinds, rounds=(0,), pre=None, top=15, target=None, focus=None):
-    """Run every candidate; [(problems, label, outcome text, (mods, ir_fn, P))] best first."""
+    """Run every candidate; [(problems, label, outcome text, candidate)] best first."""
     out = []
-    for label, mods, irf, P in candidates(st, kinds, rounds, pre, focus):
-        b = st.copy.deepcopy(st.b0)
-        if irf:
-            b = irf(b)
+    for cand in candidates(st, kinds, rounds, pre, focus):
         try:
-            sim = allocate(b, st.cls, P or st.P, st.ex, osize=st.homes, mods=mods)
+            bad, txt, _s = run_candidate(st, cand, target)
         except Exception as e:  # a what-if the model cannot run (reported, not hidden)
-            out.append((10 ** 6, label, "model error %r" % e, (mods, irf, P)))
+            out.append((10 ** 6, cand[0], "model error %r" % e, cand))
             continue
-        o = st.outcome(sim)
-        bad, txt = st.score(o, target)
-        out.append((bad, label, "spills %s, lowest saved r%s; %s" % (o["spills"], o["low"], txt), (mods, irf, P)))
+        out.append((bad, cand[0], txt, cand))
     out.sort(key=lambda x: x[0])
     return out[:top] if top else out
 
 
-def derive(st, irf=None, P=None, mods=None):
+def derive(st, irf=None, P=None, mods=None, remap=None):
     """A Study of the same function with an IR change (irf) and/or a new P applied for good, and
-    mods as its fixed first change (st.pre)."""
-    d = object.__new__(Study)
-    d.__dict__.update(st.__dict__)
+    mods as its fixed first change (st.pre); remap = (p, c): renumber first (a candidate that
+    adds numbered nodes)."""
+    if remap:
+        d, _mp = remap_study(st, remap[0], remap[1])
+        if mods is None:
+            mods = d.pre
+        P = P or d.P
+    else:
+        d = object.__new__(Study)
+        d.__dict__.update(st.__dict__)
     if irf:
-        d.b0 = irf(st.copy.deepcopy(st.b0))
-    d.P = P or st.P
+        d.b0 = irf(d.copy.deepcopy(d.b0))
+    d.P = P or d.P
     d.pre = mods or {}
     d.base = d.run(d.pre)
     return d
+
+
+def derive_cand(st, cand, target=None):
+    """(the derived Study, its target) after applying one search candidate for good."""
+    label, mods, irf, P, remap, watch = cand
+    t = target
+    if remap and target is not None:
+        _d, mp = remap_study(st, remap[0], remap[1])
+        t = remap_target(target, mp)
+    return derive(st, irf, P, mods, remap), t
+
+
+def _wrong_focus(cur, t):
+    o = cur.outcome(cur.base)
+    return set(i for i, c in t["cols"].items() if o["cols"].get(i) != c)
 
 
 def greedy(st, kinds, rounds=(0,), steps=3, target=None, focus=None, log=print):
@@ -1689,22 +2611,54 @@ def greedy(st, kinds, rounds=(0,), steps=3, target=None, focus=None, log=print):
     focus "wrong" is recomputed after every step.  Returns [(problems, label)]."""
     chain = []
     cur = st
+    t = target or st.target
     for k in range(steps):
-        f = focus
-        if focus == "wrong":
-            t = target or st.target
-            o = cur.outcome(cur.base)
-            f = set(i for i, c in t["cols"].items() if o["cols"].get(i) != c)
-        res = search(cur, kinds, rounds, cur.pre, 1, target, f)
+        f = _wrong_focus(cur, t) if focus == "wrong" else focus
+        res = search(cur, kinds, rounds, cur.pre, 1, t, f)
         if not res:
             break
-        bad, label, txt, (mods, irf, P) = res[0]
+        bad, label, txt, cand = res[0]
         chain.append((bad, label))
         log("step %d: %4d  %s\n          %s" % (k + 1, bad, label, txt))
         if bad == 0:
             break
-        cur = derive(cur, irf, P, mods)
+        cur, t = derive_cand(cur, cand, t)
     return chain
+
+
+def beam(st, kinds, rounds=(0,), steps=3, width=4, target=None, focus=None, log=print, kinds_by_step=None):
+    """Combinations of up to `steps` changes: after each step the `width` best distinct states are
+    kept and each is searched again (kinds_by_step: a list of kind lists per step, else kinds).
+    Returns [(problems, [labels])] best first."""
+    t0 = target or st.target
+    states = [(st.score(st.outcome(st.base), t0)[0], [], st, t0)]
+    best = []
+    for k in range(steps):
+        ks = kinds_by_step[k] if kinds_by_step and k < len(kinds_by_step) else kinds
+        nxt = []
+        for _bad, labels, cur, t in states:
+            f = _wrong_focus(cur, t) if focus == "wrong" else focus
+            for bad, label, txt, cand in search(cur, ks, rounds, cur.pre, max(width * 3, 10), t, f):
+                nxt.append((bad, labels + [label], txt, cur, cand, t))
+        nxt.sort(key=lambda x: x[0])
+        seen = set()
+        states = []
+        for bad, labels, txt, cur, cand, t in nxt:
+            key = (bad, txt)
+            if key in seen:
+                continue
+            seen.add(key)
+            log("step %d: %4d  %s\n          %s" % (k + 1, bad, "  +  ".join(labels), txt[:400]))
+            best.append((bad, labels, txt))
+            if len(states) < width:
+                d, t2 = derive_cand(cur, cand, t)
+                states.append((bad, labels, d, t2))
+            if len(seen) >= width:
+                break
+        if states and states[0][0] == 0:
+            break
+    best.sort(key=lambda x: x[0])
+    return best
 
 
 def show(st, sim=None, target=None):
@@ -1741,7 +2695,8 @@ def parse_target(st, args):
     if args.spills:
         t["spill0"] = [int(x.lstrip("v")) for x in args.spills.split(",")]
     if args.homes:
-        t["homes"] = {int(k.lstrip("v")): int(v) for k, v in (x.split("=") for x in args.homes.split(","))}
+        t["homes"] = dict(t.get("homes", {}))
+        t["homes"].update({int(k.lstrip("v")): int(v) for k, v in (x.split("=") for x in args.homes.split(","))})
     if args.low:
         t["low"] = args.low
     return t
@@ -1750,28 +2705,119 @@ def parse_target(st, args):
 SELFCHECK = [("CRI/cftcnv", None), ("CRI/cft", None), ("CRI/adx_adpcm", None),
              ("CRI/mwsffrm", "fn_80402AF8"), ("RenderWare/RpTriStrip", "fn_8045D898"),
              ("Game/PlayerShadowMotion", "__sinit_PlayerShadowMotion_cpp"),
-             ("PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/strtold", "__strtold")]
+             ("PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/strtold", "__strtold"),
+             ("CRI/mwsfcre", "fn_8040543C"), ("CRI/sfd_hn", "fn_803F9808"),
+             ("RenderWare/RpCollision", None), ("RenderWare/RwPaletteQuantize", None)]
+# Retail targets read by hand from retail's asm (wave 63 X4 / wave 64 X5): fn_804091B4 in wave 63's
+# all-variable shape, whose instruction count and schedule differ from retail's
+TARGETCHECK = [("CRI/cftcnv", "fn_804091B4", "CRI_cftcnv_W63C8a:v_cl",
+                {"u": 10, "v": 11, "cpw": 15, "ypw": 8, "skip": 9, "p": 17, "out0": 3, "out1": 4, "ys": 6,
+                 "pu0": 7, "pv0": 8, "ut": 12, "vt": 31, "zero": 0, "y": ("S", 16), "bh": ("S", 8),
+                 "bw": ("S", 12)})]
+
+
+# What-ifs checked against the source change compiled (wave 64 X5): (unit, function, starting
+# form, compiled form, what-if kind, label prefix and parts, DEAD_POS).  The modelled change must
+# give the compiled form's allocation: every named node's colour or spill, and the spill homes.
+WHATIFCHECK = [("CRI/cftcnv", "fn_8040977C", "CRI_cftcnv_W62C5a:sh_mid_s", "CRI_cftcnv_W63C5a:x_ys_end", "dead",
+                ("dead chain (@37): ", "head of block 7 (", "dead D = X * 3 at the head of block 14 ("), [37]),
+               ("CRI/cftcnv", "fn_804091B4", "CRI_cftcnv_W63C8a:v_or_zgq", "CRI_cftcnv_W63C8a:v_cl", "weight",
+                ("weight x8: block 6 (",), [])]
+
+
+def whatif_check(unit, name, base, compiled, kind, parts, pos):
+    """Problems of one modelled source change against its compiled form (see WHATIFCHECK)."""
+    DEAD_POS[:] = pos
+    try:
+        st = Study(unit, name, variant_source(unit, base))
+        cs = Study(unit, name, variant_source(unit, compiled))
+        cands = [c for c in candidates(st, [kind]) if c[0].startswith(parts[0]) and all(x in c[0] for x in parts[1:])]
+    finally:
+        DEAD_POS[:] = []
+    if len(cands) != 1:
+        return 1, ["%d candidates match %r" % (len(cands), parts)]
+    d, _t = derive_cand(st, cands[0])
+    o, oc = d.outcome(d.base), cs.outcome(cs.base)
+    by = {d.desc.get(i): c for i, c in o["cols"].items() if not d.desc.get(i, "<").startswith("<")}
+    byc = {cs.desc.get(i): c for i, c in oc["cols"].items() if not cs.desc.get(i, "<").startswith("<")}
+    bad = ["%s %s (compiled %s)" % (n, by.get(n), byc[n]) for n in sorted(byc) if n in by and by[n] != byc[n]]
+    hs = sorted((o["homes"] or {}).values())
+    hc = sorted((oc["homes"] or {}).values())
+    if hs != hc:
+        bad.append("homes %s (compiled %s)" % (hs, hc))
+    if [len(x) for x in o["spills"]] != [len(x) for x in oc["spills"]]:
+        bad.append("spills per round %s (compiled %s)" % ([len(x) for x in o["spills"]], [len(x) for x in oc["spills"]]))
+    return len(bad), bad
+
+
+def target_check(unit, name, R, obj, c):
+    """Problems of the retail target reader on a function whose code is retail's byte for byte:
+    the target must be our own allocation (colours, spills, homes)."""
+    import fnside
+    ours = [t for _o, t, _b, _r in fnside.detailed(obj, name)]
+    ret = [t for _o, t, _b, _r in fnside.detailed(os.path.join(ROOT, "build", "GUPE8P", "obj", unit + ".o"), name)]
+    if not ours or ours != ret:
+        return None, ""
+    st = Study(unit, name, cls=c, R=R)
+    want, homes, _conf = retail_alloc(unit, name, R, c, obj)
+    t = {"cols": want, "homes": homes} if homes else {"cols": want}
+    return st.score(st.outcome(st.base), t)
 
 
 def selfcheck():
-    """Validate the model on whole units and multi-round matched functions; 0 = all exact."""
-    tot = 0
+    """Validate the model on whole units and multi-round matched functions, and the retail
+    target reader on every byte-identical function among them (it must read our own allocation)
+    and on hand-read targets; 0 = all exact."""
+    tot = ttot = nt = 0
     for unit, sym in SELFCHECK:
-        F = trace(unit, sym, live=True)
+        obj = os.path.join(ROOT, "build", "t", "spillsim_check_%s.o" % os.path.basename(unit))
+        F = trace(unit, sym, live=True, obj=obj)
         F = {sym: F} if sym else F
         for name in sorted(F):
-            for c in sorted(F[name]):
+            for c in sorted(k for k in F[name] if isinstance(k, int)):
                 bad, lines = validate(F[name], c)
                 tot += bad
-                if bad or len(F[name][c]) > 1:
-                    print("%-22s %-30s class %d: %d rounds, spills %s, %d problems" % (
+                tb, ttxt = target_check(unit, name, F[name], obj, c)
+                if tb is not None:
+                    nt += 1
+                    ttot += tb
+                if bad or tb or len(F[name][c]) > 1:
+                    print("%-22s %-30s class %d: %d rounds, spills %s, %d problems%s" % (
                         unit.split("/")[-1], name[:30], c, len(F[name][c]),
-                        [len(r.get("slots", {})) for r in F[name][c]], bad))
+                        [len(r.get("slots", {})) for r in F[name][c]], bad,
+                        "" if tb is None else ", target %d" % tb))
                     for l in lines[:6] if bad else ():
                         print("    ", l)
+                    if tb:
+                        print("     target:", ttxt[:300])
         print("%s: %d functions checked" % (unit, len(F)))
-    print("selfcheck: %d problems" % tot)
-    return 1 if tot else 0
+    for unit, name, spec, known in TARGETCHECK:
+        obj = os.path.join(ROOT, "build", "t", "spillsim_check_t.o")
+        R = trace(unit, name, variant_source(unit, spec), live=True, obj=obj)
+        want, homes, _conf = retail_alloc(unit, name, R, 4, obj)
+        names = {}
+        for r in R[4]:
+            names.update(names_of(r))
+        node = {v: i for i, v in names.items()}
+        wrong = []
+        for nm, val in known.items():
+            i = node.get(nm)
+            got = (want.get(i), homes.get(i)) if want.get(i) == "S" else want.get(i)
+            exp = ("S", val[1]) if isinstance(val, tuple) else val
+            if got != exp:
+                wrong.append("%s %s (by hand %s)" % (nm, got, exp))
+        ttot += len(wrong)
+        print("%s %s from %s: %d of %d hand-read targets wrong%s" % (unit, name, spec, len(wrong), len(known),
+                                                                    (": " + ", ".join(wrong)) if wrong else ""))
+    wtot = 0
+    for unit, name, base, compiled, kind, parts, pos in WHATIFCHECK:
+        bad, lines = whatif_check(unit, name, base, compiled, kind, parts, pos)
+        wtot += bad
+        print("what-if %s on %s %s = %s: %d problems%s" % (kind, name, base.split(":")[-1], compiled.split(":")[-1], bad,
+                                                          (": " + "; ".join(lines[:6])) if bad else ""))
+    print("selfcheck: %d model problems; retail target: %d problems (%d byte-identical functions, %d hand-read); "
+          "%d what-if problems (%d checked against compiles)" % (tot, ttot, nt, len(TARGETCHECK), wtot, len(WHATIFCHECK)))
+    return 1 if tot or ttot or wtot else 0
 
 
 def main():
@@ -1785,17 +2831,22 @@ def main():
     ap.add_argument("--cls", type=int, default=4, help="4 = GPR, 3 = FPR")
     ap.add_argument("--validate", action="store_true", help="check the model against the compiler on this function")
     ap.add_argument("--show", action="store_true", help="rounds, spill homes and the node table against retail")
-    ap.add_argument("--what", default="", help="comma list of what-if kinds: k1,edge,phantom,cost,copy,swap")
+    ap.add_argument("--what", default="", help="comma list of what-if kinds: k1,edge,phantom,cost,copy,swap,dead,weight")
     ap.add_argument("--rounds", default="0", help="rounds the graph-level what-ifs apply to (comma list)")
-    ap.add_argument("--pre", default="", help="a fixed first change: k1@ROUND (r14 not available in that round)")
+    ap.add_argument("--pre", default="", help="fixed first changes: k1@ROUND (r14 not available in that round), "
+                    "k1@ROUND:r15 (another register); comma list")
     ap.add_argument("--want", default="", help="extra or corrected retail registers: v35=10,v36=8")
     ap.add_argument("--spills", default="", help="retail's round-0 spill set: v40,v41,...")
     ap.add_argument("--homes", default="", help="retail's spill homes: v40=8,v41=12,...")
     ap.add_argument("--low", type=int, default=0, help="lowest saved register retail uses (15 for stmw r15)")
+    ap.add_argument("--oldtarget", action="store_true", help="wave 63's sequence-aligned retail colours (no spills/homes)")
     ap.add_argument("--focus", default="", help="nodes the edge/cost/copy what-ifs touch: v46,v48, or "
                     "'wrong' = the nodes retail colours differently (default all)")
     ap.add_argument("--top", type=int, default=15)
+    ap.add_argument("--deadpos", default="", help="extra node numbers for the 'dead' what-if's new X/D (comma list)")
     ap.add_argument("--greedy", type=int, default=0, help="chain the best single change this many times")
+    ap.add_argument("--beam", type=int, default=0, help="with --greedy N (default 3): combinations of up to N changes, "
+                    "keeping this many best states per step")
     a = ap.parse_args()
     if a.selfcheck:
         sys.exit(selfcheck())
@@ -1814,6 +2865,8 @@ def main():
             for l in lines:
                 print("   ", l)
         sys.exit(1 if tot else 0)
+    Study.old_target = a.oldtarget
+    DEAD_POS[:] = [int(x) for x in a.deadpos.split(",") if x]
     st = Study(a.u, a.s, src, a.cls, a.sym or None)
     t = parse_target(st, a)
     if a.show or not a.what:
@@ -1821,10 +2874,14 @@ def main():
         print("base:", st.score(st.outcome(st.base), t)[1])
     if a.what:
         pre = {}
-        if a.pre:
-            kind, k = a.pre.split("@")
+        for item in filter(None, a.pre.split(",")):
+            kind, k = item.split("@")
+            reg = 14
+            if ":" in k:
+                k, reg = k.split(":")
+                reg = int(reg.lstrip("r"))
             if kind == "k1":
-                pre = {int(k): [mod_unavailable(14)]}
+                pre.setdefault(int(k), []).append(mod_unavailable(reg))
         rounds = [int(x) for x in a.rounds.split(",")]
         focus = None
         if a.focus == "wrong":
@@ -1832,7 +2889,10 @@ def main():
             focus = set(i for i, c in t["cols"].items() if o["cols"].get(i) != c)
         elif a.focus:
             focus = set(int(x.lstrip("v")) for x in a.focus.split(","))
-        if a.greedy:
+        if a.beam:
+            beam(derive(st, mods=pre), a.what.split(","), rounds, a.greedy or 3, a.beam, t,
+                 "wrong" if a.focus == "wrong" else focus)
+        elif a.greedy:
             greedy(derive(st, mods=pre), a.what.split(","), rounds, a.greedy, t, "wrong" if a.focus == "wrong" else focus)
         else:
             for bad, label, txt, _c in search(st, a.what.split(","), rounds, pre, a.top, t, focus):
