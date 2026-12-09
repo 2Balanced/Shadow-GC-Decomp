@@ -1242,7 +1242,7 @@ config.libs = [
             Object(Matching, "CRI/adx_dhn.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             Object(Matching, "CRI/adx_gc.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             Object(Matching, "CRI/adx_gcsdk.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
-            Object(NonMatching, "CRI/adx_adpcm.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
+            Object(Matching, "CRI/adx_adpcm.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),
             Object(Matching, "CRI/adxf_init.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
             Object(Matching, "CRI/adx_fs.c", cflags=cflags_cri_sf, mw_version="GC/2.7"),
             Object(Matching, "CRI/cvfs.c", cflags=cflags_cri_adx, mw_version="GC/2.7"),

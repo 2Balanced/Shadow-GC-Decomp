@@ -11,16 +11,17 @@
  * opens a file of its own or ends ADXGCSDK's cannot be told from the layout). ADXF's banner
  * (0x80515A40) starts the next file.
  * C, built with cflags_cri_adx.
- * NonMatching (3/4): fn_803C502C (mono) matches with the scale an s16, the sample byte read before
+ * Matching since wave 64 (4/4): fn_803C502C (mono) matches with the scale an s16, the sample byte read before
  * the pointer steps, the low nibble's table value written back into the sample variable, and s2
  * declared before s1 (the trace showed s1 coloured first and taking r11). fn_803C4ADC (stereo)
  * MATCHES since wave 63 (C3; contrived forms, see the comment above it): it has the same table
  * write-back, and before wave 63 what was left was the table's address coloured first (r31; retail
  * r22, after scaleR) and two products of the fourth prediction in the other order. fn_803C4D3C (the mixing stereo decoder) clips each mixed sample to
- * 16 bits as well (wave 51: that was the 20 instructions it lacked); it has retail's 188
- * instructions (39 rows since wave 60) and the same question: the table's address is coloured
- * first and takes r12 where retail has s2L, which moves s2L, scaleL and the table one register
- * each, plus two temporaries of the third prediction.
+ * 16 bits as well (wave 51: that was the 20 instructions it lacked); it MATCHES since wave 64
+ * (C3; fn_803C4ADC's form plus contrived forms, see the comment above it). Before wave 64 it had
+ * retail's 188 instructions (39 rows since wave 60) and the same question: the table's address
+ * coloured first and taking r12 where retail has s2L, which moved s2L, scaleL and the table one
+ * register each, plus two temporaries of the third prediction. The notes below are history.
  * Wave 56 (C3): alloctrace of fn_803C4ADC shows retail's r9/r10 parameters (k0, k1, key, mul,
  * add) need to be coloured in the third simplify pass; here s1R reaches degree 29 and is deferred
  * with them, and with s32 c0/c1 locals declared last k0/k1 move to pass 3 but v1L and dL follow.
@@ -259,43 +260,87 @@ s32 fn_803C4ADC(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
 #pragma opt_dead_assignments reset
 #pragma opt_propagation reset
 
+/* fn_803C4D3C (wave 64, C3): matches. Not the original's code, all of it steering GC/2.7's
+ * register allocator (spillsim and schedsim on the traced IR; probe table
+ * probes/CRI_adx_adpcm_W64C3.py). The base is fn_803C4ADC's form as C9 ported it in wave 63 (zero,
+ * inL/keepL, inR/keepR, hL/hR, s2L declared first, scaleL before scaleR; see the comment above
+ * fn_803C4ADC). Three pieces more, each marked below:
+ * - add is read once through pa into the field ad.v. A struct field kept in a register is numbered
+ *   above the optimizer's common subexpressions (k0's and k1's extsh), so add is coloured after
+ *   them and takes retail's r0; as the parameter's own node (numbered below them) it takes r24 and
+ *   every loop value one register off. The load is the same lha from the caller's frame.
+ * - Two dead loads into dd (kept by opt_dead_assignments off up to the allocator, which deletes
+ *   them: no instruction). `dd = *dstL;` after the history loads is seen by the first scheduling
+ *   pass only: it puts nblk's srawi between add's load and s2L's (nblk's sum then takes r12) and the
+ *   /10 constant's addi after s1R's load (the constant's lis then takes r20, the table's r21).
+ * - `dd = *(s16 *)v1R;` reads the third prediction's sum, written into v1R where v1R is dead.
+ *   Liveness is computed before the allocator deletes that load, so the sum stays live to the end
+ *   of its block and meets the shift: the shift is coloured before the dL * scaleL product
+ *   (retail's r20 and r27). */
+#pragma opt_propagation off
+#pragma opt_dead_assignments off
 s32 fn_803C4D3C(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR, s16 k0, s16 k1,
                 s16 *key, s16 mul, s16 add) {
+    const s16 *pa = &add; /* not the original's: add is read once through it (see above) */
+    struct {
+        s32 v;
+    } ad;         /* not the original's: holds add (see above) */
+    s32 dd;       /* not the original's: the two dead loads' target (see above) */
+    int zero = 0; /* not the original's: added to pointers below, folded into moves */
+    s32 s2L; /* declared first, and scaleL before scaleR: the numbering retail's registers need */
     s32 s2R;
     s32 s1R;
+    s32 j;
+    s32 nblk;
     s32 s1L;
     s32 i;
-    s32 v1R;
     s32 dL;
     s32 dR;
-    const s32 *tbl = lbl_80515A00;
-    s32 s2L;
-    s16 scaleR;
     s16 scaleL;
-    s32 nblk;
-    s32 j;
-    s16 *hL = histL;
-    s16 *hR = histR;
+    s16 scaleR;
+    s32 v1R;
+    s16 *hL;
+    s16 *inR;   /* not the original's (inR..keepL): see the entry and the end of the block */
+    s16 *keepR;
+    s16 *inL;
+    s16 *keepL;
+    s16 *hR;
 
+    /* Not the original's code: ad.v is add (one lha from the caller's frame, as retail's). */
+    ad.v = *pa;
     nblk = nsmpl / 2;
-    s1L = histL[0];
-    s2L = histL[1];
-    s1R = histR[0];
-    s2R = histR[1];
+    /* Not the original's code: inL/inR equal histL/histR (zero is 0, folded into a move); the
+     * histories are read through them, so each pointer has a value of its own that ends in the
+     * entry block. keepL/keepR are never read (kept by opt_dead_assignments off): they keep
+     * the copies moves until the last copy propagation. */
+    inL = (s16 *)((u8 *)histL - zero);
+    keepL = inL;
+    inR = (s16 *)((u8 *)histR - zero);
+    keepR = inR;
+    /* Not the original's code: hL/hR equal histL/histR throughout (see the end of the block). */
+    hL = histL;
+    hR = histR;
+    s1L = inL[0];
+    s2L = inL[1];
+    s1R = inR[0];
+    s2R = inR[1];
+    /* Not the original's code: a dead load (deleted by the allocator) that orders the entry
+     * block's first scheduling pass (see above). */
+    dd = *dstL;
     for (i = 0; i < nblk; i++) {
-        scaleL = *(s16 *)src;
-        if (scaleL & 0x8000) {
+        /* The scale halfword is read twice (one load, a common subexpression, as retail's single
+         * lha); read into scaleL first, opt_propagation off swaps the two scales' numbering. */
+        if (*(s16 *)src & 0x8000) {
             return i * 2;
         }
-        scaleL = (s16)(((scaleL ^ *key) & 0x1FFF) + 1);
-        *key = *key * mul + add;
+        scaleL = (s16)(((*(s16 *)src ^ *key) & 0x1FFF) + 1);
+        *key = *key * mul + ad.v; /* ad.v is add (see the entry) */
         *key &= 0x7FFF;
-        scaleR = *(s16 *)(src + 0x12);
-        if (scaleR & 0x8000) {
+        if (*(s16 *)(src + 0x12) & 0x8000) {
             return i * 2;
         }
-        scaleR = (s16)(((scaleR ^ *key) & 0x1FFF) + 1);
-        *key = *key * mul + add;
+        scaleR = (s16)(((*(s16 *)(src + 0x12) ^ *key) & 0x1FFF) + 1);
+        *key = *key * mul + ad.v;
         *key &= 0x7FFF;
         src += 2;
         for (j = 0; j < 16; j++) {
@@ -311,10 +356,15 @@ s32 fn_803C4D3C(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
             CLIP16(v1R);
             dstR[0] = v1R;
             dstL[0] = v1R;
-            dL = tbl[dL & 0xF];
-            dR = tbl[dR & 0xF];
-            s1L = dL * scaleL + ((k0 * s2L + k1 * s1L) >> 12);
+            dL = lbl_80515A00[dL & 0xF];
+            dR = lbl_80515A00[dR & 0xF];
+            /* Not the original's code: v1R is dead from the stores above to the second mix, so
+             * writing the prediction's sum into it changes no value, and the load through it is
+             * dead (deleted by the allocator; no instruction). It keeps the sum live to the end
+             * of this block (see above). */
+            s1L = dL * scaleL + ((v1R = k0 * s2L + k1 * s1L) >> 12);
             CLIP16(s1L);
+            dd = *(s16 *)v1R;
             s1R = dR * scaleR + ((k0 * s2R + k1 * s1R) >> 12);
             CLIP16(s1R);
             v1R = (s1L + s1R) * 7 / 10;
@@ -324,20 +374,24 @@ s32 fn_803C4D3C(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
             dstL += 2;
             dstR += 2;
         }
-        /* Not the original's code: histL/histR never change, so this stores the pointers
-         * back into them. It gives them values of their own, coalesced into r6/r8 and live
-         * through the function like src, nsmpl, dstL and dstR; retail's registers need
-         * those two neighbours (wave 59). */
-        histL = hL;
-        histR = hR;
+        /* Not the original's code: zero is 0, so the pointers keep their values. hL/hR's
+         * second definition gives each history pointer a value of its own coalesced into r6/r8
+         * and live through the function (the final stores go through it), as src, nsmpl, dstL
+         * and dstR have; keepL/keepR's updates are dead (see the entry). */
+        keepL = (s16 *)((u8 *)keepL + zero);
+        hL = (s16 *)((u8 *)hL + zero);
+        keepR = (s16 *)((u8 *)keepR + zero);
+        hR = (s16 *)((u8 *)hR + zero);
         src += 0x12;
     }
-    histL[0] = s1L;
-    histL[1] = s2L;
-    histR[0] = s1R;
-    histR[1] = s2R;
+    hL[0] = s1L;
+    hL[1] = s2L;
+    hR[0] = s1R;
+    hR[1] = s2R;
     return nsmpl;
 }
+#pragma opt_dead_assignments reset
+#pragma opt_propagation reset
 
 s32 fn_803C502C(s8 *src, s32 nblk, s16 *dst, s16 *hist, s16 k0, s16 k1, s16 *key, s16 mul, s16 add) {
     s32 j;
