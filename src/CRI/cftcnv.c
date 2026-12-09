@@ -90,7 +90,26 @@
  * variables gives r15..r28 (W59C5s). Not applied, it scores lower: zero (one li, spill cost 15)
  * is spilled first where retail spills the cpw * 4 and skip * 64 steps, and retail takes the table
  * pointers from the reloaded c (one object), which fn_80409D20 rules out (W59C5t..ac). The opt_
- * pragmas change nothing in these two functions (W59C5n). */
+ * pragmas change nothing in these two functions (W59C5n).
+ * Wave 60 (C5): `#pragma optimizewithasm off` round both converters (211 to 132 rows and 212 to
+ * 166; probes/CRI_cftcnv_W60C5a.py): their asm statements are then kept as written, neither
+ * scheduled with the C code nor pruned, which is how a hand-scheduled block is compiled. ystr
+ * and ystr2 are set at the top of the row loop: loop-invariant code motion puts them in the
+ * loop's preheader, a block of its own when the peephole runs, and the peephole forwards an
+ * srwi + slwi pair only inside one block, so both shifts stay as in retail (set before the loop
+ * they become clrrwi and rlwinm). That lets the peephole stay on, which fn_8040977C needs for
+ * its lis + lfs of 255.0f (peephole off gives lis, addi, lfs 0), so the unforwarded shifts are
+ * no sign of hand-written code. Left in fn_8040977C's asm body: two pairs retail keeps (clrlwi
+ * r16 + slwi r10, r16, 2; extrwi r10 + slwi r12, r10, 2), which every GC compiler from 1.3.2 to
+ * 3.0a5.2 forwards inside an asm statement with the peephole on (a label or a second asm
+ * statement between them does not stop it); opword for the two slwi gives 2 rows (W60C5h), not
+ * applied. fn_804091B4 has such pairs too and fits the peephole off with its GQR save and
+ * restore as asm statements. In it
+ * retail uses r0 only for the GQR word, zero and the reload, so naming r0 in the asm statements
+ * costs nothing: with the other block registers as variables (K = 28) and arg->f00 loaded into a
+ * local that out0 and out1 are taken from (retail's mr r3, r17) the prologue is retail's but for
+ * y, which retail keeps in a stack slot and GC/2.7 in a register (W60C5g r0p, 194 rows, not
+ * applied; a volatile y gives retail's loads and stores of y, so y's spill is the step left). */
 #include "CRI/c8.h"
 
 /* An entry of the alpha tables: {alpha, r, g, b}. */
@@ -335,7 +354,9 @@ void fn_80408F2C(Sint32 mode, Sint32 lo, Sint32 hi, void *p) {
  * restored at the end.  The block body is hand-scheduled paired-single code in an asm statement
  * on the function's register variables; the loops, the strides (spilled to stack slots) and the
  * GQR save and restore (C around mfspr/mtspr on register variables, see the header, wave 59) are
- * the compiler's. */
+ * the compiler's.  optimizewithasm off keeps the asm statements as written; the strides are set
+ * in the row loop and hoisted out of it by the compiler (header, wave 60). */
+#pragma optimizewithasm off
 void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl) {
     register Uint32 *out0;
     register Uint32 *out1;
@@ -376,9 +397,9 @@ void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl) {
     out0 = arg->f00;
     cpw = (Uint32)dst->f10 / 2;
     out1 = out0 + 8;
-    ystr = ypw * 4;
-    ystr2 = ypw * 8;
     for (y = 0; y < bh; y++) {
+        ystr = ypw * 4;
+        ystr2 = ypw * 8;
         pu0 = u;
         pv0 = v;
         pv1 = v + cpw;
@@ -636,11 +657,14 @@ void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl) {
     }
 }
 
+#pragma optimizewithasm reset
 /* The packed-input twin of fn_804091B4: the same 4x4 block conversion through this file's own
  * coefficient tables (the statics above), with the alpha fixed at 255.  Hand-scheduled
  * paired-single block in an asm statement on the function's register variables; loops, strides and
  * the GQR4 save and restore are the compiler's (here through c, which GC/2.7 spills to 0x10 and
- * reloads for the save, as retail does). */
+ * reloads for the save, as retail does).  optimizewithasm off and the strides set in the row
+ * loop as in fn_804091B4 (header, wave 60). */
+#pragma optimizewithasm off
 void fn_8040977C(CftDst *dst, CftArg *arg) {
     register Uint32 *out0;
     register Uint32 *out1;
@@ -693,9 +717,9 @@ void fn_8040977C(CftDst *dst, CftArg *arg) {
     cbb = lbl_805DF7A4;
     cbg = lbl_805DFBA4;
     ytab = lbl_805DFFC0;
-    ystr = ypw * 4;
-    ystr2 = ypw * 8;
     for (; y < bh; y++) {
+        ystr = ypw * 4;
+        ystr2 = ypw * 8;
         pu0 = u;
         pv0 = v;
         pv1 = v + cpw;
@@ -914,6 +938,7 @@ void fn_8040977C(CftDst *dst, CftArg *arg) {
     }
 }
 
+#pragma optimizewithasm reset
 /* SFX's conversion callback: picks the converter for the frame's mode. */
 #pragma opt_propagation off
 void fn_80409C84(const CftFrm *frm, const CftSrc *src, const Uint32 *mode) {
