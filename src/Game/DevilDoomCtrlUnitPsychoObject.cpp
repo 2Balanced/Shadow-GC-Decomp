@@ -137,6 +137,21 @@
  * before the count 7), with a save/restore copy in the loop 12 (an extra mr). Count before first
  * in group 1: 24. opt_common_subs off 30 (15 with types), opt_lifetimes off 126. No front-end
  * temporary (nodes 48..79) holds a table address. Still blocked by GC/2.7's numbering. */
+/* Wave 60 (agent G2, probes/Game_DevilDoomCtrlUnitPsychoObject_W60G2.py; alloctrace, schedtrace):
+ * retail's blocks 17 and 28 are in GC/2.7's first scheduling pass order (the type addi goes ahead of
+ * the count addi because it frees the first type's load), so retail had the same neighbours for
+ * the group-1 address there. Replayed graph: without the v91-v92 edge retail's map needs five
+ * coalesced copies neighbouring the group-2 address v114 (alone, or with the total and first2);
+ * 1 to 6 copies cloned over any existing temporary's range (1114 neighbour sets) never fix first
+ * and the address on their own. Measured (rows): copies of this read in group 2 (also set again
+ * before group 3: two definitions) 6, all gone before allocation; the new object in a local of each
+ * loop 6 (graph unchanged); first as *table, through a cast or (&table[1])[-1] 6; no first 31; a
+ * group-1 `types` pointer 6, stored back at the loop's end or head 74/83 (an uncoalesced mr),
+ * self-assigned, through an identity inline, &types[0] or += 0 there 6, saved and restored in the
+ * loop 6 (114 with propagation off); a named copy of the count table (to give the count addi a
+ * successor of its own) is removed by the back end's copy propagation before scheduling (6); first
+ * as int[1] is split into a register numbered v66 (the front end's band, still below the address;
+ * 6), the three bases as int[3] 10, the counts as int[3] 6. Still blocked by GC/2.7's numbering. */
 #include <boost/function.hpp>
 
 #include "Effect/System/EffectElement.h"
