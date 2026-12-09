@@ -152,6 +152,22 @@
  * successor of its own) is removed by the back end's copy propagation before scheduling (6); first
  * as int[1] is split into a register numbered v66 (the front end's band, still below the address;
  * 6), the three bases as int[3] 10, the counts as int[3] 6. Still blocked by GC/2.7's numbering. */
+/* Wave 61 (agent G2, probes/Game_DevilDoomCtrlUnitPsychoObject_W61G2.py; alloctrace, colsim,
+ * schedsim): colsim over every index pair of first and the group-1 address gives retail's map for
+ * the address anywhere in [46.5, 91.5] with first above it and below the count's element address
+ * v97, and nothing else (alone: the address just below first, or first in 91.5..96.5); removing
+ * one or two of the 40 virtual-register edges of the two, or any one coalesced node, never gives
+ * it. Measured (rows): a group-1 `types` pointer set again at group 2, 3 or both 14, 15, 23 (types
+ * gets node v47 but each use is reached by one definition and reads the addi), set again at the
+ * end of loop 1 74 (the back end hoists the loop's own address as a copy appended to block 17,
+ * after types' copy, so the two interfere: two mr), first or types bound to a const reference
+ * 176/173 (stack temporaries), volatile first 6, types copied from the address after first's read
+ * 6, its address taken in a dead expression 6; a single-definition types under opt_propagation,
+ * opt_common_subs, opt_lifetimes or opt_dead_assignments off 43, 22, 126, 43, and under the pairs
+ * and the triple without opt_lifetimes 43-57, has no copy in the IR (declared right after first it
+ * would be numbered v47, retail's slot). Count before first 24 (group 1 right, 10 values off
+ * elsewhere). first, a named GPR local, is never a back-end temporary. Still blocked by GC/2.7's
+ * numbering. */
 #include <boost/function.hpp>
 
 #include "Effect/System/EffectElement.h"
