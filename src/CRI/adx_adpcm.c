@@ -105,7 +105,21 @@
  * opt_dead_assignments off) lose both history nodes (113+ rows). In the declared form a free
  * renumbering needs three of the address's neighbours gone. fn_803C4D3C's entry rows (the /10
  * constant's lis and addi before the table's) imply the direct-index form there too. Probe tables:
- * probes/CRI_adx_adpcm_W61C3*.py. */
+ * probes/CRI_adx_adpcm_W61C3*.py.
+ * Wave 62 (C3): colsim on fn_803C4ADC's direct-index graph (with s2L first, scaleL before scaleR and
+ * the products swapped) also gives every register when histL/histR's own nodes end in the entry
+ * (adjacent to the entry's nodes only, not the address) while hL/hR stay live everywhere, or with
+ * one node per pointer live everywhere plus nodes of k0's and k1's own coalesced into r9/r10 and
+ * ending at their extsh. No form builds these: s32 k0/k1 (the dispatcher's too, which keeps it
+ * unchanged) narrowed in place or at each use extend straight from r9/r10; `hL = hL` in the loop is
+ * removed before the allocator; the history pointers stepped by integer arithmetic at the entry or
+ * at the end are folded (also under opt_propagation off). fn_803C4D3C in the direct-index form,
+ * which its entry's order needs, with s2L declared first and scaleL right after dR: 45 rows with
+ * all 188 instructions (colsim's 17 wrong registers exactly; src keeps the 39-row declared form).
+ * There add (r0) must be pushed after k0/k1's extsh (one neighbour more: such an r9/r10 node again)
+ * and the third prediction's dL * scaleL needs one neighbour fewer (any of r3-r8, the coalesced
+ * parameters, hL/hR, i, s1R, s2R); both stereo decoders then come out of colsim whole. Probe
+ * tables: probes/CRI_adx_adpcm_W62C3*.py. */
 #include "CRI/c2.h"
 
 static const s32 lbl_80515A00[16] = {0, 1, 2, 3, 4, 5, 6, 7, -8, -7, -6, -5, -4, -3, -2, -1};
