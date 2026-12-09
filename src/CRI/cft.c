@@ -116,6 +116,21 @@
  *   between the RLWIMI and the ORIS: interference 76/81), rows 2-3 the same, and the colouring
  *   (colsim stalls at 9 wrong). Opt_propagation off with displacement rows keeps s1's addi 4; add
  *   literally (130 rows, +5 numbers, the preamble reordered).
+ *   Wave 61 (C6, probes/CRI_cft_W61c6a.py; source unchanged): the table is const in retail's
+ *   schedule. build/t's replay of both scheduler passes (tools/schedsim.py's model, retail's
+ *   registers) gives retail's block of rows 1-3 exactly only when the table loads (lbzx) do not
+ *   alias the out[] stores while the source bytes (lbz) still do; `const Uint8 *tbl` does that
+ *   (wave 60's a4pi_b3 form: 103 -> 19 rows), and const CftDst * / const CftArg * as well (the
+ *   signature fn_8040A30C already has) lets the entry loads pass the stmw: 11 rows. Every const
+ *   parameter costs one number; with the outer loop as a while (one fewer) and rows 2-4's words in
+ *   two array elements (w[2]) the count is retail's @108/@171 with 139 instructions as retail
+ *   (c3_w2_wh, NOT APPLIED: the lifetimes pragma and the array are contrived and it does not
+ *   match). Left there: (1) row 4's words take r26 and s4's pitch - 4 r27 (retail r27 / r26): row 4
+ *   needs elements of its own and s4 numbered above them (autowant/colsim: s4 between the row-4
+ *   elements and row 1's temporaries), i.e. s4 itself an array element; at retail's count there is
+ *   no room for those elements; (2) the entry block's add r30 (next) before slwi r0 (pitch * 4):
+ *   pass 0 must see next's add after the hoisted pitch * 4, which `next` assigned in the outer
+ *   loop gives, but then the sum is a hoisted temporary and every local moves (185 rows).
  * .bss and .rodata end 4 and 5 bytes short of retail's 8-aligned split ends: padding (wave 59,
  *   flipped in the worktree: the linked .rodata and .data equal retail's word for word and the
  *   next unit's .bss starts at 0x805E0720). .text is the .bss-order stand-in's 52 bytes over
