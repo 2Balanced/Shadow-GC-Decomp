@@ -398,7 +398,19 @@ void fn_80408F2C(Sint32 mode, Sint32 lo, Sint32 hi, void *p) {
  * (r15/r16), where retail has r10/r11.  So retail's last round has K = 29 with r14 free, and its
  * extra round-0 spill needs a value that is gone in round 1 without a stack slot.  No source form
  * tried gives one.  Not applied: contrived, no match, and the declaration must precede the
- * file's first function. */
+ * file's first function.
+ * Wave 63 (C8, probes/CRI_cftcnv_W63C8a.py): arg->f00 goes through p, as in fn_8040977C (s_p,
+ * 133 -> 131 rows).  Spill cost is w * (defs + 2 uses) per block (0x57DB30).  A nested C loop
+ * gets w = 64, but this block loop gets only 8, the row loop's weight, because its body starts
+ * with an asm statement.  So zero, ystr and ystr2 (33) undercut y (41).  With C before the asm
+ * (the three opening loads, all-variable model v_cl), the block loop gets w = 64.  Round 0 then
+ * spills exactly bh, bw and the four products, and zero keeps r0 as in retail.  y is the next
+ * cheapest and gets r14.  Taking y out of v_cl's last round in the simulation frees r14 and gives
+ * retail's out0..pv0 (r3, r4, r6, r7, r8).  The missing unit must be a colour lost in round 0
+ * only.  Every failure is a cost push, so a virtual node that disappears (it is cheap) takes one
+ * of the failures and cannot spill y.  The lead is a parameter register (dst/arg) held live by
+ * stale liveness: 0x57C900 builds the graph from block live-outs computed before 0x57C110 deletes
+ * dead instructions.  No source form for it was found. */
 #pragma optimizewithasm off
 void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl) {
     register Uint32 *out0;
@@ -418,6 +430,7 @@ void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl) {
     register Uint32 g, q, g2;
     Sint32 bw, bh, y, x, skip;
     Uint32 ypw, cpw;
+    Uint32 *p;
     ut = tbl + 0x100;
     vt = tbl + 0x200;
     asm {
@@ -437,9 +450,10 @@ void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl) {
     v = dst->f08;
     ypw = (Uint32)dst->f0C / 4;
     ys = dst->f00;
-    out0 = arg->f00;
+    p = arg->f00;
+    out0 = p;
     cpw = (Uint32)dst->f10 / 2;
-    out1 = out0 + 8;
+    out1 = p + 8;
     for (y = 0; y < bh; y++) {
         ystr = ypw * 4;
         ystr2 = ypw * 8;
