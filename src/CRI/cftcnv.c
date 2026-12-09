@@ -760,7 +760,18 @@ void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl) {
  * round 0 spill exactly retail's six with retail's slots, and neither multiply survives, but the
  * final round then colours the clique out of retail's order (191 rows).  A replay of the traced
  * graphs says the missing node is a temporary used in the inner loop and live across both loops
- * beside every asm register except t9, which then shares r9 with t9.  Not found in source yet. */
+ * beside every asm register except t9, which then shares r9 with t9.  Not found in source yet.
+ * Wave 64 (C5, probes/CRI_cftcnv_W64C5a.py): lead l3, 11 rows, with retail's spills, homes, stmw
+ * r15 and every register.  It adds to x_ys_end: (1) a twin for crr, `crr0 = lbl_805DEFA4;
+ * crr = crr0;` in the row loop plus `crr = crr0;` at the end of the inner body (f5: the node
+ * the final round was missing); (2) locals declared bw, bh, x, k, kk, kd / crr0 / ypw, cpw /
+ * skip / p (f6); (3) the GQR save with li and oris as C round the C store (g5: q in r6); (4)
+ * skip written after out1 and a dead `kd = (Sint32)u * 4;` after u's load (a 1-cycle slwi that
+ * lives until after allocation; it makes u's load urgent at the right cycle, so the pass-0
+ * order is retail's).  What is left is scheduling only: retail's dst->f0C load issues with
+ * li r29 right after mtspr (there is no alias edge from the GQR store), and the preheader
+ * builds the tables in the asm's first-use order (ytab, crr, cbb, crg, cbg) while the .bss
+ * pool follows the first reference (crr, crg, cbb, cbg, ytab). */
 #pragma optimizewithasm off
 void fn_8040977C(CftDst *dst, CftArg *arg) {
     register Uint32 *out0;
