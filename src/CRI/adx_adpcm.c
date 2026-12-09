@@ -149,9 +149,23 @@ s32 fn_803C4A78(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
     }
 }
 
+/* fn_803C4ADC (wave 63, C3): matches. Not the original's code, all of it steering GC/2.7's
+ * register allocator (traced with build/t/ptrace.py, colsim and autowant; probe tables
+ * probes/CRI_adx_adpcm_W63C3*.py): the zero adds and the copies inL/keepL, inR/keepR give each
+ * history pointer a value of its own that ends in the entry block (coalesced into r6/r8, a
+ * neighbour of add and the entry's values but not of the table's address), hL/hR give each one
+ * a value live through the function, and the k1 product written into dL numbers it below the k0
+ * product; with s2L declared first and scaleL before scaleR every value gets retail's register.
+ * opt_propagation off keeps `p + zero` and `p - zero` (and the copies) until the back end's
+ * constant propagation folds them into moves (no instruction); opt_dead_assignments off keeps the
+ * dead keepL/keepR updates, which keep inL/inR's copies moves up to the last copy propagation so
+ * they are not replaced by r6/r8. Each contrived line is marked below. */
+#pragma opt_propagation off
+#pragma opt_dead_assignments off
 s32 fn_803C4ADC(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR, s16 k0, s16 k1,
                 s16 *key, s16 mul, s16 add) {
-    const s32 *tbl;
+    int zero = 0; /* not the original's: added to pointers below, folded into moves */
+    s32 s2L; /* declared first, and scaleL before scaleR: the numbering retail's registers need */
     s32 s2R;
     s32 s1R;
     s32 j;
@@ -160,32 +174,45 @@ s32 fn_803C4ADC(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
     s32 i;
     s32 dL;
     s32 dR;
-    s32 s2L;
-    s16 scaleR;
     s16 scaleL;
+    s16 scaleR;
     s32 v1R;
-    s16 *hL = histL;
-    s16 *hR = histR;
+    s16 *hL;
+    s16 *inR;   /* not the original's (inR..keepL): see the entry and the end of the block */
+    s16 *keepR;
+    s16 *inL;
+    s16 *keepL;
+    s16 *hR;
 
     nblk = nsmpl / 2;
-    tbl = lbl_80515A00;
-    s1L = histL[0];
-    s2L = histL[1];
-    s1R = histR[0];
-    s2R = histR[1];
+    /* Not the original's code: inL/inR equal histL/histR (zero is 0, folded into a move); the
+     * histories are read through them, so each pointer has a value of its own that ends in the
+     * entry block. keepL/keepR are never read (kept by opt_dead_assignments off): they keep
+     * the copies moves until the last copy propagation. */
+    inL = (s16 *)((u8 *)histL - zero);
+    keepL = inL;
+    inR = (s16 *)((u8 *)histR - zero);
+    keepR = inR;
+    /* Not the original's code: hL/hR equal histL/histR throughout (see the end of the block). */
+    hL = histL;
+    hR = histR;
+    s1L = inL[0];
+    s2L = inL[1];
+    s1R = inR[0];
+    s2R = inR[1];
     for (i = 0; i < nblk; i++) {
-        scaleL = *(s16 *)src;
-        if (scaleL & 0x8000) {
+        /* The scale halfword is read twice (one load, a common subexpression, as retail's single
+         * lha); read into scaleL first, opt_propagation off swaps the two scales' numbering. */
+        if (*(s16 *)src & 0x8000) {
             return i * 2;
         }
-        scaleL = (s16)(((scaleL ^ *key) & 0x1FFF) + 1);
+        scaleL = (s16)(((*(s16 *)src ^ *key) & 0x1FFF) + 1);
         *key = *key * mul + add;
         *key &= 0x7FFF;
-        scaleR = *(s16 *)(src + 0x12);
-        if (scaleR & 0x8000) {
+        if (*(s16 *)(src + 0x12) & 0x8000) {
             return i * 2;
         }
-        scaleR = (s16)(((scaleR ^ *key) & 0x1FFF) + 1);
+        scaleR = (s16)(((*(s16 *)(src + 0x12) ^ *key) & 0x1FFF) + 1);
         *key = *key * mul + add;
         *key &= 0x7FFF;
         src += 2;
@@ -199,11 +226,14 @@ s32 fn_803C4ADC(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
             CLIP16(v1R);
             dstL[0] = s2L;
             dstR[0] = v1R;
-            dL = tbl[dL & 0xF];
-            dR = tbl[dR & 0xF];
+            dL = lbl_80515A00[dL & 0xF];
+            dR = lbl_80515A00[dR & 0xF];
             s1L = dL * scaleL + ((k0 * s2L + k1 * s1L) >> 12);
             CLIP16(s1L);
-            s1R = dR * scaleR + ((k0 * v1R + k1 * s1R) >> 12);
+            /* Not the original's code: dL is dead here, so writing the k1 product into it
+             * changes no value; as a later lifetime of dL the product is numbered below the k0
+             * product (retail's r26 and r21) while the multiplies keep retail's order. */
+            s1R = dR * scaleR + ((k0 * v1R + (dL = k1 * s1R)) >> 12);
             CLIP16(s1R);
             dstL[1] = s1L;
             dstR[1] = s1R;
@@ -211,20 +241,24 @@ s32 fn_803C4ADC(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR
             dstL += 2;
             dstR += 2;
         }
-        /* Not the original's code: histL/histR never change, so this stores the pointers
-         * back into them. It gives them values of their own, coalesced into r6/r8 and live
-         * through the function like src, nsmpl, dstL and dstR; retail's registers need
-         * those two neighbours (wave 59). */
-        histL = hL;
-        histR = hR;
+        /* Not the original's code: zero is 0, so the pointers keep their values. hL/hR's
+         * second definition gives each history pointer a value of its own coalesced into r6/r8
+         * and live through the function (the final stores go through it), as src, nsmpl, dstL
+         * and dstR have; keepL/keepR's updates are dead (see the entry). */
+        keepL = (s16 *)((u8 *)keepL + zero);
+        hL = (s16 *)((u8 *)hL + zero);
+        keepR = (s16 *)((u8 *)keepR + zero);
+        hR = (s16 *)((u8 *)hR + zero);
         src += 0x12;
     }
-    histL[0] = s1L;
-    histL[1] = s2L;
-    histR[0] = s1R;
-    histR[1] = s2R;
+    hL[0] = s1L;
+    hL[1] = s2L;
+    hR[0] = s1R;
+    hR[1] = s2R;
     return nsmpl;
 }
+#pragma opt_dead_assignments reset
+#pragma opt_propagation reset
 
 s32 fn_803C4D3C(s8 *src, s32 nsmpl, s16 *dstL, s16 *histL, s16 *dstR, s16 *histR, s16 k0, s16 k1,
                 s16 *key, s16 mul, s16 add) {
