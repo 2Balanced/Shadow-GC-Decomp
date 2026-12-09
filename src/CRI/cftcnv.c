@@ -410,7 +410,21 @@ void fn_80408F2C(Sint32 mode, Sint32 lo, Sint32 hi, void *p) {
  * only.  Every failure is a cost push, so a virtual node that disappears (it is cheap) takes one
  * of the failures and cannot spill y.  The lead is a parameter register (dst/arg) held live by
  * stale liveness: 0x57C900 builds the graph from block live-outs computed before 0x57C110 deletes
- * dead instructions.  No source form for it was found. */
+ * dead instructions.  No source form for it was found.
+ * Wave 64 (C8, probes/CRI_cftcnv_W64C8a.py): the missing unit is a dead multiply chain, as in
+ * fn_8040977C (kk = (Uint32)ys * 3 at the head of the block loop, kd = kk * 3 after the row loop).
+ * The dead-code pass deletes kd only after round 0's liveness was computed with it, so kk holds a
+ * colour over both loops in round 0 only.  On v_cl with y declared first (vy_k) it gives retail's
+ * seven spills, all seven stack homes, stmw r15 and 370 instructions.  It still has 212 rows,
+ * because the colours cannot be retail's.  Retail hands out r15 last, so the block's r15 value must
+ * be coloured after every neighbour, that is, pushed first.  In the last round its degree is
+ * 29 = K: 26 values, r0, r5, and r1, which the spill code keeps live over the loops.  Its cost per
+ * degree is also far above the invariants', so neither the degree pass nor the cost choice pushes
+ * it first.  Declaration orders were annealed in the simulation: 29 colours wrong at best.  Naming
+ * r18-r25 and r28 (mx_k) keeps the same spills.  The named registers stay neighbours, and cost
+ * sets the order again: 172 rows.  On this source the chain gives 132 rows (368 instructions).
+ * Named registers leave the allocator for the whole function, so retail's prologue use of r9,
+ * r15, r16 and r17 for C values is out of reach.  Not applied: contrived, no match. */
 #pragma optimizewithasm off
 void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl) {
     register Uint32 *out0;
