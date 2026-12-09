@@ -9,13 +9,13 @@
  * .bss: the two tables of motion-compensation routines (filled by fn_803DFA6C, mpv_mc2.c).  They
  * belong here and not to mpv_mc2.c: GC/2.7 lays out a file's .bss in the order of first use, and
  * fn_803DF3A0 reads lbl_805CA920 first, where fn_803DFA6C writes lbl_805CA940 first.
- * Built with cflags_cri_mpv.  Status: NonMatching, 10/11 (wave 47).  fn_803DF540, fn_803DF618 and
- * fn_803DF6CC match once MPV_SET_BLOCKS stores through a pointer to the block array (b_); traced
- * with tools/alloctrace.py, fn_803DF8FC and fn_803DEC08 match with the macroblock column, row and
+ * Built with cflags_cri_mpv.  Status: Matching, 11/11 (wave 60; 10/11 from wave 47).  fn_803DF540,
+ * fn_803DF618 and fn_803DF6CC match once MPV_SET_BLOCKS stores through a pointer to the block array
+ * (b_); traced with tools/alloctrace.py, fn_803DF8FC and fn_803DEC08 match with the macroblock column, row and
  * column * 8 as named locals declared column first, kept as variables (opt_propagation and
  * opt_dead_assignments off for the function) so they are coloured in declaration order, the
  * offsets written as shifts ((row << 3) * stride gives retail's multiply operand order), and in
- * fn_803DEC08 the row * 8 a local too and the backward planes as dst + 1.  Open: fn_803DF3A0,
+ * fn_803DEC08 the row * 8 a local too and the backward planes as dst + 1.  Then open: fn_803DF3A0,
  * about 90 rows off in its schedule and registers (retail saves 11 registers, GC/2.7 10: retail
  * keeps the chroma stride and the half-pel flag apart and adds them before each chroma call;
  * `hc + sC` in the second call gives the 11 registers and 82 rows, probes/CRI_mpv_idct_c5e.py).
@@ -91,7 +91,21 @@
  * modelled) and block 1 reordered freely within its dependences by annealing reaches 10 wrong at
  * best: the stuck group shrinks to y >> 1, x >> 1 and set as retail's colours imply, but src0,
  * the table temporaries and the pos->offY load stay off, so the first-pass order alone may not
- * explain retail's graph (an extra or missing temporary is the next thing to test). */
+ * explain retail's graph (an extra or missing temporary is the next thing to test).
+ * Wave 60 (probes/CRI_mpv_idct_W60C1a..c.py): fn_803DF3A0 matches and the unit links.  The first
+ * scheduling pass simulated exactly (its machine model is the one at 0x5D5B68 in GC/2.7's
+ * mwcceppc.exe: two integer units, mullw on IU1 only, a six-entry completion ring, mtctr
+ * serialising; not the 750 table tools/schedtrace.py names) showed the n1 shape of wave 59
+ * (tables indexed by hy and hc before the & set) already schedules block 1 in retail's order, so
+ * only the numbering of the values differed.  Searched with that model (statement order,
+ * declaration order, values moved between the declared, common-subexpression and temporary
+ * bands), five changes give retail's numbering: col << 3 and the pos->offY reload as declared
+ * locals (c8, as in fn_803DF8FC, and pY), cx >> 1 inline in the chroma offset (a temporary
+ * numbered after the luma table index), y / 2 written in both the chroma offset and the chroma
+ * table row (a common subexpression, numbered right after set << 4), the luma table read before
+ * x / 2, and the declarations in the order below.  Writing funcC's index as cx & 1 next to
+ * hc = cx & 1 makes cx & 1 a common subexpression too (2 rows); indexing by hc does not.  An
+ * inner-block local is numbered as the last declared local, not as a temporary. */
 #include "CRI/c4.h"
 
 const float lbl_80518530[2] = {1.0f, 0.0f};
@@ -990,50 +1004,50 @@ L_803DF38C:
 #pragma opt_propagation off
 #pragma opt_lifetimes off
 void fn_803DF3A0(MpvHandle *h, s16 *coef, MpvMbPos *pos, MpvPlanes *ref, MpvMotion *mv) {
-    s32 t; /* cx >> 1, the chroma column offset */
-    s32 col;
-    s32 set;
-    s32 x;
-    s32 y;
-    s32 cx;
-    s32 cy;
-    u8 *src0;
-    u8 *src1;
-    u8 *src2;
     s32 sC;
+    s32 row;
+    s32 cx;
+    u8 *src2;
     s32 sY;
+    s32 pY;
     s32 offC;
     s32 offY;
     MpvMcArgs *mc;
+    s32 col;
+    s32 x;
+    u8 *src1;
+    s32 y;
+    u8 *src0;
+    s32 set;
+    s32 c8;
     void (*funcC)(MpvMcArgs *mc);
     void (*funcY)(MpvMcArgs *mc);
-    s32 hy; /* luma half-pel step (x & 1, masked by set) */
-    s32 hc; /* chroma half-pel step */
-    s32 row;
+    s32 hy;
+    s32 hc;
 
-    mc = &h->sub078.mc;
-    row = h->mbRow;
     sC = ref->strideC;
-    col = h->mbCol;
     set = h->params[3];
+    col = h->mbCol;
+    row = h->mbRow;
     sY = ref->strideY;
-    pos->offC = (col << 3) + (row << 3) * sC;
+    c8 = col << 3; /* named as in fn_803DF8FC */
+    pos->offC = c8 + (row << 3) * sC;
     pos->offY = (col << 4) + (row << 4) * ref->strideY;
-    x = mv->x;
     y = mv->y;
+    x = mv->x;
     hy = x & 1;
-    hy &= set;
     offY = (x >> 1) + (y >> 1) * sY;
+    pY = pos->offY; /* the luma offset read back from pos */
+    funcY = (void (*)(MpvMcArgs *))lbl_805CA920[set][y & 1][hy];
     cx = x / 2;
-    t = cx >> 1;
-    cy = y / 2;
-    offC = t + (cy >> 1) * sC;
-    funcY = (void (*)(MpvMcArgs *))lbl_805CA920[set][y & 1][x & 1];
-    hc = cx & 1;
-    hc &= set;
-    offY = pos->offY + offY;
-    funcC = (void (*)(MpvMcArgs *))lbl_805CA940[set][cy & 1][cx & 1];
+    offC = (cx >> 1) + ((y / 2) >> 1) * sC; /* y / 2: the chroma row, read again below */
     offC = pos->offC + offC;
+    offY = pY + offY;
+    hc = cx & 1;
+    funcC = (void (*)(MpvMcArgs *))lbl_805CA940[set][(y / 2) & 1][hc];
+    hc &= set;
+    hy &= set;
+    mc = &h->sub078.mc;
     mc->stride = sC;
     mc->coef = coef;
     src0 = ref->u + offC;
