@@ -12669,3 +12669,96 @@ same rule. tools/lifenum.py models it for any GC/2.7 function.
   declaration order and dead initialiser leaves those two (search best: 2). By the rule a declared
   local's lifetimes always sit below the back-end temporaries, so this lever cannot put first
   above v91; the fix has to come from the address side, as wave 56-59's notes say.
+
+## The scheduler's gekko model, an exact pass-0 simulator, and the numbering bands (wave 60, CRI/mpv_idct, agent C1)
+
+fn_803DF3A0 matches (39 rows to 0) and CRI/mpv_idct links (11/11). The scheduler work is now
+tools/schedsim.py; tools/schedtrace.py's docstring is corrected. Probes:
+probes/CRI_mpv_idct_W60C1c.py.
+
+- **GC/2.7 schedules -proc gekko with MachineInfo 0x5D5B68, not the 750 table.**
+  scheduleinstructions 0x507B90 switches on the -proc byte at 0x5EF096: 4 (gekko, as this project
+  compiles) selects 0x5D5B68; 0x5D3988 (the 750 model that schedtrace's docstring named) is
+  selected by 2 and the default case (others: 0xA 0x5D1C60, 7 or a set byte at 0x5EF0A4 0x5D2C88,
+  5 0x5D44B0, 3/6 0x5D5040, 1 0x5D6690, 9 0x5D71B8). Read at run time through
+  *(MachineInfo **)0x5E1858, every block of every function traced uses 0x5D5B68. The 750's
+  opcode table (0x5D39B0, same layout, other units and latencies) put into the simulator below
+  changes the DAG and the order in four of fn_803DF3A0's five blocks; gekko's reproduces all.
+  schedtrace itself was never wrong in its output: it replays the compiler's own can_issue answers,
+  it does not model the machine.
+- **The gekko model.** Issue width 2; +4 = 1 (anti and output edges of classes 1-4 carry no
+  latency); +8 = 0 (no extra latency into the branch). Opcode table at 0x5D5B90, 6 bytes per
+  opcode: unit, latency, first-stage cycles, second- and third-stage cycles, serialise (mtctr, mtlr,
+  sync). Latency is the table byte, +2 for a pcode with flag 0x20000000 (without 1 or 8), and
+  lmw/stmw add operand count - 2. can_issue 0x57B180: refused while the six-entry completion ring is
+  full; a simple integer op (unit 2) goes to IU1 or IU2, refused when both are busy, and with one
+  busy refused if it names a GPR that is the busy instruction's first operand (when a GPR def) or
+  that of the instruction an IU completed in the last clock advance; mullw/divw (unit 1) need IU1
+  itself; one load or store per cycle (unit 3, then stage 4), and no store while stage 4 holds a
+  store; FPU ops go 5 -> 6 -> 7. advance_clock 0x57AD60 counts busy cycles down, retires up to two
+  finished instructions from the ring in order and completes slots in the order 1, 4, 7, 8, 0, 2.
+- **The simulator (tools/schedsim.py).** It compiles the unit once under schedtrace's tracer and
+  reads, per block and pass, the pcode list in the order it reached the scheduler (opcode, flags,
+  operands with register class and use/def bits), the compiler's DAG and picks, the flag at
+  0x5EA638, the model pointer, the model's opcode table and the opcode-class bytes (0x5C0FA8
+  + 18 * opcode + 9) from the compiler's memory, and the final order at the end of pass 1. From the
+  pcodes alone it rebuilds the DAG (def -> use at the def's latency; anti/output at 0 for
+  GPR/FPR/CR; r2, r13 and operands neither used nor defined ignored; an operand both used and
+  defined, a call's r3, counts as a def only; load/store edges where the compiler found an alias,
+  which is the one thing taken from the traced edges; side effects chained; barriers both ways;
+  every successor-less node -> the branch), then heights, critical path and ALAP, and list-schedules
+  cycle by cycle with the model above: per issue slot it walks the ready nodes in input order and
+  lets a later one replace the best only when strictly better by the first rule that differs:
+  urgent (ALAP <= cycle), frees more successors, greater height, smaller opcode class (pass 0 only:
+  0 mr, 1 stores/compares/mtctr, 2 arithmetic/shifts/rotates, 3 loads, 4 li/lis); else the earlier
+  input stays. For each placement it prints the rule it won by against every other ready node and
+  the nodes the model refused with the reason, then the block's final rows next to retail's (from
+  build/GUPE8P/asm, aligned by mnemonic). What-ifs: --move "A<B", --order, and --all-orders
+  (every input order that keeps the compiler's edges forward, i.e. every statement order with the
+  same meaning, and the distinct schedules they give).
+- **Verification.** DAG (every edge, latency, height, ALAP, predecessor count) and order are equal
+  to the compiler's in every block of both passes for fn_803DF3A0 (the matched source and ten probe
+  variants), CRI/sfd_mpv fn_803F770C (92 blocks, two sources) and CRI/sfd_time fn_803FC728
+  (21 blocks, with lfs/fsubs/fmuls/fdivs). With it fn_803DF3A0's n1 shape of wave 59 (tables
+  indexed by hy and hc before the & set) was seen to schedule block 1 in retail's order already,
+  so only the numbering of the values was left.
+- **Five source changes renumber the values, by moving them between bands.** GC/2.7 numbers the
+  virtual registers in bands: the parameters; the declared locals' first lifetimes in REVERSE
+  declaration order (an inner-block local counts as the last declared); later lifetimes; the
+  common subexpressions, in the order found (set << 4, the [set] row of both tables, first); and
+  the back-end temporaries in the order code generation creates them. The numbers decide the
+  allocator's order among equals, so a value's band and place decide its register.
+  1. `c8 = col << 3;` (named as in fn_803DF8FC): the shift was a back-end temporary of the
+     pos->offC statement; as a declared local it is numbered in the declared band at c8's place.
+  2. `pY = pos->offY;`: the reload of pos->offY inside offY = pos->offY + offY was a temporary;
+     as a local it moves to the declared band.
+  3. `cx >> 1` inline in offC (no local t): the reverse; t was a declared local, inline the shift
+     is a temporary created when offC is generated, which is after the luma table index.
+  4. `y / 2` written twice (in offC and in the chroma table row) instead of a local cy: two
+     equal expressions make a common subexpression, numbered in the CSE band right after
+     set << 4. (Writing funcC's index as `cx & 1` next to `hc = cx & 1` makes cx & 1 a CSE too,
+     2 rows; indexing by hc does not.)
+  5. The luma table read (funcY) before `cx = x / 2`: its index temporaries are created, so
+     numbered, before x / 2's.
+  Plus the declaration order shown in src/CRI/mpv_idct.c, which orders the declared band.
+- **sfd_mpv's head block: why `li code` lands after `mr r4` (C2's question; sfd_mpv not
+  changed).** Run on int's sfd_mpv.c and on a copy with `code = 0;` after the `si.c1.len == 0`
+  check (both in build/t/sfd). With code = 0 ahead of the check, its li is in the check block
+  (lwz c1.len is urgent at cycle 0, the li is the only other ready node): retail has no li there,
+  the 2 rows. With code = 0 after the check, the head block reaches pass 0 as #0 li code, #1 lwz r3
+  (c1.data), #2 mr r4 (the check's c1.len load, r102), #3 li r5 0xCE, #4 bl fn_803D7038. Only the
+  lwz has latency 2 into the call, so it alone has height 2 and ALAP 0: it is urgent at cycle 0.
+  For the second slot of cycle 0 li code, mr r4 and li r5 tie on urgency (ALAP 1), on successors
+  freed (none: the bl waits for all four, since every successor-less node gets an edge to the
+  branch) and on height (1); the pass-0 opcode-class rule then takes mr (class 0) over li
+  (class 4). Cycle 1 places the two li's in input order. The model refuses nothing (the lwz is in
+  the load/store unit, both IUs are free). --all-orders: the 24 statement orders give two
+  schedules, lwz r3, mr r4, then the two li's in either order; none puts li code before mr r4.
+  So r102 always dies at mr r4 before code is defined, and this block gives code no c1.len
+  neighbour in any statement order. It would need mr r4 not ready at cycle 0 (its source computed
+  in the block) or li code urgent or higher (a use of code inside the block), neither of which
+  retail's block has. After allocation the mr is coalesced away and our rows are retail's order
+  (lwz r3, li code, li r5, bl) with code and len in swapped registers (r29/r30).
+
+Usage: `python tools/schedsim.py -u CRI/mpv_idct -s fn_803DF3A0 [--src FILE] [-b N -p 0]
+[--move "A<B" | --order "#.." | --all-orders]`.

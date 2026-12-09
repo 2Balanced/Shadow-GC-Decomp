@@ -25,8 +25,10 @@ is printed from the object (build/schedtrace_<unit>.o); it is not a source lever
 
 THE ALGORITHM (Scheduler.c; list scheduling, one basic block at a time):
 
-scheduleinstructions(char after_alloc) 0x507B90 picks the machine model for -proc (gekko: the 750,
-MachineInfo 0x5D3988) and runs scheduleblock(block) 0x507CA0 on every block with more than two
+scheduleinstructions(char after_alloc) 0x507B90 picks the machine model by the -proc byte at
+0x5EF096 (4 = gekko: MachineInfo 0x5D5B68; 0x5D3988, the 750 model, is taken for 2 and by default;
+corrected in wave 60, see tools/schedsim.py, which re-runs this scheduler with the gekko model and
+names the rule behind each placement) and runs scheduleblock(block) 0x507CA0 on every block with more than two
 instructions whose block flag 8 ("scheduled") is clear; pass 0 (before register allocation) also
 leaves the entry and exit blocks (block flags 1, 2) to pass 1.  Inserting or deleting an instruction
 clears the block's flag 8 (insertpcodeafter 0x4DCDB0, insertpcodebefore 0x4DCDF0, deletepcode
@@ -42,7 +44,7 @@ sees the real registers, so it adds anti and output edges between values that sh
      register a list of later definitions (0x5E1872) and later uses (0x5E1886).  A definition gets
      an edge to every later use with its own latency, and one to every later definition; a use gets
      one to every later definition.  Anti and output edges carry the latency for class 0 (XER, LR,
-     CTR) and 0 for the other classes on the 750 (MachineInfo+4 = 1).  Register classes: 0 special,
+     CTR) and 0 for the other classes (gekko MachineInfo+4 = 1).  Register classes: 0 special,
      1 cr, 2 vector, 3 float, 4 general.
    - memory (alias objects at PCode+0x18, compared by 0x511BE0): a load (pcode flag 2) gets an edge
      with its latency to every later store that may alias, a store (flag 4) one to every later load
@@ -52,11 +54,14 @@ sees the real registers, so it adds anti and output edges between values that sh
      earlier one an edge to it.  An instruction left without successors gets one to the branch.
    - height (node+0x16) = latency + the largest (edge latency + successor height); critical path
      (0x5E185C) = the largest height; ALAP (node+0x14) = critical path - height.
-2. The schedule.  For cycle = 0, 1, ...: up to issue-width picks (2 on the 750), each by
+2. The schedule.  For cycle = 0, 1, ...: up to issue-width picks (2 for gekko), each by
    findbest(list, cycle) 0x507E70, then advance_clock.  findbest walks the unplaced nodes in their
    INPUT order and takes the first READY one (no unplaced predecessor: node+0x18 == 0; ready cycle
-   node+0x12 <= cycle) that the model accepts (can_issue: a free completion-buffer slot, 5 on the
-   750, and a free unit for the opcode: e.g. one load or store per cycle).  A later ready node replaces it only
+   node+0x12 <= cycle) that the model accepts (gekko can_issue 0x57B180: a free entry in the
+   six-entry completion ring, and a free unit: IU1 or IU2 for simple integer ops, with no GPR shared
+   with the busy IU's first-operand def or with the one an IU completed last cycle; IU1 alone for
+   mullw/divw; one load or store per cycle, and no store while stage 2 holds a store; the FPU
+   stages; details in tools/schedsim.py).  A later ready node replaces it only
    when strictly better, by the first rule that differs:
      a. "urgent": its ALAP <= cycle while the current one's is not;
      b. "frees N vs M": it has more successors whose last unplaced predecessor it is;
@@ -74,9 +79,10 @@ Addresses (GC/2.7 mwcceppc.exe): scheduleinstructions 0x507B90 (exit 0x507C8F), 
 initresources 0x508470, model pointer *(MachineInfo **)0x5E1858.  The function's Object* is at
 [esp+0xD8] on entry to scheduleinstructions (the caller's frame, CodeGen.c 0x433E07/0x43405E).
 MachineInfo: +0 issue width, +4 (1: anti/output edges of classes 1-4 carry no latency), +8 extra
-  latency into a branch (0 on the 750), +0xC latency(pc), +0x10 init, +0x14 can_issue(pc),
-  +0x18 issue(pc), +0x1C advance_clock, +0x20 serialises(pc).  750 table at 0x5D39B0, 6 bytes per
-  opcode: unit, latency, unit busy cycles, two stage times, serialise; a pcode with flag 0x20000000
+  latency into a branch (0), +0xC latency(pc), +0x10 init, +0x14 can_issue(pc), +0x18 issue(pc),
+  +0x1C advance_clock, +0x20 serialises(pc).  Gekko (0x5D5B68: 0x57B330, 0x57B280, 0x57B180,
+  0x57B0F0, 0x57AD60, 0x57AD40) table at 0x5D5B90, 6 bytes per opcode (the 750's at 0x5D39B0 has
+  the same layout): unit, latency, unit busy cycles, two stage times, serialise; a pcode with flag 0x20000000
   (and neither 1 nor 8) adds 2 to the latency, lmw/stmw add operand count - 2.
 Node (0x1A bytes): +0 next, +4 prev, +8 successor list, +0xC PCode*, +0x10 u16 latency, +0x12 u16
   ready cycle, +0x14 u16 ALAP, +0x16 u16 height, +0x18 u16 unplaced predecessors.
