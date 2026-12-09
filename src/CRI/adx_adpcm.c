@@ -119,7 +119,16 @@
  * There add (r0) must be pushed after k0/k1's extsh (one neighbour more: such an r9/r10 node again)
  * and the third prediction's dL * scaleL needs one neighbour fewer (any of r3-r8, the coalesced
  * parameters, hL/hR, i, s1R, s2R); both stereo decoders then come out of colsim whole. Probe
- * tables: probes/CRI_adx_adpcm_W62C3*.py. */
+ * tables: probes/CRI_adx_adpcm_W62C3*.py.
+ * Wave 64 (C9, spillsim on the direct-index form with block 1 rescheduled by schedsim's model,
+ * build/t/pipe.py): the r9/r10 node works as a permanent extra neighbour of add only (a degree-only
+ * phantom on add alone does the same; dir_ord 16 wrong -> 1); nblk's sum then still needs the history
+ * loads read through the copies (hL/hR, so their mr's issue first and nblk's srawi comes before s2L's
+ * load); and the third prediction's pair is fixed with no other change when the shift or the sum is
+ * read by a dead instruction in a later block (B26..B28): the allocator's dead-code pass keeps the
+ * liveness computed before it, so the shift gets s1L as one more neighbour. All three together: 0
+ * wrong. No pragma-free form: s32 k0 read through (s16) extends straight from r9 (45 rows), and the
+ * hL/hR loads are propagated back to histL. Probe table: probes/CRI_adx_adpcm_W64C9.py. */
 #include "CRI/c2.h"
 
 static const s32 lbl_80515A00[16] = {0, 1, 2, 3, 4, 5, 6, 7, -8, -7, -6, -5, -4, -3, -2, -1};
