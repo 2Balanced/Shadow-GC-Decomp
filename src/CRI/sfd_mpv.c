@@ -143,6 +143,20 @@
  * numbered below the locals here; n in one statement gives the colouring but the wrong
  * association), and fn_803F6A70's x28 load ahead of the x1F0 update. fn_803F770C: code = 0 moved
  * up raises its degree by one only (colsim needs three). Probes: probes/CRI_sfd_mpv_w58c2*.py.
+ * Wave 59 (54 of 55): fn_803F5858 and fn_803F6A70 matched under opt_lifetimes off (SfdMpvTcNext's
+ * n one web, n %= fps, locals h, m, s, n, odd, fps; 6A70 reads tc3c.x28 into d). fn_803F3CF4
+ * matched with loops (SfdMpvChkPrm's two table tests, SfdMpvInitFrms stepping fr, the pair loop
+ * on an int counter). fn_803F5F78 matched (282 -> 0): retail tests d >= 0 (the source had d < 0)
+ * and nw outside SfdMpvTcOut; its blocks are source-only inlines in retail's order (SfdMpvDecHdr,
+ * SfdMpvChkOn, SfdMpvSetHdr, SfdMpvSetSeq, SfdMpvSetInfo) for retail's stack slots and colours;
+ * time code pointers walked once, the SJ index read into a local before the p test, the delta
+ * in t copied to d, the user data pair as one member written through one pointer. fn_803F770C
+ * (97 -> 93): code's three missing neighbours must be coalesced temporaries (they never leave
+ * the degree; dead stores and wrapped compares add none, measured): SfdMpvPtr on the backward
+ * search's two results gives two. FIND1's loop value as SfdMpvResult(fn_803D7224(p)) gives the
+ * third and retail's hn/code/len/sj, but moves pcode/more (80 rows, not kept); colsim then wants
+ * FIND1's i numbered after the inline locals and its p/lim after the later webs, which no
+ * declaration order gives (all 9! orders tried). Probes: probes/CRI_sfd_mpv_w59c2*.py.
  */
 #include <CRI/c6.h>
 
@@ -237,8 +251,13 @@ typedef struct SfdMpvFrmInfo {
     s32 x04;
     s32 x08;
     SfdMpvTc tc;        /* 0x0C */
-    u8 data[0x200];     /* 0x38 */
-    s32 len;            /* 0x238 */
+    /* The user data copy. Grouping data and len in one member does not change the layout; it
+     * lets SfdMpvSetInfo keep one pointer to the pair, so len is stored through that pointer
+     * (+0x200) as in retail instead of off info (wave 59). */
+    struct {
+        u8 data[0x200];
+        s32 len;
+    } x38;              /* 0x38 */
 } SfdMpvFrmInfo;
 
 typedef struct SfdMpvFrmHdr {
@@ -587,6 +606,14 @@ static inline s32 SfdMpvResult(s32 x) {
     return x;
 }
 
+/* The same for a pointer (wave 59, fn_803F770C's backward search): not the original's code, the
+ * value is unchanged. Its result is a temporary coalesced into a later web of the caller's pos,
+ * so no instruction is added, but the node stays in the graph as an interference neighbour of
+ * everything live there (fn_803F770C's code gets two of the three it needs). */
+static inline u8 *SfdMpvPtr(u8 *p) {
+    return p;
+}
+
 static inline void SfdMpvFrmInit(SfdMpvFrm *fr, u8 **buf) {
     fr->x000 = 0;
     fr->x004 = 0;
@@ -841,14 +868,14 @@ found:
 
 #define SFD_MPV_FINDB(si, mask, tmp, pos, code, t, n1, n2, lim, p, i, found)                        \
     if ((si).c2.len != 0) {                                                                      \
-        pos = fn_803D7124((si).c2.data + (si).c2.len, (si).c2.len, (mask));                      \
+        pos = SfdMpvPtr(fn_803D7124((si).c2.data + (si).c2.len, (si).c2.len, (mask)));           \
         if (pos != NULL) {                                                                       \
             code = fn_803D7224(pos);                                                             \
             goto found;                                                                          \
         }                                                                                        \
         SFD_MPV_SPLIT(si, mask, tmp, pos, code, t, n1, n2, lim, p, i, found)                        \
     }                                                                                            \
-    pos = fn_803D7124((si).c1.data + (si).c1.len, (si).c1.len, (mask));                          \
+    pos = SfdMpvPtr(fn_803D7124((si).c1.data + (si).c1.len, (si).c1.len, (mask)));               \
     if (pos != NULL) {                                                                           \
         code = fn_803D7224(pos);                                                                 \
     } else {                                                                                     \
@@ -856,15 +883,17 @@ found:
     }                                                                                            \
 found:
 
+/* The next frame's time code. Both callers compile it under opt_lifetimes off; the locals'
+ * declaration order (h, m, s, n, odd, fps) is the order retail colours them in reverse, and the
+ * frame number is kept in n (n %= fps) rather than a variable of its own (wave 59). */
 static inline void SfdMpvTcNext(SfdMpvTc *tc, SfdMpvTcv *v) {
-    s32 m;
-    s32 fld;
-    s32 n;
-    s32 s;
     s32 h;
+    s32 m;
+    s32 s;
+    s32 n;
     s32 odd;
     s32 fps;
-    s32 f;
+    s32 fld;
     fps = lbl_80518708[tc->v.rate];
     fld = tc->v.x1c + tc->v.x1e;
     n = tc->v.tref + 1;
@@ -875,20 +904,20 @@ static inline void SfdMpvTcNext(SfdMpvTc *tc, SfdMpvTcv *v) {
     m = tc->v.m;
     h = tc->v.h;
     s += n / fps;
-    f = n % fps;
+    n %= fps;
     m += s / 60;
     s %= 60;
     h += m / 60;
     m %= 60;
-    if (tc->v.drop != 0 && s == 0 && m % 10 != 0 && (f == 0 || f == 1)) {
-        f = 2;
+    if (tc->v.drop != 0 && s == 0 && m % 10 != 0 && (n == 0 || n == 1)) {
+        n = 2;
     }
     v->rate = tc->v.rate;
     v->drop = tc->v.drop;
     v->h = h;
     v->m = m;
     v->s = s;
-    v->f = f;
+    v->f = n;
     v->x1e = odd;
 }
 
@@ -1790,6 +1819,11 @@ end:
     return err;
 }
 
+/* opt_lifetimes off (wave 59), as for fn_803F5858: SfdMpvTcNext's n is one register through
+ * tref + 1, the frame sum and the remainder, and d is one variable for the tc3c.x28 load (the
+ * fn_80402344 argument, so d is r4 on every path, as retail has it, and the load is made
+ * before the x1F0 update). */
+#pragma opt_lifetimes off
 s32 fn_803F6A70(SfdMpvHn *hn, SfdSj *sj) {
     SfdMpvWork *w = hn->work;
     SfdMpvTc *tc;
@@ -1825,8 +1859,9 @@ s32 fn_803F6A70(SfdMpvHn *hn, SfdSj *sj) {
             d = -1;
             goto check;
         }
+        d = hn->tm.tc3c.x28;
         hn->tm.x1F0 += a2;
-        d = fn_80402344(hn->tm.x1F0, hn->tm.tc3c.x28, b2) - hn->tm.x164;
+        d = fn_80402344(hn->tm.x1F0, d, b2) - hn->tm.x164;
         if (d < 0) {
             d = 0;
         }
@@ -1861,69 +1896,118 @@ done:
     }
 }
 
-static inline s32 SfdMpvTcOut(SfdMpvHn *hn, s32 nw) {
-    SfdMpvTc *tc = &hn->tm.tc68;
+#pragma opt_lifetimes reset
+/* fn_803F5F78's helpers below (SfdMpvTcOut to SfdMpvDecHdr) are source-only inline functions
+ * (wave 59). The code is fn_803F5F78's own, in retail's order; as inlines, their locals are
+ * placed on the stack ahead of the caller's (nested inlines first) and are numbered above the
+ * caller's locals, which gives retail's frame offsets and register colouring.
+ * SfdMpvTcOut: not the original's code: tc is reached through a pointer walked once
+ * ({ p = ...; tc = p++; }), which is the same address; add propagation does not fold a walked
+ * pointer into hn, so retail's addi for &hn->tm.tc68 stays. The caller tests nw first. */
+static inline s32 SfdMpvTcOut(SfdMpvHn *hn) {
+    SfdMpvTc *tc;
     SfdMpvTcv v;
     s32 a;
-    s32 b;
     s32 c;
+    s32 b;
     s32 k;
-    if (nw == 0) {
-        return 0;
-    }
+    { SfdMpvTc *p = &hn->tm.tc68; tc = p++; }
     if (tc->valid == 0) {
         return 0;
     }
     v = hn->tm.tcv;
     fn_803FCE40(&v, &a, &b);
     fn_803FCE40(&tc->v, &c, &b);
-    k = fn_803FC0D8(hn, 0x35);
+    k = b * fn_803FC0D8(hn, 0x35);
     if (a <= c) {
         return 1;
     }
-    if (a >= c + b * k) {
+    if (a >= c + k) {
         return 1;
     }
     return 0;
 }
 
-s32 fn_803F5F78(SfdMpvHn *hn, SfdChunk *ck, SfdSj *sj, s32 code, s32 *res) {
-    SfdMpvWork *w = hn->work;
-    void *mpv = w->mpv;
-    SfdMpvPic *pic = &w->pic;
-    s32 used;
-    s32 err;
-    s32 seq;
-    s32 (*fn)(void *obj, s32 w, s32 h);
-    void *obj;
-    s32 type;
-    s32 last;
-    void (*cb)(void *obj, u8 *data, s32 len);
-    void *arg;
-    u8 *p;
-    s32 nw;
+static inline void SfdMpvSetInfo(SfdMpvHn *hn, SfdChunk *ck, s32 st) {
+    SfdMpvFrmInfo *info = SfdMpvGetFrmInfo(hn, hn->work);
+    if (info != NULL && info->valid == 0) {
+        /* h: one pointer to the data/len pair (see SfdMpvFrmInfo); the compare is written with
+         * the constant first, which gives retail's operand order. */
+        __typeof__(info->x38) *h = &info->x38;
+        h->len = (0x200 > ck->len) ? ck->len : 0x200;
+        fn_803D35D4(h->data, ck->data, h->len);
+        if (st == 0x3FFFF) {
+            info->x04 = 0;
+            info->x08 = 0;
+        } else {
+            info->x04 = st * 50;
+            info->x08 = 1;
+        }
+        info->tc = hn->tm.tc3c;
+        info->valid = 1;
+    }
+}
+
+static inline s32 SfdMpvSetSeq(SfdMpvHn *hn, SfdMpvSeq *sq, SfdMpvPic *pic, s32 st, s32 u) {
+    sq->x00 = pic->x00;
+    sq->x04 = pic->x04;
+    sq->x08 = pic->x08;
+    sq->x0c = pic->x0C;
+    sq->x14 = pic->x10;
+    sq->x10 = st;
+    sq->x20 = u;
+    return fn_803F5134(hn, sq);
+}
+
+static inline s32 SfdMpvSetHdr(SfdMpvHn *hn, SfdChunk *ck, SfdMpvPic *pic, void *mpv) {
+    SfdMpvSeq *sq;
     SfdMpvWork *w2;
-    s64 pts;
-    s64 d;
-    s64 e;
-    SfdMpvPtsRec pk;
-    s32 rt;
-    s32 tref;
-    s32 k;
-    s32 on;
-    SfdMpvTc *tc;
-    SfdMpvTcv v2;
-    SfdMpvTcv v3;
-    s32 a;
-    s32 b;
     s32 st;
     s32 u;
     s32 uv;
     s32 x;
     s32 m;
-    SfdMpvFrmInfo *info;
-    w->bufs.pair[0].len = 0;
-    fn_803D9D04(mpv, w->bufs.pair[0].p, w->bufs.size);
+    sq = &hn->seq;
+    w2 = hn->work;
+    if (sq->x10 != 0) {
+        return 0;
+    }
+    if (fn_803D7DE8(mpv, &st) != 0) {
+        return fn_803F1478(hn, 0xFF000F16);
+    }
+    fn_803D7D20(mpv, &u, &uv, &x);
+    if (fn_803FC0D8(hn, 0x3C) == 0) {
+        w2->x114 = 0;
+    } else {
+        m = fn_803EF488(hn, 1);
+        if (x == -1) {
+            x = u;
+        }
+        w2->x114 = (x < m) ? x : m;
+    }
+    SfdMpvSetInfo(hn, ck, st);
+    return SfdMpvSetSeq(hn, sq, pic, st, u);
+}
+
+/* Turns the time code output on. Retail sets it when d >= 0 (the delta is valid); the source
+ * before wave 59 had d < 0. */
+static inline void SfdMpvChkOn(SfdMpvHn *hn, SfdMpvPic *pic, s64 d, s32 nw) {
+    s32 on;
+    on = fn_803FC0D8(hn, 0x34);
+    if (on == 0) {
+        if (d >= 0 || pic->x30 == 0 || (s8)pic->b[3] != 0 || (nw != 0 && SfdMpvTcOut(hn) != 0)) {
+            fn_803FC178(hn, 0x34, 1);
+            on = 1;
+        }
+    }
+    if (on == 1) {
+        fn_803F5858(hn, pic, d, nw);
+    }
+}
+
+static inline s32 SfdMpvDecHdr(SfdMpvHn *hn, void *mpv, SfdSj *sj, s32 *res) {
+    s32 used;
+    s32 err;
     used = fn_803C9A7C(sj, 0, 1);
     *res = fn_803D9580(mpv, sj);
     used = fn_803C9A7C(sj, 0, 1) - used;
@@ -1951,6 +2035,44 @@ s32 fn_803F5F78(SfdMpvHn *hn, SfdChunk *ck, SfdSj *sj, s32 code, s32 *res) {
     }
     fn_803EF370(hn, hn->x1FC8, used);
     hn->x9A8 += used;
+    return err;
+}
+
+s32 fn_803F5F78(SfdMpvHn *hn, SfdChunk *ck, SfdSj *sj, s32 code, s32 *res) {
+    SfdMpvWork *w = hn->work;
+    void *mpv = w->mpv;
+    SfdMpvPic *pic = &w->pic;
+    s32 err;
+    s32 seq;
+    s32 (*fn)(void *obj, s32 w, s32 h);
+    void *obj;
+    s32 type;
+    s32 last;
+    void (*cb)(void *obj, u8 *data, s32 len);
+    void *arg;
+    u8 *p;
+    s32 nw;
+    SfdMpvWork *w2;
+    s64 pts;
+    s64 d;
+    s64 e;
+    s64 t;
+    s32 id;
+    SfdMpvPtsRec pk;
+    s32 rt;
+    s32 tref;
+    s32 k;
+    SfdMpvTc *tc;
+    SfdMpvTc *mx;
+    SfdMpvTcv v2;
+    SfdMpvTcv v3;
+    s32 b2;
+    s32 a2;
+    s32 b;
+    s32 a;
+    w->bufs.pair[0].len = 0;
+    fn_803D9D04(mpv, w->bufs.pair[0].p, w->bufs.size);
+    err = SfdMpvDecHdr(hn, mpv, sj, res);
     if (err != 0) {
         return err;
     }
@@ -2005,10 +2127,13 @@ s32 fn_803F5F78(SfdMpvHn *hn, SfdChunk *ck, SfdSj *sj, s32 code, s32 *res) {
     p = fn_803D7038(ck->data, ck->len, 4);
     nw = w->x110;
     w2 = hn->work;
+    /* id: the SJ index read into a local before the p test, as retail loads it; t: the delta
+     * computed apart from d and copied into it at the end (retail's copy of the result). */
+    id = hn->x1FC8;
     d = -1;
     pts = -1;
     if (p != NULL) {
-        fn_803FB4C0(hn, hn->x1FC8, p, &pk);
+        fn_803FB4C0(hn, id, p, &pk);
         if (pk.t >= 0) {
             rt = lbl_80518908[pic->x10];
             tref = pic->x14;
@@ -2016,8 +2141,8 @@ s32 fn_803F5F78(SfdMpvHn *hn, SfdChunk *ck, SfdSj *sj, s32 code, s32 *res) {
                 e = pk.t - (s64)tref * 90000000 / rt;
                 hn->tm.x150 = (e > 0) ? e : 0;
             }
-            d = pk.t - hn->tm.x150;
-            d = (d > 0) ? d : 0;
+            t = pk.t - hn->tm.x150;
+            t = (t > 0) ? t : 0;
             if (fn_803A8DA8(&w2->pts, &pk, 4) != 0) {
                 w2->pts = pk;
                 w2->x11C = 0;
@@ -2030,15 +2155,16 @@ s32 fn_803F5F78(SfdMpvHn *hn, SfdChunk *ck, SfdSj *sj, s32 code, s32 *res) {
                 pts = pk.t;
             } else {
                 if (nw != 0) {
-                    w2->x11C = w2->x120 + w2->x11C + 1;
+                    w2->x11C += w2->x120 + 1;
                     w2->x120 = 0;
                     w2->x118 = 0;
                 }
                 k = tref - w2->x118;
                 w2->x120 = (w2->x120 > k) ? w2->x120 : k;
-                d += (s64)(w2->x11C + k) * 90000000 / rt;
-                d = (d > 0) ? d : 0;
+                t += (s64)(w2->x11C + k) * 90000000 / rt;
+                t = (t > 0) ? t : 0;
             }
+            d = t;
         }
     }
     w->x1098 = pts;
@@ -2046,76 +2172,38 @@ s32 fn_803F5F78(SfdMpvHn *hn, SfdChunk *ck, SfdSj *sj, s32 code, s32 *res) {
         return 0;
     }
     fn_803F5AA8(hn, pic, w->x110);
-    nw = w->x110;
-    on = fn_803FC0D8(hn, 0x34);
-    if (on == 0) {
-        if (d < 0 || pic->x30 == 0 || (s8)pic->b[3] != 0 || SfdMpvTcOut(hn, nw) != 0) {
-            fn_803FC178(hn, 0x34, 1);
-            on = 1;
-        }
-    }
-    if (on == 1) {
-        fn_803F5858(hn, pic, d, nw);
-    }
-    tc = &hn->tm.tc3c;
+    SfdMpvChkOn(hn, pic, d, w->x110);
+    /* Not the original's code: tc and mx are reached through pointers walked once, the same
+     * addresses; walked pointers are not folded into hn by add propagation, which keeps
+     * retail's addi instructions and their registers. */
+    { SfdMpvTc *p = &hn->tm.tc3c; tc = p++; }
     if (tc->valid == 0) {
         v2 = hn->tm.tcv;
         v2.tref = 0;
-        fn_803FCE40(&v2, &a, &b);
+        fn_803FCE40(&v2, &a2, &b2);
         tc->v = v2;
-        tc->x24 = a;
-        tc->x28 = b;
+        tc->x24 = a2;
+        tc->x28 = b2;
         tc->valid = 1;
+    }
+    {
+        SfdMpvTc *p;
+        SfdMpvTc *q;
+        q = &hn->tm.tc68;
+        p = &hn->tm.tcC0;
+        mx = q++;
+        tc = p++;
     }
     v3 = hn->tm.tcv;
     fn_803FCE40(&v3, &a, &b);
-    tc = &hn->tm.tcC0;
     tc->v = v3;
     tc->x24 = a - hn->tm.tc3c.x24;
     tc->x28 = b;
     tc->valid = 1;
-    if (hn->tm.tc68.x24 <= tc->x24) {
-        hn->tm.tc68 = *tc;
+    if (mx->x24 <= tc->x24) {
+        *mx = *tc;
     }
-    w2 = hn->work;
-    if (hn->seq.x10 != 0) {
-        return 0;
-    }
-    if (fn_803D7DE8(mpv, &st) != 0) {
-        return fn_803F1478(hn, 0xFF000F16);
-    }
-    fn_803D7D20(mpv, &u, &uv, &x);
-    if (fn_803FC0D8(hn, 0x3C) == 0) {
-        w2->x114 = 0;
-    } else {
-        m = fn_803EF488(hn, 1);
-        if (x == -1) {
-            x = u;
-        }
-        w2->x114 = (x < m) ? x : m;
-    }
-    info = SfdMpvGetFrmInfo(hn, hn->work);
-    if (info != NULL && info->valid == 0) {
-        info->len = (ck->len < 0x200) ? ck->len : 0x200;
-        fn_803D35D4(info->data, ck->data, info->len);
-        if (st == 0x3FFFF) {
-            info->x04 = 0;
-            info->x08 = 0;
-        } else {
-            info->x04 = st * 50;
-            info->x08 = 1;
-        }
-        info->tc = hn->tm.tc3c;
-        info->valid = 1;
-    }
-    hn->seq.x00 = pic->x00;
-    hn->seq.x04 = pic->x04;
-    hn->seq.x08 = pic->x08;
-    hn->seq.x0c = pic->x0C;
-    hn->seq.x14 = pic->x10;
-    hn->seq.x10 = st;
-    hn->seq.x20 = u;
-    return fn_803F5134(hn, &hn->seq);
+    return SfdMpvSetHdr(hn, ck, pic, mpv);
 }
 
 void fn_803F5AA8(SfdMpvHn *hn, SfdMpvPic *pic, s32 reset) {
@@ -2185,6 +2273,11 @@ void fn_803F5AA8(SfdMpvHn *hn, SfdMpvPic *pic, s32 reset) {
     }
 }
 
+/* opt_lifetimes off (wave 59): one web per variable, so SfdMpvTcNext's n (tref + 1, the frame
+ * sum, then the frame number left by n %= fps) is a single node numbered at its declaration,
+ * coloured right after odd as in retail; with lifetimes split, its later webs were numbered
+ * below the inline's locals (27 rows). */
+#pragma opt_lifetimes off
 void fn_803F5858(SfdMpvHn *hn, SfdMpvPic *pic, s64 t, s32 on) {
     SfdMpvTm *tm = &hn->tm;
     s32 rate = pic->x10;
@@ -2228,6 +2321,7 @@ void fn_803F5858(SfdMpvHn *hn, SfdMpvPic *pic, s64 t, s32 on) {
     }
 }
 
+#pragma opt_lifetimes reset
 void fn_803F567C(s64 t, s32 rate, s32 drop, s32 bias, SfdMpvTcv *tc) {
     s32 n;
     s32 s;
@@ -2903,11 +2997,12 @@ static inline s32 SfdMpvChkPrm(SfdMpvPrm *prm) {
         return -1;
     }
     if (prm->x10 == NULL || prm->x20 == NULL) {
-        if (lbl_805CB638[0] == NULL) {
-            return -1;
-        }
-        if (lbl_805CB638[1] == NULL) {
-            return -1;
+        /* A loop (unrolled by the compiler): its pointer keeps &lbl_805CB638 in a register for
+         * both loads, where two plain tests fold the first load into the pooled base. */
+        for (i = 0; i < 2; i++) {
+            if (lbl_805CB638[i] == NULL) {
+                return -1;
+            }
         }
         for (i = 0; i < prm->nbuf; i++) {
             if (lbl_805CB5F8[i] == NULL) {
@@ -2920,12 +3015,13 @@ static inline s32 SfdMpvChkPrm(SfdMpvPrm *prm) {
 
 static inline void SfdMpvInitFrms(SfdMpvFrm *fr, u8 **buf) {
     s32 i;
-    for (i = 0; i < 16; i++) {
-        SfdMpvFrmInit(&fr[i], &buf[i]);
+    for (i = 0; i < 16; i++, fr++) {
+        SfdMpvFrmInit(fr, &buf[i]);
     }
 }
 
 s32 fn_803F3CF4(SfdMpvHn *hn, SfdMpvWork *w) {
+    int i;
     if (SfdMpvChkPrm(&lbl_805CB640) != 0) {
         return fn_803F1478(NULL, 0xFF000F15);
     }
@@ -2960,22 +3056,12 @@ s32 fn_803F3CF4(SfdMpvHn *hn, SfdMpvWork *w) {
     w->pts.pos = 0;
     w->pts.len = -1;
     SfdMpvClrBuf(&w->bufs);
-    w->frm[0].pair = &w->bufs.pair[1];
-    w->frm[1].pair = &w->bufs.pair[2];
-    w->frm[2].pair = &w->bufs.pair[3];
-    w->frm[3].pair = &w->bufs.pair[4];
-    w->frm[4].pair = &w->bufs.pair[5];
-    w->frm[5].pair = &w->bufs.pair[6];
-    w->frm[6].pair = &w->bufs.pair[7];
-    w->frm[7].pair = &w->bufs.pair[8];
-    w->frm[8].pair = &w->bufs.pair[9];
-    w->frm[9].pair = &w->bufs.pair[10];
-    w->frm[10].pair = &w->bufs.pair[11];
-    w->frm[11].pair = &w->bufs.pair[12];
-    w->frm[12].pair = &w->bufs.pair[13];
-    w->frm[13].pair = &w->bufs.pair[14];
-    w->frm[14].pair = &w->bufs.pair[15];
-    w->frm[15].pair = &w->bufs.pair[16];
+    /* Fully unrolled by GC/2.7 into eight address registers, each used twice: retail's tail, which
+     * needs no callee-saved register for it. The counter is an int: with s32 (long) the unrolled
+     * loop keeps its entry test, because GC/2.7 does not fold a comparison of long values. */
+    for (i = 0; i < 16; i++) {
+        w->frm[i].pair = w->bufs.pair + i + 1;
+    }
     return 0;
 }
 
@@ -3163,10 +3249,10 @@ end:
 /* The frame's time code and data record. p must be an inline local read before the copy: the
  * address is then numbered above the caller's info and computed ahead of the copy (wave 53). */
 static inline void SfdMpvTakeFrm(SfdMpvHn *hn, SfdMpvFrmInfo *info, SfdMpvRec *rec) {
-    u8 *p = info->data;
+    u8 *p = info->x38.data;
     hn->tm.tc3c = info->tc;
     rec->data = p;
-    rec->len = info->len;
+    rec->len = info->x38.len;
 }
 
 #pragma opt_propagation off
