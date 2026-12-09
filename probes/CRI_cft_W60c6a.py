@@ -4,8 +4,13 @@
 import os
 _SRC = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "CRI", "cft.c"), encoding="utf-8").read()
 FN_HDR = "void fn_8040A0E0(CftDst *dst, CftArg *arg, Uint8 *tbl) {\n"
-_a0 = _SRC.index(FN_HDR)
+_a0 = _SRC.find(FN_HDR)
+if _a0 < 0:  # wave 62: the matched source has const parameters and a pragma push/pop round it
+    _a0 = _SRC.index("#pragma push\n#pragma opt_lifetimes off\n"
+                     "void fn_8040A0E0(const CftDst *dst, const CftArg *arg, const Uint8 *tbl) {\n")
 _a1 = _SRC.index("\n}\n", _a0) + 3
+if _SRC.startswith("#pragma pop\n", _a1):
+    _a1 += len("#pragma pop\n")
 # The function as the source has it now, with the wave 60 macro and pragma round it (replaced by
 # every variant).
 if "#define CFT_WORD" in _SRC[:_a0]:

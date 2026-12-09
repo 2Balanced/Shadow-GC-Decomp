@@ -14,7 +14,7 @@
  * Written from the retail code; no string names these functions, so they keep their fn_ names.
  * C, built with cflags_cri_sf.
  *
- * NonMatching (7 of 8 functions match). Wave 53 (C6) matched three:
+ * Matching (8 of 8 functions; the unit links since wave 62). Wave 53 (C6) matched three:
  * - fn_8040A044: CftDst is 40 bytes (f18[4]); with 44 GC/2.7 rounds the locals to 8 before the
  *   saved r31 and the frame grew to 0x60. The parameters are const (`const CftFrm *, const CftSrc *,
  *   Uint8 *const *`): loads through const pointers are issued before the prologue's register saves,
@@ -54,87 +54,28 @@
  *   dead first web, W58c6a..b, do not). Until wave 57 the preheader took r10/r9/r4 (8 rows):
  *   in scheduler pass 0 the offset's `li 0` (opcode class 4) lost to every equal addi and load
  *   (tools/schedtrace.py), and the loop as an expanded inline numbered the constants 6 too high.
- * Open:
- * - fn_8040A0E0: rows are written out (a compiler-unrolled row loop never unrolls with the named
- *   temporaries; with ppc_unroll_instructions_limit 128 a k-loop unrolls but far from retail); the
- *   named a/b words give retail's mr copies, src += 4 then src += step (step = pitch - 4 at the top
- *   of the block) keeps the two adds apart. Retail still has step copied per row (mr r7,r31;
- *   mr r4,r31) and recomputed for the last row, and saves r25-r31. Wave 57 (probes/
- *   CRI_cft_W57c6t.py): retail's rows are separate webs, each row's address in the register of a
- *   copy of pitch - 4. Sint32 row addresses s1..s3 set to pitch - 4 and advanced with
- *   `s2 += s1` (F2: compound, so the init is not forward-substituted) reproduce the step's three
- *   copies inside the loop and the fourth recomputed, but `s += src` reassociates src's +4 into
- *   the next row's displacements (retail keeps addi 4; add); `s1 = src + s1` keeps the order but
- *   forward-substitutes the init (the step is hoisted, the copies go: F3, H, +4 numbers); pointer
- *   rows fold (p + 4) + (pitch - 4) into p + pitch (F1); every opt_ pragma on F2 is worse. Any
- *   form must keep the file's numbers (F2 does).
- *   Wave 58 (C6), 187 -> 112 rows, numbers unchanged: the source is F2 with row 1 read through
- *   *src++ (its four post-increments keep retail's addi 4 before the add, where `src += 4` folded
- *   into row 2's displacements) and s1..s4 declared first (as last, or after src, 142-175 rows).
- *   The frame (48, stmw r25), the three step copies and the recomputed fourth step now match.
- *   Left: retail copies row 1's a as well as b (mr r25,r28: one instruction short here), pitch
- *   is r11 and the row-end term pitch * 3 + (pitch - width) r30 in retail (here r30 and r3),
- *   src and s1 swap registers (r6/r31) and the rows' temporaries are numbered differently.
- *   Measured (probes/CRI_cft_W58c6e..j.py, written against the wave 57 body): per-row and k-loop
- *   forms come no closer (W58c6e..f); opt_propagation off round F2 keeps the chain literal but
- *   swaps the add's operands (retail: previous row first) and costs 2 numbers (128 rows best,
- *   W58c6h); `s = prev + s` forward-substitutes the init even with propagation off; in this
- *   body the declaration order changes only registers (W58c6j).
- *   Wave 59 (C6), 112 -> 87 rows, numbers unchanged: the row-end term pitch * 3 + (pitch - width)
- *   as the named local `next`, and the locals declared s3 src s2 y bw bh pitch out s1 next s4
- *   (probes/CRI_cft_W59c6b..c.py: the loop's band of declared locals is coloured in descending
- *   index in one push pass, which asks for this order), give retail's preamble and loop registers
- *   (pitch r11, next r30, src r6, s1 r31, s2 r7, s3 r4, y r8, bw r9, bh r10, out r12). The named
- *   term takes one number fewer (@107/@170); the outer loop as a `for` (same code) gives it back.
- *   Left: s1's step is add-propagated (its +4 folded into the next row's displacements and
- *   `add s2,s1,s2` moved ahead of the row; retail keeps addi 4; add), s1 += src comes out
- *   `add s1,s1,src` (retail: src first), row 1 lacks a's copy (mr r25,r28) and the row
- *   temporaries' registers differ (autowant/colsim: 22 of 74 nodes wrong, greedy stalls at 10).
- *   Measured (W59c6d..e): post-increment rows keep every step but emit every add self-first; any
- *   `s = prev + s` splits the web under opt_lifetimes and drops the step copies (164 rows or
- *   more, under every pragma and pair); with opt_lifetimes off (one web per variable) the
- *   steps, copies and add order are retail's exactly, but each named row word then keeps an mr
- *   copy (123-146 rows)
- *   and rows written into the stores cannot load the next word ahead of the store (112 rows, 5
- *   numbers fewer); a dead `d = s & 1` after the step does not stop the propagation here (106);
- *   numbering the OR before the out[] load (`(a | 0xFF00FF) & out[k]`, or a named c) gives
- *   retail's row-1 copy and first registers but swaps the AND's operands (135 rows) or colours c
- *   with a (125); `&=`, `*out++ &=` and constant spellings change nothing (87-96).
- *   Wave 60 (C6), 87 -> 77 rows, numbers unchanged (probes/CRI_cft_W60c6a.py, 80 shapes): with
- *   opt_lifetimes off and rows 2-4's words out of named variables (an inline's result or locals)
- *   only row 1's words keep mr copies, and row 3's add written before its stores gives retail's
- *   block split (the front end starts a block before a statement once the block passes ~100
- *   instructions). Counted first: lifetimes off loses the 4 numbers the reused variables'
- *   lifetimes cost, an inline numbers its definition and every expansion (+5 to +23), a macro
- *   nothing, and a local int array one per element (split into scalars), so the words in a
- *   four-element array give retail's @108/@171 exactly (77 rows; NOT APPLIED: a contrived form that
- *   does not reach a match and drops a second instruction; kept in the probe table as a lead).
- *   Left in that form: rows 2-4 fold s1's and s2's steps into displacements (retail's
- *   addi 4; add come back with post-increment rows, 101 rows at retail's count, rows 2-3 sharing
- *   a pair and row 4 its own as retail's r26/r26/r27), row 1's two mr copies (here its words take
- *   the copied registers) and the pass-0 schedule: row 1 loads byte 3 after the ORIS (retail
- *   between the RLWIMI and the ORIS: interference 76/81), rows 2-3 the same, and the colouring
- *   (colsim stalls at 9 wrong). Opt_propagation off with displacement rows keeps s1's addi 4; add
- *   literally (130 rows, +5 numbers, the preamble reordered).
- *   Wave 61 (C6, probes/CRI_cft_W61c6a.py; source unchanged): the table is const in retail's
- *   schedule. build/t's replay of both scheduler passes (tools/schedsim.py's model, retail's
- *   registers) gives retail's block of rows 1-3 exactly only when the table loads (lbzx) do not
- *   alias the out[] stores while the source bytes (lbz) still do; `const Uint8 *tbl` does that
- *   (wave 60's a4pi_b3 form: 103 -> 19 rows), and const CftDst * / const CftArg * as well (the
- *   signature fn_8040A30C already has) lets the entry loads pass the stmw: 11 rows. Every const
- *   parameter costs one number; with the outer loop as a while (one fewer) and rows 2-4's words in
- *   two array elements (w[2]) the count is retail's @108/@171 with 139 instructions as retail
- *   (c3_w2_wh, NOT APPLIED: the lifetimes pragma and the array are contrived and it does not
- *   match). Left there: (1) row 4's words take r26 and s4's pitch - 4 r27 (retail r27 / r26): row 4
- *   needs elements of its own and s4 numbered above them (autowant/colsim: s4 between the row-4
- *   elements and row 1's temporaries), i.e. s4 itself an array element; at retail's count there is
- *   no room for those elements; (2) the entry block's add r30 (next) before slwi r0 (pitch * 4):
- *   pass 0 must see next's add after the hoisted pitch * 4, which `next` assigned in the outer
- *   loop gives, but then the sum is a hoisted temporary and every local moves (185 rows).
+ * - fn_8040A0E0 (matched, wave 62, C6; probes/CRI_cft_W62c6a.py): the form described at the
+ *   function, built on wave 61's lead (c3_w2_wh). The history, briefly: rows are written out (a
+ *   compiler-unrolled row loop never unrolls with the named temporaries); Sint32 row addresses
+ *   s1..s3 set to pitch - 4 and advanced with `s = prev + s` (W57c6t); row 1 read through *src++
+ *   (W58c6e..j); the row-end term as the named local `next` and the declaration order that gives
+ *   the loop's registers (W59c6b..e); opt_lifetimes off with rows 2-4's words in array elements
+ *   (W60c6a: under lifetimes off the steps, step copies and add order are retail's, named words
+ *   keep mr copies, elements do not; one @N per element); the three const parameters, retail's
+ *   (W61c6a: the table's loads leave the stores' alias set, which gives retail's row schedule;
+ *   each costs one number). Wave 62 found the last three pieces: the elements are numbered by
+ *   first use (not by index), so row 4's step as an element set before row 4's words is numbered
+ *   above them (retail's r26/r27 swap of wave 61); pitch * 4 and skip * 64 as locals declared
+ *   first are first lifetimes in place of two hoisted invariants (three numbers back, so five
+ *   elements fit retail's @108/@171; the entry block's slwi before next's add and r0/r3).
+ *   Measured on the way (W62c6a): an unsigned element set to pitch - 4 is hoisted as a
+ *   conversion; row 4's step sharing rows 2-3's element is one node with both live ranges (197
+ *   rows); and in fn_8040A30C, w and b as separate variables per row keep its code and give back
+ *   four numbers (b alone one, w alone three): a giveback not needed here.
  * .bss and .rodata end 4 and 5 bytes short of retail's 8-aligned split ends: padding (wave 59,
  *   flipped in the worktree: the linked .rodata and .data equal retail's word for word and the
  *   next unit's .bss starts at 0x805E0720). .text is the .bss-order stand-in's 52 bytes over
- *   (dropped by the link), less fn_8040A0E0's missing instruction. */
+ *   (dropped by the link). */
 #include "CRI/c8.h"
 
 /* The converters' argument blocks (see CRI/cftcnv.c's fn_80409C84). */
@@ -181,7 +122,7 @@ typedef struct CftArg {
 } CftArg;
 
 void fn_80409D20(void);                     /* cftcnv.c: builds the coefficient tables */
-void fn_8040A0E0(CftDst *dst, CftArg *arg, Uint8 *tbl);
+void fn_8040A0E0(const CftDst *dst, const CftArg *arg, const Uint8 *tbl);
 void fn_8040A30C(const CftDst *dst, const CftArg *arg);
 
 /* The luminance-key table state (0x805E03C0). */
@@ -301,8 +242,35 @@ void fn_8040A044(const CftFrm *frm, const CftSrc *src, Uint8 *const *mode) {
 
 
 /* Keys alpha from a luminance plane through the byte table: each 4x4 block of the RGBA8 texture's
- * AR half gets tbl[Y] as alpha. */
-void fn_8040A0E0(CftDst *dst, CftArg *arg, Uint8 *tbl) {
+ * AR half gets tbl[Y] as alpha (four source rows a pitch apart, two words per row).
+ * Not the original's code (wave 62, C6; the original form is unknown): this shape reproduces
+ * retail's instructions, registers and @N numbers. Each contrivance, why the program is the same,
+ * and what it steers:
+ * - opt_lifetimes off round the function: one web per variable. The row steps s1..s3 then keep
+ *   retail's copies of pitch - 4 (mr r7,r31; mr r4,r31) and their `addi 4; add` order, row 1's
+ *   named words keep retail's mr copies, and the reused variables' later lifetimes cost no @N.
+ * - rows 2-4's words and row 4's step (pitch - 4 plus row 4's start) are elements of one local
+ *   array w, which GC/2.7 splits into scalars: one node and one @N number per element, numbered
+ *   above the declared locals by first use (the first used highest). As compiler temporaries
+ *   their copies coalesce (named locals keep an mr), and the step's element, first used before
+ *   row 4's words, is numbered above them: retail's r26 for the step, r27 for row 4's words
+ *   (autowant/colsim). The values and arithmetic are those of plain locals; the element type is
+ *   signed because `w[k] = pitch - 4` into an unsigned element is hoisted as a conversion.
+ * - row 4's step is set before row 4's words (its first use numbers its element); the scheduler
+ *   puts its subi there in retail as well.
+ * - pitch4 and skip (the out stride in bytes, applied through a byte pointer, the same address as
+ *   `out += skip * 16`) are declared first, in that order: first lifetimes at the top of the
+ *   declared band instead of two hoisted loop invariants. That gives three numbers back (pitch4
+ *   two, skip one, measured), what the five elements cost over wave 61's two (retail's @108/@171
+ *   exactly), puts pitch * 4 ahead of next's add in the entry block and gives the two retail's
+ *   r0 and r3.
+ * The const parameters are retail's (wave 61: the table's loads leave the out[] stores' alias set,
+ * which gives retail's row schedule; dst's and arg's loads pass the stmw). */
+#pragma push
+#pragma opt_lifetimes off
+void fn_8040A0E0(const CftDst *dst, const CftArg *arg, const Uint8 *tbl) {
+    Sint32 pitch4;
+    Sint32 skip;
     Sint32 s3;
     Uint8 *src;
     Sint32 s2;
@@ -313,19 +281,21 @@ void fn_8040A0E0(CftDst *dst, CftArg *arg, Uint8 *tbl) {
     Uint32 *out;
     Sint32 s1;
     Sint32 next;
-    Sint32 s4;
     Sint32 width;
-    Sint32 x, skip;
+    Sint32 x;
     Uint32 a, b;
+    Sint32 w[5];        /* rows 2-3's words w[0], w[1]; row 4's step w[2]; row 4's words w[3], w[4] */
     width = (Sint32)arg->f04;
     bw = width / 4;
     bh = (Sint32)arg->f08 / 4;
     pitch = (Sint32)dst->f0C;
-    skip = ((Sint32)arg->f0C - width) / 4;
+    skip = ((Sint32)arg->f0C - width) / 4 * 64;
+    pitch4 = pitch * 4;
     next = pitch * 3 + (pitch - width);
     out = arg->f00;
     src = dst->f00;
-    for (y = 0; y < bh; y++) {
+    y = 0;
+    while (y < bh) {
         x = 0;
         while (x < bw) {
             s1 = pitch - 4;
@@ -337,34 +307,39 @@ void fn_8040A0E0(CftDst *dst, CftArg *arg, Uint8 *tbl) {
             b |= tbl[*src++] << 8;
             out[0] = out[0] & (a | 0xFF00FF);
             out[1] = out[1] & (b | 0xFF00FF);
-            s1 += (Sint32)src;
-            a = (tbl[((Uint8 *)s1)[0]] << 24) | (tbl[((Uint8 *)s1)[1]] << 8);
-            b = (tbl[((Uint8 *)s1)[2]] << 24) | (tbl[((Uint8 *)s1)[3]] << 8);
-            out[2] = out[2] & (a | 0xFF00FF);
-            out[3] = out[3] & (b | 0xFF00FF);
-            s1 += 4;
-            s2 += s1;
-            a = (tbl[((Uint8 *)s2)[0]] << 24) | (tbl[((Uint8 *)s2)[1]] << 8);
-            b = (tbl[((Uint8 *)s2)[2]] << 24) | (tbl[((Uint8 *)s2)[3]] << 8);
-            out[4] = out[4] & (a | 0xFF00FF);
-            out[5] = out[5] & (b | 0xFF00FF);
-            s2 += 4;
-            s3 += s2;
-            a = (tbl[((Uint8 *)s3)[0]] << 24) | (tbl[((Uint8 *)s3)[1]] << 8);
-            b = (tbl[((Uint8 *)s3)[2]] << 24) | (tbl[((Uint8 *)s3)[3]] << 8);
-            out[6] = out[6] & (a | 0xFF00FF);
-            out[7] = out[7] & (b | 0xFF00FF);
-            s3 += 4;
-            s4 = pitch - 4;
-            s4 += s3;
-            src = (Uint8 *)(s4 - pitch * 4 + 4);
+            s1 = (Sint32)src + s1;
+            w[0] = tbl[*(Uint8 *)s1++] << 24;
+            w[0] |= tbl[*(Uint8 *)s1++] << 8;
+            w[1] = tbl[*(Uint8 *)s1++] << 24;
+            w[1] |= tbl[*(Uint8 *)s1++] << 8;
+            out[2] = out[2] & (w[0] | 0xFF00FF);
+            out[3] = out[3] & (w[1] | 0xFF00FF);
+            s2 = s1 + s2;
+            w[0] = tbl[*(Uint8 *)s2++] << 24;
+            w[0] |= tbl[*(Uint8 *)s2++] << 8;
+            w[1] = tbl[*(Uint8 *)s2++] << 24;
+            w[1] |= tbl[*(Uint8 *)s2++] << 8;
+            s3 = s2 + s3;
+            out[4] = out[4] & (w[0] | 0xFF00FF);
+            out[5] = out[5] & (w[1] | 0xFF00FF);
+            w[2] = pitch - 4;
+            w[3] = tbl[*(Uint8 *)s3++] << 24;
+            w[3] |= tbl[*(Uint8 *)s3++] << 8;
+            w[4] = tbl[*(Uint8 *)s3++] << 24;
+            w[4] |= tbl[*(Uint8 *)s3++] << 8;
+            out[6] = out[6] & (w[3] | 0xFF00FF);
+            out[7] = out[7] & (w[4] | 0xFF00FF);
+            w[2] = s3 + w[2];
+            src = (Uint8 *)(w[2] - pitch4 + 4);
             out += 16;
             x++;
         }
         src += next;
-        out += skip * 16;
+        out = (Uint32 *)((Uint8 *)out + skip);
+        y++;
     }
 }
+#pragma pop
 
 
 #pragma opt_dead_assignments off

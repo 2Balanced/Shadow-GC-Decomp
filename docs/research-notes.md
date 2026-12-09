@@ -12969,3 +12969,34 @@ probes/CRI_adx_adpcm_W61C3*.py.
 - **Copy pairs are symmetric.** `hL = histL; ... histL = hL;` and `hL = histL; ... hL = histL;`
   with the final stores through hL build the same graph with the two names' roles swapped; with the
   restore left dead (also under opt_dead_assignments off) copy propagation removes both nodes.
+
+## Array elements are numbered by first use; a hoisted invariant as a declared local; CRI/cft links (wave 62, agent C6)
+
+fn_8040A0E0 matches (wave 61's lead c3_w2_wh, 11 rows, to 0) and CRI/cft links (8/8, main.dol OK).
+Probes: probes/CRI_cft_W62c6a.py (rounds 1-6; build/t/cs*.py ran colsim relabel what-ifs on one
+traced graph, so most questions were answered without a compile).
+
+- **A local array's elements are numbered by first use, not by index.** Under opt_lifetimes off a
+  local `Sint32 w[5]` is split into one scalar per element, each one node and one @N number,
+  numbered above the declared locals and any hoisted invariants; the element first used in the
+  source gets the highest number. So the place of an element's first assignment is a numbering
+  lever: row 4's step (pitch - 4, retail's s4) set before row 4's words is numbered above them,
+  which is the r26/r27 swap wave 61 could not reach (colsim: the step needed 54.5..74.5).
+- **Two values in one element are one node.** With lifetimes off an element is one web, so a step
+  sharing rows 2-3's element gets both live ranges and all their neighbours (197 rows; colsim
+  wanted that node numbered below the parameters).
+- **An unsigned element set from a signed difference is hoisted.** `w[k] = pitch - 4` into an
+  `unsigned int` or `Uint32` element is a conversion of a loop invariant and moves to the
+  preheader (one more number); a `Sint32`/`long` element keeps the subi in the loop.
+- **A hoisted loop invariant written as a declared local.** `pitch4 = pitch * 4;` (used in the
+  loop for `- pitch * 4`) gave back two numbers, and `skip = ... / 4 * 64;` with
+  `out = (Uint32 *)((Uint8 *)out + skip);` for `out += skip * 16` one: the values become first
+  lifetimes in the declared band (declared first, they keep the hoisted values' place on top of
+  it, but in declaration order: pitch4 had to be above skip, which colsim confirmed), and the
+  instruction is placed by its statement in the entry block instead of being appended after it,
+  which put `slwi pitch * 4` before next's add as retail has it (wave 61's rows 18-19).
+- **A code-identical giveback in fn_8040A30C (measured, not applied).** Its row words w and b,
+  reused per row under opt_lifetimes, as separate variables per row (declared first, in the
+  order of their former later lifetimes) leave its code unchanged and give back four numbers: w
+  alone three, b alone one. Under opt_lifetimes off the same function gives back six but its code
+  changes (55 rows).
