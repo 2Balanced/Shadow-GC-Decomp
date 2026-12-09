@@ -132,10 +132,15 @@
  * Wave 60 (agent X2, probes/Game_MotionPlayWork_W60X2a.py) matched fn_804165D8 and the unit links
  * (main.dol OK; the section size gaps unitstatus shows are the weak copies and padding the linker
  * drops, as wave 58 found). Its values were numbered in another order, not coloured differently:
- * with the blend reads of three of the four scan sites written out in place, the later lifetimes
- * of the reused variables come in the order of their first assignment, which dead initialisers
- * move (see the function's comment); the second pass's target flag is a local of its own (two li,
- * not a copied zero, in the pass's prologue). The @N count is unchanged (retail's numbers). */
+ * the later lifetimes of the reused variables come in the order of their first assignment, and the
+ * second pass's target flag is a local of its own (two li, not a copied zero, in its prologue).
+ * X2's form moved those lifetimes with six dead initialisers; agent X1's form (kept,
+ * probes/Game_MotionPlayWork_W60X1a-e.py) needs none: the blend and count reads written in place
+ * where they are common subexpressions, the second pass's type value and order entry in kind and
+ * next, doIt as the do pass's flag, the first search's counters the other way round and the locals
+ * in another order (see the function's comment). Every @N name is retail's (177 as in X2's object).
+ * @N costs measured there: a later lifetime 1, a common subexpression 1, a declared or unused local
+ * 0; an else-if's nested if merged into && moves even the first constants (-1, then -3). */
 #include <dolphin/types.h>
 #include <cmath>
 #include <string.h>
@@ -5017,38 +5022,37 @@ extern "C" void fn_80416DC8(MotionPlayWork *work, int slot, float value) {
 }
 
 /* Starts a layer in a free slot: mode 0 alone, 1 or 2 blended from slot from (1 only onto
- * itself), above slot to. Matched in wave 60 (agent X2, probes/Game_MotionPlayWork_W60X2a.py):
- * the scan loops read layer->m_blend->m_flags in place except the first pass's flag test (blend
- * and flags kept there and in the second pass); the second pass marks the target with a flag of
- * its own (seen: a declared local's first lifetime, so its zero is an li of its own scheduled
- * after the counter's), while the do pass reuses found (its zero a copy of the counter's); the
- * first reusable-layer search reads its bound as the second one does. */
+ * itself), above slot to. Matched in wave 60 (agent X1, probes/Game_MotionPlayWork_W60X1a-e.py;
+ * agent X2 matched it first with dead initialisers, W60X2a). The do pass and the second pass read
+ * layer->m_blend in place (common subexpressions, as the reads before the second pass); the do
+ * pass's flag is doIt itself; the second pass marks the target with seen (a declared local's first
+ * lifetime: its zero is an li of its own after the counter's), keeps each layer's type in kind
+ * and its order entry in next (next's first lifetime, numbered below layer's later ones), and
+ * reloads count for n2 alone while the loop reads work->m_layerCount (one load: count's second
+ * lifetime gives back the @N number type's would have cost). The locals are declared in the order
+ * that numbers their first lifetimes as retail's colouring needs. */
 extern "C" int fn_804165D8(MotionPlayWork *work, int mode, int from, int to) {
-    int seen;
-    int reused;
+    MotionBlend *blend;
     int pos;
-    int prev;
+    int found;
     MotionLayer *layer;
-    /* Not the original's code: flags, count, found, blend, n2 and j are initialised although
-     * each is assigned again before it is read (the code is the same; dead stores are dropped
-     * before allocation). GC/2.7 numbers a variable's later lifetimes by the place of its first
-     * assignment, so these initialisers put the later lifetimes of type, j, n2, blend, found,
-     * count and flags above the others in that order: retail's registers for the do pass and the
-     * second pass. reused is cleared by a statement so that doIt's li is scheduled first. */
-    u32 flags = 0;
-    int count = 0;
-    int found = 0;
-    MotionBlend *blend = 0;
-    int n2 = 0;
-    int next;
-    int i;
-    int doIt = 0;
-    int j = 0;
+    int prev;
+    int reused;
     int free;
+    int next;
     int index;
-    int type = 3;
+    int seen;
+    int doIt;
+    int n2;
+    int type;
+    int j;
+    int count;
+    int i;
+    int kind;
 
+    doIt = 0;
     reused = 0;
+    type = 3;
     if (!work) {
         return 0;
     }
@@ -5060,22 +5064,22 @@ extern "C" int fn_804165D8(MotionPlayWork *work, int mode, int from, int to) {
     }
     count = work->m_layerCount;
     n2 = work->m_layerCount * 2;
-    for (i = 0, free = -1; i < count; i++) {
-        for (j = 0; j < n2; j++) {
-            if (i == work->m_order[j]) {
+    for (j = 0, free = -1; j < count; j++) {
+        for (i = 0; i < n2; i++) {
+            if (j == work->m_order[i]) {
                 break;
             }
-            if (work->m_order[j] == -1) {
+            if (work->m_order[i] == -1) {
                 break;
             }
         }
-        if (work->m_order[j] == -1) {
-            free = i;
+        if (work->m_order[i] == -1) {
+            free = j;
             break;
         }
     }
     if (free == -1) {
-        for (j = 0; j < work->m_layerCount; j++) {
+        for (j = 0; j < count; j++) {
             index = work->m_order[j];
             if (index == -1) {
                 break;
@@ -5129,22 +5133,22 @@ extern "C" int fn_804165D8(MotionPlayWork *work, int mode, int from, int to) {
                     if (layer->m_flags2 & 0x200) {
                         break;
                     }
-                    if (!(layer->m_blend->m_flags & 1)) {
+                    blend = layer->m_blend;
+                    if (!(blend->m_flags & 1)) {
                         break;
                     }
-                    if ((layer->m_blend->m_flags & 1) && layer->m_blend->m_type == 0) {
+                    if ((blend->m_flags & 1) && blend->m_type == 0) {
                         break;
                     }
                 }
                 blend = layer->m_blend;
-                flags = blend->m_flags;
-                if (!(flags & 2)) {
+                if (!(blend->m_flags & 2)) {
                     if (layer->m_flags2 & 0x200) {
                         break;
                     }
-                    if (!(flags & 1)) {
+                    if (!(blend->m_flags & 1)) {
                         found = 1;
-                    } else if ((flags & 1) && blend->m_type == 0) {
+                    } else if ((blend->m_flags & 1) && blend->m_type == 0) {
                         found = 1;
                     }
                     if (found && j == pos) {
@@ -5164,13 +5168,13 @@ extern "C" int fn_804165D8(MotionPlayWork *work, int mode, int from, int to) {
         break;
     }
     if (doIt) {
-        for (j = 0, found = 0; j < work->m_layerCount; j++) {
+        for (j = 0, doIt = 0; j < work->m_layerCount; j++) {
             index = work->m_order[j];
             if (index == -1) {
                 break;
             }
             layer = &work->m_layers[index];
-            if (found) {
+            if (doIt) {
                 if (layer->m_flags2 & 0x200) {
                     break;
                 }
@@ -5188,13 +5192,13 @@ extern "C" int fn_804165D8(MotionPlayWork *work, int mode, int from, int to) {
                     break;
                 }
                 if (work->m_flags & 0x1000000) {
-                    found = 1;
+                    doIt = 1;
                 } else if (!(layer->m_blend->m_flags & 1)) {
-                    found = 1;
+                    doIt = 1;
                 } else if ((layer->m_blend->m_flags & 1) && layer->m_blend->m_type == 0) {
-                    found = 1;
+                    doIt = 1;
                 }
-                if (found) {
+                if (doIt) {
                     layer->m_blend->m_flags |= 2;
                     layer->m_flags &= ~1;
                     layer->m_flags &= ~2;
@@ -5204,7 +5208,7 @@ extern "C" int fn_804165D8(MotionPlayWork *work, int mode, int from, int to) {
                 }
             }
         }
-        if (!found) {
+        if (!doIt) {
             return 0;
         }
         for (j = 0; j < work->m_layerCount; j++) {
@@ -5243,25 +5247,23 @@ extern "C" int fn_804165D8(MotionPlayWork *work, int mode, int from, int to) {
         count = work->m_layerCount;
         n2 = count * 2;
         for (j = 0, seen = 0; j < n2; j++) {
-            index = work->m_order[j];
-            if (index == -1) {
+            next = work->m_order[j];
+            if (next == -1) {
                 break;
             }
-            layer = &work->m_layers[index];
-            blend = layer->m_blend;
-            flags = blend->m_flags;
-            if (!(flags & 2)) {
-                type = 3;
+            layer = &work->m_layers[next];
+            if (!(layer->m_blend->m_flags & 2)) {
+                kind = 3;
                 if (layer->m_flags2 & 0x200) {
-                    if (from == work->m_parents[index + count]) {
-                        type = blend->m_mode;
+                    if (from == work->m_parents[next + work->m_layerCount]) {
+                        kind = layer->m_blend->m_mode;
                     }
-                } else if (flags & 1) {
-                    if (from == work->m_parents[index]) {
-                        type = blend->m_type;
+                } else if (layer->m_blend->m_flags & 1) {
+                    if (from == work->m_parents[next]) {
+                        kind = layer->m_blend->m_type;
                     }
                 }
-                if (type == 1) {
+                if (kind == 1) {
                     if (mode == 1) {
                         return 0;
                     }
@@ -5269,7 +5271,7 @@ extern "C" int fn_804165D8(MotionPlayWork *work, int mode, int from, int to) {
                         break;
                     }
                 }
-                if (index == to) {
+                if (next == to) {
                     seen = 1;
                 }
             }
