@@ -10,7 +10,7 @@
  * register are compiled with it on.
  *
  * NonMatching: 20 of 21 functions match (Draw open).
- * - EffectShimmerRW3::Draw (914 instructions, 115 rows): GC/2.7 gives the element's 14 floats and
+ * - EffectShimmerRW3::Draw (914 instructions, 98 rows): GC/2.7 gives the element's 14 floats and
  *   the loop counters other registers than retail's (`this` is r28 in retail, r31 here) and
  *   schedules the uv set-up differently. Wave 41: copy propagation, lifetimes, dead assignments,
  *   strength reduction, loop invariants, common subexpressions or scheduling off for the function
@@ -126,31 +126,45 @@
  *   gap (retail's count, 117), so it is not applied. uRange and vRange are also numbered
  *   differently (retail f31 and f29, here f29 and f26): in place, or vRange declared first, 161-171
  *   rows.
- *   Wave 60 (agent G4, probes/Game_EffectShimmerRW3_W60G4*.py): 152 -> 115 rows (here 915
- *   instructions, 13 blind; see below). distance keeps its declared node (f22, retail's) when the
- *   root is a local of its own copied into distance in both arms (a self-copy `distance =
- *   distance` in both arms keeps it too, but as a later web: 153), and vRange is declared ahead of
- *   px. Every saved float comes out retail's when uRange's value is also a common subexpression of
- *   one in-place `(u[1] - u[0])` in the quad loop (f31; W60G4b root_vff_cseq, 136 rows; 109 with
- *   the rest below), but that adds 2 @N names inside Draw's own gaps (Draw's first constant @846
- *   -> @848, retail @871), where this source has retail's count, so it is not applied: here f31
- *   is a hoisted load, uRange f30 and vRange f29 (W60G4d nocse). Case 0's waveX declared first and
- *   scaled in its own statement (2 and 1 rows), case 1's floats declared C style at the head of
- *   the i loop in the order a colsim hill-climb asks for (py above fx/fy, falloff above falloffY,
- *   amplitude lowest; 24 rows). That order leaves one `fmr f2,f0` for `amplitude = 0.0f` after
- *   `t < 0.0f` (915 instructions, .text +4): retail colours the shared 0.0f and amplitude alike
- *   (f2) and t f0, here t is f1 and the constant f0. It is a colour, not code: the move is
- *   deleted when they agree (case 1's floats where they were: 914 instructions, 139 rows).
- *   What is left (traced with the in-place uRange) is volatile floats and GPRs, mostly one
- *   cascade: case 0's v[1] (a front-end common subexpression of the reloaded array element) is
- *   coloured before case 0's uEnd and takes f1 (retail f2); a simulated renumbering puts it right
- *   at index <= 45 or >= 224, and then case 0's fx/fy/falloff/px and the case-1 head follow. Tried without gain: vEnd/uEnd first
- *   in case 1's head (138), case 1's grid offset through `index` (134, the r7/r8 swap in the
- *   set-up stays), waveX at the top (134), uEnd/vEnd through one- or two-level inlines (136,
- *   200: an inline's result lands above the loads but the extra copies cost instructions), the
- *   distance through an identity inline or a division (152, 144 with 915 instructions). @N: the
- *   applied forms add no names (Draw's first constant stays @846). Sections: flipped to Matching
- *   in a worktree with a 914-instruction Draw (case 1's floats where they were), main.dol has
+ *   Wave 60 (agent G4, probes/Game_EffectShimmerRW3_W60G4*.py): 152 -> 98 rows, 914
+ *   instructions, 12 blind. distance keeps its declared node (f22, retail's) when the root is a
+ *   local of its own copied into distance in both arms (a self-copy `distance = distance` in both
+ *   arms keeps it too, but as a later web: 153), and vRange is declared ahead of px. Case 0's
+ *   waveX is declared first and scaled in its own statement (2 and 1 rows); case 1's floats are
+ *   declared C style at the head of the i loop in the order a colsim hill-climb asks for (py
+ *   above fx/fy, falloff above falloffY, amplitude lowest; 24 rows, but alone that order leaves an
+ *   `fmr f2,f0` for `amplitude = 0.0f` after `t < 0.0f`). amplitude set to 0 ahead of the sign
+ *   test removes it: the compare then reads the constant from amplitude's register, as retail's
+ *   lfs f2 / fcmpo f0,f2 (W60G4e amp_second, 109 rows). With `else if`, an initialiser, a named
+ *   const zero, or amplitude declared at the case head or at the top, the fmr stays or the floats
+ *   move (115-142). 1/z written ahead of the near plane gives the set-up's r7/r8 (98 rows).
+ *   Every saved float comes out retail's when uRange's value is also a common subexpression of
+ *   one in-place `(u[1] - u[0])` in the quad loop (W60G4b root_vff_cseq) or the result of a
+ *   one-line inline (W60G4e inl_span, 92 rows), but those add 2 and 4 @N names inside Draw's own
+ *   gaps, where this source has retail's count, so neither is applied: here f31 is the screen[0]
+ *   load, uRange f30 and vRange f29.
+ *   Left: (a) case 1's grid offset and count swap r4/r5, and the offset's arithmetic is numbered
+ *   after the vertex index's (colsim: retail's registers when the offset's temporaries are made
+ *   before the vertex index's). With the offset in two statements (W60G4e off2b, 103 rows; 92
+ *   with the r7/r8 fix) the order is right but count and offset stay swapped, as count's case-1
+ *   web is numbered above every declared local, and the add takes the offset first where retail
+ *   adds the column first, so that form cannot be retail's; through `index`, a function-scope
+ *   offset shared with case 0, or a helper inline: 109-207 rows. (b) Case 0's v[1] (a front-end
+ *   common subexpression of the array element, live from the set-up into both case heads) takes
+ *   f1, retail f2, and case 0's fx/fy/falloff/px and the case-1 head follow; colsim puts it right
+ *   at index 32-45 (a case block's local) or 220 and above (a back-end temporary made in case 1's
+ *   head or later), neither a front-end common subexpression can have. (c) The scheduling rows
+ *   that follow from those colours (case 1's 647-659). Wave 60 X2's lever (a variable's later
+ *   lifetimes are numbered by where it is first assigned; a dead initialiser counts) reaches
+ *   none of these in colsim: case 1's later webs (row, col, i, count, vertex) in any order leave
+ *   the offset block as it is, px's case-1 web is the only float one, and with v[1] moved to
+ *   its window 37 floats stay wrong, mostly case 0's back-end temporaries. Case 1 through the
+ *   shared `index` is forwarded like the one-definition offset (W60G4e x_idx, same code).
+ *   Tried without gain in the first round (W60G4c/d): vEnd/uEnd first in case 1's head (138),
+ *   case 1's grid offset through `index` (134), waveX at the top (134), uEnd/vEnd through one- or
+ *   two-level inlines (136, 200), distance through an identity inline or a division (152, 144
+ *   with 915 instructions). @N: the applied forms add no names (Draw's first constant stays
+ *   @846). Sections: flipped to Matching in a worktree with a 914-instruction Draw, main.dol has
  *   retail's section layout and differs in 124 words, all inside Draw (0x804342CC-0x80435114):
  *   .data -4 is the next object's alignment padding and .rodata +4 the weak head the linker
  *   drops, so once Draw matches the unit links as it is.
@@ -940,8 +954,10 @@ void EffectShimmerRW3::vf_0x10() {
     u32 height = parent->height;
     float u[2] = {(0.5f + x) / width, (0.5f + (x + rect.w)) / width};
     float v[2] = {(0.5f + y) / height, (0.5f + (y + rect.h)) / height};
-    nearZ = lbl_805F15B4->dOpenDevice.zBufferNear;
+    /* 1/z ahead of the near plane: the 1.0f constant's address is then made before
+     * lbl_805F15B4's, which gives retail's registers for the two (r8 and r7). */
     scale = 1.0f / position.z;
+    nearZ = lbl_805F15B4->dOpenDevice.zBufferNear;
     /* The depth range's scale is written inside the expression: as a local of its own, the far/z
      * division moves behind v[1]'s (retail divides far/z right after 1/z). */
     z = farPlane / position.z *
@@ -1084,12 +1100,13 @@ void EffectShimmerRW3::vf_0x10() {
                     count = m_counts[0] + 1;
                     int offset = column + count * (row + i);
                     vertex = row * (count * 2) + col * 2 + i - row;
-                    /* Not the original's code: the root goes through a local of its own, copied into
-                     * distance in both arms. Assigned the call directly, distance is merged into
-                     * the call-result copy (copy propagation guards named GPR locals, not floats)
-                     * and coloured first (f31); with the copy in both arms distance keeps its
-                     * declared node (f22, retail's register) and root takes the same register, so
-                     * both copies are deleted as moves to self and the code is unchanged. */
+                    /* Not the original's code: the root goes through a local of its own, copied
+                     * into distance in both arms. Assigned the call directly, distance is merged
+                     * into the call-result copy (copy propagation guards named GPR locals, not
+                     * floats) and coloured first (f31); with the copy in both arms distance keeps
+                     * its declared node (f22, retail's register) and root takes the same
+                     * register, so both copies are deleted as moves to self and the code is
+                     * unchanged. */
                     root = fn_8000FEE4(m_points[offset].x * m_points[offset].x +
                                        m_points[offset].y * m_points[offset].y);
                     if ((s32)field_0x13C == 0) {
@@ -1101,12 +1118,19 @@ void EffectShimmerRW3::vf_0x10() {
                         float t = (m_phaseX - distance * m_cycle.x / m_waveLength.x) / m_cycle.x;
                         if (t > limit) {
                             amplitude = 0.0f;
-                        } else if (t < 0.0f) {
-                            amplitude = 0.0f;
-                            ended = false;
                         } else {
-                            amplitude = m_amplitude.x * std::sin(twoPi * t);
-                            ended = false;
+                            /* Set ahead of the sign test, which then reads the 0.0f from
+                             * amplitude's register (retail's lfs f2; fcmpo f0,f2). As
+                             * `else if (t < 0.0f) { amplitude = 0.0f; ...` the compare loads
+                             * the constant into a register of its own and the assignment is
+                             * an fmr whenever the two are coloured apart. */
+                            amplitude = 0.0f;
+                            if (t < 0.0f) {
+                                ended = false;
+                            } else {
+                                amplitude = m_amplitude.x * std::sin(twoPi * t);
+                                ended = false;
+                            }
                         }
                     }
                     if (distance > 0.0001f) {

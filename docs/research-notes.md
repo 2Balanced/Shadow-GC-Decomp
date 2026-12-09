@@ -12469,7 +12469,8 @@ traced in one process (about 0.1 s per variant) and scored by the values whose r
 ## A float local kept at its declared node by a copy in both arms; a common subexpression numbers a local's value high (wave 60, Game/EffectShimmerRW3, agent G4)
 
 EffectShimmerRW3::Draw 152 -> 115 rows (probes/Game_EffectShimmerRW3_W60G4a-d.py; 109 with a form
-not applied for its @N cost).
+not applied for its @N cost), then 115 -> 98 rows and back to retail's 914 instructions in a second
+round (W60G4e; the unit's data 196 -> 436 of 924 bytes, Draw's jump table no longer shifted).
 
 - **Keeping a float local's node without code.** `distance = call(...)` loses distance to the
   call-result copy (wave 59, agent G4). Writing the call into a local of its own and copying it
@@ -12501,7 +12502,39 @@ not applied for its @N cost).
 - **Section gaps proved with a flip.** With the unit flipped to Matching and a 914-instruction Draw,
   main.dol has retail's section layout and differs in 124 words, all inside Draw: the unit's .data
   -4 is the next object's alignment padding and .rodata +4 the weak head the linker drops.
-
+- **A constant shared by a compare and an assignment lands in the variable when the assignment
+  comes first.** `else if (t < 0.0f) { amplitude = 0.0f; ... }` loads 0.0f for the compare into a
+  register of its own and the assignment is a copy into a variable with several definitions (not
+  coalesced: an `fmr` whenever the two are coloured apart). `else { amplitude = 0.0f; if (t < 0.0f)
+  { ... } else { amplitude = ...; } }` loads the constant straight into amplitude and the compare
+  reads it there (retail's `lfs f2; fcmpo f0,f2`), with the same instructions otherwise. An
+  initialiser, a named const zero and amplitude declared at the case head or the top did not.
+- **A one-case variable cannot be numbered above a shared variable's later web.** Declared at
+  function scope, a variable only case 1 uses is numbered among the declared locals by declaration
+  order (offset v47 between count's and i's first webs), while the case-1 webs of the variables
+  both cases share (row, col, i, count, vertex) are numbered above every declared local (v51-v55).
+- **A single-definition local is materialised at its first use.** `int offset = column + count *
+  (row + i);` written before `vertex = ...` has its arithmetic created (and numbered) at the first
+  `m_points[offset]`, after the vertex index's temporaries; a dead initialiser (`int offset = 0;`
+  at the top) does not stop that. Two statements (`offset = count * (row + i); offset += column;`)
+  keep it at its statement, but the front end then puts the destination's operand first (`add
+  rD,offset,column`, also for `offset = column + offset`), where the single expression adds the
+  column first.
+- **Address temporaries are numbered in creation order.** The set-up's `lis` for lbl_805F15B4 (the
+  near plane) and for the 1.0f constant (1/z) swap registers with the two statements swapped
+  (`scale = 1.0f / position.z;` first), the instructions staying in retail's order.
+- **A one-line inline's names in the caller depend on its arguments.** Defined at the top, each
+  helper puts 3 names before the first constant (where this file is short of retail's); expanded
+  in Draw, Span(u[0], u[1]) added 4 more inside Draw, RangeOf(u) and GridOffset(column, count, row
+  + i) 1 each, ManagerRaster none. uRange as Span's copied result gives every saved float retail's
+  register (92 rows), so the right number for uRange is a result numbered above the front end's
+  common subexpressions; the cost in Draw's names keeps it out.
+- **Forwarding goes by definition, not by variable.** Case 1's grid offset written into the
+  function-scope `index` (which the quad loop and case 0 also assign) gives the same code and
+  numbering as a one-definition block local: the assignment is forwarded to its first use and no
+  later web is made. So X2's later-web lever (wave 60) applies only to assignments that are kept;
+  in Draw those are the loop counters, count and vertex in case 1 and px, and colsim finds no
+  order of them that changes the open rows.
 ## optimizewithasm off; the peephole forwards only inside one block, asm statements included (wave 60, CRI/cftcnv, agent C5)
 
 CRI/cftcnv stays at 6/8 (fn_804091B4 211 to 133 rows, fn_8040977C 212 to 166; .text gap -56 to
