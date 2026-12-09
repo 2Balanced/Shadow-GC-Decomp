@@ -138,7 +138,11 @@
  * block boundaries change nothing there (137 to 139); the all-variable form (229 to 232) colours
  * y r14 in round 1 where retail spills it, also with a declaration order that a colouring
  * simulation with y spilled gives retail's registers for. In both functions retail spills exactly
- * one value more than GC/2.7 does here and saves from r15, not r14. */
+ * one value more than GC/2.7 does here and saves from r15, not r14.
+ * Wave 65 (C5): fn_8040977C matches (its comment): dst and arg as pointers to const (a load
+ * through a pointer to const gets no alias edge from the GQR word's store), the tables named in
+ * the asm's first-use order with an uncalled stand-in, cftcnv_order, holding the .bss pool's
+ * order.  7/8; fn_804091B4 is open. */
 #include "CRI/c8.h"
 
 /* An entry of the alpha tables: {alpha, r, g, b}. */
@@ -202,7 +206,7 @@ void fn_80408740(void *p, Uint8 a0, Uint8 a1, Uint8 a2);
 void fn_80408BB8(void *p, Uint8 a0, Uint8 a1, Uint8 a2);
 void fn_80409C84(const CftFrm *frm, const CftSrc *src, const Uint32 *mode);
 void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl);
-void fn_8040977C(CftDst *dst, CftArg *arg);
+void fn_8040977C(const CftDst *dst, const CftArg *arg);
 
 /* The GQR4 value the converters save, and the YCbCr coefficient tables (fn_80409D20, read by
  * fn_8040977C).  Separate statics, not one struct (wave 59): GC/2.7 pools them into one .bss
@@ -729,92 +733,99 @@ void fn_804091B4(CftDst *dst, CftArg *arg, register CftEnt *tbl) {
 }
 
 #pragma optimizewithasm reset
+/* Never called, so the linker drops it (as CRI/adxt's adxt_order): not the original's code.
+ * GC/2.7 lays out this file's .bss pool in the order the code first uses each static, and
+ * fn_8040977C has to name the tables in another order (below).  Naming them here first, in
+ * retail's .bss order (crr, crg, cbb, cbg, ytab), keeps that layout; nothing of it is linked. */
+static void cftcnv_order(Float32 **t) {
+    t[0] = lbl_805DEFA4;
+    t[1] = lbl_805DF3A4;
+    t[2] = lbl_805DF7A4;
+    t[3] = lbl_805DFBA4;
+    t[4] = lbl_805DFFC0;
+}
+
 /* The packed-input twin of fn_804091B4: the same 4x4 block conversion through this file's own
  * coefficient tables (the statics above), with the alpha fixed at 255.  Hand-scheduled
- * paired-single blocks in asm statements on the function's register variables; loops, strides and
- * the GQR4 save and restore are the compiler's (here through c, which GC/2.7 spills to 0x10 and
- * reloads for the save, as retail does).  optimizewithasm off and the strides set in the row
- * loop as in fn_804091B4 (header, wave 60); arg->f00 through p (wave 61, 165 rows).
- * Lead (header, wave 61; probes/CRI_cftcnv_W61C5h.py loops48, 48 rows): every GPR of the asm
- * body a register variable (t8..t25 placeholders named after retail's registers), the GQR word
- * through the static itself, skip holding the * 16, and two contrived empty loops
- * `for (k = 0; k < 1; k++) {}`: one at the head of the inner body (a new block whose loop
- * weight keeps zero from being the first spill: 209 to 50) and one between the asm statements
- * after ps_merge11 f1, f0, f3 (ends the block, so the forward peephole leaves retail's
- * extrwi/clrlwi + slwi pairs: 166 to 153).
- * Wave 62 (C5): best lead now probes/CRI_cftcnv_W62C5a.py sh_mid_s, 36 rows (loops48 plus
- * two changes).  First, pv1/pu1 as `(Uint16 *)((cpw << 1) + (Uint32)v)`: GC/2.7 keeps the
- * written operand order when one operand of an integer add is a shift, so this gives retail's
- * add rD, step, v.  Pointer arithmetic, and a multiply next to a leaf, put the pointer or leaf
- * first.  Second, the five table pointers set in the row loop between ystr and ystr2, in the
- * order crr, crg, cbb, cbg, ytab (first use fixes the .bss pooling order).  This gives one
- * reload of the pool base for all five and p in r9.  Neither change alone moves src's form
- * (W62C5c: 165).
- * Still open: retail's sixth spill (cpw * 4 at 0x18; GC/2.7 colours it r14).  A round-0
- * simulation with one register fewer gives exactly retail's six spills.  These do not give
- * it: naming asm registers (the degrees stay the same), r1 or r0 edges, and the GQR save as
- * one asm statement through a memory c (W62C5b).  q in r6 and the prologue's li placement
- * follow the register assignment.
- * Wave 63 (C5, probes/CRI_cftcnv_W63C5a.py): a dead multiply chain that crosses the row loop
- * (x_ys_end: `kk = (Uint32)ys * 3;` at the inner head, `kd = kk * 3;` after the row loop) makes
- * round 0 spill exactly retail's six with retail's slots, and neither multiply survives, but the
- * final round then colours the clique out of retail's order (191 rows).  A replay of the traced
- * graphs says the missing node is a temporary used in the inner loop and live across both loops
- * beside every asm register except t9, which then shares r9 with t9.  Not found in source yet.
- * Wave 64 (C5, probes/CRI_cftcnv_W64C5a.py): lead l3, 11 rows, with retail's spills, homes, stmw
- * r15 and every register.  It adds to x_ys_end: (1) a twin for crr, `crr0 = lbl_805DEFA4;
- * crr = crr0;` in the row loop plus `crr = crr0;` at the end of the inner body (f5: the node
- * the final round was missing); (2) locals declared bw, bh, x, k, kk, kd / crr0 / ypw, cpw /
- * skip / p (f6); (3) the GQR save with li and oris as C round the C store (g5: q in r6); (4)
- * skip written after out1 and a dead `kd = (Sint32)u * 4;` after u's load (a 1-cycle slwi that
- * lives until after allocation; it makes u's load urgent at the right cycle, so the pass-0
- * order is retail's).  What is left is scheduling only: retail's dst->f0C load issues with
- * li r29 right after mtspr (there is no alias edge from the GQR store), and the preheader
- * builds the tables in the asm's first-use order (ytab, crr, cbb, crg, cbg) while the .bss
- * pool follows the first reference (crr, crg, cbb, cbg, ytab). */
+ * paired-single blocks in asm statements on the function's register variables (every GPR of the
+ * asm body is one: t8..t25 are placeholders named after retail's registers); loops, strides and
+ * the GQR4 save and restore are the compiler's.  optimizewithasm off and the strides set in the
+ * row loop as in fn_804091B4 (header, wave 60).
+ * Matches (wave 65, C5; probes/CRI_cftcnv_W65C5a.py r_loop1).  The way there (header, waves
+ * 61-64; probes W61C5h loops48, W62C5a sh_mid_s, W63C5a x_ys_end, W64C5a l3): arg->f00 through
+ * p; skip holding the * 16 and written after out1; the GQR save's li and oris as C round the C
+ * store (q in r6); pv1/pu1 with the shift first; the declaration order below; and four
+ * contrived forms, each commented where it stands: an empty loop between two asm statements,
+ * a dead multiply chain (kk, kd), a second name for crr (crr0) and a dead multiply of u.
+ * Wave 65 closed the last 11 rows, both scheduling only:
+ * (1) dst and arg are pointers to const.  GC/2.7 gives a load through a pointer to const no
+ * alias edge from an earlier store, so the dst->f0C load no longer waits two cycles behind the
+ * GQR word's store and issues with li r29 right after the mtspr as in retail (11 to 4 rows).
+ * The function only reads both blocks.
+ * (2) The row loop names the tables in the order the asm body first uses them (ytab, crr, cbb,
+ * crg, cbg): loop-invariant code motion hoists them into the preheader in that order, as retail
+ * builds them.  Named so here, ytab would come first in the .bss pool; cftcnv_order above keeps
+ * the pool's order (4 to 0).
+ * With these, the wave 61 empty loop at the head of the inner body is no longer needed (r_loop1);
+ * every other contrived form still is (r_u 9, r_twin 188, r_chain 12, r_loop2 2, r_pv 2 rows
+ * when removed). */
 #pragma optimizewithasm off
-void fn_8040977C(CftDst *dst, CftArg *arg) {
+void fn_8040977C(const CftDst *dst, const CftArg *arg) {
+    register Sint32 ystr2;
+    register Sint32 ystr;
+    register Float32 *cbg;
+    register Float32 *crg;
+    register Float32 *cbb;
+    register Sint32 t8;
+    register Float32 *crr;
+    register Sint32 t10;
+    register Float32 *ytab;
+    register Sint32 t12;
     register Uint32 *out0;
     register Uint32 *out1;
+    register Sint32 zero;
     register Uint32 *ys;
     register Uint16 *pu0;
     register Uint16 *pv0;
-    register Uint16 *pu1;
-    register Uint16 *pv1;
+    register Sint32 t25;
+    register Sint32 t24;
+    register Sint32 t23;
+    register Sint32 y;
     register Uint16 *u;
     register Uint16 *v;
-    register Float32 *ytab;
-    register Float32 *crr;
-    register Float32 *cbb;
-    register Float32 *crg;
-    register Float32 *cbg;
-    register Sint32 ystr;
-    register Sint32 ystr2;
-    register Sint32 zero;
-    register Sint32 y;
-    register Uint32 g, q, g2;
+    register Uint16 *pu1;
+    register Uint16 *pv1;
+    register Sint32 t17;
+    register Sint32 t16;
+    register Sint32 t15;
+    register Uint32 g;
+    register Uint32 q;
+    register Uint32 g2;
     register Float32 alpha;
-    Uint32 *c;
-    Sint32 bw, bh, x, skip;
+    Sint32 bw, bh, x, k, kk, kd;
+    Float32 *crr0;
     Uint32 ypw, cpw;
+    Sint32 skip;
     Uint32 *p;
-    c = &lbl_805DEFA0;
     alpha = 255.0f;
     asm {
         mfspr g, GQR4
     }
-    *c = g;
+    q = 4;
+    lbl_805DEFA0 = g;
+    q |= 0x40000;
     asm {
-        li q, 4
-        oris q, q, 4
         mtspr GQR4, q
     }
     zero = 0;
     y = 0;
     bw = (Sint32)dst->f0C / 4;
     bh = (Sint32)arg->f08 / 4;
-    skip = ((Sint32)arg->f0C - (Sint32)dst->f0C) / 4;
     u = dst->f04;
+    /* Contrived, not the original's code: kd is dead and the slwi is gone before code is
+     * emitted, but the first scheduling pass sees it, so u's load is urgent at the cycle
+     * retail issues it and the entry block's pre-allocation order is retail's. */
+    kd = (Sint32)u * 4;
     p = arg->f00;
     out0 = p;
     v = dst->f08;
@@ -822,52 +833,64 @@ void fn_8040977C(CftDst *dst, CftArg *arg) {
     ys = dst->f00;
     cpw = (Uint32)dst->f10 / 2;
     out1 = p + 8;
-    crr = lbl_805DEFA4;
-    crg = lbl_805DF3A4;
-    cbb = lbl_805DF7A4;
-    cbg = lbl_805DFBA4;
-    ytab = lbl_805DFFC0;
+    skip = ((Sint32)arg->f0C - (Sint32)dst->f0C) / 4 * 16;
     for (; y < bh; y++) {
         ystr = ypw * 4;
+        ytab = lbl_805DFFC0;
+        /* Contrived, not the original's code: crr through a second name, crr0 (see the copy at
+         * the end of the inner body). */
+        crr0 = lbl_805DEFA4;
+        crr = crr0;
+        cbb = lbl_805DF7A4;
+        crg = lbl_805DF3A4;
+        cbg = lbl_805DFBA4;
         ystr2 = ypw * 8;
         pu0 = u;
         pv0 = v;
-        pv1 = v + cpw;
-        pu1 = u + cpw;
+        /* Contrived spelling of v + cpw and u + cpw (the same addresses): GC/2.7 keeps the
+         * written operand order of an integer add when one operand is a shift, which gives
+         * retail's add rD, step, v. */
+        pv1 = (Uint16 *)((cpw << 1) + (Uint32)v);
+        pu1 = (Uint16 *)((cpw << 1) + (Uint32)u);
         for (x = 0; x < bw; x++) {
+            /* Contrived, not the original's code: kk is read only by the dead kd = kk * 3 after
+             * the row loop, which the allocator deletes after round 0's liveness, so neither
+             * multiply is emitted; in round 0 kk holds one more register over both loops, which
+             * makes the allocator spill retail's six values (stmw r15). */
+            kk = (Uint32)ys * 3;
             asm {
-                lwz r25, 0x0(ys)
-                lhz r24, 0x0(pu0)
-                lhz r23, 0x0(pv0)
+                lwz t25, 0x0(ys)
+                lhz t24, 0x0(pu0)
+                lhz t23, 0x0(pv0)
                 dcbz out0, zero
                 dcbz out1, zero
-                rlwinm r12, r25, 10, 22, 29
-                rlwinm r10, r23, 26, 22, 29
-                rlwinm r8, r24, 26, 22, 29
-                clrlslwi r23, r23, 24, 2
-                clrlslwi r17, r24, 24, 2
-                rlwinm r15, r25, 18, 22, 29
-                rlwinm r16, r25, 26, 22, 29
-                clrlslwi r25, r25, 24, 2
-                lfsx f0, ytab, r12
-                lfsx f3, ytab, r15
-                lfsx f8, crr, r10
+                rlwinm t12, t25, 10, 22, 29
+                rlwinm t10, t23, 26, 22, 29
+                rlwinm t8, t24, 26, 22, 29
+                clrlslwi t23, t23, 24, 2
+                clrlslwi t17, t24, 24, 2
+                rlwinm t15, t25, 18, 22, 29
+                rlwinm t16, t25, 26, 22, 29
+                clrlslwi t25, t25, 24, 2
+                lfsx f0, ytab, t12
+                lfsx f3, ytab, t15
+                lfsx f8, crr, t10
                 ps_merge11 f1, f0, f3
-                lfsx f6, cbb, r8
-                lfsx f10, crg, r10
-                lfsx f11, cbg, r8
+                lfsx f6, cbb, t8
+                lfsx f10, crg, t10
+                lfsx f11, cbg, t8
                 ps_add f31, f1, f8
-                lfsx f4, ytab, r16
-                lfsx f5, ytab, r25
+                lfsx f4, ytab, t16
+                lfsx f5, ytab, t25
                 ps_add f10, f10, f11
-                lfsx f12, crg, r23
+                lfsx f12, crg, t23
                 ps_add f27, f1, f6
-                lfsx f13, cbg, r17
+                lfsx f13, cbg, t17
                 ps_add f29, f1, f10
                 ps_merge10 f25, alpha, f31
-                lfsx f9, crr, r23
+                lfsx f9, crr, t23
                 ps_merge11 f2, f4, f5
-                lfsx f7, cbb, r17
+                lfsx f7, cbb, t17
                 ps_add f12, f12, f13
                 ps_merge00 f23, f29, f27
                 ps_add f30, f2, f9
@@ -887,34 +910,40 @@ void fn_8040977C(CftDst *dst, CftArg *arg) {
                 psq_st f27, 0x2(out1), 0, 4
                 psq_st f22, 0x4(out1), 0, 4
                 psq_st f26, 0x6(out1), 0, 4
-                clrlwi r16, r24, 24
-                lwzx r25, ys, ystr
-                lfsx f8, crr, r10
-                rlwinm r15, r25, 10, 22, 29
-                rlwinm r12, r25, 18, 22, 29
-                lfsx f10, crg, r10
-                extrwi r10, r25, 8, 16
-                lfsx f0, ytab, r15
-                lfsx f6, cbb, r8
-                lfsx f11, cbg, r8
-                lfsx f3, ytab, r12
+                clrlwi t16, t24, 24
+                lwzx t25, ys, ystr
+                lfsx f8, crr, t10
+                rlwinm t15, t25, 10, 22, 29
+                rlwinm t12, t25, 18, 22, 29
+                lfsx f10, crg, t10
+                extrwi t10, t25, 8, 16
+                lfsx f0, ytab, t15
+                lfsx f6, cbb, t8
+                lfsx f11, cbg, t8
+                lfsx f3, ytab, t12
                 ps_merge11 f1, f0, f3
-                slwi r12, r10, 2
-                slwi r10, r16, 2
-                clrlslwi r8, r25, 24, 2
-                lfsx f4, ytab, r12
+            }
+            /* Contrived, not the original's code: compiles to nothing, but splits the pcode
+             * block, and the forward peephole merges shift pairs only inside one block, so
+             * retail's extrwi/clrlwi + slwi pairs on either side stay unmerged. */
+            for (k = 0; k < 1; k++) {}
+            asm {
+                slwi t12, t10, 2
+                slwi t10, t16, 2
+                clrlslwi t8, t25, 24, 2
+                lfsx f4, ytab, t12
                 ps_add f10, f10, f11
-                lfsx f5, ytab, r8
+                lfsx f5, ytab, t8
                 ps_add f31, f1, f8
-                lfsx f12, crg, r23
+                lfsx f12, crg, t23
                 ps_add f29, f1, f10
-                lfsx f13, cbg, r10
+                lfsx f13, cbg, t10
                 ps_add f27, f1, f6
                 ps_merge10 f25, alpha, f31
                 ps_merge11 f2, f4, f5
-                lfsx f9, crr, r23
+                lfsx f9, crr, t23
                 ps_add f12, f12, f13
-                lfsx f7, cbb, r10
+                lfsx f7, cbb, t10
                 ps_merge00 f23, f29, f27
                 ps_add f30, f2, f9
                 ps_add f28, f2, f12
@@ -934,36 +963,36 @@ void fn_8040977C(CftDst *dst, CftArg *arg) {
                 psq_st f22, 0xc(out1), 0, 4
                 psq_st f26, 0xe(out1), 0, 4
                 add ys, ys, ystr2
-                lwz r25, 0x0(ys)
-                lhz r24, 0x0(pu1)
-                lhz r23, 0x0(pv1)
-                rlwinm r17, r25, 10, 22, 29
-                rlwinm r12, r24, 26, 22, 29
-                clrlslwi r8, r24, 24, 2
-                rlwinm r24, r23, 26, 22, 29
-                clrlslwi r10, r23, 24, 2
-                rlwinm r23, r25, 18, 22, 29
-                rlwinm r16, r25, 26, 22, 29
-                clrlslwi r15, r25, 24, 2
-                lfsx f0, ytab, r17
-                lfsx f3, ytab, r23
-                lfsx f8, crr, r24
+                lwz t25, 0x0(ys)
+                lhz t24, 0x0(pu1)
+                lhz t23, 0x0(pv1)
+                rlwinm t17, t25, 10, 22, 29
+                rlwinm t12, t24, 26, 22, 29
+                clrlslwi t8, t24, 24, 2
+                rlwinm t24, t23, 26, 22, 29
+                clrlslwi t10, t23, 24, 2
+                rlwinm t23, t25, 18, 22, 29
+                rlwinm t16, t25, 26, 22, 29
+                clrlslwi t15, t25, 24, 2
+                lfsx f0, ytab, t17
+                lfsx f3, ytab, t23
+                lfsx f8, crr, t24
                 ps_merge11 f1, f0, f3
-                lfsx f6, cbb, r12
-                lfsx f10, crg, r24
-                lfsx f11, cbg, r12
+                lfsx f6, cbb, t12
+                lfsx f10, crg, t24
+                lfsx f11, cbg, t12
                 ps_add f31, f1, f8
-                lfsx f4, ytab, r16
-                lfsx f5, ytab, r15
+                lfsx f4, ytab, t16
+                lfsx f5, ytab, t15
                 ps_add f10, f10, f11
-                lfsx f12, crg, r10
+                lfsx f12, crg, t10
                 ps_add f27, f1, f6
-                lfsx f13, cbg, r8
+                lfsx f13, cbg, t8
                 ps_add f29, f1, f10
                 ps_merge10 f25, alpha, f31
-                lfsx f9, crr, r10
+                lfsx f9, crr, t10
                 ps_merge11 f2, f4, f5
-                lfsx f7, cbb, r8
+                lfsx f7, cbb, t8
                 ps_add f12, f12, f13
                 ps_merge00 f23, f29, f27
                 ps_add f30, f2, f9
@@ -983,29 +1012,29 @@ void fn_8040977C(CftDst *dst, CftArg *arg) {
                 psq_st f27, 0x12(out1), 0, 4
                 psq_st f22, 0x14(out1), 0, 4
                 psq_st f26, 0x16(out1), 0, 4
-                lwzx r25, ys, ystr
-                lfsx f8, crr, r24
-                rlwinm r16, r25, 10, 22, 29
-                rlwinm r15, r25, 18, 22, 29
-                lfsx f0, ytab, r16
-                rlwinm r16, r25, 26, 22, 29
-                lfsx f3, ytab, r15
-                clrlslwi r15, r25, 24, 2
-                lfsx f10, crg, r24
+                lwzx t25, ys, ystr
+                lfsx f8, crr, t24
+                rlwinm t16, t25, 10, 22, 29
+                rlwinm t15, t25, 18, 22, 29
+                lfsx f0, ytab, t16
+                rlwinm t16, t25, 26, 22, 29
+                lfsx f3, ytab, t15
+                clrlslwi t15, t25, 24, 2
+                lfsx f10, crg, t24
                 ps_merge11 f1, f0, f3
-                lfsx f11, cbg, r12
-                lfsx f4, ytab, r16
-                lfsx f5, ytab, r15
+                lfsx f11, cbg, t12
+                lfsx f4, ytab, t16
+                lfsx f5, ytab, t15
                 ps_add f10, f10, f11
                 ps_add f31, f1, f8
-                lfsx f6, cbb, r12
+                lfsx f6, cbb, t12
                 ps_merge11 f2, f4, f5
-                lfsx f9, crr, r10
+                lfsx f9, crr, t10
                 ps_add f29, f1, f10
-                lfsx f7, cbb, r8
+                lfsx f7, cbb, t8
                 ps_add f27, f1, f6
-                lfsx f12, crg, r10
-                lfsx f13, cbg, r8
+                lfsx f12, crg, t10
+                lfsx f13, cbg, t8
                 ps_add f30, f2, f9
                 ps_merge10 f25, alpha, f31
                 ps_add f12, f12, f13
@@ -1035,14 +1064,19 @@ void fn_8040977C(CftDst *dst, CftArg *arg) {
                 addi pv0, pv0, 0x2
                 addi pv1, pv1, 0x2
             }
+            /* Contrived, not the original's code: crr gets crr0's value again, so it is the same
+             * pointer; the second definition keeps the copy from being propagated or hoisted and
+             * gives the final round the extra node retail's colours need. */
+            crr = crr0;
         }
         ys += ypw * 3;
         u += cpw * 2;
         v += cpw * 2;
-        out0 += skip * 16;
-        out1 += skip * 16;
+        out0 += skip;
+        out1 += skip;
     }
-    g2 = *c;
+    g2 = lbl_805DEFA0;
+    kd = kk * 3; /* dead: see kk */
     asm {
         mtspr GQR4, g2
     }
