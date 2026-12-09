@@ -12160,3 +12160,37 @@ unit's @N count is unchanged; probes/CRI_cftcnv_W59C5*.py).
   skip * 64 steps (no form of zero's definition changed that), and retail derives the table
   pointers from the reloaded c (one object), which fn_80409D20's store order rules out. That form
   scores lower than the named-register body, so it is recorded, not applied.
+
+
+## Locals that place common subexpressions; dead assignments reach the numbering; an inline the unit never defined (wave 60, Game/SonicteamMatrix, agent G1)
+
+Game/SonicteamMatrix links (fn_8040BCD4 35 rows -> 0, main.dol OK; probes/Game_SonicteamMatrix_W60G1.py,
+the header's wave 60 note). Wave 59 had named the three numbering changes retail's float registers
+need (colsim over the traced graph labelled by value); each candidate spelling was then compiled and
+traced in one process (about 0.1 s per variant) and scored by the values whose register differs.
+
+- **A float local copied from a reused load places that load's common subexpression.** The optimizer
+  finds a common subexpression at its second occurrence; `float a00 = M(c, 0, 0);` after the
+  determinant (which read the same entry through c) is that occurrence, so the temporary is created
+  there even though a00 itself is then copy-propagated away. Declaring a00, a01, a02 in that order
+  created the three row-0 temporaries before any product the results share, which numbered them
+  m02 < m01 < m00 above the products as retail needs; any other order of the three declarations
+  gives 17-28 rows. This part needs no pragma.
+- **Dead assignments kept by `opt_dead_assignments off` do reach the optimizer's numbering** (they
+  still never reach the interference graph, as G2 and G3 measured in wave 59): dead reads
+  `u = M(c, 0, 0); u = M(c, 0, 1); u = M(c, 0, 2);` number row 0 exactly like the locals (0 rows, but
+  69 @N numbers against retail's 68). Without the pragma they are deleted first (no change).
+- **An assignment inside an argument gives the value a declared local's node.** `(r03 = inv * ...)`
+  passed to the inline setter, r03 declared last and never read again: under `opt_dead_assignments
+  off` the dead definition of r03 is kept, the parameter becomes a copy of it and the value is
+  coloured as the lowest-numbered local; without the pragma the definition goes and the value stays in
+  the inline's parameter. `(r03 = ..., r03)` changed the code; r03 computed before the call changed
+  which other arguments were forwarded.
+- **The same pragma kept three arguments in variables of their own** (r00, r01, r20, numbered next to
+  the declared locals; r00 had been forwarded to its store), which wave 59's model also needed.
+- **The @N count can show that a unit did not define an inline it calls out of line.** The unit's
+  inline `UnkMatrix_80325384::operator=` came out as a weak copy (dropped at link, the copy that
+  survives is Game/DevilDoomCtrlUnitBit's) and took five numbers after fn_8040B6F8; declared only,
+  every later exception-record name moved to one below retail's (the -1 comes from before
+  fn_8040B6F8) and .text, extab and extabindex took retail's sizes. When a unit's names run ahead
+  of retail's by a weak function's cost, try declaring the function instead of defining it.

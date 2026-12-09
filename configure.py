@@ -1485,7 +1485,7 @@ config.libs = [
             Object(Matching, "Game/SonicteamColor.cpp", cflags=[*cflags_game_cpp, "-Cpp_exceptions on"]),
             Object(Matching, "Game/SonicteamHeap.cpp", cflags=[*cflags_game_cpp, "-Cpp_exceptions on"]),
             Object(Matching, "Game/SonicteamKeyboardManager.cpp", cflags=[*cflags_game_cpp, "-Cpp_exceptions on"]),
-            Object(NonMatching, "Game/SonicteamMatrix.cpp", cflags=[*cflags_game_cpp, "-Cpp_exceptions on"]),
+            Object(Matching, "Game/SonicteamMatrix.cpp", cflags=[*cflags_game_cpp, "-Cpp_exceptions on"]),
             Object(Matching, "Game/SonicteamMatrixStack.cpp", cflags=[*cflags_game_cpp, "-Cpp_exceptions on"], extab_padding=[0xAC, 0x02]),
             Object(Matching, "Game/SonicteamMotionBank.cpp", cflags=[*cflags_game_cpp, "-Cpp_exceptions on"]),
             Object(Matching, "Game/SonicteamMotionMatrix.cpp", cflags=[*cflags_game_cpp, "-Cpp_exceptions on"]),

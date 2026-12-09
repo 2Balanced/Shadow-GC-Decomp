@@ -6,11 +6,12 @@
  * below); written with an output pointer instead, GC/2.7 schedules their epilogues differently.
  * Definitions are in reverse address order (deferred inlining emits functions last-defined first).
  *
- * NonMatching: 27 of 28 functions match. fn_8040BCD4 (the in-place inverse) has retail's 137
- * instructions in retail's order since wave 44 and differs only in float register numbers (87
- * rows until wave 55, 62 in waves 56-58, 35 since wave 59: see those notes). Its structure, which the earlier spellings missed (they either shared the middle
- * cofactor's products with the determinant, as fn_8040BEF8 does, or reloaded every value after
- * the test):
+ * Matching since wave 60 (all 28 functions; the unit links). fn_8040BCD4 (the in-place inverse)
+ * had retail's 137 instructions in retail's order since wave 44 and differed only in float register
+ * numbers (87 rows until wave 55, 62 in waves 56-58, 35 in wave 59, 0 since wave 60: see those
+ * notes; the wave 60 note says what closed it). Its structure, which the earlier spellings missed
+ * (they either shared the middle cofactor's products with the determinant, as fn_8040BEF8 does,
+ * or reloaded every value after the test):
  * - the determinant is read through the inline's pointer to const and the twelve results through
  *   a second pointer to const, an alias of m. The optimizer does not unite loads through two
  *   pointer variables, so it shares no product across the test; the code generator's own value
@@ -22,7 +23,7 @@
  * - the twelve results are formed in address order: named locals until wave 58; since wave 59
  *   the arguments of a setter whose parameters come last first (as SetValues' arguments they are
  *   evaluated right to left: 141 instructions, f21 saved too).
- * Left: retail has the row-0 loads in f9-f11 above the six cofactor loads (f3-f8) and the third
+ * Left until wave 59: retail has the row-0 loads in f9-f11 above the six cofactor loads (f3-f8) and the third
  * cofactor in f2; GC/2.7 has m01, m00, the cofactor and m02 in f2-f5 below them, whatever the
  * declaration order of the twelve results (300 orders, tools/shapesearch.py), the spelling of the
  * determinant (row 0 or the cofactors in locals, a reference parameter, written in place through
@@ -132,6 +133,32 @@
  * the determinant through c only (shares C00/C20 in the optimizer, 47 rows at best), reads through
  * d in r03, r12 or r22 and an early rotation argument (instruction order lost), reads through m
  * instead of d (reloads, 143-157 instructions). */
+/* Wave 60 (agent G1, probes/Game_SonicteamMatrix_W60G1.py): fn_8040BCD4 matches (35 rows -> 0) and
+ * the unit links. Three changes to the wave 59 shape, each traced (tools/alloctrace.py) and scored
+ * with tools/colsim.py on the function's float interference graph before it was built:
+ * - row 0 read into locals a00, a01, a02 after inv, in that order (before or after the translation
+ *   locals, or before the test: the same). The locals are copy-propagated away as before, but each
+ *   row-0 entry is now first reused at its local's assignment: m00, then m01, then m02, after the
+ *   determinant and before every shared product, which numbers them m02 < m01 < m00 above the
+ *   products, as retail's registers need (the wave 59 note's first point). Other orders of the
+ *   three locals: 17-28 rows.
+ * - `#pragma opt_dead_assignments off` round the function: r00, r01 and r20 are then numbered next
+ *   to the declared locals (r00 was forwarded: the second point), and r03, assigned to a declared
+ *   local inside its argument (`(r03 = inv * ...)`, declared last), keeps that local's node, the
+ *   lowest number (the third point). Without the pragma: 19 rows (the row-0 order is right, r00 is
+ *   forwarded and r03 stays in the inline's parameter). Under the pragma, r03 computed in its local
+ *   before the call changes which arguments are forwarded (9 rows); a plain argument leaves r03 in
+ *   the parameter (5 rows); `(r03 = ..., r03)` changes the code (138 instructions).
+ * - d is read in r21 and r11 only (a read in r20 as well: 0 rows but 67 numbers; r21 or r11 alone:
+ *   4-5 rows; neither: 9).
+ * Instead of the row-0 locals, dead reads of row 0 under the same pragma (`u = c00; u = c01;
+ * u = c02;`, deleted before the interference graph is built), with the r03 assignment, also give 0
+ * rows but 69 numbers; the locals give retail's 68. The @N numbers: this function's gap is retail's
+ * 68 (wave 59: 65); every group from fn_8040B6F8 on is one number below retail's (wave 59:
+ * fn_8040B80C-fn_8040BAC4 +4, fn_8040BCD4/fn_8040BEF8 +1), the -1 coming from the stretch
+ * fn_8040B33C -> fn_8040B6F8 (48 numbers, retail 49; no respelling of one of its functions that keeps
+ * the code adds exactly one); see UnkMatrix_80325384 for the five numbers the weak __as__ copy
+ * took. */
 #define lbl_805E0720 lbl_805E0720_declared
 #include "Game/MathTypes.h"
 #undef lbl_805E0720
@@ -160,19 +187,13 @@ struct UnkMatrixValues_805E0720 : public Mtx34f {
     UnkMatrixValues_805E0720(const UnkMatrixValues_805E0720 &other);
 };
 
-/* The matrix copy through fn_8040C148, inline (name inferred). */
-inline void CopyMatrix(Mtx34f *m, const Mtx34f *from) {
-    fn_8040C148(m, from);
-}
-
 /* A matrix assigned through fn_8040C148 (as in Game/DevilDoomCtrlUnitBit.cpp; struct name
- * inferred). Its assignment calls an inline function, so GC/2.7 keeps it out of line, as retail
- * does here; the one copy is DevilDoomCtrlUnitBit's (0x80325384). */
+ * inferred). Its assignment is only declared here: the one copy is DevilDoomCtrlUnitBit's
+ * (0x80325384). Wave 60: defined here as well (inline, kept out of line by GC/2.7), the weak copy
+ * the linker drops added 48 bytes of .text and an exception record to this unit and five @N
+ * numbers after fn_8040B6F8, where retail's names are one apart from this source's throughout. */
 struct UnkMatrix_80325384 : public Mtx34f {
-    UnkMatrix_80325384 &operator=(const Mtx34f &matrix) {
-        CopyMatrix(this, &matrix);
-        return *this;
-    }
+    UnkMatrix_80325384 &operator=(const Mtx34f &matrix);
 };
 
 void fn_80031568(float *s, float *c, float angle);
@@ -290,8 +311,8 @@ inline float DeterminantRow0(const Mtx34f *r, const Mtx34f *m) {
 /* Sets all twelve values, last first (source-only helper, wave 59; plain name). GC/2.7 evaluates an
  * inline's arguments right to left, so with the parameters in reverse order the results are formed
  * in address order, which gives retail's instructions in retail's order; passed as arguments the
- * results take retail's @N count (68, 65 with fn_8040BCD4's translation locals). No game setter is
- * known to take its values this way (wave 58 note at the top of the file). */
+ * results take retail's @N count (68). No game setter is known to take its values this way (wave 58
+ * note at the top of the file). */
 inline void SetValuesReversed(Mtx34f *m, float r23, float r22, float r21, float r20, float r13, float r12,
                               float r11, float r10, float r03, float r02, float r01, float r00) {
     M(m, 0, 0) = r00;
@@ -308,10 +329,17 @@ inline void SetValuesReversed(Mtx34f *m, float r23, float r22, float r21, float 
     M(m, 2, 3) = r23;
 }
 
-/* NonMatching (35 rows, float registers after the test; wave 59 note at the top of the file). The
- * second alias d is read once in each of r21, r11 and r20 (any one entry of each works): that load
- * keeps the argument out of the optimizer's forwarding, so its value stays in the inline's
- * parameter, as retail's register numbers need. */
+/* Matching since wave 60 (wave 60 note at the top of the file). Row 0 is read into locals as the
+ * translation column is; not the original's code in three places, each equal in effect and kept only
+ * for the register numbers it steers:
+ * - `#pragma opt_dead_assignments off` round this one function: it keeps r00, r01 and r20 in
+ *   variables of their own (r00 was forwarded to its store) and keeps r03's local (below);
+ * - the second alias d, read once in each of r21 and r11: that load keeps the argument out of the
+ *   optimizer's forwarding, so its value stays in the inline's parameter (the code generator still
+ *   merges it with the same load through c, so the instructions do not change);
+ * - r03 assigned to a declared local inside its argument: the value then keeps the local's node
+ *   (numbered below every other value), where a plain argument stays in the inline's parameter. */
+#pragma opt_dead_assignments off
 void fn_8040BCD4(Mtx34f *m) {
     const Mtx34f *c = m;
     const Mtx34f *d = m;
@@ -320,23 +348,28 @@ void fn_8040BCD4(Mtx34f *m) {
         return;
     }
     float inv = 1.0f / det;
+    float a00 = M(c, 0, 0);
+    float a01 = M(c, 0, 1);
+    float a02 = M(c, 0, 2);
     float a03 = M(c, 0, 3);
     float a13 = M(c, 1, 3);
     float a23 = M(c, 2, 3);
+    float r03;
     SetValuesReversed(m,
-        inv * -(M(c, 0, 0) * M(c, 1, 1) * a23 + M(c, 0, 1) * a13 * M(c, 2, 0) + a03 * M(c, 1, 0) * M(c, 2, 1) - a03 * M(c, 1, 1) * M(c, 2, 0) - M(c, 0, 1) * M(c, 1, 0) * a23 - M(c, 0, 0) * a13 * M(c, 2, 1)),
-        inv * (M(c, 0, 0) * M(c, 1, 1) - M(c, 0, 1) * M(c, 1, 0)),
-        inv * -(M(c, 0, 0) * M(c, 2, 1) - M(d, 0, 1) * M(c, 2, 0)),
-        inv * (M(d, 1, 0) * M(c, 2, 1) - M(c, 1, 1) * M(c, 2, 0)),
-        inv * (M(c, 0, 0) * M(c, 1, 2) * a23 + M(c, 0, 2) * a13 * M(c, 2, 0) + a03 * M(c, 1, 0) * M(c, 2, 2) - a03 * M(c, 1, 2) * M(c, 2, 0) - M(c, 0, 2) * M(c, 1, 0) * a23 - M(c, 0, 0) * a13 * M(c, 2, 2)),
-        inv * -(M(c, 0, 0) * M(c, 1, 2) - M(c, 0, 2) * M(c, 1, 0)),
-        inv * (M(c, 0, 0) * M(c, 2, 2) - M(d, 0, 2) * M(c, 2, 0)),
+        inv * -(a00 * M(c, 1, 1) * a23 + a01 * a13 * M(c, 2, 0) + a03 * M(c, 1, 0) * M(c, 2, 1) - a03 * M(c, 1, 1) * M(c, 2, 0) - a01 * M(c, 1, 0) * a23 - a00 * a13 * M(c, 2, 1)),
+        inv * (a00 * M(c, 1, 1) - a01 * M(c, 1, 0)),
+        inv * -(a00 * M(c, 2, 1) - M(d, 0, 1) * M(c, 2, 0)),
+        inv * (M(c, 1, 0) * M(c, 2, 1) - M(c, 1, 1) * M(c, 2, 0)),
+        inv * (a00 * M(c, 1, 2) * a23 + a02 * a13 * M(c, 2, 0) + a03 * M(c, 1, 0) * M(c, 2, 2) - a03 * M(c, 1, 2) * M(c, 2, 0) - a02 * M(c, 1, 0) * a23 - a00 * a13 * M(c, 2, 2)),
+        inv * -(a00 * M(c, 1, 2) - a02 * M(c, 1, 0)),
+        inv * (a00 * M(c, 2, 2) - M(d, 0, 2) * M(c, 2, 0)),
         inv * -(M(c, 1, 0) * M(c, 2, 2) - M(c, 1, 2) * M(c, 2, 0)),
-        inv * -(M(c, 0, 1) * M(c, 1, 2) * a23 + M(c, 0, 2) * a13 * M(c, 2, 1) + a03 * M(c, 1, 1) * M(c, 2, 2) - a03 * M(c, 1, 2) * M(c, 2, 1) - M(c, 0, 2) * M(c, 1, 1) * a23 - M(c, 0, 1) * a13 * M(c, 2, 2)),
-        inv * (M(c, 0, 1) * M(c, 1, 2) - M(c, 0, 2) * M(c, 1, 1)),
-        inv * -(M(c, 0, 1) * M(c, 2, 2) - M(c, 0, 2) * M(c, 2, 1)),
+        (r03 = inv * -(a01 * M(c, 1, 2) * a23 + a02 * a13 * M(c, 2, 1) + a03 * M(c, 1, 1) * M(c, 2, 2) - a03 * M(c, 1, 2) * M(c, 2, 1) - a02 * M(c, 1, 1) * a23 - a01 * a13 * M(c, 2, 2))),
+        inv * (a01 * M(c, 1, 2) - a02 * M(c, 1, 1)),
+        inv * -(a01 * M(c, 2, 2) - a02 * M(c, 2, 1)),
         inv * (M(c, 1, 1) * M(c, 2, 2) - M(c, 1, 2) * M(c, 2, 1)));
 }
+#pragma opt_dead_assignments reset
 #undef m00
 #undef m01
 #undef m02
