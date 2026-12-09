@@ -13174,3 +13174,46 @@ probes/Game_DevilDoomCtrlUnitPsychoObject_W62G2.py.
 - **A discarded inline call keeps the @N count.** `element.px` instead of `element.get()` (needed
   under opt_propagation off, which keeps get()'s result as one more neighbour of `this`) takes one
   @N from the unit; adding `(void)element.get();` beside it (no code) gives the number back.
+
+## Every GC compiler and the plausible flags over cftcnv and adx_adpcm: no version or flag gives retail's frame (wave 63, agent X3)
+
+tools/versweep.py (new): one process compiles a unit's current source, and any probe table's REPL
+variants, with every compiler in build/compilers/GC (1.0 ... 3.0a5.2) and flag sets built as edits
+of the unit's own cflags (axes -O, -inline, -fp_contract, -proc, -use_lmw_stmw, -schedule, -opt
+sub-options, -str, -pool, -sdata and single extras; one axis at a time, `--grid` products or
+explicit `-s` sets), and scores every function against retail: rows (pprobe's metric),
+instruction count, first saved GPR (stmw, stw before a write, or `_savegpr_N`) and stack slots
+below the save area. Identical objects are grouped by version and set; HIT = no matched function
+lost and an open one improved. About 100 compiles a second on this machine (the 11,520-compile
+grid takes two minutes). Tables: probes/CRI_cftcnv_W63X3.py, probes/CRI_adx_adpcm_W63X3.py.
+
+- **CRI/cftcnv is GC/2.0-2.7 and cflags_cri_sf.** The configured flags give 6/8 with 2.0, 2.5, 2.6
+  and 2.7 (one object); 1.3.2 loses fn_80409C84 to the old prologue order (saves before the const
+  parameter's load); 1.3, 1.3.2r and 2.0p1 lose four or five functions (2.0p1 and 1.3.2r do not build
+  2.0's and 1.3.2's code); 3.0 saves the GPRs through a `_savegpr_14` call where retail has stmw
+  (also with -use_lmw_stmw on); 1.0-1.2.5n compile the two asm converters to 300-345 instructions. `-proc 750`,
+  `603e` and `generic` reject the paired-single asm (1.0-2.7), so gekko is fixed by the code.
+- **The frame of the two open converters never moves.** From GC/1.3 to 3.0a5.2, every compile of
+  the current source, in the grid (576 sets per version) and in the one-axis sweep (61 sets), saves
+  fn_804091B4 from r14 with 6 slots and fn_8040977C from r14 with 5 (4 with -sdata 8, or 3.0 at
+  -O2); retail has r15 with 7 and 6. 1.0-1.2.5n spill one or two more but still save r14. The sets that lower one converter's rows
+  are not retail's code: `-schedule off` / `#pragma scheduling off` (fn_804091B4 133 -> 131: its
+  entry block unscheduled, retail's is scheduled), `-O4,s` / `optimize_for_size` (fn_8040977C 165
+  -> 161 on src, 36 -> 245 on wave 62's lead), `-O2,p -opt nopeephole` (fn_804091B4 125 rows with
+  373 instructions and every other function lost). The per-function opt_ pragmas change nothing.
+- **Only a reserved r14 gives retail's frame.** Of all sources and sets, only wave 62's
+  `extern Sint32 cft_r14 asm("r14");` (W62C8a g14e, g14e_only) gives r15 with 7 and 6 slots, in
+  every version that accepts the declaration (1.3 on; 1.0-1.2.5n reject it) and nearly every set.
+  So retail's extra spill is one unit of register pressure in the source (wave 62's K = 28 in round
+  0), not a compiler version, an option or a -proc model. W62C5a sh_mid_s (fn_8040977C 36) is best
+  under the configured flags in every version (next: 39 with deferred inlining, 41 with
+  -opt nopeephole).
+- **CRI/adx_adpcm: GC/1.3 to 2.7 build it identically under every set** (1.3, 1.3.2, 1.3.2r, 2.0,
+  2.0p1, 2.5, 2.6, 2.7: one object in each of the 576 grid sets); 1.0-1.2.5n (466 rows) and 3.0
+  (329) are far. No set lowers fn_803C4ADC's 25 or fn_803C4D3C's 39 rows, nor the W62C3b/W62C3
+  direct-index leads' (45, 31). `-inline`, `-str`, `-pool`, `-fp_contract`, `-proc 750` and the
+  debug and data options change nothing; the decoders' colours are a source question.
+- **Options per version.** Every version accepts every `-opt` sub-option tried (nopeephole, nocse,
+  nodeadcode, nodeadstore, nolifetimes, noloop, noprop, nostrength, nodead, space, speed);
+  `-opt nodeadcode` changed neither unit, `-opt noloop` only adx_adpcm (181 rows). `-volatileasm`, `-ipa` and `-lang c99`
+  exist only in 3.0; `-model other` only before 3.0. Nothing was applied to configure.py.
