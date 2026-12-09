@@ -10,7 +10,7 @@
  * register are compiled with it on.
  *
  * NonMatching: 20 of 21 functions match (Draw open).
- * - EffectShimmerRW3::Draw (914 instructions, 98 rows): GC/2.7 gives the element's 14 floats and
+ * - EffectShimmerRW3::Draw (914 instructions, 27 rows): GC/2.7 gives the element's 14 floats and
  *   the loop counters other registers than retail's (`this` is r28 in retail, r31 here) and
  *   schedules the uv set-up differently. Wave 41: copy propagation, lifetimes, dead assignments,
  *   strength reduction, loop invariants, common subexpressions or scheduling off for the function
@@ -168,6 +168,32 @@
  *   retail's section layout and differs in 124 words, all inside Draw (0x804342CC-0x80435114):
  *   .data -4 is the next object's alignment padding and .rodata +4 the weak head the linker
  *   drops, so once Draw matches the unit links as it is.
+ *   Wave 61 (agent G4, probes/Game_EffectShimmerRW3_W61G4*.py): 98 -> 27 rows, 914 instructions;
+ *   every row left is v[1]'s register (f1 here, f2 in retail) and the f1/f2 that follow from it, the
+ *   instruction order is retail's throughout. (a) Case 1's grid offset starts at the column and
+ *   adds the row's points in a second statement (W61G4b o_col1, 87): built at its statement, ahead
+ *   of the vertex index, with the column's copy propagated into the add (column first, as retail).
+ *   (b) uRange's value is written in place in the quad loop as well (W60G4b's common
+ *   subexpression: every saved float retail's) and its two optimizer names are given back by two
+ *   variables no longer shared by both cases (each shared variable's case-1 web takes a name, each
+ *   front-end common subexpression one; W61G4c): case 1's px and case 0's point x, a local of its
+ *   own (81, then 45). (c) Both cases build the falloff in two statements, its first value
+ *   1 - fx*fx right after fx: one web, as retail keeps both in one register (f3 in case 0, f0 in
+ *   case 1), and the 1.0f constant is loaded ahead of fy's operands. Case 1 computes px after the
+ *   falloff (screen[0] f0, the constant f5) and converts the limit ahead of the phase; case 0
+ *   declares its i loop's floats C style (fx above waveY, px and the point's x between waveY and
+ *   the falloff). Found with colsim on traced graphs, two nodes merged into one where retail
+ *   shares a register (W61G4e/f: 81 -> 53 -> 45 -> 27). @N unchanged from the start: Draw's gaps
+ *   117/208 (retail's), first constant @846 (retail @871). Left: v[1], a front-end common
+ *   subexpression of the array element live from the set-up into both case heads. colsim on this
+ *   source gives every float retail's register when its node is numbered below case 0's vEnd (an
+ *   inner block's local) or after case 1's head temporaries (a back-end temporary), or when case
+ *   0's waveX, uEnd and vEnd are all numbered above u[1]'s common subexpression; no form found:
+ *   uEnd/vEnd in place become common subexpressions above v[1] but add 6 optimizer names and
+ *   waveX would have to follow (84 rows; in place waveX is read in a conditional arm and is not
+ *   hoisted: 287) (W61G4d). Name moves measured for the inline route (W61G4a, parse/optimizer
+ *   names): for -> while (-1, -1), if/else <-> ?: (+-3, 0), a default or an else round a break
+ *   (+1, +1), a 3-term && as nested ifs (+2, +2), the span inline (0, +4; +3 at the file head).
  *
  * What matched the other three in wave 39:
  * - The constructor: the loop that gives the strip its depth and colour is an inline function
@@ -883,17 +909,17 @@ void EffectShimmerRW3::vf_0x0C(float dt) {
 
 #pragma pool_data on
 void EffectShimmerRW3::vf_0x10() {
-    /* C style: the strip loops' counters and indices and px serve both cases (case 1's uses are
-     * later webs), the floats are declared in the order that numbers them closest to retail's
-     * colouring (case 0 keeps uEnd/vEnd of its own: shared, they add a name; vRange ahead of px
-     * numbers it below every other float, f29 as in retail). */
+    /* C style: the strip loops' counters, count and the vertex index serve both cases (case 1's
+     * uses are later webs; each case declares its own px), the floats are declared in the order
+     * that numbers them closest to retail's colouring (case 0 keeps uEnd/vEnd of its own:
+     * shared, they add a name; vRange declared first numbers it below every other float, f29 as
+     * in retail). */
     int row;
     int col;
     int i;
     int count;
     int vertex;
     float vRange;
-    float px;
     float uRange;
     float screenWidth;
     float screenHeight;
@@ -1002,7 +1028,12 @@ void EffectShimmerRW3::vf_0x10() {
         }
         m_quad[q].x = qx;
         m_quad[q].y = qy;
-        m_quad[q].u = uRange * (qx / rect.w) + u[0];
+        /* The u range written out here (uRange is the same value): its second occurrence makes
+         * u[1] - u[0] a common subexpression, numbered above screen[1]'s, which gives uRange
+         * retail's f31 (as a local alone it is numbered among the declared floats, f29). It
+         * costs two optimizer names; case 1's own px gives one back, and case 0's point x as a
+         * local (not a common subexpression) the other. */
+        m_quad[q].u = (u[1] - u[0]) * (qx / rect.w) + u[0];
         m_quad[q].v = vRange * (qy / rect.h) + v[0];
         q++;
     }
@@ -1030,14 +1061,30 @@ void EffectShimmerRW3::vf_0x10() {
                     if (row != 0 && col == 0 && i == 0) {
                         continue;
                     }
+                    /* C style, in the order that numbers them as retail colours them (fx above waveY,
+                     * px and the point's x between waveY and the falloff). The point's x is a local:
+                     * used twice, it keeps its declared node (as a common subexpression it is numbered
+                     * above every local and takes fx's register). */
+                    float fx;
+                    float waveY;
+                    float px;
+                    float pointX;
+                    float falloff;
+                    float fy;
+                    float py;
                     count = m_counts[0] + 1;
                     index = column + count * (row + i);
                     vertex = row * (count * 2) + col * 2 + i - row;
-                    float waveY = m_waveY[row + i];
-                    float fx = m_points[index].x / (0.5f * field_0x110.x);
-                    float fy = m_points[index].y / (0.5f * field_0x110.y);
-                    float falloff = (1.0f - fx * fx) * (1.0f - fy * fy);
-                    px = scale * m_points[index].x + screen[0];
+                    waveY = m_waveY[row + i];
+                    pointX = m_points[index].x;
+                    fx = pointX / (0.5f * field_0x110.x);
+                    /* The falloff is built in two statements, its first value right after fx: one
+                     * web with 1 - fx*fx (retail's f3 for both), and the 1.0f constant is loaded
+                     * ahead of the y load. */
+                    falloff = 1.0f - fx * fx;
+                    fy = m_points[index].y / (0.5f * field_0x110.y);
+                    falloff *= 1.0f - fy * fy;
+                    px = scale * pointX + screen[0];
                     if (px < 0.0f) {
                         m_vertices[vertex].u = u[0];
                         m_vertices[vertex].x = 0.0f;
@@ -1048,7 +1095,7 @@ void EffectShimmerRW3::vf_0x10() {
                         m_vertices[vertex].u = uRange * (px / rect.w) + u[0];
                         m_vertices[vertex].x = falloff * (waveY * scale) + px;
                     }
-                    float py = scale * m_points[index].y + screen[1];
+                    py = scale * m_points[index].y + screen[1];
                     if (py < 0.0f) {
                         m_vertices[vertex].v = v[0];
                         m_vertices[vertex].y = 0.0f;
@@ -1070,9 +1117,11 @@ void EffectShimmerRW3::vf_0x10() {
         break;
     }
     case 1: {
+        /* The limit is converted ahead of the phase: its conversion constant is then loaded
+         * before twoPi * m_phaseX is made (retail's f6 and f5). */
         freq = twoPi / m_waveLength.x;
-        phase = twoPi * m_phaseX / m_cycle.x;
         limit = (s32)field_0x13C;
+        phase = twoPi * m_phaseX / m_cycle.x;
         bool ended = true;
         uEnd = u[0] + u[1];
         vEnd = v[0] + v[1];
@@ -1090,6 +1139,7 @@ void EffectShimmerRW3::vf_0x10() {
                     }
                     /* C style, in the order that numbers them as retail colours them (py above
                      * fx/fy, falloff above falloffY, amplitude lowest). */
+                    float px;
                     float root;
                     float py;
                     float fx;
@@ -1098,7 +1148,12 @@ void EffectShimmerRW3::vf_0x10() {
                     float falloffY;
                     float amplitude;
                     count = m_counts[0] + 1;
-                    int offset = column + count * (row + i);
+                    /* The grid offset starts at the column and adds the row's points: with two
+                     * definitions it is built at its statement, ahead of the vertex index (one
+                     * definition is built where m_points[offset] is first read), and the copy of
+                     * the column is propagated into the add, which takes the column first. */
+                    int offset = column;
+                    offset += count * (row + i);
                     vertex = row * (count * 2) + col * 2 + i - row;
                     /* Not the original's code: the root goes through a local of its own, copied
                      * into distance in both arms. Assigned the call directly, distance is merged
@@ -1138,12 +1193,15 @@ void EffectShimmerRW3::vf_0x10() {
                     } else {
                         amplitude = 0.0f;
                     }
+                    /* The falloff as in case 0 (its first value right after fx: one web with 1 - fx*fx,
+                     * and the 1.0f constant is loaded ahead of fy's operands), px after it: screen[0] is
+                     * then loaded after 0.5*h and takes f0, the constant f5, as in retail. */
                     fx = m_points[offset].x / (0.5f * field_0x110.x);
-                    px = scale * m_points[offset].x + screen[0];
+                    falloff = 1.0f - fx * fx;
                     fy = m_points[offset].y / (0.5f * field_0x110.y);
-                    float falloffX = 1.0f - fx * fx;
                     falloffY = 1.0f - fy * fy;
-                    falloff = falloffX * falloffY;
+                    falloff *= falloffY;
+                    px = scale * m_points[offset].x + screen[0];
                     if (px < 0.0f) {
                         m_vertices[vertex].u = u[0];
                         m_vertices[vertex].x = 0.0f;
