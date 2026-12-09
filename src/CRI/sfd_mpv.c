@@ -13,6 +13,7 @@
  * slot of the user data buffer kept at +0x1000) and the frame queues. The handle's time code
  * block at +0xD30 is shared with CRI/sfd_time.c (fn_803FD830, fn_803FD868 take it).
  *
+ * Matching since wave 61 (55 of 55 functions; the history of the last rows follows).
  * Written in full (wave 46); .rodata and .bss match, .text is longer than retail. 35 of 55
  * functions match (wave 47 closed ten with the allocator trace and shape search: loop counters
  * declared first, array indexing instead of a walked pointer in fn_803F85A0/fn_803F861C, a cursor
@@ -170,6 +171,17 @@
  * gives it (colsim pair swaps; tools/lifenum.py's search over declaration orders and dead
  * initialisers: 2 values off at best). Wraps on first webs add an mr (FIND1's pos is pos's first
  * web), wraps on compared or propagated values add no node. Probes: probes/CRI_sfd_mpv_W60C2*.py.
+ * Wave 61 (55 of 55, the unit links): fn_803F770C's head block. GC/2.7 runs a value numbering
+ * after colouring too (0x508C50 called at 0x433EED, "AFTER VALUE NUMBERING (POST COLORING)"), but
+ * neither it nor the optimizer's unites the check's c1.len load with a second read of the length
+ * through a const alias of si (the reload stays: 475 instructions). What gives retail's pass-0
+ * input is the back end's copied zero (wave 57): its pcode common-subexpression pass (0x509260,
+ * eligibility 0x509B00) replaces a li only when BOTH li's write compiler temporaries (later
+ * lifetimes of reused variables, inline locals). Under opt_dead_assignments off, a dead
+ * `code = 0;` before the check makes the head's `code = 0;` a later lifetime of code, and a dead
+ * `err = 0;` just before it supplies the earlier temporary zero (no other variable's dead zero
+ * works: they are first lifetimes; an inline's local zero also matches). Comment at the function.
+ * Probes: probes/CRI_sfd_mpv_W61C2*.py.
  */
 #include <CRI/c6.h>
 
@@ -1510,6 +1522,19 @@ static inline void SfdMpvSplitFind(SfdSjInfo *si, u8 *tmp, s32 n1, s32 n2, u32 m
     }
 }
 
+/* Matching since wave 61. Not the original's code in three places, each without effect on what the
+ * function does, kept for the head block's schedule and code's register (wave 61 note at the top):
+ * - `#pragma opt_dead_assignments off` round this one function keeps the two dead stores below;
+ * - `code = 0;` before the c1.len check is dead (the check's path returns 0 without reading code,
+ *   and code is set again after it): it is code's first lifetime, so the head search's
+ *   `code = 0;` becomes a later one, which GC/2.7 numbers as a compiler temporary;
+ * - `err = 0;` after the check is dead (err is not read again): a temporary's `li 0` right before
+ *   code's. The back end's common-subexpression pass then turns code's li into `mr code,err`; in the
+ *   first scheduling pass err's li frees that copy and goes first, and the copy precedes the copy of
+ *   c1.len into r4 (equal class, source order), so the c1.len value is live where code is defined
+ *   (the 27th neighbour retail's colours need). The allocator coalesces err's zero into code and
+ *   deletes both copies; the second pass puts the li after lwz r3, as retail has it. */
+#pragma opt_dead_assignments off
 s32 fn_803F770C(SfdMpvHn *hn, s32 *len, s32 *pcode, s32 *more) {
     s32 sj;
     SfdSjInfo si;
@@ -1537,10 +1562,12 @@ s32 fn_803F770C(SfdMpvHn *hn, s32 *len, s32 *pcode, s32 *more) {
     if ((err = fn_803EF8B8(hn, sj, &si)) != 0) {
         return err;
     }
-    code = 0;
+    code = 0;   /* dead (see above) */
     if (si.c1.len == 0) {
         return 0;
     }
+    err = 0;    /* dead (see above) */
+    code = 0;
     pos = fn_803D7038(si.c1.data, si.c1.len, 0xCE);
     if (pos != NULL) {
         code = fn_803D7224(pos);
@@ -1613,6 +1640,7 @@ s32 fn_803F770C(SfdMpvHn *hn, s32 *len, s32 *pcode, s32 *more) {
     return 0;
 }
 
+#pragma opt_dead_assignments reset
 s32 fn_803F7368(SfdSjInfo *si, u32 code, u8 *q) {
     u8 buf[4];
     u8 tmp3[8];

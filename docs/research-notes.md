@@ -12762,3 +12762,40 @@ probes/CRI_mpv_idct_W60C1c.py.
 
 Usage: `python tools/schedsim.py -u CRI/mpv_idct -s fn_803DF3A0 [--src FILE] [-b N -p 0]
 [--move "A<B" | --order "#.." | --all-orders]`.
+
+
+## The back end's passes in order; a copied zero needs two temporaries; CRI/sfd_mpv links (wave 61, agent C2)
+
+fn_803F770C matches (2 rows to 0) and CRI/sfd_mpv links (55/55, main.dol OK). Probes:
+probes/CRI_sfd_mpv_W61C2a.py, probes/CRI_sfd_mpv_W61C2b.py.
+
+- **The code generator's passes after code generation** (CodeGen 0x433D80..0x43405E, each named
+  by the dump label it prints): the global optimizer 0x500420 (driver 0x5004C0: peephole, value
+  numbering 0x508C50(proc, 0), copy/add propagation, peephole, value numbering twice more),
+  "BEFORE SCHEDULING", scheduleinstructions(0) 0x507B90, "AFTER PEEPHOLE FORWARD" 0x500DA0,
+  colorinstructions 0x508530, then at levels above 1 **value numbering again after colouring**
+  (0x508C50(proc, 1) at 0x433EED, "AFTER VALUE NUMBERING (POST COLORING)"), 0x4F9800/0x4F9110,
+  and scheduleinstructions(1). All entries start with `push ebx`, so a debug-API tracer can stop on
+  each and dump the pcode (build/t/ptrace.py in C2's worktree did it with alloctrace's Tracer).
+- **A second read of a stack struct's field through a const alias is not removed by any of the
+  value numberings**: `if (si.c1.len == 0) ...; fn(si.c1.data, ci->c1.len, ...)` keeps both
+  `lwz 0x34(r1)` (traced through every pass; the post-colouring one does not turn `lwz r4` into a
+  copy of the check's r0 either). The const-alias removal seen in Game/SonicteamMatrix is for loads
+  through a pointer register.
+- **The copied zero (wave 57 C4) needs BOTH li's to write compiler temporaries.** The eligibility
+  test 0x509B00 is applied to the CURRENT li (its register must lie in [*(0x5EF218),
+  *(0x5EA650)]); an ineligible li is never recorded (0x509BF0) nor replaced (0x52A090 builds the
+  `mr`, inserted before the li, which is deleted). A declared local's first lifetime is outside the
+  range, its later lifetimes and an expanded inline's locals inside. Dead stores kept by
+  `opt_dead_assignments off` reach the pcode and both passes of value numbering, so they can be
+  the earlier li, and they make the next store to the same variable a later lifetime; the allocator
+  deletes them when it builds the graph (they still never reach the interference graph).
+- **fn_803F770C's head block** (wave 60: code needed the check's c1.len value as a 27th
+  neighbour, but pass 0 always put `mr r4,v102` before `li code`): with the pragma, a dead
+  `code = 0;` before the check and a dead `err = 0;` before the head's `code = 0;`, code's li
+  becomes `mr code,err`; in pass 0 err's li frees the copy (cycle 0), the two copies of cycle 1 tie
+  on class 0 and go in source order (mr code first), so v102 is live at code's definition. The
+  allocator coalesces err into code and v102 into r4 and deletes both copies; the block is
+  scheduled again in pass 1 (no class rule), which puts lwz r3 (urgent) before `li r30,0`: retail's
+  rows and registers. Other variables' dead zeros (i, t, n1, c, lim, p, pos, end) are first
+  lifetimes and change nothing; an inline's local zero (`u32 z = 0; *c = z;`) also matches.
